@@ -1,8 +1,11 @@
+import { createHash, createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
 import {
   createApplication,
   createInboundEmail,
+  createInterestList,
   createPaymentEvents,
   createSharedTrips,
+  type InterestHasher,
   type EmailPort,
   type AiPort,
   type PaymentsPort,
@@ -12,6 +15,7 @@ import {
 } from '@globetrot/application';
 import {
   createAccountRepository,
+  createAuditLog,
   createAssistantRepository,
   createBillingRepository,
   createShareRepository,
@@ -24,6 +28,7 @@ import {
   createDayPlaceRepository,
   createVisaRepository,
   createExpenseRepository,
+  createInterestListStore,
   createSavingsRepository,
   createPreferencesRepository,
   createTripRepository,
@@ -31,10 +36,11 @@ import {
   schema,
   type Database,
 } from '@globetrot/db';
-import { uuidV7 } from '@globetrot/domain';
+import { isInternalAddress, uuidV7 } from '@globetrot/domain';
+import { getIP } from 'better-auth/api';
 import { eq, sql } from 'drizzle-orm';
 import { createApp, type AuthService } from './app';
-import { createAuth, type Auth } from './auth';
+import { createAuth, type Auth, type EmailFailure } from './auth';
 import type { ApiConfig } from './config';
 import { createSmtpEmail } from '@globetrot/mailer';
 import { createCityIndex } from './cities';
@@ -63,6 +69,34 @@ export function createUserReader(db: Database): UserReader {
   };
 }
 
+/**
+ * The interest list's keyed hashing (ADR-0037). The key is derived from the auth secret with its own label, so
+ * no new secret exists; rotating the auth secret voids old unsubscribe links and the suppression list.
+ */
+export function createInterestHasher(secret: string): InterestHasher {
+  const key = Buffer.from(hkdfSync('sha256', secret, '', 'globetrot/interest-list/v1', 32));
+  return {
+    mac: (value) => createHmac('sha256', key).update(value).digest('base64url'),
+    digest: (value) => createHash('sha256').update(value).digest('hex'),
+    equal(a, b) {
+      const left = Buffer.from(a);
+      const right = Buffer.from(b);
+      return left.length === right.length && timingSafeEqual(left, right);
+    },
+  };
+}
+
+/**
+ * What monitoring receives for a failed confirmation or reset email (#204): the email type and the error code,
+ * nothing else. No address, name, link or token can be in it.
+ */
+export class EmailDeliveryFailed extends Error {
+  constructor(template: string, code: string) {
+    super(`${template} email not sent (${code})`);
+    this.name = 'EmailDeliveryFailed';
+  }
+}
+
 /** Adapter: Better Auth as the HTTP layer's `AuthService`. */
 export function toAuthService(auth: Auth): AuthService {
   return {
@@ -89,6 +123,8 @@ export function createServices(
     readonly payments?: PaymentsPort;
     /** Stands in for Stripe's HTTP API in tests. */
     readonly stripeFetch?: typeof fetch;
+    /** Stands in for error monitoring (Sentry) in tests. */
+    readonly reportError?: (error: Error) => void;
   } = {},
 ) {
   const email = overrides.email ?? createSmtpEmail(config.email);
@@ -110,7 +146,23 @@ export function createServices(
     createPaymentEvents({ users, billing, trips, destinations, unitOfWork, clock, ids }),
     { fetch: overrides.stripeFetch },
   );
-  const auth = createAuth(db, config.auth, { email });
+  const report = overrides.reportError ?? reportError;
+  const audit = createAuditLog(db);
+  // A confirmation or reset email that failed (#204): reported to monitoring (when on) and counted for the
+  // dashboard, with only the type and the error code. The person's screen still says "Sent".
+  const onEmailFailure = async ({ template, code, userId }: EmailFailure) => {
+    report(new EmailDeliveryFailed(template, code));
+    await audit.record({
+      id: ids.newId(),
+      occurredAt: clock.now(),
+      actor: { kind: 'system', userId: 'email' },
+      action: 'email.failed',
+      entityType: 'user',
+      entityId: userId,
+      metadata: { template, code },
+    });
+  };
+  const auth = createAuth(db, config.auth, { email, onEmailFailure });
   const reads = {
     trips,
     destinations,
@@ -155,8 +207,37 @@ export function createServices(
     },
     metrics: createMetricsRepository(db),
   });
+  // The interest list (ADR-0037). Links point at the web origin, which proxies `/v1/*` to this API.
+  const web = config.auth.baseURL;
+  const query = (token: string) => `token=${encodeURIComponent(token)}`;
+  const interestList = createInterestList({
+    store: createInterestListStore(db),
+    email,
+    clock,
+    ids,
+    hasher: createInterestHasher(config.auth.secret),
+    links: {
+      confirmPage: (token, locale) => `${web}/list/confirm?${query(token)}&lang=${locale}`,
+      unsubscribePage: (token, locale) => `${web}/list/unsubscribe?${query(token)}&lang=${locale}`,
+      oneClick: (token) => `${web}/v1/leads/unsubscribe?${query(token)}`,
+    },
+    isInternal: (address) => isInternalAddress(address, config.adminEmails),
+    dailyEmailCap: config.interestList.dailyEmails,
+    log: (message) => console.info(message),
+  });
+  // Counted in memory only. The client address comes from Better Auth's own resolution with the same settings as
+  // the sign-in limits, so a change to how the address is read applies to both.
+  const leadLimiter = createMemoryRateLimiter();
   const app = createApp({
     auth: toAuthService(auth),
+    leads: {
+      list: interestList,
+      allow: (request, bucket, perMinute) =>
+        leadLimiter.consume(
+          `leads:${bucket}:${getIP(request, auth.options) ?? 'unknown'}`,
+          perMinute,
+        ),
+    },
     sharedTrips: createSharedTrips({ ...reads, clock }),
     application,
     trustedOrigins: config.auth.trustedOrigins,
