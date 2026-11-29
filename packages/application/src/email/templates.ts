@@ -52,6 +52,22 @@ export interface EmailPort {
   send(message: EmailMessage): Promise<void>;
 }
 
+/** A batch email that could not be sent: the type, the person's id and an error code, nothing else (#218). */
+export interface EmailSendFailure {
+  readonly template: EmailTemplate;
+  readonly userId: string;
+  readonly code: string;
+}
+
+/**
+ * The code of a failed send when it looks like one (`RESEND_429`, `ECONNREFUSED`…), else `unknown error`. It goes
+ * to logs, the audit table and error monitoring, so free text (which can quote an address or a link) never does.
+ */
+export const emailErrorCode = (error: unknown): string => {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && /^[A-Z0-9_]{1,32}$/.test(code) ? code : 'unknown error';
+};
+
 const escapeHtml = (value: string) =>
   value
     .replaceAll('&', '&amp;')

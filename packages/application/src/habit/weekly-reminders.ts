@@ -1,6 +1,7 @@
 import { isoWeekOf, localDateIn } from '@globetrot/domain';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@globetrot/i18n';
-import type { EmailPort } from '../email/templates';
+import { providerStop, reportFailure, type BatchStop } from '../email/batch';
+import { emailErrorCode, type EmailPort, type EmailSendFailure } from '../email/templates';
 import type { Clock } from '../ports';
 
 export interface WeeklyTarget {
@@ -27,19 +28,24 @@ const BATCH = 200;
 /**
  * The weekly saving reminder (ADR-0026): on the person's Sunday, if the week has no check-in yet, one short email
  * with the link to check in. At most one per person and week; claimed before sending, given back if it failed.
+ * A failure is handed to `onFailure` with its code only (#218), and the batch goes on with the next person,
+ * except on a failure that is the provider's for everyone (`RESEND_429` after the adapter's retries, `RESEND_401`,
+ * `RESEND_403`): then the batch stops for the round (`stopped` says why), so the rest are neither tried nor claimed.
  */
 export function createWeeklyReminders(deps: {
   readonly store: WeeklyNoticeStore;
   readonly email: EmailPort;
   readonly clock: Clock;
   readonly appUrl: string;
+  readonly onFailure?: (failure: EmailSendFailure) => Promise<void> | void;
 }) {
   const todayUrl = new URL('/app/today', deps.appUrl).toString();
   return {
-    async run(): Promise<{ sent: number }> {
+    async run(): Promise<{ sent: number; failed: number; stopped: BatchStop | null }> {
       const now = deps.clock.now();
       const week = isoWeekOf(localDateIn(now, null));
       let sent = 0;
+      let failed = 0;
       for (const target of await deps.store.due(week, BATCH)) {
         const local = localDateIn(now, target.timeZone);
         // Only on the person's own Sunday, and only for the week it is for them too.
@@ -63,11 +69,21 @@ export function createWeeklyReminders(deps: {
             },
           });
           sent += 1;
-        } catch {
+        } catch (error) {
+          failed += 1;
+          const code = emailErrorCode(error);
           await deps.store.release(target.userId, week);
+          await reportFailure(deps.onFailure, {
+            template: 'weeklyCheckin',
+            userId: target.userId,
+            code,
+          });
+          // The provider's limit or refusal: nobody after is tried (or claimed) this round.
+          const stopped = providerStop(code);
+          if (stopped) return { sent, failed, stopped };
         }
       }
-      return { sent };
+      return { sent, failed, stopped: null };
     },
   };
 }
