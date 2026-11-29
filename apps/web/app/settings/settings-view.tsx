@@ -202,8 +202,8 @@ export function SettingsView({
               { id: 'off', label: t('weeklyReminder.off') },
             ]}
             defaultValue={values.weeklyReminder === false ? 'off' : 'on'}
+            description={t('weeklyReminder.hint')}
           />
-          <p className={styles.description}>{t('weeklyReminder.hint')}</p>
           <div className={styles.actions}>
             <Button type="submit" variant="cta">
               {t('save')}
