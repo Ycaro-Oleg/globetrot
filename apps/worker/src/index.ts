@@ -93,19 +93,19 @@ const worker = startWorker({
         console.log(
           `maintenance: ${report.unplacedMedia} unplaced uploads, ${report.strayObjects} stray objects, ${report.idempotencyKeys} idempotency records, ${report.unconfirmedInterest} unconfirmed interest-list entries removed`,
         );
-        // At the provider's limit (#218) a batch stops for the round, and the next one is not started: the limit
-        // is the whole account's, so it would fail the same way.
-        const limit = (stopped: boolean) => (stopped ? ', stopped: provider limit' : '');
+        // At the provider's limit or refusal (#218) a batch stops for the round, and the next one is not started:
+        // it is the whole account's, so it would fail the same way.
+        const stop = (stopped: string | null) => (stopped ? `, stopped: ${stopped}` : '');
         const notices = await reminders.run();
         console.log(
-          `trial emails: ${notices.ending} ending soon, ${notices.ended} ended, ${notices.failed} not sent${limit(notices.stopped)}`,
+          `trial emails: ${notices.ending} ending soon, ${notices.ended} ended, ${notices.failed} not sent${stop(notices.stopped)}`,
         );
         if (notices.stopped) {
-          console.log('weekly reminders: not started, stopped: provider limit');
+          console.log(`weekly reminders: not started${stop(notices.stopped)}`);
         } else {
           const checkins = await weekly.run();
           console.log(
-            `weekly reminders: ${checkins.sent} sent, ${checkins.failed} not sent${limit(checkins.stopped)}`,
+            `weekly reminders: ${checkins.sent} sent, ${checkins.failed} not sent${stop(checkins.stopped)}`,
           );
         }
       } finally {

@@ -76,7 +76,7 @@ describe('trial reminders', () => {
       person('over', 7.5),
       person('old', 12),
     ]);
-    expect(await reminders.run()).toEqual({ ending: 1, ended: 1, failed: 0, stopped: false });
+    expect(await reminders.run()).toEqual({ ending: 1, ended: 1, failed: 0, stopped: null });
     expect(outbox.map((m) => [m.to, m.template, m.locale])).toEqual([
       ['soon@example.com', 'trialEnding', 'pt-BR'],
       ['over@example.com', 'trialEnded', 'en'],
@@ -92,7 +92,7 @@ describe('trial reminders', () => {
 
   it('sends each email once, and tries again later when sending failed', async () => {
     const { reminders, outbox } = setup([person('soon', 6)], 'soon');
-    expect(await reminders.run()).toEqual({ ending: 0, ended: 0, failed: 1, stopped: false });
+    expect(await reminders.run()).toEqual({ ending: 0, ended: 0, failed: 1, stopped: null });
     const again = setup([person('soon', 6)]);
     await again.reminders.run();
     await again.reminders.run();
@@ -105,7 +105,7 @@ describe('trial reminders', () => {
       [person('busy', 6), person('soon', 6), person('over', 7.5)],
       'busy',
     );
-    expect(await reminders.run()).toEqual({ ending: 1, ended: 1, failed: 1, stopped: false });
+    expect(await reminders.run()).toEqual({ ending: 1, ended: 1, failed: 1, stopped: null });
     expect(outbox.map((m) => m.to)).toEqual(['soon@example.com', 'over@example.com']);
     expect(failures).toEqual([{ template: 'trialEnding', userId: 'busy', code: 'RESEND_503' }]);
     // The failed claim is given back for the next round; the sent ones stay claimed.
@@ -118,12 +118,34 @@ describe('trial reminders', () => {
       'busy',
       'RESEND_429',
     );
-    expect(await reminders.run()).toEqual({ ending: 1, ended: 0, failed: 1, stopped: true });
+    expect(await reminders.run()).toEqual({
+      ending: 1,
+      ended: 0,
+      failed: 1,
+      stopped: 'provider limit',
+    });
     // `later` and the trial-ended batch (`over`) wait for the next round.
     expect(tried).toEqual(['first@example.com', 'busy@example.com']);
     expect(outbox.map((m) => m.to)).toEqual(['first@example.com']);
     expect(failures).toEqual([{ template: 'trialEnding', userId: 'busy', code: 'RESEND_429' }]);
     expect([...sent]).toEqual(['first:trial-ending']);
+  });
+
+  it('stops the round when the provider refuses the key (401), before the trial-ended batch (#218)', async () => {
+    const { reminders, failures, sent, tried } = setup(
+      [person('busy', 6), person('later', 6), person('over', 7.5)],
+      'busy',
+      'RESEND_401',
+    );
+    expect(await reminders.run()).toEqual({
+      ending: 0,
+      ended: 0,
+      failed: 1,
+      stopped: 'provider refused',
+    });
+    expect(tried).toEqual(['busy@example.com']);
+    expect(failures).toEqual([{ template: 'trialEnding', userId: 'busy', code: 'RESEND_401' }]);
+    expect(sent.size).toBe(0);
   });
 
   it('falls back to English for a language it does not know', async () => {

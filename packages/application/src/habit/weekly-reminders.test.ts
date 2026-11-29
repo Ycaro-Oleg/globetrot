@@ -65,8 +65,8 @@ const SUNDAY = '2026-11-29T15:00:00.000Z';
 describe('the weekly reminder (ADR-0026)', () => {
   it('writes on the person’s Sunday, once, in their language, linking to Today', async () => {
     const { reminders, email } = setup(SUNDAY, [target()]);
-    expect(await reminders.run()).toEqual({ sent: 1, failed: 0, stopped: false });
-    expect(await reminders.run()).toEqual({ sent: 0, failed: 0, stopped: false });
+    expect(await reminders.run()).toEqual({ sent: 1, failed: 0, stopped: null });
+    expect(await reminders.run()).toEqual({ sent: 0, failed: 0, stopped: null });
     expect(email.sent).toHaveLength(1);
     expect(email.sent[0]).toMatchObject({ template: 'weeklyCheckin', locale: 'pt-BR' });
     expect(email.sent[0]?.data.url).toBe('https://globetrot.example/app/today');
@@ -75,9 +75,9 @@ describe('the weekly reminder (ADR-0026)', () => {
   it('waits until it is Sunday where the person is, and tries again when sending failed', async () => {
     // Saturday 23:30 in São Paulo is already Sunday in UTC.
     const early = setup('2026-11-29T02:30:00.000Z', [target()]);
-    expect(await early.reminders.run()).toEqual({ sent: 0, failed: 0, stopped: false });
+    expect(await early.reminders.run()).toEqual({ sent: 0, failed: 0, stopped: null });
     const failing = setup(SUNDAY, [target()], { failFor: () => new Error('smtp down') });
-    expect(await failing.reminders.run()).toEqual({ sent: 0, failed: 1, stopped: false });
+    expect(await failing.reminders.run()).toEqual({ sent: 0, failed: 1, stopped: null });
     expect(failing.claimed.size).toBe(0);
   });
 });
@@ -93,14 +93,14 @@ describe('a failed reminder in a batch (#218)', () => {
     const run = setup(SUNDAY, three, {
       failFor: (to) => (to.startsWith('bia@') ? deliveryError('RESEND_503') : undefined),
     });
-    expect(await run.reminders.run()).toEqual({ sent: 2, failed: 1, stopped: false });
+    expect(await run.reminders.run()).toEqual({ sent: 2, failed: 1, stopped: null });
     expect(run.email.sent.map((m) => m.to)).toEqual(['ana@example.com', 'caio@example.com']);
     expect(run.failures).toEqual([
       { template: 'weeklyCheckin', userId: 'u-bia', code: 'RESEND_503' },
     ]);
     // Only the failed claim is given back: the next round retries Bia, and nobody gets it twice.
     expect([...run.claimed].sort()).toEqual(['u-ana', 'u-caio']);
-    expect(await run.reminders.run()).toEqual({ sent: 0, failed: 1, stopped: false });
+    expect(await run.reminders.run()).toEqual({ sent: 0, failed: 1, stopped: null });
     expect(run.email.sent).toHaveLength(2);
   });
 
@@ -117,7 +117,7 @@ describe('a failed reminder in a batch (#218)', () => {
       failFor: (to) => (to.startsWith('ana@') ? deliveryError('RESEND_500') : undefined),
       onFailure: () => Promise.reject(new Error('database down')),
     });
-    expect(await run.reminders.run()).toEqual({ sent: 2, failed: 1, stopped: false });
+    expect(await run.reminders.run()).toEqual({ sent: 2, failed: 1, stopped: null });
   });
 
   it('stops the batch at the provider’s limit: nobody after is tried or claimed, reported once', async () => {
@@ -128,12 +128,28 @@ describe('a failed reminder in a batch (#218)', () => {
         return to.startsWith('bia@') ? deliveryError('RESEND_429') : undefined;
       },
     });
-    expect(await run.reminders.run()).toEqual({ sent: 1, failed: 1, stopped: true });
+    expect(await run.reminders.run()).toEqual({ sent: 1, failed: 1, stopped: 'provider limit' });
     expect(tried).toEqual(['ana@example.com', 'bia@example.com']);
     expect(run.failures).toEqual([
       { template: 'weeklyCheckin', userId: 'u-bia', code: 'RESEND_429' },
     ]);
     // Ana's claim stays; Bia's is given back; Caio was never claimed.
     expect([...run.claimed]).toEqual(['u-ana']);
+  });
+
+  it('stops the batch when the provider refuses the account (403: a sending domain no longer verified)', async () => {
+    const tried: string[] = [];
+    const run = setup(SUNDAY, three, {
+      failFor: (to) => {
+        tried.push(to);
+        return deliveryError('RESEND_403');
+      },
+    });
+    expect(await run.reminders.run()).toEqual({ sent: 0, failed: 1, stopped: 'provider refused' });
+    expect(tried).toEqual(['ana@example.com']);
+    expect(run.failures).toEqual([
+      { template: 'weeklyCheckin', userId: 'u-ana', code: 'RESEND_403' },
+    ]);
+    expect(run.claimed.size).toBe(0);
   });
 });
