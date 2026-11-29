@@ -5,7 +5,7 @@ import {
   TRIAL_TERMS,
 } from '@globetrot/domain';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@globetrot/i18n';
-import { reportFailure } from '../email/batch';
+import { isProviderLimit, reportFailure } from '../email/batch';
 import { emailErrorCode, type EmailPort, type EmailSendFailure } from '../email/templates';
 import type { Clock } from '../ports';
 
@@ -42,7 +42,9 @@ const BATCH = 100;
 /**
  * The two trial emails (ADR-0019): two days before the free week ends, and once after it ended. Each is sent at
  * most once per account: it is claimed before sending and the claim is given back if sending fails. A failure is
- * handed to `onFailure` with its code only (#218), and the batch goes on with the next person.
+ * handed to `onFailure` with its code only (#218), and the batch goes on with the next person, except at the
+ * provider's limit (`RESEND_429` after the adapter's retries): then the round stops (`stopped`), so the rest are
+ * neither tried nor claimed.
  */
 export function createTrialReminders(deps: {
   readonly store: TrialNoticeStore;
@@ -83,19 +85,18 @@ export function createTrialReminders(deps: {
         sent += 1;
       } catch (error) {
         failed += 1;
+        const code = emailErrorCode(error);
         await deps.store.release(target.userId, kind);
-        await reportFailure(deps.onFailure, {
-          template,
-          userId: target.userId,
-          code: emailErrorCode(error),
-        });
+        await reportFailure(deps.onFailure, { template, userId: target.userId, code });
+        // The provider's limit: nobody after is tried (or claimed) this round.
+        if (isProviderLimit(code)) return { sent, failed, stopped: true };
       }
     }
-    return { sent, failed };
+    return { sent, failed, stopped: false };
   }
 
   return {
-    async run(): Promise<{ ending: number; ended: number; failed: number }> {
+    async run(): Promise<{ ending: number; ended: number; failed: number; stopped: boolean }> {
       const now = deps.clock.now();
       const t = now.getTime();
       // Ends within the next 48 hours: signed up between 7 days ago and 5 days ago.
@@ -107,13 +108,21 @@ export function createTrialReminders(deps: {
         },
         now,
       );
+      // At the provider's limit the second kind would only fail the same way: it waits for the next round.
+      if (ending.stopped)
+        return { ending: ending.sent, ended: 0, failed: ending.failed, stopped: true };
       // Ended in the last 3 days.
       const ended = await send(
         'trial-ended',
         { after: new Date(t - trial - TRIAL_ENDED_NOTICE_DAYS * DAY), upTo: new Date(t - trial) },
         now,
       );
-      return { ending: ending.sent, ended: ended.sent, failed: ending.failed + ended.failed };
+      return {
+        ending: ending.sent,
+        ended: ended.sent,
+        failed: ending.failed + ended.failed,
+        stopped: ended.stopped,
+      };
     },
   };
 }

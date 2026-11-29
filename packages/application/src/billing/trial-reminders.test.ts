@@ -44,18 +44,20 @@ function store(people: TrialNoticeTarget[]) {
   return { port, sent, ranges };
 }
 
-function setup(people: TrialNoticeTarget[], failFor: string | null = null) {
+function setup(people: TrialNoticeTarget[], failFor: string | null = null, code = 'RESEND_503') {
   const s = store(people);
   const outbox: EmailMessage[] = [];
   const failures: EmailSendFailure[] = [];
+  const tried: string[] = [];
   const reminders = createTrialReminders({
     store: s.port,
     clock: { now: () => NOW },
     appUrl: 'https://globetrot.example',
     email: {
       async send(message) {
+        tried.push(message.to);
         if (message.to.startsWith(failFor ?? '\u0000'))
-          throw Object.assign(new Error('failed (RESEND_429)'), { code: 'RESEND_429' });
+          throw Object.assign(new Error(`failed (${code})`), { code });
         outbox.push(message);
       },
     },
@@ -63,7 +65,7 @@ function setup(people: TrialNoticeTarget[], failFor: string | null = null) {
       failures.push(failure);
     },
   });
-  return { ...s, outbox, failures, reminders };
+  return { ...s, outbox, failures, tried, reminders };
 }
 
 describe('trial reminders', () => {
@@ -74,7 +76,7 @@ describe('trial reminders', () => {
       person('over', 7.5),
       person('old', 12),
     ]);
-    expect(await reminders.run()).toEqual({ ending: 1, ended: 1, failed: 0 });
+    expect(await reminders.run()).toEqual({ ending: 1, ended: 1, failed: 0, stopped: false });
     expect(outbox.map((m) => [m.to, m.template, m.locale])).toEqual([
       ['soon@example.com', 'trialEnding', 'pt-BR'],
       ['over@example.com', 'trialEnded', 'en'],
@@ -90,7 +92,7 @@ describe('trial reminders', () => {
 
   it('sends each email once, and tries again later when sending failed', async () => {
     const { reminders, outbox } = setup([person('soon', 6)], 'soon');
-    expect(await reminders.run()).toEqual({ ending: 0, ended: 0, failed: 1 });
+    expect(await reminders.run()).toEqual({ ending: 0, ended: 0, failed: 1, stopped: false });
     const again = setup([person('soon', 6)]);
     await again.reminders.run();
     await again.reminders.run();
@@ -103,11 +105,25 @@ describe('trial reminders', () => {
       [person('busy', 6), person('soon', 6), person('over', 7.5)],
       'busy',
     );
-    expect(await reminders.run()).toEqual({ ending: 1, ended: 1, failed: 1 });
+    expect(await reminders.run()).toEqual({ ending: 1, ended: 1, failed: 1, stopped: false });
     expect(outbox.map((m) => m.to)).toEqual(['soon@example.com', 'over@example.com']);
-    expect(failures).toEqual([{ template: 'trialEnding', userId: 'busy', code: 'RESEND_429' }]);
+    expect(failures).toEqual([{ template: 'trialEnding', userId: 'busy', code: 'RESEND_503' }]);
     // The failed claim is given back for the next round; the sent ones stay claimed.
     expect([...sent].sort()).toEqual(['over:trial-ended', 'soon:trial-ending']);
+  });
+
+  it('stops the round at the provider’s limit: nobody after is tried or claimed, reported once (#218)', async () => {
+    const { reminders, outbox, failures, sent, tried } = setup(
+      [person('first', 6), person('busy', 6), person('later', 6), person('over', 7.5)],
+      'busy',
+      'RESEND_429',
+    );
+    expect(await reminders.run()).toEqual({ ending: 1, ended: 0, failed: 1, stopped: true });
+    // `later` and the trial-ended batch (`over`) wait for the next round.
+    expect(tried).toEqual(['first@example.com', 'busy@example.com']);
+    expect(outbox.map((m) => m.to)).toEqual(['first@example.com']);
+    expect(failures).toEqual([{ template: 'trialEnding', userId: 'busy', code: 'RESEND_429' }]);
+    expect([...sent]).toEqual(['first:trial-ending']);
   });
 
   it('falls back to English for a language it does not know', async () => {

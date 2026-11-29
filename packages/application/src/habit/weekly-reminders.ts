@@ -1,6 +1,6 @@
 import { isoWeekOf, localDateIn } from '@globetrot/domain';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@globetrot/i18n';
-import { reportFailure } from '../email/batch';
+import { isProviderLimit, reportFailure } from '../email/batch';
 import { emailErrorCode, type EmailPort, type EmailSendFailure } from '../email/templates';
 import type { Clock } from '../ports';
 
@@ -28,7 +28,9 @@ const BATCH = 200;
 /**
  * The weekly saving reminder (ADR-0026): on the person's Sunday, if the week has no check-in yet, one short email
  * with the link to check in. At most one per person and week; claimed before sending, given back if it failed.
- * A failure is handed to `onFailure` with its code only (#218), and the batch goes on with the next person.
+ * A failure is handed to `onFailure` with its code only (#218), and the batch goes on with the next person,
+ * except at the provider's limit (`RESEND_429` after the adapter's retries): then the batch stops for the round
+ * (`stopped`), so the rest are neither tried nor claimed.
  */
 export function createWeeklyReminders(deps: {
   readonly store: WeeklyNoticeStore;
@@ -39,7 +41,7 @@ export function createWeeklyReminders(deps: {
 }) {
   const todayUrl = new URL('/app/today', deps.appUrl).toString();
   return {
-    async run(): Promise<{ sent: number; failed: number }> {
+    async run(): Promise<{ sent: number; failed: number; stopped: boolean }> {
       const now = deps.clock.now();
       const week = isoWeekOf(localDateIn(now, null));
       let sent = 0;
@@ -69,15 +71,18 @@ export function createWeeklyReminders(deps: {
           sent += 1;
         } catch (error) {
           failed += 1;
+          const code = emailErrorCode(error);
           await deps.store.release(target.userId, week);
           await reportFailure(deps.onFailure, {
             template: 'weeklyCheckin',
             userId: target.userId,
-            code: emailErrorCode(error),
+            code,
           });
+          // The provider's limit: nobody after is tried (or claimed) this round.
+          if (isProviderLimit(code)) return { sent, failed, stopped: true };
         }
       }
-      return { sent, failed };
+      return { sent, failed, stopped: false };
     },
   };
 }
