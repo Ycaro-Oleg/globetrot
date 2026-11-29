@@ -1,11 +1,12 @@
+import { catalogs } from '@globetrot/i18n';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { apiInternalUrl } from '../../../lib/api-proxy';
-import { confirmInterest, listLocale } from '../../../lib/leads';
+import { LEAD_TOKEN_PATTERN, listLocale } from '../../../lib/leads';
+import { ConfirmListButton } from '../../_interest-list/confirm-list-button';
 import styles from '../../_interest-list/interest-list.module.css';
 import { SITE_NAME } from '../../site';
-import { LeadCaptured } from './lead-captured';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,22 +27,33 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 /**
- * The confirmation link of a list email (#191's contract): confirmed, already confirmed, expired or not found, in
- * the email's language, each with the way back to the landing. Confirming twice changes nothing.
+ * The confirmation link of a list email (#191's contract), in the email's language (`lang`). Opening it changes
+ * nothing: the person confirms with the button, and then sees confirmed, already confirmed, expired or not found,
+ * each with the way back to the landing. A link without a well-formed token says "not found" at once.
  */
 export default async function ConfirmListPage({ searchParams }: Props) {
   const locale = await pageLocale(searchParams);
+  const raw = (await searchParams).token;
+  const token = typeof raw === 'string' && LEAD_TOKEN_PATTERN.test(raw) ? raw : null;
   const t = await getTranslations({ locale, namespace: 'interestList.confirm' });
-  const answer = await confirmInterest((await searchParams).token, { apiUrl: apiInternalUrl() });
-  const state = answer?.result ?? 'unavailable';
   return (
     <main className={styles.page} lang={locale}>
-      <h1>{t(`${state}.title`)}</h1>
-      <p>{t(`${state}.body`)}</p>
-      <p>
-        <Link href="/">{t('back')}</Link>
-      </p>
-      {answer?.result === 'confirmed' && !answer.internal ? <LeadCaptured /> : null}
+      {token ? (
+        <NextIntlClientProvider
+          locale={locale}
+          messages={{ interestList: catalogs[locale].interestList }}
+        >
+          <ConfirmListButton token={token} />
+        </NextIntlClientProvider>
+      ) : (
+        <>
+          <h1>{t('not_found.title')}</h1>
+          <p>{t('not_found.body')}</p>
+          <p>
+            <Link href="/">{t('back')}</Link>
+          </p>
+        </>
+      )}
     </main>
   );
 }

@@ -24,6 +24,7 @@ import {
   writeConsent,
   type Consent,
 } from '../lib/analytics';
+import { carriesToken } from '../lib/safe-url';
 import styles from './analytics.module.css';
 
 const META_LOADER = (
@@ -93,6 +94,9 @@ export function Analytics() {
     if (excluded === true) window.fbq?.('consent', 'revoke');
   }, [excluded]);
 
+  // The Pixel and Plausible send the raw page address on load: not on a page whose address carries a token
+  // (`/list/*`, `/reset-password`). PostHog loads there, and its `before_send` drops the query string.
+  const tokenPage = carriesToken(pathname);
   const asks = metaPixelId !== null || posthogKey !== null;
   const open = asks && excluded === false && (consent === null || reopened);
 
@@ -137,7 +141,7 @@ export function Analytics() {
 
   return (
     <>
-      {plausibleDomain && excluded === false ? (
+      {plausibleDomain && excluded === false && !tokenPage ? (
         <Script
           defer
           data-domain={plausibleDomain}
@@ -146,7 +150,7 @@ export function Analytics() {
           strategy="afterInteractive"
         />
       ) : null}
-      {metaPixelId && consent === 'granted' && excluded === false ? (
+      {metaPixelId && consent === 'granted' && excluded === false && !tokenPage ? (
         <Script id="meta-pixel" strategy="afterInteractive">
           {META_LOADER(metaPixelId)}
         </Script>

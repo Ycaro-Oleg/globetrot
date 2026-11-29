@@ -74,29 +74,23 @@ describe('joinInterestList', () => {
 });
 
 describe('confirmInterest', () => {
-  const apiUrl = 'http://api.internal:4000';
-
-  it('asks the API with the token and reads its result', async () => {
-    const seen: Request[] = [];
-    const answer = await confirmInterest(TOKEN, {
-      apiUrl,
-      fetch: async (input) => {
-        seen.push(input as Request);
-        return Response.json({ result: 'confirmed', internal: false });
-      },
+  it('posts the token to the web origin and reads its result', async () => {
+    const fetchImpl = vi.fn(async () => Response.json({ result: 'confirmed', internal: false }));
+    expect(await confirmInterest(TOKEN, fetchImpl)).toEqual({
+      result: 'confirmed',
+      internal: false,
     });
-    expect(answer).toEqual({ result: 'confirmed', internal: false });
-    expect(seen[0]?.url).toBe('http://api.internal:4000/v1/leads/confirm');
-    expect(seen[0]?.method).toBe('POST');
-    expect(await seen[0]?.json()).toEqual({ token: TOKEN });
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/v1/leads/confirm');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({ token: TOKEN });
   });
 
   it('keeps the internal flag', async () => {
     expect(
-      await confirmInterest(TOKEN, {
-        apiUrl,
-        fetch: async () => Response.json({ result: 'already_confirmed', internal: true }),
-      }),
+      await confirmInterest(TOKEN, async () =>
+        Response.json({ result: 'already_confirmed', internal: true }),
+      ),
     ).toEqual({ result: 'already_confirmed', internal: true });
   });
 
@@ -109,31 +103,24 @@ describe('confirmInterest', () => {
       'has spaces in it but is long enough',
       'x'.repeat(201),
     ]) {
-      expect(await confirmInterest(token, { apiUrl, fetch: fetchImpl })).toEqual({
+      expect(await confirmInterest(token, fetchImpl)).toEqual({
         result: 'not_found',
         internal: false,
       });
     }
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect(await confirmInterest(TOKEN, { apiUrl, fetch: async () => problem(422, {}) })).toEqual({
+    expect(await confirmInterest(TOKEN, async () => problem(422, {}))).toEqual({
       result: 'not_found',
       internal: false,
     });
   });
 
   it('is null when the API does not answer or answers something else', async () => {
+    expect(await confirmInterest(TOKEN, async () => problem(500, {}))).toBeNull();
+    expect(await confirmInterest(TOKEN, async () => Response.json({ result: 'ok' }))).toBeNull();
     expect(
-      await confirmInterest(TOKEN, { apiUrl, fetch: async () => problem(500, {}) }),
-    ).toBeNull();
-    expect(
-      await confirmInterest(TOKEN, { apiUrl, fetch: async () => Response.json({ result: 'ok' }) }),
-    ).toBeNull();
-    expect(
-      await confirmInterest(TOKEN, {
-        apiUrl,
-        fetch: async () => {
-          throw new TypeError('fetch failed');
-        },
+      await confirmInterest(TOKEN, async () => {
+        throw new TypeError('fetch failed');
       }),
     ).toBeNull();
   });

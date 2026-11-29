@@ -1,7 +1,7 @@
 /**
  * The interest list (#191, ADR-0037): visitors without an account leave an email, confirm it, and can leave in
  * one click. Talks to the public `/v1/leads` routes (`docs/architecture/api-contracts.md`, "The interest list").
- * The browser calls the web origin, which proxies `/v1/*`; the confirm page calls the API from the server.
+ * The browser calls the web origin, which proxies `/v1/*`.
  */
 
 import type { VisitOrigin } from './analytics';
@@ -114,25 +114,23 @@ const CONFIRM_RESULTS: readonly ConfirmResult[] = [
 ];
 
 /**
- * Confirms an entry from its email link (the server calls the API directly). A malformed token is "not found"
- * without asking; `null` when the API does not answer, so the page can say "try again" instead of guessing.
+ * Confirms an entry, from the confirm page's button (never on page load, so a link scanner opening the email
+ * confirms nobody). A malformed token is "not found" without asking; `null` when the API does not answer, so the
+ * page can say "try again" instead of guessing.
  */
 export async function confirmInterest(
   token: unknown,
-  options: { apiUrl: string; fetch?: typeof fetch; timeoutMs?: number },
+  fetchImpl: typeof fetch = fetch,
 ): Promise<{ result: ConfirmResult; internal: boolean } | null> {
   if (typeof token !== 'string' || !LEAD_TOKEN_PATTERN.test(token)) {
     return { result: 'not_found', internal: false };
   }
   try {
-    const response = await (options.fetch ?? fetch)(
-      new Request(new URL('/v1/leads/confirm', options.apiUrl), {
-        method: 'POST',
-        headers: json,
-        body: JSON.stringify({ token }),
-        signal: AbortSignal.timeout(options.timeoutMs ?? 5_000),
-      }),
-    );
+    const response = await fetchImpl('/v1/leads/confirm', {
+      method: 'POST',
+      headers: json,
+      body: JSON.stringify({ token }),
+    });
     if (response.status === 422) return { result: 'not_found', internal: false };
     if (!response.ok) return null;
     const body = (await response.json()) as { result?: unknown; internal?: unknown };

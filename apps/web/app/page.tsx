@@ -11,6 +11,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { isInterestListEnabled } from '../lib/flags';
 import { siteOrigin } from '../lib/site-url';
 import { setScaffoldLocale } from './actions';
 import { LandingLiveMap } from './landing-live-map';
@@ -402,10 +403,12 @@ export default function HomePage() {
             </Link>
           </div>
         </section>
-        {/* For visitors not ready to sign up: below "Try free", never instead of it. */}
-        <div className={styles.band}>
-          <InterestListForm source="landing" locale={locale === 'pt-BR' ? 'pt-BR' : 'en'} />
-        </div>
+        {/* For visitors not ready to sign up: below "Try free", never instead of it. Off until the owner says. */}
+        {isInterestListEnabled() ? (
+          <div className={styles.band}>
+            <InterestListForm source="landing" locale={locale === 'pt-BR' ? 'pt-BR' : 'en'} />
+          </div>
+        ) : null}
         <LandingReveal />
         <LandingScroll />
         <LandingAnchors />

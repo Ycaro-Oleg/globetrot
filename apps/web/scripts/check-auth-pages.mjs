@@ -414,6 +414,8 @@ const readBody = (request) =>
     });
   });
 
+/** How many times the stand-in was asked to confirm a list entry: opening the confirm page must not ask. */
+let listConfirmCalls = 0;
 const stub = createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', 'http://stub');
   const signedIn = (request.headers.cookie ?? '').includes(SESSION);
@@ -453,6 +455,7 @@ const stub = createServer(async (request, response) => {
       : reply(response, 422, { code: 'VALIDATION_FAILED', errors: [{ field: invalid }] });
   }
   if (route === 'POST /v1/leads/confirm') {
+    listConfirmCalls += 1;
     const result = String(body.token ?? '').split('-token-')[0];
     return reply(response, 200, {
       result: ['confirmed', 'already_confirmed', 'expired'].includes(result) ? result : 'not_found',
@@ -645,7 +648,8 @@ async function waitUntilUp(url) {
 
 // The main app has Pip switched off (the default) and the community on, so its screens are checked; a second
 // copy has Pip on and the community off (the default), to check both states of each flag.
-const main = launch({ FEATURE_COMMUNITY: 'true' });
+// The interest list form is off unless the owner switches it on; the main server has it on, the Pip one off.
+const main = launch({ FEATURE_COMMUNITY: 'true', FEATURE_INTEREST_LIST: 'true' });
 const withPip = launch({ FEATURE_PIP: 'true' });
 const base = main.url;
 const pipBase = withPip.url;
@@ -1365,9 +1369,27 @@ try {
           );
         }
 
-        // The confirmation link, for each answer.
+        // The confirmation link: opening it confirms nothing (a link scanner does that); the button does, and
+        // then shows each answer.
         for (const result of ['confirmed', 'already_confirmed', 'expired', 'not_found']) {
+          const callsBefore = listConfirmCalls;
           await go(page, `${base}/list/confirm?token=${result}-token-abcdefghijkl&lang=${locale}`);
+          await page.getByRole('heading', { level: 1, name: list.confirm.title }).waitFor();
+          check(
+            listConfirmCalls === callsBefore,
+            `${where}: opening /list/confirm confirmed without a press`,
+          );
+          check(
+            await page.getByText(list.promise, { exact: true }).isVisible(),
+            `${where}: /list/confirm does not repeat what the emails are`,
+          );
+          if (result === 'confirmed') await listAxe(page, 'list-confirm', 'main');
+          await page.getByRole('button', { name: list.confirm.submit, exact: true }).click();
+          await page.getByRole('heading', { level: 1, name: list.confirm[result].title }).waitFor();
+          check(
+            listConfirmCalls === callsBefore + 1,
+            `${where}: the confirm button did not ask once`,
+          );
           check(
             (await page.getByRole('heading', { level: 1 }).textContent()) ===
               list.confirm[result].title,
@@ -1379,6 +1401,29 @@ try {
           );
           await listAxe(page, `list-confirm-${result}`, 'main');
         }
+        // With the switch off (the Pip server), the landing and the itinerary have no form, and the email pages
+        // still work.
+        if (viewport === VIEWPORTS.desktop) {
+          for (const path of ['/', new URL(itinerary).pathname]) {
+            await go(page, `${pipBase}${path}`);
+            check(
+              (await page.locator('[data-interest-list]').count()) === 0,
+              `${where}: ${path} shows the interest list form with FEATURE_INTEREST_LIST unset`,
+            );
+          }
+          await go(page, `${pipBase}/list/confirm?token=expired-token-abcdefghijkl&lang=${locale}`);
+          await page.getByRole('button', { name: list.confirm.submit, exact: true }).click();
+          await page.getByRole('heading', { level: 1, name: list.confirm.expired.title }).waitFor();
+        }
+
+        // An incomplete link says so at once, with no button to press.
+        await go(page, `${base}/list/confirm?lang=${locale}`);
+        check(
+          (await page.getByRole('heading', { level: 1 }).textContent()) ===
+            list.confirm.not_found.title &&
+            (await page.getByRole('button', { name: list.confirm.submit }).count()) === 0,
+          `${where}: /list/confirm without a token does not say the link is incomplete`,
+        );
 
         // Leaving: the page alone unsubscribes nobody; the button does.
         await go(page, `${base}/list/unsubscribe?token=leave-token-abcdefghijkl&lang=${locale}`);

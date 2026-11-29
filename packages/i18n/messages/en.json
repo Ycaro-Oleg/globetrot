@@ -1714,6 +1714,9 @@
     "confirm": {
       "pageTitle": "The interest list",
       "back": "Back to Globetrot",
+      "title": "Confirm your email",
+      "submit": "Confirm my email",
+      "pending": "Confirming your email…",
       "confirmed": {
         "title": "You are on the list",
         "body": "Thank you. We will write at most twice a month, and every email has a link to leave in one click."
@@ -1732,7 +1735,7 @@
       },
       "unavailable": {
         "title": "We could not check this link right now",
-        "body": "Open the link from the email again in a moment."
+        "body": "Press the button again in a moment."
       }
     },
     "leave": {
