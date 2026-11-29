@@ -1,6 +1,6 @@
 # 0037. An interest list with double opt-in
 
-- Status: Proposed (the CTO asked for it on 2026-11-27; the owner accepts it with the merge of #191)
+- Status: Accepted (the owner accepted it on 2026-11-29 with the merge of #191; the CTO asked for it on 2026-11-27)
 - Date: 2026-11-27
 
 ## Context
