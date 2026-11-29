@@ -8,6 +8,8 @@
  * page's `locale`. The team's own devices send nothing (`docs/engineering/analytics.md`).
  */
 
+import { scrubUrls } from './safe-url';
+
 export const CONSENT_COOKIE = 'globetrot.consent';
 export type Consent = 'granted' | 'denied';
 
@@ -24,7 +26,9 @@ export type ConversionEvent =
   | 'savings_checkin'
   | 'member_invited'
   | 'member_joined'
-  | 'pass_bought';
+  | 'pass_bought'
+  | 'lead_submitted'
+  | 'lead_captured';
 
 const CONVERSION_EVENTS: readonly ConversionEvent[] = [
   'cta_click',
@@ -39,9 +43,14 @@ const CONVERSION_EVENTS: readonly ConversionEvent[] = [
   'member_invited',
   'member_joined',
   'pass_bought',
+  'lead_submitted',
+  'lead_captured',
 ];
 
-/** Only the campaign moments reach the Meta Pixel; the product steps stay in Plausible and PostHog. */
+/**
+ * Only the campaign moments reach the Meta Pixel; the product steps stay in Plausible and PostHog. The interest
+ * list's events (#192) stay out of the Pixel too.
+ */
 const META_EVENTS: Partial<
   Record<ConversionEvent, [method: 'track' | 'trackCustom', name: string]>
 > = {
@@ -225,8 +234,9 @@ export function pageLocale(): AnalyticsLocale {
 }
 
 /**
- * PostHog's last step before an event leaves (pageviews included): nothing from the team's devices, and the
- * page's `locale` added. It never adds anything else.
+ * PostHog's last step before an event leaves (pageviews included): nothing from the team's devices, every
+ * address without its query string but the `utm_*` tags (`lib/safe-url.ts`: a list or password-reset token never
+ * leaves), and the page's `locale` added. It never adds anything else.
  */
 export function prepareEvent<T extends { properties?: Record<string, unknown> }>(
   event: T | null,
@@ -234,7 +244,10 @@ export function prepareEvent<T extends { properties?: Record<string, unknown> }>
   locale: AnalyticsLocale,
 ): T | null {
   if (!event || excluded) return null;
-  return { ...event, properties: { ...event.properties, locale } };
+  return {
+    ...scrubUrls(event),
+    properties: { ...scrubUrls(event.properties ?? {}), locale },
+  };
 }
 
 /**

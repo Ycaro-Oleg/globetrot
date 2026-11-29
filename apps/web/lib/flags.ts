@@ -20,3 +20,14 @@ export function isCommunityEnabled(
 ): boolean {
   return env.FEATURE_COMMUNITY === 'true';
 }
+
+/**
+ * The interest list form on the landing and the public itineraries (#192). Off until the owner switches it on
+ * (ADR-0037: nothing is collected in production before that). The pages the list emails link to (`/list/confirm`,
+ * `/list/unsubscribe`) stay on either way, so emails already sent keep working.
+ */
+export function isInterestListEnabled(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env.FEATURE_INTEREST_LIST === 'true';
+}

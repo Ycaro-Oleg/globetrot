@@ -414,6 +414,8 @@ const readBody = (request) =>
     });
   });
 
+/** How many times the stand-in was asked to confirm a list entry: opening the confirm page must not ask. */
+let listConfirmCalls = 0;
 const stub = createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', 'http://stub');
   const signedIn = (request.headers.cookie ?? '').includes(SESSION);
@@ -421,6 +423,47 @@ const stub = createServer(async (request, response) => {
   const route = `${request.method} ${url.pathname}`;
 
   if (route === 'GET /v1/auth/providers') return reply(response, 200, { providers: ['google'] });
+  // The interest list (#191's contract), for the form and the email links (#192).
+  if (route === 'POST /v1/leads') {
+    if (body.email === 'limit@example.com') {
+      return reply(response, 429, { code: 'RATE_LIMITED' }, { 'retry-after': '60' });
+    }
+    // As strict as the real route: an odd `internal` or origin field is refused, so the form must get them right.
+    const origin = body.origin ?? {};
+    const originOk =
+      typeof origin === 'object' &&
+      Object.entries(origin).every(
+        ([name, value]) =>
+          typeof value === 'string' &&
+          value.trim() !== '' &&
+          (name === 'utm_source' ||
+            name === 'utm_medium' ||
+            name === 'utm_campaign' ||
+            (name === 'referrer_domain' && /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$/.test(value)) ||
+            (name === 'landing_path' && /^\/[^?#\s]*$/.test(value))),
+      );
+    const invalid =
+      body.consent !== true
+        ? 'consent'
+        : body.internal !== undefined && typeof body.internal !== 'boolean'
+          ? 'internal'
+          : originOk
+            ? null
+            : 'origin';
+    return invalid === null
+      ? reply(response, 202, { accepted: true })
+      : reply(response, 422, { code: 'VALIDATION_FAILED', errors: [{ field: invalid }] });
+  }
+  if (route === 'POST /v1/leads/confirm') {
+    listConfirmCalls += 1;
+    const result = String(body.token ?? '').split('-token-')[0];
+    return reply(response, 200, {
+      result: ['confirmed', 'already_confirmed', 'expired'].includes(result) ? result : 'not_found',
+      internal: false,
+    });
+  }
+  if (route === 'POST /v1/leads/unsubscribe')
+    return reply(response, 200, { result: 'unsubscribed' });
   if (route === 'GET /v1/me') {
     return signedIn
       ? reply(response, 200, USER)
@@ -605,7 +648,8 @@ async function waitUntilUp(url) {
 
 // The main app has Pip switched off (the default) and the community on, so its screens are checked; a second
 // copy has Pip on and the community off (the default), to check both states of each flag.
-const main = launch({ FEATURE_COMMUNITY: 'true' });
+// The interest list form is off unless the owner switches it on; the main server has it on, the Pip one off.
+const main = launch({ FEATURE_COMMUNITY: 'true', FEATURE_INTEREST_LIST: 'true' });
 const withPip = launch({ FEATURE_PIP: 'true' });
 const base = main.url;
 const pipBase = withPip.url;
@@ -1220,6 +1264,182 @@ try {
         }
       }
     });
+  }
+
+  // -------------------------------------------------------------------------------------------------------
+  // The interest list (#192): the form's states on a public itinerary, from the keyboard, and the pages the
+  // emails link to, through axe in both themes and languages, on a phone and a desktop.
+  // -------------------------------------------------------------------------------------------------------
+  for (const locale of ['en', 'pt-BR']) {
+    const list = CATALOGS[locale].interestList;
+    const itinerary = `${base}${locale === 'pt-BR' ? '/roteiros/portugal' : '/itineraries/portugal'}`;
+    for (const viewport of [VIEWPORTS.phone, VIEWPORTS.desktop]) {
+      const where = `${locale}/${viewport.width}px`;
+      const listAxe = async (page, name, selector) => {
+        for (const theme of ['day', 'red-eye']) {
+          await page.evaluate(
+            (value) => document.documentElement.setAttribute('data-theme', value),
+            theme,
+          );
+          const results = await new AxeBuilder({ page })
+            .include(selector)
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze();
+          for (const violation of results.violations) {
+            failures.push(
+              `axe ${theme}/${where}/${name}: ${violation.id} (${violation.nodes.map((node) => node.target.join(' ')).join(' | ')})`,
+            );
+          }
+        }
+      };
+      const { context, page } = await open(locale, { viewport });
+      try {
+        const form = page.locator('[data-interest-list]');
+        const submit = form.getByRole('button', { name: list.submit, exact: true });
+        const email = form.getByLabel(list.email, { exact: true });
+        const consent = form.getByRole('checkbox', { name: list.consent });
+
+        await go(page, itinerary);
+        await listAxe(page, 'list-form', '[data-interest-list]');
+        check(!(await consent.isChecked()), `${where}: the consent box starts ticked`);
+
+        // An empty submit names both problems, in text, and moves the focus to the email.
+        await submit.click();
+        await form.getByRole('alert').filter({ hasText: list.errors.requiredEmail }).waitFor();
+        check(
+          (await email.getAttribute('aria-invalid')) === 'true' &&
+            (await email.evaluate((element) => element === document.activeElement)),
+          `${where}: the empty email is not marked invalid and focused`,
+        );
+        check(
+          await form.getByText(list.errors.consentRequired).isVisible(),
+          `${where}: the unticked consent box is not explained`,
+        );
+        await listAxe(page, 'list-errors', '[data-interest-list]');
+
+        // Too many attempts.
+        await email.fill('limit@example.com');
+        // The box is ticked through its visible label, as a person does.
+        await form.getByText(list.consent, { exact: true }).click();
+        check(await consent.isChecked(), `${where}: the consent label does not tick the box`);
+        await submit.click();
+        await form.getByRole('alert').filter({ hasText: list.errors.rateLimited }).waitFor();
+        await listAxe(page, 'list-rate-limited', '[data-interest-list]');
+
+        // The keyboard alone: type, tick with Space, reach the button and press Enter.
+        await go(page, itinerary);
+        await email.focus();
+        await page.keyboard.type('new@example.com');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        const isLead = (request) =>
+          request.method() === 'POST' && new URL(request.url()).pathname === '/v1/leads';
+        const leadSent = page.waitForRequest(isLead);
+        await page.keyboard.press('Enter');
+        await form.getByRole('heading', { name: list.successTitle }).waitFor();
+        check(
+          await form.getByText(list.successBody).isVisible(),
+          `${where}: the success state does not say to check the inbox`,
+        );
+        // The lead carries the visit's first page as its origin and says it is not from a team device.
+        const lead = (await leadSent).postDataJSON();
+        check(
+          lead.source === 'itinerary' &&
+            lead.locale === locale &&
+            lead.internal === false &&
+            lead.origin?.landing_path === new URL(itinerary).pathname &&
+            lead.origin.referrer_domain === undefined,
+          `${where}: the lead's origin or internal flag is wrong (${JSON.stringify({ ...lead, email: '…' })})`,
+        );
+        await listAxe(page, 'list-sent', '[data-interest-list]');
+
+        // A device marked with ?interno=1 still joins, flagged as internal.
+        if (viewport === VIEWPORTS.desktop) {
+          await go(page, `${itinerary}?interno=1`);
+          await email.fill('team@example.com');
+          await form.getByText(list.consent, { exact: true }).click();
+          const markedSent = page.waitForRequest(isLead);
+          await submit.click();
+          await form.getByRole('heading', { name: list.successTitle }).waitFor();
+          check(
+            (await markedSent).postDataJSON().internal === true,
+            `${where}: a lead from a marked device is not flagged as internal`,
+          );
+        }
+
+        // The confirmation link: opening it confirms nothing (a link scanner does that); the button does, and
+        // then shows each answer.
+        for (const result of ['confirmed', 'already_confirmed', 'expired', 'not_found']) {
+          const callsBefore = listConfirmCalls;
+          await go(page, `${base}/list/confirm?token=${result}-token-abcdefghijkl&lang=${locale}`);
+          await page.getByRole('heading', { level: 1, name: list.confirm.title }).waitFor();
+          check(
+            listConfirmCalls === callsBefore,
+            `${where}: opening /list/confirm confirmed without a press`,
+          );
+          check(
+            await page.getByText(list.promise, { exact: true }).isVisible(),
+            `${where}: /list/confirm does not repeat what the emails are`,
+          );
+          if (result === 'confirmed') await listAxe(page, 'list-confirm', 'main');
+          await page.getByRole('button', { name: list.confirm.submit, exact: true }).click();
+          await page.getByRole('heading', { level: 1, name: list.confirm[result].title }).waitFor();
+          check(
+            listConfirmCalls === callsBefore + 1,
+            `${where}: the confirm button did not ask once`,
+          );
+          check(
+            (await page.getByRole('heading', { level: 1 }).textContent()) ===
+              list.confirm[result].title,
+            `${where}: /list/confirm does not show "${result}"`,
+          );
+          check(
+            (await page.getByRole('link', { name: list.confirm.back }).count()) === 1,
+            `${where}: /list/confirm (${result}) has no way back`,
+          );
+          await listAxe(page, `list-confirm-${result}`, 'main');
+        }
+        // With the switch off (the Pip server), the landing and the itinerary have no form, and the email pages
+        // still work.
+        if (viewport === VIEWPORTS.desktop) {
+          for (const path of ['/', new URL(itinerary).pathname]) {
+            await go(page, `${pipBase}${path}`);
+            check(
+              (await page.locator('[data-interest-list]').count()) === 0,
+              `${where}: ${path} shows the interest list form with FEATURE_INTEREST_LIST unset`,
+            );
+          }
+          await go(page, `${pipBase}/list/confirm?token=expired-token-abcdefghijkl&lang=${locale}`);
+          await page.getByRole('button', { name: list.confirm.submit, exact: true }).click();
+          await page.getByRole('heading', { level: 1, name: list.confirm.expired.title }).waitFor();
+        }
+
+        // An incomplete link says so at once, with no button to press.
+        await go(page, `${base}/list/confirm?lang=${locale}`);
+        check(
+          (await page.getByRole('heading', { level: 1 }).textContent()) ===
+            list.confirm.not_found.title &&
+            (await page.getByRole('button', { name: list.confirm.submit }).count()) === 0,
+          `${where}: /list/confirm without a token does not say the link is incomplete`,
+        );
+
+        // Leaving: the page alone unsubscribes nobody; the button does.
+        await go(page, `${base}/list/unsubscribe?token=leave-token-abcdefghijkl&lang=${locale}`);
+        await page.getByRole('heading', { name: list.leave.title }).waitFor();
+        await listAxe(page, 'list-leave', 'main');
+        await page.getByRole('button', { name: list.leave.submit, exact: true }).click();
+        await page.getByRole('heading', { name: list.leave.doneTitle }).waitFor();
+        await listAxe(page, 'list-left', 'main');
+      } catch (error) {
+        failures.push(
+          `${where}: the interest list could not be checked (${error.message.split('\n')[0]})`,
+        );
+      } finally {
+        await context.close();
+      }
+    }
   }
 
   if (process.env.AXE_ONLY) {

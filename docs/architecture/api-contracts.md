@@ -205,7 +205,7 @@ Always `200 { "result": …, "internal": boolean }`; `internal` is `false` unles
 
 **`POST /v1/leads/unsubscribe`** with `{ "token": "…" }`, or `?token=…` with the form body `List-Unsubscribe=One-Click` (what mail clients send for the `List-Unsubscribe-Post` header). Deletes the entry and keeps only a keyed hash of the address, so the list never emails it again. Always `200 { "result": "unsubscribed" }` for a well-formed token, also when it was already used or is unknown. `422` for a malformed token.
 
-**The links in the emails** point at web pages (#192), never at the API: `{web origin}/list/confirm?token=…` and `{web origin}/list/unsubscribe?token=…`, plus `lang=en|pt-BR`. The confirm page calls `POST /v1/leads/confirm`; the unsubscribe page shows a button that calls `POST /v1/leads/unsubscribe`, so a link scanner opening the page unsubscribes nobody. The `List-Unsubscribe` header points at `{web origin}/v1/leads/unsubscribe?token=…` (proxied to the API) for one-click unsubscribing from the mail client.
+**The links in the emails** point at web pages (#192), never at the API: `{web origin}/list/confirm?token=…` and `{web origin}/list/unsubscribe?token=…`, plus `lang=en|pt-BR`. Each page shows a button: the confirm page's calls `POST /v1/leads/confirm`, the unsubscribe page's calls `POST /v1/leads/unsubscribe`, so a link scanner opening a page confirms or unsubscribes nobody. The `List-Unsubscribe` header points at `{web origin}/v1/leads/unsubscribe?token=…` (proxied to the API) for one-click unsubscribing from the mail client.
 
 ### Idempotency (mutations)
 
