@@ -19,7 +19,8 @@ How Globetrot measures the product without personal data, how the team's own vis
 | `member_invited`, `member_joined` | an invite is sent; someone joins a trip | action |
 | `trip_shared` | a public link is turned on or sent | action |
 | `pass_bought` | the return from a paid trip pass checkout | trip |
-| `lead_captured`, `lead_submitted` | the interest list form ([#192](https://github.com/Ycaro-Oleg/globetrot/issues/192)) | not built yet |
+| `lead_submitted` | the interest list form ([#192](https://github.com/Ycaro-Oleg/globetrot/issues/192)) is accepted (landing or a public itinerary) | submit |
+| `lead_captured` | the email's confirmation link confirms the entry (`/list/confirm`); not for "already confirmed", nor for a team or test entry (the API's `internal`) | tab |
 
 - **The only property is `locale`** (`en` or `pt-BR`, the page's language), on every event and every PostHog pageview. Plausible events carry it as a custom property; for Plausible pageviews the script needs Plausible's pageview-properties variant in `NEXT_PUBLIC_PLAUSIBLE_SRC` (the tag already carries `event-locale`).
 - **Never sent:** email, name, account or trip id, trip content, amounts, the full referrer address. No autocapture, no session recording, no identified people (`person_profiles: 'identified_only'` and nothing calls `identify`).
@@ -44,7 +45,7 @@ A browser that is the team's sends **nothing** to PostHog, Plausible or the Meta
 
 ## Where a visit came from
 
-On the first page of a visit the web keeps its origin in the tab's `sessionStorage` (`globetrot.origin`): `utm_source`, `utm_medium`, `utm_campaign`, the referring **domain** only (empty for a direct visit or from the site itself), and the landing path cut to two segments (so no token in a path is kept). Each value is cut to 100 characters. No cookie, no id, and it is gone when the tab closes. It is not sent to any analytics tool; the interest list and the sign-up send it with the lead and the account ([#191](https://github.com/Ycaro-Oleg/globetrot/issues/191), [#192](https://github.com/Ycaro-Oleg/globetrot/issues/192), #202), and `readVisitOrigin()` reads it.
+On the first page of a visit the web keeps its origin in the tab's `sessionStorage` (`globetrot.origin`): `utm_source`, `utm_medium`, `utm_campaign`, the referring **domain** only (empty for a direct visit or from the site itself), and the landing path cut to two segments (so no token in a path is kept). Each value is cut to 100 characters. No cookie, no id, and it is gone when the tab closes. It is not sent to any analytics tool; the interest list and the sign-up send it with the lead and the account ([#191](https://github.com/Ycaro-Oleg/globetrot/issues/191), [#192](https://github.com/Ycaro-Oleg/globetrot/issues/192), #202), and `readVisitOrigin()` reads it. The interest list form sends it as `origin` (`leadOrigin()` in `lib/leads.ts`: `utm_source`, `utm_medium`, `utm_campaign`, `referrer_domain`, `landing_path`, empty values left out, and anything the API would refuse dropped so the lead still goes through), together with `internal: true` from a marked device. Interest-list events are never sent to the Meta Pixel.
 
 ## The pre-sales dashboard
 

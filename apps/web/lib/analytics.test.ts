@@ -213,6 +213,14 @@ describe('track', () => {
     expect(capture).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the interest list events out of the Pixel, even with consent', () => {
+    track('lead_submitted');
+    track('lead_captured', 'confirm');
+    expect(capture.mock.calls).toEqual([['lead_submitted'], ['lead_captured']]);
+    expect(plausible).toHaveBeenCalledWith('lead_captured', { props: { locale: 'pt-BR' } });
+    expect(fbq).not.toHaveBeenCalled();
+  });
+
   it('keeps the Pixel out without consent', () => {
     cookie = 'globetrot.consent=denied';
     track('sign_up', 'account');

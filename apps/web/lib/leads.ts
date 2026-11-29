@@ -4,6 +4,8 @@
  * The browser calls the web origin, which proxies `/v1/*`; the confirm page calls the API from the server.
  */
 
+import type { VisitOrigin } from './analytics';
+
 export type LeadSource = 'landing' | 'itinerary';
 export type ListLocale = 'en' | 'pt-BR';
 
@@ -38,6 +40,36 @@ export const LEAD_TOKEN_PATTERN = /^[A-Za-z0-9_.-]{20,200}$/;
 /** The language a list page is shown in: the email's `lang`, when it is one the app speaks. */
 export function listLocale(value: unknown): ListLocale | null {
   return value === 'en' || value === 'pt-BR' ? value : null;
+}
+
+const ORIGIN_RULES = {
+  utm_source: { max: 100, pattern: null },
+  utm_medium: { max: 100, pattern: null },
+  utm_campaign: { max: 100, pattern: null },
+  referrer_domain: { max: 100, pattern: /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$/ },
+  landing_path: { max: 200, pattern: /^\/[^?#\s]*$/ },
+} as const;
+
+/**
+ * The visit's first-page origin in the API's shape (`origin` on `POST /v1/leads`). Empty values are left out,
+ * and so is anything the API would refuse (an IP address as referrer, say): a lead never fails for its origin.
+ */
+export function leadOrigin(origin: VisitOrigin | null): LeadOrigin | undefined {
+  if (!origin) return undefined;
+  const fields: Record<keyof LeadOrigin, string> = {
+    utm_source: origin.utmSource,
+    utm_medium: origin.utmMedium,
+    utm_campaign: origin.utmCampaign,
+    referrer_domain: origin.referrer,
+    landing_path: origin.landing,
+  };
+  const kept = Object.entries(fields).flatMap(([name, raw]) => {
+    const rule = ORIGIN_RULES[name as keyof LeadOrigin];
+    const value = raw.trim();
+    if (value === '' || value.length > rule.max) return [];
+    return rule.pattern && !rule.pattern.test(value) ? [] : [[name, value] as const];
+  });
+  return kept.length > 0 ? (Object.fromEntries(kept) as LeadOrigin) : undefined;
 }
 
 const json = { 'content-type': 'application/json', accept: 'application/json' };

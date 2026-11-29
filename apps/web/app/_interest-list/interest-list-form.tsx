@@ -4,7 +4,8 @@ import { Button, Checkbox, TextField } from '@globetrot/ui';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { joinInterestList, type LeadSource, type ListLocale } from '../../lib/leads';
+import { isExcluded, readVisitOrigin, track } from '../../lib/analytics';
+import { joinInterestList, leadOrigin, type LeadSource, type ListLocale } from '../../lib/leads';
 import { EMAIL_PATTERN } from '../(auth)/_components/form-parts';
 import styles from './interest-list.module.css';
 
@@ -52,10 +53,20 @@ export function InterestListForm({ source, locale }: { source: LeadSource; local
       return;
     }
     setPending(true);
-    const outcome = await joinInterestList({ email: address, locale, consent: true, source });
+    // The visit's first-page origin and the team's mark go with the lead (ADR-0037); never to analytics.
+    const origin = leadOrigin(readVisitOrigin());
+    const outcome = await joinInterestList({
+      email: address,
+      locale,
+      consent: true,
+      source,
+      internal: isExcluded(window.location.search),
+      ...(origin ? { origin } : {}),
+    });
     setPending(false);
     if (outcome.kind === 'accepted') {
       setSent(true);
+      track('lead_submitted');
       return;
     }
     if (outcome.kind === 'invalid') {

@@ -426,9 +426,31 @@ const stub = createServer(async (request, response) => {
     if (body.email === 'limit@example.com') {
       return reply(response, 429, { code: 'RATE_LIMITED' }, { 'retry-after': '60' });
     }
-    return body.consent === true
+    // As strict as the real route: an odd `internal` or origin field is refused, so the form must get them right.
+    const origin = body.origin ?? {};
+    const originOk =
+      typeof origin === 'object' &&
+      Object.entries(origin).every(
+        ([name, value]) =>
+          typeof value === 'string' &&
+          value.trim() !== '' &&
+          (name === 'utm_source' ||
+            name === 'utm_medium' ||
+            name === 'utm_campaign' ||
+            (name === 'referrer_domain' && /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$/.test(value)) ||
+            (name === 'landing_path' && /^\/[^?#\s]*$/.test(value))),
+      );
+    const invalid =
+      body.consent !== true
+        ? 'consent'
+        : body.internal !== undefined && typeof body.internal !== 'boolean'
+          ? 'internal'
+          : originOk
+            ? null
+            : 'origin';
+    return invalid === null
       ? reply(response, 202, { accepted: true })
-      : reply(response, 422, { code: 'VALIDATION_FAILED', errors: [{ field: 'consent' }] });
+      : reply(response, 422, { code: 'VALIDATION_FAILED', errors: [{ field: invalid }] });
   }
   if (route === 'POST /v1/leads/confirm') {
     const result = String(body.token ?? '').split('-token-')[0];
@@ -1308,13 +1330,40 @@ try {
         await page.keyboard.press('Space');
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
+        const isLead = (request) =>
+          request.method() === 'POST' && new URL(request.url()).pathname === '/v1/leads';
+        const leadSent = page.waitForRequest(isLead);
         await page.keyboard.press('Enter');
         await form.getByRole('heading', { name: list.successTitle }).waitFor();
         check(
           await form.getByText(list.successBody).isVisible(),
           `${where}: the success state does not say to check the inbox`,
         );
+        // The lead carries the visit's first page as its origin and says it is not from a team device.
+        const lead = (await leadSent).postDataJSON();
+        check(
+          lead.source === 'itinerary' &&
+            lead.locale === locale &&
+            lead.internal === false &&
+            lead.origin?.landing_path === new URL(itinerary).pathname &&
+            lead.origin.referrer_domain === undefined,
+          `${where}: the lead's origin or internal flag is wrong (${JSON.stringify({ ...lead, email: '…' })})`,
+        );
         await listAxe(page, 'list-sent', '[data-interest-list]');
+
+        // A device marked with ?interno=1 still joins, flagged as internal.
+        if (viewport === VIEWPORTS.desktop) {
+          await go(page, `${itinerary}?interno=1`);
+          await email.fill('team@example.com');
+          await form.getByText(list.consent, { exact: true }).click();
+          const markedSent = page.waitForRequest(isLead);
+          await submit.click();
+          await form.getByRole('heading', { name: list.successTitle }).waitFor();
+          check(
+            (await markedSent).postDataJSON().internal === true,
+            `${where}: a lead from a marked device is not flagged as internal`,
+          );
+        }
 
         // The confirmation link, for each answer.
         for (const result of ['confirmed', 'already_confirmed', 'expired', 'not_found']) {

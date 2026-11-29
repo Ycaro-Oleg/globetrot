@@ -24,7 +24,9 @@ export type ConversionEvent =
   | 'savings_checkin'
   | 'member_invited'
   | 'member_joined'
-  | 'pass_bought';
+  | 'pass_bought'
+  | 'lead_submitted'
+  | 'lead_captured';
 
 const CONVERSION_EVENTS: readonly ConversionEvent[] = [
   'cta_click',
@@ -39,9 +41,14 @@ const CONVERSION_EVENTS: readonly ConversionEvent[] = [
   'member_invited',
   'member_joined',
   'pass_bought',
+  'lead_submitted',
+  'lead_captured',
 ];
 
-/** Only the campaign moments reach the Meta Pixel; the product steps stay in Plausible and PostHog. */
+/**
+ * Only the campaign moments reach the Meta Pixel; the product steps stay in Plausible and PostHog. The interest
+ * list's events (#192) stay out of the Pixel too.
+ */
 const META_EVENTS: Partial<
   Record<ConversionEvent, [method: 'track' | 'trackCustom', name: string]>
 > = {

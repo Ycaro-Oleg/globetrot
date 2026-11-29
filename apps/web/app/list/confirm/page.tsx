@@ -5,6 +5,7 @@ import { apiInternalUrl } from '../../../lib/api-proxy';
 import { confirmInterest, listLocale } from '../../../lib/leads';
 import styles from '../../_interest-list/interest-list.module.css';
 import { SITE_NAME } from '../../site';
+import { LeadCaptured } from './lead-captured';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +41,7 @@ export default async function ConfirmListPage({ searchParams }: Props) {
       <p>
         <Link href="/">{t('back')}</Link>
       </p>
+      {answer?.result === 'confirmed' && !answer.internal ? <LeadCaptured /> : null}
     </main>
   );
 }

@@ -2,12 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   confirmInterest,
   joinInterestList,
+  leadOrigin,
   leaveInterestList,
   listLocale,
   type JoinRequest,
 } from './leads';
 
-// A stand-in for #191's API until that PR merges (contract: docs/architecture/api-contracts.md).
+// A stand-in for #191's API (contract: docs/architecture/api-contracts.md, "The interest list").
 const problem = (status: number, body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
     status,
@@ -166,5 +167,44 @@ describe('listLocale', () => {
     expect(listLocale('en')).toBe('en');
     expect(listLocale('fr')).toBeNull();
     expect(listLocale(['en'])).toBeNull();
+  });
+});
+
+describe('leadOrigin', () => {
+  const origin = {
+    utmSource: 'x',
+    utmMedium: 'social',
+    utmCampaign: 'launch',
+    referrer: 't.co',
+    landing: '/roteiros/japao',
+  };
+
+  it('puts the visit origin in the API shape', () => {
+    expect(leadOrigin(origin)).toEqual({
+      utm_source: 'x',
+      utm_medium: 'social',
+      utm_campaign: 'launch',
+      referrer_domain: 't.co',
+      landing_path: '/roteiros/japao',
+    });
+  });
+
+  it('leaves out empty values, and sends nothing when all are empty or there is no origin', () => {
+    expect(
+      leadOrigin({ ...origin, utmSource: '', utmMedium: ' ', utmCampaign: '', referrer: '' }),
+    ).toEqual({ landing_path: '/roteiros/japao' });
+    expect(
+      leadOrigin({ utmSource: '', utmMedium: '', utmCampaign: '', referrer: '', landing: '' }),
+    ).toBeUndefined();
+    expect(leadOrigin(null)).toBeUndefined();
+  });
+
+  it('drops what the API would refuse instead of losing the lead', () => {
+    expect(leadOrigin({ ...origin, referrer: '[::1]', landing: 'roteiros' })).toEqual({
+      utm_source: 'x',
+      utm_medium: 'social',
+      utm_campaign: 'launch',
+    });
+    expect(leadOrigin({ ...origin, utmSource: 'a'.repeat(101) })?.utm_source).toBeUndefined();
   });
 });
