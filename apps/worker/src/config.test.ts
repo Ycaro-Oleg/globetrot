@@ -48,6 +48,17 @@ describe('worker settings', () => {
     expect(loadWorkerConfig(production).email.resendApiKey).toBeUndefined();
   });
 
+  it('pace Resend at 4 requests a second unless RESEND_MAX_PER_SECOND says otherwise (#218)', () => {
+    expect(loadWorkerConfig(production).email.resendMaxPerSecond).toBe(4);
+    expect(
+      loadWorkerConfig({ ...production, RESEND_MAX_PER_SECOND: '2' }).email.resendMaxPerSecond,
+    ).toBe(2);
+    for (const bad of ['0', '101', '1.5', 'fast'])
+      expect(() => loadWorkerConfig({ ...production, RESEND_MAX_PER_SECOND: bad })).toThrow(
+        'RESEND_MAX_PER_SECOND must be a whole number from 1 to 100',
+      );
+  });
+
   it('refuse a bad interval', () => {
     expect(() => loadWorkerConfig({ DATABASE_URL, MAINTENANCE_INTERVAL_MINUTES: '0' })).toThrow();
   });

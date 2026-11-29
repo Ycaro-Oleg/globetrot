@@ -3,9 +3,12 @@ import {
   createMaintenance,
   createTrialReminders,
   createWeeklyReminders,
+  emailErrorCode,
+  type EmailSendFailure,
 } from '@globetrot/application';
 import {
   connectDatabase,
+  createEmailFailureLog,
   createMaintenanceRepository,
   createNoticeRepository,
   createWeeklyNoticeRepository,
@@ -17,6 +20,14 @@ import { startWorker } from './worker';
 
 /** An arbitrary, fixed advisory-lock key: one housekeeping round at a time across every worker instance. */
 const MAINTENANCE_LOCK = 4_718_221;
+
+/** What monitoring receives for a batch email not sent: the type and the code, as the API's (#204). */
+class EmailDeliveryFailed extends Error {
+  constructor(template: string, code: string) {
+    super(`${template} email not sent (${code})`);
+    this.name = 'EmailDeliveryFailed';
+  }
+}
 
 const config = loadWorkerConfig();
 // Error monitoring (ADR-0021): only with a DSN, and without anything personal.
@@ -33,18 +44,36 @@ const maintenance = createMaintenance({
   clock: { now: () => new Date() },
 });
 
+// One sender for every batch, so they share one pace towards Resend's rate limit (#218).
+const email = createEmail(config.email);
+const failures = createEmailFailureLog(database.db);
+// A batch email that failed (after the adapter's own retries): reported to monitoring (when on) and counted as
+// an `email.failed` audit event, with only the type and the code, like the API's (#204). The batch goes on.
+const onFailure = async (failure: EmailSendFailure) => {
+  monitoring.report(new EmailDeliveryFailed(failure.template, failure.code));
+  try {
+    await failures.record(failure, new Date());
+  } catch (error) {
+    console.error(
+      `could not record the failed ${failure.template} email (${emailErrorCode(error)})`,
+    );
+  }
+};
+
 const reminders = createTrialReminders({
   store: createNoticeRepository(database.db),
-  email: createEmail(config.email),
+  email,
   clock: { now: () => new Date() },
   appUrl: config.appUrl,
+  onFailure,
 });
 
 const weekly = createWeeklyReminders({
   store: createWeeklyNoticeRepository(database.db),
-  email: createEmail(config.email),
+  email,
   clock: { now: () => new Date() },
   appUrl: config.appUrl,
+  onFailure,
 });
 
 const worker = startWorker({
@@ -65,9 +94,11 @@ const worker = startWorker({
           `maintenance: ${report.unplacedMedia} unplaced uploads, ${report.strayObjects} stray objects, ${report.idempotencyKeys} idempotency records, ${report.unconfirmedInterest} unconfirmed interest-list entries removed`,
         );
         const notices = await reminders.run();
-        console.log(`trial emails: ${notices.ending} ending soon, ${notices.ended} ended`);
+        console.log(
+          `trial emails: ${notices.ending} ending soon, ${notices.ended} ended, ${notices.failed} not sent`,
+        );
         const checkins = await weekly.run();
-        console.log(`weekly reminders: ${checkins.sent} sent`);
+        console.log(`weekly reminders: ${checkins.sent} sent, ${checkins.failed} not sent`);
       } finally {
         await client.query('select pg_advisory_unlock($1)', [MAINTENANCE_LOCK]);
       }

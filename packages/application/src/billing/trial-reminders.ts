@@ -5,7 +5,8 @@ import {
   TRIAL_TERMS,
 } from '@globetrot/domain';
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@globetrot/i18n';
-import type { EmailPort } from '../email/templates';
+import { reportFailure } from '../email/batch';
+import { emailErrorCode, type EmailPort, type EmailSendFailure } from '../email/templates';
 import type { Clock } from '../ports';
 
 export type TrialNoticeKind = 'trial-ending' | 'trial-ended';
@@ -40,7 +41,8 @@ const BATCH = 100;
 
 /**
  * The two trial emails (ADR-0019): two days before the free week ends, and once after it ended. Each is sent at
- * most once per account: it is claimed before sending and the claim is given back if sending fails.
+ * most once per account: it is claimed before sending and the claim is given back if sending fails. A failure is
+ * handed to `onFailure` with its code only (#218), and the batch goes on with the next person.
  */
 export function createTrialReminders(deps: {
   readonly store: TrialNoticeStore;
@@ -48,12 +50,15 @@ export function createTrialReminders(deps: {
   readonly clock: Clock;
   /** The public web origin, for the link to the plans. */
   readonly appUrl: string;
+  readonly onFailure?: (failure: EmailSendFailure) => Promise<void> | void;
 }) {
   const trial = TRIAL_TERMS.days * DAY;
   const planUrl = new URL('/app/plan', deps.appUrl).toString();
 
   async function send(kind: TrialNoticeKind, range: { after: Date; upTo: Date }, now: Date) {
     let sent = 0;
+    let failed = 0;
+    const template = kind === 'trial-ending' ? 'trialEnding' : 'trialEnded';
     for (const target of await deps.store.due(kind, range, now, BATCH)) {
       if (!(await deps.store.claim(target.userId, kind, now))) continue;
       const locale: SupportedLocale = (SUPPORTED_LOCALES as readonly string[]).includes(
@@ -65,7 +70,7 @@ export function createTrialReminders(deps: {
       try {
         await deps.email.send({
           to: target.email,
-          template: kind === 'trial-ending' ? 'trialEnding' : 'trialEnded',
+          template,
           locale,
           data: {
             url: planUrl,
@@ -76,15 +81,21 @@ export function createTrialReminders(deps: {
           },
         });
         sent += 1;
-      } catch {
+      } catch (error) {
+        failed += 1;
         await deps.store.release(target.userId, kind);
+        await reportFailure(deps.onFailure, {
+          template,
+          userId: target.userId,
+          code: emailErrorCode(error),
+        });
       }
     }
-    return sent;
+    return { sent, failed };
   }
 
   return {
-    async run(): Promise<{ ending: number; ended: number }> {
+    async run(): Promise<{ ending: number; ended: number; failed: number }> {
       const now = deps.clock.now();
       const t = now.getTime();
       // Ends within the next 48 hours: signed up between 7 days ago and 5 days ago.
@@ -102,7 +113,7 @@ export function createTrialReminders(deps: {
         { after: new Date(t - trial - TRIAL_ENDED_NOTICE_DAYS * DAY), upTo: new Date(t - trial) },
         now,
       );
-      return { ending, ended };
+      return { ending: ending.sent, ended: ended.sent, failed: ending.failed + ended.failed };
     },
   };
 }

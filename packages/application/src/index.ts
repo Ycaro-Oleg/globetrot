@@ -117,10 +117,12 @@ export {
   type FieldIssue,
 } from './errors';
 export {
+  emailErrorCode,
   renderEmail,
   type EmailData,
   type EmailMessage,
   type EmailPort,
+  type EmailSendFailure,
   type EmailTemplate,
   type RenderedEmail,
 } from './email/templates';
