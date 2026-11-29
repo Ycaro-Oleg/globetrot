@@ -83,6 +83,10 @@
     "motionFull": "Full",
     "motionReduced": "Reduced",
     "appearanceHelp": "“Match my device” follows your device’s light or dark setting. If your device asks for reduced motion, the app always follows it.",
+    "themeSaved": "Theme saved.",
+    "themeSaveFailed": "The theme could not be saved, so it went back to the previous one. Try again.",
+    "motionSaved": "Motion saved.",
+    "motionSaveFailed": "Motion could not be saved, so it went back to the previous setting. Try again.",
     "homeCity": "Home city",
     "homeCityHelp": "The city you usually leave from. Optional; used to show where a trip starts.",
     "data": {
@@ -96,8 +100,10 @@
       "deleteList1": "Your trips, with their stops, costs, savings, lists and day plans.",
       "deleteList2": "Your visas, your community profile, posts, comments, likes and follows.",
       "deleteList3": "Your photos, your settings and every signed-in device.",
+      "deletePlan": "If you pay for a plan, it is canceled right away and nothing more is charged.",
       "confirmLabel": "To confirm, type your email: {email}",
       "mismatch": "That is not your account’s email.",
+      "planNotCanceled": "We could not cancel your plan, so nothing was deleted. Try again in a few minutes.",
       "cancel": "Keep my account",
       "deleteConfirm": "Delete my account forever",
       "deleting": "Deleting…"
@@ -111,8 +117,10 @@
   },
   "email": {
     "greeting": "Hi {name},",
+    "greetingNoName": "Hi,",
     "linkHint": "If the button does not work, paste this link into your browser:",
     "footer": "You are receiving this email because this address was used on Globetrot.",
+    "unsubscribe": "To leave the list now, open this link:",
     "verifyEmail": {
       "subject": "Confirm your email address",
       "body": "Confirm your email address to finish setting up your Globetrot account.",
@@ -153,12 +161,20 @@
       "action": "Check in",
       "expiry": "We send this on Sundays when the week has no check-in yet.",
       "ignore": "To stop these emails, turn off the weekly reminder in Settings."
+    },
+    "interestConfirm": {
+      "subject": "Confirm your email for the Globetrot list",
+      "body": "Someone, hopefully you, asked to join the Globetrot list with this address: news about Globetrot and trip-planning tips, at most 2 emails a month, unsubscribe in one click. Confirm it to stay on the list.",
+      "action": "Confirm my email",
+      "expiry": "This link expires in {hours, plural, one {# hour} other {# hours}}.",
+      "ignore": "If it was not you, ignore this email: the address is deleted in 7 days."
     }
   },
   "auth": {
     "brand": {
       "headline": "Your first <accent>stamp</accent> is closer than you think.",
-      "supporting": "Your board, your dreams and every stamp you’ve earned, right where you left them."
+      "supporting": "Your board, your dreams and every stamp you’ve earned, right where you left them.",
+      "supportingNew": "Plan your first trip, see what it costs and how much to set aside each month to get there."
     },
     "language": "Language",
     "or": "or with email",
@@ -186,7 +202,7 @@
       "passwordHint": "At least {min, number} characters. A few random words make a strong password.",
       "sentTitle": "Check your inbox",
       "sentBody": "We sent a confirmation link to {email}. Open it to finish creating your account.",
-      "planSaved": "Your plan is saved: {cost} trip, {saved} saved, {monthly} a month. Create your account to keep it."
+      "planSaved": "Your plan is saved: a trip of ≈ {cost} (an estimate), {saved} saved, {monthly} a month. Create your account to keep it."
     },
     "strength": {
       "label": "Password strength",
@@ -253,7 +269,7 @@
     "privacy": {
       "s1": {
         "h": "Who we are",
-        "p": "Globetrot is a trip-planning app operated by [owner: legal name and country]. Contact: [owner: contact email]."
+        "p": "Globetrot is a trip-planning app operated by Ycaro Pires Olegário Silva, in Brazil. Contact: ycaro.oleg@gmail.com."
       },
       "s2": {
         "h": "What we keep",
@@ -293,7 +309,7 @@
       },
       "s11": {
         "h": "Your rights",
-        "p": "You can download everything in Settings → Your data (JSON, never passwords or tokens) and delete your account there. For anything else (correction, portability, objection, withdrawing consent, questions) write to [owner: contact email]. You can also complain to the ANPD, the Brazilian data protection authority."
+        "p": "You can download everything in Settings → Your data (JSON, never passwords or tokens) and delete your account there. For anything else (correction, portability, objection, withdrawing consent, questions) write to ycaro.oleg@gmail.com. You can also complain to the ANPD, the Brazilian data protection authority."
       },
       "s12": {
         "h": "Children",
@@ -307,7 +323,7 @@
     "terms": {
       "s1": {
         "h": "The service",
-        "p": "Globetrot helps you plan trips: a map, days, a budget with a savings answer, lists, a passport of keepsake visas, an optional AI companion (Pip) and, when it is available, a community. It is offered by [owner: legal name]. Using it means you accept these terms."
+        "p": "Globetrot helps you plan trips: a map, days, a budget with a savings answer, lists, a passport of keepsake visas, an optional AI companion (Pip) and, when it is available, a community. It is offered by Ycaro Pires Olegário Silva. Using it means you accept these terms."
       },
       "s2": {
         "h": "Plans, the trip pass and Pip credits",
@@ -331,7 +347,7 @@
       },
       "s7": {
         "h": "Changes and law",
-        "p": "We may update these terms; we will say so here with a date. These terms are governed by [owner: governing law and venue]. Contact: [owner: contact email]."
+        "p": "We may update these terms; we will say so here with a date. These terms are governed by [owner: governing law and venue]. Contact: ycaro.oleg@gmail.com."
       }
     }
   },
@@ -1687,7 +1703,65 @@
     "body": "{tools, select, pixel {With your OK we load the Meta Pixel to know which ads bring people to Globetrot. It sets cookies. Saying no changes nothing else.} posthog {With your OK, PostHog keeps a cookie so we can see how Globetrot is used from one visit to the next. We never send it your name, your email or what is in your trips. Saying no changes nothing else.} other {With your OK, we load the Meta Pixel to know which ads bring people to Globetrot, and PostHog keeps a cookie so we can see how Globetrot is used from one visit to the next. Both set cookies. We never send them your name, your email or what is in your trips. Saying no changes nothing else.}}",
     "privacy": "Privacy policy",
     "accept": "Accept",
-    "reject": "Reject"
+    "reject": "Reject",
+    "internalNote": "This device is not counted in Globetrot's statistics."
+  },
+  "interestList": {
+    "title": "Not ready to plan yet?",
+    "promise": "Join the list: news about Globetrot and trip-planning tips, at most 2 emails a month, unsubscribe in one click.",
+    "email": "Email",
+    "consent": "I want to receive these emails",
+    "privacy": "How we keep your email: <link>Privacy policy</link>.",
+    "submit": "Join the list",
+    "pending": "Sending…",
+    "successTitle": "Check your inbox",
+    "successBody": "We sent you a link to confirm your email. You join the list when you open it.",
+    "errors": {
+      "requiredEmail": "Enter your email.",
+      "invalidEmail": "Enter a valid email, like name@example.com.",
+      "consentRequired": "Tick the box to say you want these emails.",
+      "rateLimited": "Too many attempts. Try again in a few minutes.",
+      "server": "We could not add you right now. Try again in a moment."
+    },
+    "confirm": {
+      "pageTitle": "The interest list",
+      "back": "Back to Globetrot",
+      "title": "Confirm your email",
+      "submit": "Confirm my email",
+      "pending": "Confirming your email…",
+      "confirmed": {
+        "title": "You are on the list",
+        "body": "Thank you. We will write at most twice a month, and every email has a link to leave in one click."
+      },
+      "already_confirmed": {
+        "title": "You were already on the list",
+        "body": "Nothing changed: your place on the list is still there."
+      },
+      "expired": {
+        "title": "This link has expired",
+        "body": "Confirmation links last 48 hours. Join again from the home page and we will send a new one."
+      },
+      "not_found": {
+        "title": "We could not find this link",
+        "body": "It may be incomplete, or the entry has left the list. You can join again from the home page."
+      },
+      "unavailable": {
+        "title": "We could not check this link right now",
+        "body": "Press the button again in a moment."
+      }
+    },
+    "leave": {
+      "title": "Leave the list?",
+      "body": "You will get no more news or tips from Globetrot.",
+      "submit": "Leave the list",
+      "pending": "Leaving the list…",
+      "error": "We could not do that right now. Try again in a moment.",
+      "doneTitle": "You are off the list",
+      "doneBody": "We will not email you again. You can join again whenever you like.",
+      "invalidTitle": "This link is incomplete",
+      "invalidBody": "Open the link from the email again, or copy the whole address.",
+      "back": "Back to Globetrot"
+    }
   },
   "statusPages": {
     "notFoundTitle": "This page took a wrong turn",
@@ -2098,6 +2172,11 @@
     "explorer": "Explorer",
     "voyager": "Voyager",
     "passes": "Trip passes in force",
+    "emailFailures": "Emails not sent",
+    "failedVerify7": "Confirmation emails, last 7 days",
+    "failedVerify30": "Confirmation emails, last 30 days",
+    "failedReset7": "Password reset emails, last 7 days",
+    "failedReset30": "Password reset emails, last 30 days",
     "checkins": "Check-ins per week",
     "none": "No check-ins yet."
   },
@@ -2105,12 +2184,14 @@
     "metaTitle": "Trip",
     "sidebarLabel": "Trip sections",
     "jumpLabel": "Go to a section of the trip",
-    "sidebarHide": "Hide sections",
-    "sidebarShow": "Show the trip sections",
+    "sidebarHide": "Collapse panel",
+    "sidebarShow": "Open panel",
     "sidebarResize": "Resize the trip sections",
     "overview": "Overview",
     "places": "Places",
     "itinerary": "Itinerary",
+    "daysShow": "Show days",
+    "daysHide": "Hide days",
     "budget": "Budget",
     "checklist": "Checklist",
     "expandMap": "Expand map",

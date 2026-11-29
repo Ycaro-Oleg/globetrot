@@ -14,6 +14,7 @@ const production = (extra: Record<string, string> = {}) => ({
   S3_BUCKET: 'globetrot-photos',
   S3_ACCESS_KEY_ID: 'production-key',
   S3_SECRET_ACCESS_KEY: 'production-secret',
+  CLIENT_IP_HEADER: 'x-real-ip',
   ...extra,
 });
 
@@ -183,6 +184,7 @@ describe('email and verification settings', () => {
       from: 'Globetrot <hello@globetrot.local>',
       user: undefined,
       password: undefined,
+      resendMaxPerSecond: 4,
     });
     expect(config.auth).toMatchObject({
       requireVerifiedEmail: true,
@@ -219,6 +221,7 @@ describe('email and verification settings', () => {
       from: 'Globetrot <no-reply@example.test>',
       user: 'mailer',
       password: 'not-a-real-password',
+      resendMaxPerSecond: 4,
     });
   });
 
@@ -240,13 +243,64 @@ describe('email and verification settings', () => {
       return env;
     };
     expect(() => loadApiConfig(without('SMTP_HOST'))).toThrow(
-      /SMTP_HOST is required in production/,
+      /SMTP_HOST or RESEND_API_KEY is required in production/,
     );
     expect(() => loadApiConfig(without('EMAIL_FROM'))).toThrow(
       /EMAIL_FROM is required in production/,
     );
     expect(() => loadApiConfig({ ...production(), SMTP_HOST: '' })).toThrow(/SMTP_HOST/);
     expect(loadApiConfig(production()).email.host).toBe('smtp.example.test');
+    expect(loadApiConfig(production()).email.resendApiKey).toBeUndefined();
+  });
+
+  it('accepts Resend’s API key instead of an SMTP server in production, and never names the key', () => {
+    const key = 're_test_not_a_real_key_0000';
+    const env: Record<string, string | undefined> = production({ RESEND_API_KEY: key });
+    delete env.SMTP_HOST;
+    const config = loadApiConfig(env);
+    expect(config.email.resendApiKey).toBe(key);
+    // EMAIL_FROM is still required, and the error does not quote the key.
+    delete env.EMAIL_FROM;
+    let message = '';
+    try {
+      loadApiConfig(env);
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toMatch(/EMAIL_FROM is required in production/);
+    expect(message).not.toContain(key);
+  });
+
+  it('paces Resend at 4 requests a second unless RESEND_MAX_PER_SECOND says otherwise (#218)', () => {
+    expect(loadApiConfig(production()).email.resendMaxPerSecond).toBe(4);
+    expect(loadApiConfig(production({ RESEND_MAX_PER_SECOND: '2' })).email.resendMaxPerSecond).toBe(
+      2,
+    );
+    for (const bad of ['0', '101', '1.5', 'fast'])
+      expect(() => loadApiConfig(production({ RESEND_MAX_PER_SECOND: bad }))).toThrow(
+        /RESEND_MAX_PER_SECOND/,
+      );
+  });
+
+  it('requires CLIENT_IP_HEADER in production, so the rate limits never fall back to a header the edge passes through', () => {
+    const env: Record<string, string | undefined> = production();
+    delete env.CLIENT_IP_HEADER;
+    expect(() => loadApiConfig(env)).toThrow(/CLIENT_IP_HEADER is required in production/);
+    expect(() => loadApiConfig({ ...production(), CLIENT_IP_HEADER: '' })).toThrow(
+      /CLIENT_IP_HEADER is required in production/,
+    );
+    expect(loadApiConfig(production()).auth.clientIpHeader).toBe('x-real-ip');
+    // Development and tests keep the default, so local runs need no setting.
+    expect(loadApiConfig({ DATABASE_URL }).auth.clientIpHeader).toBe('x-forwarded-for');
+  });
+
+  it('refuses a CLIENT_IP_HEADER that is not a lowercase header name', () => {
+    expect(() => loadApiConfig(production({ CLIENT_IP_HEADER: 'X-Real-IP' }))).toThrow(
+      /CLIENT_IP_HEADER/,
+    );
+    expect(() =>
+      loadApiConfig(production({ CLIENT_IP_HEADER: 'x-real-ip, x-forwarded-for' })),
+    ).toThrow(/CLIENT_IP_HEADER/);
   });
 
   it('requires real object storage in production, never the local credentials', () => {
