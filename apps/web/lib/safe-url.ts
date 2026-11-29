@@ -54,7 +54,10 @@ export function scrubUrls<T extends Record<string, unknown>>(record: T): T {
   return out as T;
 }
 
+/** The parts of Sentry's `Breadcrumb` read here (all optional there too). */
 interface BreadcrumbLike {
+  category?: string;
+  message?: string;
   data?: Record<string, unknown>;
 }
 
@@ -69,7 +72,9 @@ export function scrubBreadcrumb<B extends BreadcrumbLike>(breadcrumb: B): B {
   return { ...breadcrumb, data };
 }
 
+/** The parts of Sentry's `ErrorEvent` read here (all optional there too). */
 interface ErrorEventLike {
+  message?: string;
   request?: { url?: string; query_string?: unknown; headers?: Record<string, string> };
   breadcrumbs?: BreadcrumbLike[];
 }
