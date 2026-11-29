@@ -83,6 +83,10 @@
     "motionFull": "Completo",
     "motionReduced": "Reduzido",
     "appearanceHelp": "“Seguir o dispositivo” usa o modo claro ou escuro do seu aparelho. Se o aparelho pedir menos movimento, o app sempre respeita.",
+    "themeSaved": "Tema salvo.",
+    "themeSaveFailed": "O tema não foi salvo e voltou ao anterior. Tente de novo.",
+    "motionSaved": "Movimento salvo.",
+    "motionSaveFailed": "O movimento não foi salvo e voltou ao anterior. Tente de novo.",
     "homeCity": "Cidade de casa",
     "homeCityHelp": "A cidade de onde você costuma sair. Opcional; mostra de onde a viagem começa.",
     "data": {
@@ -96,8 +100,10 @@
       "deleteList1": "Suas viagens, com paradas, custos, poupança, listas e roteiros por dia.",
       "deleteList2": "Seus vistos, seu perfil na comunidade, posts, comentários, curtidas e quem você segue.",
       "deleteList3": "Suas fotos, suas configurações e todos os aparelhos conectados.",
+      "deletePlan": "Se você paga um plano, ele é cancelado na hora e nada mais é cobrado.",
       "confirmLabel": "Para confirmar, digite seu e-mail: {email}",
       "mismatch": "Esse não é o e-mail da sua conta.",
+      "planNotCanceled": "Não conseguimos cancelar seu plano, então nada foi excluído. Tente de novo em alguns minutos.",
       "cancel": "Manter minha conta",
       "deleteConfirm": "Excluir minha conta para sempre",
       "deleting": "Excluindo…"
@@ -111,8 +117,10 @@
   },
   "email": {
     "greeting": "Olá, {name},",
+    "greetingNoName": "Olá,",
     "linkHint": "Se o botão não funcionar, cole este link no seu navegador:",
     "footer": "Você recebeu este e-mail porque este endereço foi usado no Globetrot.",
+    "unsubscribe": "Para sair da lista agora, abra este link:",
     "verifyEmail": {
       "subject": "Confirme seu endereço de e-mail",
       "body": "Confirme seu endereço de e-mail para concluir a criação da sua conta no Globetrot.",
@@ -153,12 +161,20 @@
       "action": "Fazer check-in",
       "expiry": "Enviamos aos domingos quando a semana ainda não tem check-in.",
       "ignore": "Para parar estes e-mails, desligue o lembrete semanal em Configurações."
+    },
+    "interestConfirm": {
+      "subject": "Confirme seu e-mail para a lista do Globetrot",
+      "body": "Alguém, esperamos que você, pediu para entrar na lista do Globetrot com este endereço: novidades do Globetrot e dicas de planejamento de viagem, no máximo 2 e-mails por mês, cancele em um clique. Confirme para ficar na lista.",
+      "action": "Confirmar meu e-mail",
+      "expiry": "Este link expira em {hours, plural, one {# hora} other {# horas}}.",
+      "ignore": "Se não foi você, ignore este e-mail: o endereço é apagado em 7 dias."
     }
   },
   "auth": {
     "brand": {
       "headline": "Seu primeiro <accent>carimbo</accent> está mais perto do que você imagina.",
-      "supporting": "Seu mapa, seus sonhos e cada carimbo conquistado, sempre à mão."
+      "supporting": "Seu mapa, seus sonhos e cada carimbo conquistado, sempre à mão.",
+      "supportingNew": "Planeje sua primeira viagem, veja quanto ela custa e quanto guardar por mês para chegar lá."
     },
     "language": "Idioma",
     "or": "ou com e-mail",
@@ -186,7 +202,7 @@
       "passwordHint": "No mínimo {min, number} caracteres. Algumas palavras aleatórias fazem uma senha forte.",
       "sentTitle": "Confira sua caixa de entrada",
       "sentBody": "Enviamos um link de confirmação para {email}. Abra-o para concluir a criação da sua conta.",
-      "planSaved": "Seu plano está salvo: viagem de {cost}, {saved} guardados, {monthly} por mês. Crie sua conta para não perdê-lo."
+      "planSaved": "Seu plano está salvo: viagem de ≈ {cost} (estimativa), {saved} guardados, {monthly} por mês. Crie sua conta para não perdê-lo."
     },
     "strength": {
       "label": "Força da senha",
@@ -1675,7 +1691,8 @@
     "body": "Com o seu ok, carregamos o Meta Pixel para saber quais anúncios trazem pessoas ao Globetrot. Ele usa cookies. Recusar não muda mais nada.",
     "privacy": "Política de privacidade",
     "accept": "Aceitar",
-    "reject": "Recusar"
+    "reject": "Recusar",
+    "internalNote": "Este aparelho não é contado nas estatísticas do Globetrot."
   },
   "interestList": {
     "title": "Ainda não é hora de planejar?",
@@ -2152,12 +2169,14 @@
     "metaTitle": "Viagem",
     "sidebarLabel": "Seções da viagem",
     "jumpLabel": "Ir para uma seção da viagem",
-    "sidebarHide": "Recolher seções",
-    "sidebarShow": "Mostrar as seções da viagem",
+    "sidebarHide": "Recolher painel",
+    "sidebarShow": "Abrir painel",
     "sidebarResize": "Redimensionar as seções da viagem",
     "overview": "Visão geral",
     "places": "Lugares",
     "itinerary": "Itinerário",
+    "daysShow": "Mostrar os dias",
+    "daysHide": "Ocultar os dias",
     "budget": "Orçamento",
     "checklist": "Checklist",
     "expandMap": "Expandir mapa",
