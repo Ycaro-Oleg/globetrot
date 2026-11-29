@@ -12,13 +12,14 @@ import { Analytics } from './analytics';
 import { ReferralCapture } from './referral-capture';
 import { LanguageSuggestion } from './language-suggestion';
 import { SITE_NAME } from './site';
+import { ThemeSync } from './theme-sync';
 import '@globetrot/tokens/tokens.css';
 import '@globetrot/ui/styles.css';
 import './globals.css';
 
 /** Absolute links (the social image) resolve against the request's own origin on every page. */
 /** The phone's browser bar takes the app's ink colour, as the installed app does. */
-export const viewport: Viewport = { themeColor: '#0f172a' };
+export const viewport: Viewport = { themeColor: '#ffffff' };
 
 export async function generateMetadata(): Promise<Metadata> {
   return { metadataBase: await siteOrigin(), title: SITE_NAME };
@@ -69,6 +70,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
       </head>
       <body>
+        <ThemeSync choice={theme} />
         <NextIntlClientProvider>
           {offer ? (
             <LanguageSuggestion suggested={offer} current={locale as SupportedLocale} />

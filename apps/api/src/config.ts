@@ -1,5 +1,6 @@
 import type { PriceCurrency } from '@globetrot/domain';
 import { loadDatabaseConfig } from '@globetrot/db';
+import { RESEND_MAX_PER_SECOND } from '@globetrot/mailer';
 import { storageConfigFromEnv, StorageConfigError, type StorageConfig } from '@globetrot/storage';
 import { z } from 'zod';
 
@@ -46,6 +47,7 @@ const envSchema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   EMAIL_FROM: z.string().default('Globetrot <hello@globetrot.local>'),
   RESEND_API_KEY: z.string().optional(),
+  RESEND_MAX_PER_SECOND: number(RESEND_MAX_PER_SECOND, 1, 100),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GEOAPIFY_API_KEY: z.string().optional(),
@@ -54,6 +56,7 @@ const envSchema = z.object({
   DEEPSEEK_MODEL: z.string().default('deepseek-flash'),
   SENTRY_DSN: z.url().optional(),
   ADMIN_EMAILS: z.string().optional(),
+  INTEREST_LIST_DAILY_EMAILS: number(50, 0, 10_000),
   INBOUND_EMAIL_SECRET: z.string().min(24).optional(),
   INBOUND_EMAIL_DOMAIN: z
     .string()
@@ -154,6 +157,8 @@ export interface EmailConfig {
   readonly password: string | undefined;
   /** Resend's API key (a secret): when set, email goes through Resend's HTTPS API instead of SMTP. */
   readonly resendApiKey: string | undefined;
+  /** Requests per second this process makes to Resend's API (`RESEND_MAX_PER_SECOND`). */
+  readonly resendMaxPerSecond: number;
 }
 
 export interface ApiConfig {
@@ -181,6 +186,8 @@ export interface ApiConfig {
   readonly sentryDsn: string | null;
   /** Lower-case addresses that may see the internal dashboard (ADR-0031); empty for nobody. */
   readonly adminEmails: readonly string[];
+  /** The interest list (ADR-0037): confirmation emails it may send in one UTC day, for the whole list. */
+  readonly interestList: { readonly dailyEmails: number };
   /** Booking emails forwarded to Pip (ADR-0032); `null` keeps the inbound route off. */
   readonly inboundEmail: {
     readonly secret: string;
@@ -376,6 +383,7 @@ export function loadApiConfig(
     storage,
     stripe,
     sentryDsn: values.SENTRY_DSN ?? null,
+    interestList: { dailyEmails: values.INTEREST_LIST_DAILY_EMAILS },
     inboundEmail:
       values.INBOUND_EMAIL_SECRET && values.INBOUND_EMAIL_DOMAIN
         ? {
@@ -413,6 +421,7 @@ export function loadApiConfig(
       user: values.SMTP_USER,
       password: values.SMTP_PASSWORD,
       resendApiKey: values.RESEND_API_KEY,
+      resendMaxPerSecond: values.RESEND_MAX_PER_SECOND,
     },
   };
 }

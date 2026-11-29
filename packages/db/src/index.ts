@@ -46,6 +46,7 @@ export {
   type TripRow,
 } from './repositories';
 export { createAccountRepository, type AccountRepository } from './account-repository';
+export { createEmailFailureLog, type EmailFailureLog } from './email-failure-log';
 export { createMaintenanceRepository, type MaintenanceRepository } from './maintenance-repository';
 export { createBillingRepository, type BillingRepository } from './billing-repository';
 export {
@@ -79,3 +80,4 @@ export {
   withDatabase,
 } from './admin';
 export { createMetricsRepository, type MetricsRepository } from './metrics-repository';
+export { createInterestListStore, type InterestListStoreRepository } from './interest-repository';

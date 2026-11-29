@@ -11,10 +11,14 @@ import {
   type Money,
   type SuggestedDestination,
 } from '@globetrot/domain';
+import { catalogs } from '@globetrot/i18n';
 import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
+import { isInterestListEnabled } from '../../lib/flags';
 import { siteOrigin } from '../../lib/site-url';
+import { InterestListForm } from '../_interest-list/interest-list-form';
 import { SITE_NAME } from '../site';
 import styles from './itinerary.module.css';
 
@@ -107,7 +111,7 @@ export async function Itinerary({
     <main className={styles.page} lang={locale}>
       <nav className={styles.top} aria-label={t('navLabel')}>
         <Link href="/" className={styles.logo}>
-          {SITE_NAME.toLowerCase()}
+          {SITE_NAME}
         </Link>
         <Link href={itineraryPath(destination, pt ? 'en' : 'pt')} hrefLang={pt ? 'en' : 'pt-BR'}>
           {t('otherLanguage')}
@@ -194,6 +198,17 @@ export async function Itinerary({
           </li>
         ))}
       </ol>
+
+      {/* The page speaks its own language, which can differ from the app's: the form gets that language's copy.
+          Off until the owner switches the list on (`FEATURE_INTEREST_LIST`). */}
+      {isInterestListEnabled() ? (
+        <NextIntlClientProvider
+          locale={locale}
+          messages={{ interestList: catalogs[locale].interestList }}
+        >
+          <InterestListForm source="itinerary" locale={locale} />
+        </NextIntlClientProvider>
+      ) : null}
 
       <section className={styles.more} aria-labelledby="more-title">
         <h2 id="more-title">{t('moreTitle')}</h2>

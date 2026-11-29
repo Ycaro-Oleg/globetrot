@@ -11,6 +11,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { isInterestListEnabled } from '../lib/flags';
 import { siteOrigin } from '../lib/site-url';
 import { setScaffoldLocale } from './actions';
 import { LandingLiveMap } from './landing-live-map';
@@ -23,7 +24,9 @@ import { LandingScroll, Words } from './landing-scroll';
 import { PipDemo, Pricing } from './landing-interactive';
 import { StickyCta } from './landing-sticky-cta';
 import { ConsentLink } from './analytics';
+import { InterestListForm } from './_interest-list/interest-list-form';
 import { TrackedLink } from './tracked-link';
+import { Logomark } from './logomark';
 import { SITE_NAME } from './site';
 import styles from './landing.module.css';
 
@@ -96,7 +99,7 @@ const MARQUEE = [
 ];
 
 /**
- * The public landing page (design handoff v2, "Landing"): a dark hero over the halftone world, how it works in
+ * The public landing page (white palette, ADR-0035): a light hero over the blue halftone world, how it works in
  * three steps, Pip with a live approve / dismiss demo, copyable example trips, placeholder pricing and a FAQ.
  * Every amount is in USD, the default currency, and labelled as an example or a placeholder.
  */
@@ -185,8 +188,8 @@ export default function HomePage() {
       <section className={styles.hero} id="top" aria-labelledby="hero-title">
         <header className={styles.nav}>
           <Link href="/" className={styles.brand}>
-            <span className={styles.brandRing} aria-hidden="true" />
-            <span>{SITE_NAME.toLowerCase()}</span>
+            <Logomark className={styles.brandRing} onDark />
+            <span>{SITE_NAME}</span>
           </Link>
           <nav className={styles.navLinks} aria-label={t('navSections')}>
             <a href="#how">{t('navHow')}</a>
@@ -229,7 +232,7 @@ export default function HomePage() {
         <div className={styles.world} aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element -- a decorative SVG, already the right size */}
           <img
-            src="/world-halftone-blue.svg"
+            src="/world-halftone-sea.svg"
             alt=""
             width={1322}
             height={654}
@@ -400,6 +403,12 @@ export default function HomePage() {
             </Link>
           </div>
         </section>
+        {/* For visitors not ready to sign up: below "Try free", never instead of it. Off until the owner says. */}
+        {isInterestListEnabled() ? (
+          <div className={styles.band}>
+            <InterestListForm source="landing" locale={locale === 'pt-BR' ? 'pt-BR' : 'en'} />
+          </div>
+        ) : null}
         <LandingReveal />
         <LandingScroll />
         <LandingAnchors />
@@ -409,8 +418,8 @@ export default function HomePage() {
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
           <span className={styles.brand}>
-            <span className={styles.brandRing} aria-hidden="true" />
-            <span>{SITE_NAME.toLowerCase()}</span>
+            <Logomark className={styles.brandRing} onDark />
+            <span>{SITE_NAME}</span>
           </span>
           <span>{t('footTagline')}</span>
           <span>{t('mapAttribution')}</span>

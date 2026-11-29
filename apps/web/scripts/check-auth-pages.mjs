@@ -35,6 +35,16 @@ const VIEWPORTS = {
   desktop: { width: 1440, height: 900 },
 };
 const PASSWORD = 'correct horse battery';
+// What the landing's "Save this plan" leaves (lib/plan-draft.ts): Portugal, 12 days, USD 300 a month.
+const SAVED_PLAN = encodeURIComponent(
+  JSON.stringify({
+    cost: '1181',
+    saved: '0',
+    monthly: '300',
+    currency: 'USD',
+    suggestion: { destination: 'portugal', likes: ['food'], days: 12, comfort: 'budget' },
+  }),
+);
 const SESSION = 'globetrot.session_token=ok';
 
 // ---------------------------------------------------------------------------------------------------------
@@ -404,6 +414,8 @@ const readBody = (request) =>
     });
   });
 
+/** How many times the stand-in was asked to confirm a list entry: opening the confirm page must not ask. */
+let listConfirmCalls = 0;
 const stub = createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', 'http://stub');
   const signedIn = (request.headers.cookie ?? '').includes(SESSION);
@@ -411,6 +423,47 @@ const stub = createServer(async (request, response) => {
   const route = `${request.method} ${url.pathname}`;
 
   if (route === 'GET /v1/auth/providers') return reply(response, 200, { providers: ['google'] });
+  // The interest list (#191's contract), for the form and the email links (#192).
+  if (route === 'POST /v1/leads') {
+    if (body.email === 'limit@example.com') {
+      return reply(response, 429, { code: 'RATE_LIMITED' }, { 'retry-after': '60' });
+    }
+    // As strict as the real route: an odd `internal` or origin field is refused, so the form must get them right.
+    const origin = body.origin ?? {};
+    const originOk =
+      typeof origin === 'object' &&
+      Object.entries(origin).every(
+        ([name, value]) =>
+          typeof value === 'string' &&
+          value.trim() !== '' &&
+          (name === 'utm_source' ||
+            name === 'utm_medium' ||
+            name === 'utm_campaign' ||
+            (name === 'referrer_domain' && /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$/.test(value)) ||
+            (name === 'landing_path' && /^\/[^?#\s]*$/.test(value))),
+      );
+    const invalid =
+      body.consent !== true
+        ? 'consent'
+        : body.internal !== undefined && typeof body.internal !== 'boolean'
+          ? 'internal'
+          : originOk
+            ? null
+            : 'origin';
+    return invalid === null
+      ? reply(response, 202, { accepted: true })
+      : reply(response, 422, { code: 'VALIDATION_FAILED', errors: [{ field: invalid }] });
+  }
+  if (route === 'POST /v1/leads/confirm') {
+    listConfirmCalls += 1;
+    const result = String(body.token ?? '').split('-token-')[0];
+    return reply(response, 200, {
+      result: ['confirmed', 'already_confirmed', 'expired'].includes(result) ? result : 'not_found',
+      internal: false,
+    });
+  }
+  if (route === 'POST /v1/leads/unsubscribe')
+    return reply(response, 200, { result: 'unsubscribed' });
   if (route === 'GET /v1/me') {
     return signedIn
       ? reply(response, 200, USER)
@@ -595,7 +648,8 @@ async function waitUntilUp(url) {
 
 // The main app has Pip switched off (the default) and the community on, so its screens are checked; a second
 // copy has Pip on and the community off (the default), to check both states of each flag.
-const main = launch({ FEATURE_COMMUNITY: 'true' });
+// The interest list form is off unless the owner switches it on; the main server has it on, the Pip one off.
+const main = launch({ FEATURE_COMMUNITY: 'true', FEATURE_INTEREST_LIST: 'true' });
 const withPip = launch({ FEATURE_PIP: 'true' });
 const base = main.url;
 const pipBase = withPip.url;
@@ -636,10 +690,11 @@ try {
    */
   async function go(page, url) {
     await page.goto(url);
-    // `/app` redirects (to the board, or to log-in when signed out); after the shell's loading boundary has
-    // streamed, Next does that redirect in the browser, so wait for it instead of racing it.
-    if (new URL(url).pathname === '/app') {
-      await page.waitForURL((next) => next.pathname !== '/app');
+    // `/app` and `/app/days` redirect (to the trip, or to log-in when signed out); after the shell's loading
+    // boundary has streamed, Next does that redirect in the browser, so wait for it instead of racing it.
+    const from = new URL(url).pathname;
+    if (from === '/app' || from === '/app/days') {
+      await page.waitForURL((next) => next.pathname !== from);
     }
     await page.waitForLoadState('networkidle');
   }
@@ -653,7 +708,17 @@ try {
   // -------------------------------------------------------------------------------------------------------
   /** name, whether the visitor is signed in, and how to reach the state. */
   const scenarios = (copy) => [
-    ['login', false, async (page) => go(page, `${base}/login`)],
+    [
+      'login',
+      false,
+      async (page) => {
+        await go(page, `${base}/login`);
+        check(
+          ((await page.locator('aside').textContent()) ?? '').includes(copy.brand.supporting),
+          'log-in no longer speaks to a returning user',
+        );
+      },
+    ],
     [
       'login-empty-submit',
       false,
@@ -727,6 +792,32 @@ try {
         await field(page, copy.password).fill('correct horse battery staple');
         await button(page, copy.signup.submit).click();
         await page.getByRole('heading', { name: copy.signup.sentTitle }).waitFor();
+        check(
+          ((await page.locator('aside').textContent()) ?? '').includes(copy.brand.supportingNew),
+          '"Check your inbox" speaks to a returning user',
+        );
+      },
+    ],
+    [
+      // Arriving from the landing's "Save this plan": the trip's cost is shown as an estimate, and the frame speaks
+      // to someone new.
+      'signup-saved-plan',
+      false,
+      async (page) => {
+        await page
+          .context()
+          .addCookies([{ name: 'globetrot.plan_draft', value: SAVED_PLAN, url: base }]);
+        await go(page, `${base}/signup?next=%2Fapp%2Fstart`);
+        const note = page.locator('p').filter({ hasText: '≈' }).first();
+        await note.waitFor();
+        check(
+          /≈\s?\S/.test((await note.textContent()) ?? ''),
+          'the saved plan on sign-up does not mark the trip cost as an estimate',
+        );
+        check(
+          ((await page.locator('aside').textContent()) ?? '').includes(copy.brand.supportingNew),
+          'sign-up speaks to a returning user',
+        );
       },
     ],
     ['recover', false, async (page) => go(page, `${base}/recover`)],
@@ -936,6 +1027,9 @@ try {
       entries.push([`shell-home-${layout}`, true, ...at('/app', VIEWPORTS[layout])]);
     }
     entries.push(['shell-days-desktop', true, ...at('/app/days', VIEWPORTS.desktop)]);
+    for (const layout of ['narrow', 'tablet', 'laptop']) {
+      entries.push([`trip-workspace-${layout}`, true, ...at('/app/trip', VIEWPORTS[layout])]);
+    }
     entries.push(['profile-desktop', true, ...at('/app/profile', VIEWPORTS.desktop)]);
     entries.push(['profile-phone', true, ...at('/app/profile', VIEWPORTS.phone)]);
     // My Pip with a changed name: the save button and the "unsaved" mark (the wardrobe is off for now).
@@ -1002,7 +1096,7 @@ try {
       'days-add-place',
       true,
       async (page) => {
-        await go(page, `${base}/app/days`);
+        await go(page, `${base}/app/trip`);
         await page.locator('main button', { hasText: '+' }).first().click();
         await page.locator('#place-name').waitFor();
       },
@@ -1041,7 +1135,7 @@ try {
       },
       VIEWPORTS.desktop,
     ]);
-    for (const section of ['board', 'days', 'budget', 'lists', 'trips', 'passport']) {
+    for (const section of ['trip', 'board', 'budget', 'lists', 'trips', 'passport']) {
       entries.push([`shell-${section}-phone`, true, ...at(`/app/${section}`, VIEWPORTS.phone)]);
     }
     entries.push(['shell-budget-desktop', true, ...at('/app/budget', VIEWPORTS.desktop)]);
@@ -1172,6 +1266,182 @@ try {
     });
   }
 
+  // -------------------------------------------------------------------------------------------------------
+  // The interest list (#192): the form's states on a public itinerary, from the keyboard, and the pages the
+  // emails link to, through axe in both themes and languages, on a phone and a desktop.
+  // -------------------------------------------------------------------------------------------------------
+  for (const locale of ['en', 'pt-BR']) {
+    const list = CATALOGS[locale].interestList;
+    const itinerary = `${base}${locale === 'pt-BR' ? '/roteiros/portugal' : '/itineraries/portugal'}`;
+    for (const viewport of [VIEWPORTS.phone, VIEWPORTS.desktop]) {
+      const where = `${locale}/${viewport.width}px`;
+      const listAxe = async (page, name, selector) => {
+        for (const theme of ['day', 'red-eye']) {
+          await page.evaluate(
+            (value) => document.documentElement.setAttribute('data-theme', value),
+            theme,
+          );
+          const results = await new AxeBuilder({ page })
+            .include(selector)
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze();
+          for (const violation of results.violations) {
+            failures.push(
+              `axe ${theme}/${where}/${name}: ${violation.id} (${violation.nodes.map((node) => node.target.join(' ')).join(' | ')})`,
+            );
+          }
+        }
+      };
+      const { context, page } = await open(locale, { viewport });
+      try {
+        const form = page.locator('[data-interest-list]');
+        const submit = form.getByRole('button', { name: list.submit, exact: true });
+        const email = form.getByLabel(list.email, { exact: true });
+        const consent = form.getByRole('checkbox', { name: list.consent });
+
+        await go(page, itinerary);
+        await listAxe(page, 'list-form', '[data-interest-list]');
+        check(!(await consent.isChecked()), `${where}: the consent box starts ticked`);
+
+        // An empty submit names both problems, in text, and moves the focus to the email.
+        await submit.click();
+        await form.getByRole('alert').filter({ hasText: list.errors.requiredEmail }).waitFor();
+        check(
+          (await email.getAttribute('aria-invalid')) === 'true' &&
+            (await email.evaluate((element) => element === document.activeElement)),
+          `${where}: the empty email is not marked invalid and focused`,
+        );
+        check(
+          await form.getByText(list.errors.consentRequired).isVisible(),
+          `${where}: the unticked consent box is not explained`,
+        );
+        await listAxe(page, 'list-errors', '[data-interest-list]');
+
+        // Too many attempts.
+        await email.fill('limit@example.com');
+        // The box is ticked through its visible label, as a person does.
+        await form.getByText(list.consent, { exact: true }).click();
+        check(await consent.isChecked(), `${where}: the consent label does not tick the box`);
+        await submit.click();
+        await form.getByRole('alert').filter({ hasText: list.errors.rateLimited }).waitFor();
+        await listAxe(page, 'list-rate-limited', '[data-interest-list]');
+
+        // The keyboard alone: type, tick with Space, reach the button and press Enter.
+        await go(page, itinerary);
+        await email.focus();
+        await page.keyboard.type('new@example.com');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Space');
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        const isLead = (request) =>
+          request.method() === 'POST' && new URL(request.url()).pathname === '/v1/leads';
+        const leadSent = page.waitForRequest(isLead);
+        await page.keyboard.press('Enter');
+        await form.getByRole('heading', { name: list.successTitle }).waitFor();
+        check(
+          await form.getByText(list.successBody).isVisible(),
+          `${where}: the success state does not say to check the inbox`,
+        );
+        // The lead carries the visit's first page as its origin and says it is not from a team device.
+        const lead = (await leadSent).postDataJSON();
+        check(
+          lead.source === 'itinerary' &&
+            lead.locale === locale &&
+            lead.internal === false &&
+            lead.origin?.landing_path === new URL(itinerary).pathname &&
+            lead.origin.referrer_domain === undefined,
+          `${where}: the lead's origin or internal flag is wrong (${JSON.stringify({ ...lead, email: '…' })})`,
+        );
+        await listAxe(page, 'list-sent', '[data-interest-list]');
+
+        // A device marked with ?interno=1 still joins, flagged as internal.
+        if (viewport === VIEWPORTS.desktop) {
+          await go(page, `${itinerary}?interno=1`);
+          await email.fill('team@example.com');
+          await form.getByText(list.consent, { exact: true }).click();
+          const markedSent = page.waitForRequest(isLead);
+          await submit.click();
+          await form.getByRole('heading', { name: list.successTitle }).waitFor();
+          check(
+            (await markedSent).postDataJSON().internal === true,
+            `${where}: a lead from a marked device is not flagged as internal`,
+          );
+        }
+
+        // The confirmation link: opening it confirms nothing (a link scanner does that); the button does, and
+        // then shows each answer.
+        for (const result of ['confirmed', 'already_confirmed', 'expired', 'not_found']) {
+          const callsBefore = listConfirmCalls;
+          await go(page, `${base}/list/confirm?token=${result}-token-abcdefghijkl&lang=${locale}`);
+          await page.getByRole('heading', { level: 1, name: list.confirm.title }).waitFor();
+          check(
+            listConfirmCalls === callsBefore,
+            `${where}: opening /list/confirm confirmed without a press`,
+          );
+          check(
+            await page.getByText(list.promise, { exact: true }).isVisible(),
+            `${where}: /list/confirm does not repeat what the emails are`,
+          );
+          if (result === 'confirmed') await listAxe(page, 'list-confirm', 'main');
+          await page.getByRole('button', { name: list.confirm.submit, exact: true }).click();
+          await page.getByRole('heading', { level: 1, name: list.confirm[result].title }).waitFor();
+          check(
+            listConfirmCalls === callsBefore + 1,
+            `${where}: the confirm button did not ask once`,
+          );
+          check(
+            (await page.getByRole('heading', { level: 1 }).textContent()) ===
+              list.confirm[result].title,
+            `${where}: /list/confirm does not show "${result}"`,
+          );
+          check(
+            (await page.getByRole('link', { name: list.confirm.back }).count()) === 1,
+            `${where}: /list/confirm (${result}) has no way back`,
+          );
+          await listAxe(page, `list-confirm-${result}`, 'main');
+        }
+        // With the switch off (the Pip server), the landing and the itinerary have no form, and the email pages
+        // still work.
+        if (viewport === VIEWPORTS.desktop) {
+          for (const path of ['/', new URL(itinerary).pathname]) {
+            await go(page, `${pipBase}${path}`);
+            check(
+              (await page.locator('[data-interest-list]').count()) === 0,
+              `${where}: ${path} shows the interest list form with FEATURE_INTEREST_LIST unset`,
+            );
+          }
+          await go(page, `${pipBase}/list/confirm?token=expired-token-abcdefghijkl&lang=${locale}`);
+          await page.getByRole('button', { name: list.confirm.submit, exact: true }).click();
+          await page.getByRole('heading', { level: 1, name: list.confirm.expired.title }).waitFor();
+        }
+
+        // An incomplete link says so at once, with no button to press.
+        await go(page, `${base}/list/confirm?lang=${locale}`);
+        check(
+          (await page.getByRole('heading', { level: 1 }).textContent()) ===
+            list.confirm.not_found.title &&
+            (await page.getByRole('button', { name: list.confirm.submit }).count()) === 0,
+          `${where}: /list/confirm without a token does not say the link is incomplete`,
+        );
+
+        // Leaving: the page alone unsubscribes nobody; the button does.
+        await go(page, `${base}/list/unsubscribe?token=leave-token-abcdefghijkl&lang=${locale}`);
+        await page.getByRole('heading', { name: list.leave.title }).waitFor();
+        await listAxe(page, 'list-leave', 'main');
+        await page.getByRole('button', { name: list.leave.submit, exact: true }).click();
+        await page.getByRole('heading', { name: list.leave.doneTitle }).waitFor();
+        await listAxe(page, 'list-left', 'main');
+      } catch (error) {
+        failures.push(
+          `${where}: the interest list could not be checked (${error.message.split('\n')[0]})`,
+        );
+      } finally {
+        await context.close();
+      }
+    }
+  }
+
   if (process.env.AXE_ONLY) {
     await browser.close();
     await shutdown();
@@ -1197,10 +1467,10 @@ try {
     await page.keyboard.type(PASSWORD);
     await page.keyboard.press('Enter');
     // /app is the entry point and sends a signed-in visitor to the board.
-    await page.waitForURL(`${base}/app/board`, { timeout: 10_000 }).catch(() => {});
+    await page.waitForURL(`${base}/app/trip`, { timeout: 10_000 }).catch(() => {});
     check(
-      page.url() === `${base}/app/board`,
-      `keyboard-only login did not land on the board (at ${page.url()})`,
+      page.url() === `${base}/app/trip`,
+      `keyboard-only login did not land on the trip (at ${page.url()})`,
     );
     // The board's route panel is headed by the current trip.
     const boardHeading = page.getByRole('heading', { name: TRIPS[0].title, level: 1 });
@@ -1387,17 +1657,23 @@ try {
   {
     const shell = CATALOGS.en.shell;
     const accountLabel = shell.account.menu.replace('{name}', USER.name);
-    const tools = (nav) => [nav.board, nav.days, nav.budget, nav.lists];
+    const tools = (nav) => [nav.overview, nav.board, nav.budget, nav.lists];
     const tripNav = (page, locale = 'en') =>
       page.getByRole('navigation', { name: CATALOGS[locale].shell.nav.tripLabel });
+    // Inside the trip workspace the trip's own sections replace the bar's trip tools.
+    const sidebarNav = (page, locale = 'en') =>
+      page.getByRole('navigation', { name: CATALOGS[locale].workspace.sidebarLabel });
+    const jumpNav = (page, locale = 'en') =>
+      page.getByRole('navigation', { name: CATALOGS[locale].workspace.jumpLabel });
     const placesNav = (page, locale = 'en') =>
       page.getByRole('navigation', { name: CATALOGS[locale].shell.nav.globalLabel });
     const names = async (nav) => (await nav.getByRole('link').allInnerTexts()).map((n) => n.trim());
 
     {
       // Desktop: one bar of 60px with the trip tools inline and the account places on the right; no bottom bar.
+      // (Off the trip workspace: inside it the sidebar takes the trip tools' place.)
       const { context, page } = await open('en', { signedIn: true, viewport: VIEWPORTS.desktop });
-      await go(page, `${base}/app/budget`);
+      await go(page, `${base}/app/discover`);
       const trip = tripNav(page);
       check((await trip.count()) === 1, 'desktop: expected exactly one visible trip navigation');
       check(
@@ -1430,24 +1706,37 @@ try {
     }
 
     for (const locale of ['en', 'pt-BR']) {
-      // Phone, down to 320px wide: the trip tools as a second row on trip pages, the account places in a bottom
-      // bar (not on the map), every link at least 44px, nothing wider than the screen.
+      // Phone, down to 320px wide: the trip tools as a second row on the map, the workspace's jump bar on its
+      // pages, the account places in a bottom bar (not on the map), every link at least 44px, nothing wider than
+      // the screen.
       const nav = CATALOGS[locale].shell.nav;
       for (const viewport of [VIEWPORTS.narrow, VIEWPORTS.phone]) {
         for (const path of ['/app/budget', '/app/passport', '/app/board']) {
           const { context, page } = await open(locale, { signedIn: true, viewport });
           await go(page, `${base}${path}`);
           const where = `phone ${viewport.width}px ${locale} ${path}`;
-          const onTrip = path !== '/app/passport';
+          const onTrip = path === '/app/board';
+          const inWorkspace = path === '/app/budget';
           const trip = tripNav(page, locale);
           check(
             (await trip.count()) === (onTrip ? 1 : 0),
-            `${where}: the trip row is ${onTrip ? 'missing' : 'shown off a trip page'}`,
+            `${where}: the trip row is ${onTrip ? 'missing' : 'shown off the map'}`,
           );
           if (onTrip) {
             check(
               JSON.stringify(await names(trip)) === JSON.stringify(tools(nav)),
               `${where}: the trip row is ${JSON.stringify(await names(trip))}`,
+            );
+          }
+          const jump = jumpNav(page, locale);
+          check(
+            (await jump.count()) === (inWorkspace ? 1 : 0),
+            `${where}: the workspace's jump bar is ${inWorkspace ? 'missing' : 'shown off the workspace'}`,
+          );
+          if (inWorkspace) {
+            check(
+              !(await sidebarNav(page, locale).isVisible()),
+              `${where}: the workspace's sidebar is drawn on a phone`,
             );
           }
           const bottom = placesNav(page, locale);
@@ -1474,6 +1763,16 @@ try {
               check(
                 box !== null && box.x >= 0 && box.x + box.width <= viewport.width,
                 `${where}: a link sticks out of the screen`,
+              );
+            }
+          }
+          if (inWorkspace) {
+            // The jump bar scrolls sideways inside itself on the narrowest phones; its links stay touch targets.
+            for (const link of await jump.getByRole('link').all()) {
+              const box = await link.boundingBox();
+              check(
+                box !== null && box.height >= 44,
+                `${where}: a jump bar link is shorter than 44px`,
               );
             }
           }
@@ -1505,9 +1804,10 @@ try {
         signedIn: true,
         viewport: { width: 719, height: 800 },
       });
-      await go(page, `${base}/app/budget`);
+      await go(page, `${base}/app/discover`);
       const bottom = await placesNav(page).boundingBox();
       check(bottom !== null && bottom.y > 600, '719px: the bottom bar is not at the bottom');
+      await go(page, `${base}/app/board`);
       const row = await tripNav(page).boundingBox();
       check(
         row !== null && row.y >= 59 && row.width >= 700,
@@ -1521,6 +1821,68 @@ try {
       );
       const places = await placesNav(page).boundingBox();
       check(places !== null && places.y < 20, '720px: the account places are not in the bar');
+      await context.close();
+    }
+
+    {
+      // The trip workspace: the jump bar below 720, the sidebar from 720, the map beside the page from 1100
+      // (below it, a button that opens the full map).
+      const { context, page } = await open('en', {
+        signedIn: true,
+        viewport: { width: 719, height: 800 },
+      });
+      await go(page, `${base}/app/trip`);
+      const mapRegion = page.getByRole('region', { name: CATALOGS.en.workspace.mapRegion });
+      const mapButton = page.getByRole('link', {
+        name: CATALOGS.en.workspace.openMap,
+        exact: true,
+      });
+      check(await jumpNav(page).isVisible(), '719px: the workspace has no jump bar');
+      check(!(await sidebarNav(page).isVisible()), '719px: the workspace sidebar is drawn');
+      check(await mapButton.isVisible(), '719px: there is no button to open the map');
+      await page.setViewportSize({ width: 720, height: 800 });
+      check(await sidebarNav(page).isVisible(), '720px: the workspace sidebar is missing');
+      check(!(await jumpNav(page).isVisible()), '720px: the jump bar is still drawn');
+      await page.setViewportSize({ width: 1099, height: 800 });
+      check((await mapRegion.count()) === 0, '1099px: the map is drawn beside the page');
+      check(await mapButton.isVisible(), '1099px: there is no button to open the map');
+      await page.setViewportSize({ width: 1100, height: 800 });
+      await mapRegion.waitFor();
+      check(!(await mapButton.isVisible()), '1100px: the map button stays beside the map');
+      // The sidebar is a drawer: it folds to a rail and opens again, and its edge resizes with the keyboard.
+      const ws = CATALOGS.en.workspace;
+      const edge = page.getByRole('separator', { name: ws.sidebarResize });
+      const before = Number(await edge.getAttribute('aria-valuenow'));
+      await edge.focus();
+      await page.keyboard.press('ArrowRight');
+      const after = Number(await edge.getAttribute('aria-valuenow'));
+      check(
+        after === before + 16,
+        `the sidebar edge moved from ${before} to ${after} with ArrowRight`,
+      );
+      await page.keyboard.press('End');
+      check(
+        (await edge.getAttribute('aria-valuenow')) === '360',
+        'End does not take the sidebar to its widest',
+      );
+      const nav = sidebarNav(page);
+      const navBox = await nav.boundingBox();
+      check(navBox !== null && navBox.width > 300, 'the wider sidebar did not grow on screen');
+      await page.getByRole('button', { name: ws.sidebarHide }).click();
+      check(!(await nav.isVisible()), 'the folded drawer still shows the sections');
+      const show = page.getByRole('button', { name: ws.sidebarShow });
+      check(
+        (await show.getAttribute('aria-expanded')) === 'false',
+        'the folded toggle is not collapsed',
+      );
+      await page.reload();
+      await page.waitForLoadState('networkidle');
+      check(
+        !(await sidebarNav(page).isVisible()),
+        'the folded drawer did not stay folded on reload',
+      );
+      await page.getByRole('button', { name: ws.sidebarShow }).click();
+      check(await sidebarNav(page).isVisible(), 'the drawer did not open again');
       await context.close();
     }
 
@@ -1564,20 +1926,23 @@ try {
     }
 
     {
-      // Navigation: the current tool is marked, and following a link changes the page and the mark.
+      // Navigation: /app opens the trip's workspace with Overview marked; the sidebar leads to the budget and
+      // moves the mark; Discover marks the account place.
+      const workspace = CATALOGS.en.workspace;
       const { context, page } = await open('en', { signedIn: true, viewport: VIEWPORTS.desktop });
       await go(page, `${base}/app`);
-      const nav = tripNav(page);
+      check(new URL(page.url()).pathname === '/app/trip', `/app went to ${page.url()}`);
+      const nav = sidebarNav(page);
       check(
-        (await nav.locator('[aria-current="page"]').allInnerTexts()).join() === shell.nav.board,
-        'Map is not the marked tool after /app redirects to it',
+        (await nav.locator('[aria-current="page"]').allInnerTexts()).join() === workspace.overview,
+        'Overview is not the marked section after /app redirects to the trip',
       );
-      await nav.getByRole('link', { name: shell.nav.budget, exact: true }).click();
+      await nav.getByRole('link', { name: workspace.budget, exact: true }).click();
       await page.waitForURL(`${base}/app/budget`);
       await page.getByRole('heading', { name: CATALOGS.en.budgetPage.title, level: 1 }).waitFor();
       check(
-        (await nav.locator('[aria-current="page"]').allInnerTexts()).join() === shell.nav.budget,
-        'Budget is not the marked tool on /app/budget',
+        (await nav.locator('[aria-current="page"]').allInnerTexts()).join() === workspace.budget,
+        'Budget is not the marked section on /app/budget',
       );
       check(
         await page.getByText(CATALOGS.en.budgetPage.answerKicker).isVisible(),

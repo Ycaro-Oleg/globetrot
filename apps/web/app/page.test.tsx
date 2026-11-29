@@ -69,7 +69,7 @@ describe('Globetrot landing page', () => {
     const html = render('en');
     expect(visibleText(html)).toContain(catalogs.en.landing.approve);
     expect(html.match(/<details/g)).toHaveLength(4);
-    expect(html).toContain('/world-halftone-blue.svg');
+    expect(html).toContain('/world-halftone-sea.svg');
   });
 
   it.each(SUPPORTED_LOCALES)(
@@ -132,6 +132,18 @@ describe('Globetrot landing page', () => {
       expect(html).toContain('https://commons.wikimedia.org/wiki/File:Sensoji_2023.jpg');
     },
   );
+
+  it('has no interest list form until FEATURE_INTEREST_LIST is "true"', () => {
+    expect(process.env.FEATURE_INTEREST_LIST).toBeUndefined();
+    expect(render('en')).not.toContain('data-interest-list');
+    vi.stubEnv('FEATURE_INTEREST_LIST', 'on');
+    expect(render('en')).not.toContain('data-interest-list');
+    vi.stubEnv('FEATURE_INTEREST_LIST', 'true');
+    const html = render('en');
+    expect(html).toContain('data-interest-list');
+    expect(visibleText(html)).toContain(catalogs.en.interestList.title);
+    vi.unstubAllEnvs();
+  });
 
   it('never shows an amount in reais until the visitor picks them: USD is the default currency', () => {
     for (const locale of SUPPORTED_LOCALES) {

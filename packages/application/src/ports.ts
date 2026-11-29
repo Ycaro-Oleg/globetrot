@@ -930,6 +930,8 @@ export interface BillingReader {
   findUserByProviderSubscription(providerSubscriptionId: string): Promise<string | null>;
   /** The provider's customer id for the account, once it has paid for anything. */
   findProviderCustomer(userId: string): Promise<string | null>;
+  /** The provider's id of the account's subscription while it still renews (`active` or `past_due`). */
+  findRenewingSubscription(userId: string): Promise<string | null>;
 }
 
 export interface BillingWriter extends BillingReader {
@@ -986,6 +988,14 @@ export interface PaymentsPort {
   }): Promise<string | null>;
   /** The provider's page to change the card, switch or cancel the plan. */
   portalUrl(input: { readonly providerCustomerId: string }): Promise<string | null>;
+  /**
+   * Ends a subscription at once, with no refund (#201: deleting the account): `canceled` (also when it already
+   * was), `missing` (the provider no longer has it: nothing left to charge) or `off` (payments are off). Throws
+   * when the provider does not confirm, so the caller stops before deleting anything. Safe to repeat.
+   */
+  cancelSubscription(input: {
+    readonly providerSubscriptionId: string;
+  }): Promise<'canceled' | 'missing' | 'off'>;
 }
 
 /** The internal dashboard's numbers (see `adminMetricsSchema`). */
@@ -1003,6 +1013,11 @@ export interface AdminMetricsView {
   readonly sharing: { invites30: number; joins30: number; inviters30: number };
   readonly retention: { cohort: number; week1: number; week4: number; week8: number };
   readonly money: { explorer: number; voyager: number; activePasses: number; referrals: number };
+  /** Confirmation and reset emails that could not be sent (#204). */
+  readonly emailFailures: {
+    readonly verifyEmail: { last7: number; last30: number };
+    readonly resetPassword: { last7: number; last30: number };
+  };
 }
 
 // --- Transactions, time and ids ------------------------------------------------------------------------

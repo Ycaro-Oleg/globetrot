@@ -3,13 +3,20 @@ import { formatMessage, type SupportedLocale } from '@globetrot/i18n';
 
 /** The transactional emails the product sends. A new template needs its strings in every catalog. */
 export type EmailTemplate =
-  'verifyEmail' | 'resetPassword' | 'trialEnding' | 'trialEnded' | 'weeklyCheckin';
+  | 'verifyEmail'
+  | 'resetPassword'
+  | 'trialEnding'
+  | 'trialEnded'
+  | 'weeklyCheckin'
+  | 'interestConfirm';
 
 export interface EmailData {
   /** The single-use link the email exists for. Must be an http(s) URL. */
   readonly url: string;
-  /** What to call the person. */
+  /** What to call the person; empty when there is no name (the interest list), which greets without one. */
   readonly name: string;
+  /** A page to unsubscribe from the list (ADR-0037), shown under the main link. Must be an http(s) URL. */
+  readonly unsubscribeUrl?: string;
   /** How long the link works, shown as whole hours (at least 1). */
   readonly expiresInHours: number;
   /** The person's own trip, named in the trial emails when they have one. User text: always escaped. */
@@ -23,6 +30,11 @@ export interface EmailMessage {
   readonly template: EmailTemplate;
   readonly locale: SupportedLocale;
   readonly data: EmailData;
+  /**
+   * One-click unsubscribe (RFC 8058) for list emails: the adapter sends it as `List-Unsubscribe` with
+   * `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. Must be an http(s) URL that accepts a `POST`.
+   */
+  readonly listUnsubscribe?: string;
 }
 
 export interface RenderedEmail {
@@ -39,6 +51,22 @@ export interface RenderedEmail {
 export interface EmailPort {
   send(message: EmailMessage): Promise<void>;
 }
+
+/** A batch email that could not be sent: the type, the person's id and an error code, nothing else (#218). */
+export interface EmailSendFailure {
+  readonly template: EmailTemplate;
+  readonly userId: string;
+  readonly code: string;
+}
+
+/**
+ * The code of a failed send when it looks like one (`RESEND_429`, `ECONNREFUSED`…), else `unknown error`. It goes
+ * to logs, the audit table and error monitoring, so free text (which can quote an address or a link) never does.
+ */
+export const emailErrorCode = (error: unknown): string => {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && /^[A-Z0-9_]{1,32}$/.test(code) ? code : 'unknown error';
+};
 
 const escapeHtml = (value: string) =>
   value
@@ -83,11 +111,14 @@ export function renderEmail(
   data: EmailData,
 ): RenderedEmail {
   assertHttpUrl(data.url);
+  if (data.unsubscribeUrl !== undefined) assertHttpUrl(data.unsubscribeUrl);
   const hours = Math.max(1, Math.round(data.expiresInHours));
   const t = (key: string, values: Record<string, string | number> = {}) =>
     formatMessage(locale, key as never, values);
 
-  const greeting = t('email.greeting', { name: data.name });
+  const greeting = data.name.trim()
+    ? t('email.greeting', { name: data.name })
+    : t('email.greetingNoName');
   // The only price an email quotes comes from the pricing table, never from the catalog.
   const body = t(`email.${template}.body`, {
     price: formatMoney(
@@ -110,6 +141,7 @@ export function renderEmail(
   const ignore = t(`email.${template}.ignore`);
   const linkHint = t('email.linkHint');
   const footer = t('email.footer');
+  const unsubscribe = data.unsubscribeUrl ? t('email.unsubscribe') : null;
 
   const text = [
     greeting,
@@ -118,25 +150,30 @@ export function renderEmail(
     `${action}: ${data.url}`,
     expiry,
     ignore,
+    ...(unsubscribe ? [`${unsubscribe} ${data.unsubscribeUrl}`] : []),
     '--',
     footer,
   ].join('\n\n');
 
   const url = escapeHtml(data.url);
+  const unsubscribeHtml =
+    unsubscribe && data.unsubscribeUrl
+      ? `\n<p style="font-size:14px;color:#4f545a">${escapeHtml(unsubscribe)} <a href="${escapeHtml(data.unsubscribeUrl)}" style="color:#1c1c1e;word-break:break-all">${escapeHtml(data.unsubscribeUrl)}</a></p>`
+      : '';
   const html = `<!doctype html>
 <html lang="${locale}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:24px;background:#f8f9fa;color:#1e293b;font-family:Arial,Helvetica,sans-serif;line-height:1.5">
-<div style="max-width:520px;margin:0 auto;padding:28px;background:#ffffff;border:1px solid #dde2e8;border-radius:16px">
-<p style="margin:0 0 20px;font-size:20px;font-weight:bold;color:#ea580c">globetrot</p>
-<p>${escapeHtml(greeting)}</p>${tripLine ? `\n<p style="font-size:18px;font-weight:bold;color:#0f172a">${escapeHtml(tripLine)}</p>` : ''}
+<body style="margin:0;padding:24px;background:#f3f4f5;color:#1c1c1e;font-family:Arial,Helvetica,sans-serif;line-height:1.5">
+<div style="max-width:520px;margin:0 auto;padding:28px;background:#ffffff;border:1px solid #e4e6e9;border-radius:16px">
+<p style="margin:0 0 20px;font-size:20px;font-weight:bold;color:#1c1c1e">Globetrot</p>
+<p>${escapeHtml(greeting)}</p>${tripLine ? `\n<p style="font-size:18px;font-weight:bold;color:#111111">${escapeHtml(tripLine)}</p>` : ''}
 <p>${escapeHtml(body)}</p>
-<p><a href="${url}" style="display:inline-block;padding:12px 22px;background:#f97316;color:#0f172a;text-decoration:none;font-weight:bold;border-radius:999px">${escapeHtml(action)}</a></p>
-<p style="font-size:14px;color:#475569">${escapeHtml(linkHint)}<br><a href="${url}" style="color:#2563eb;word-break:break-all">${url}</a></p>
+<p><a href="${url}" style="display:inline-block;padding:12px 22px;background:#d63f24;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:999px">${escapeHtml(action)}</a></p>
+<p style="font-size:14px;color:#4f545a">${escapeHtml(linkHint)}<br><a href="${url}" style="color:#1c1c1e;word-break:break-all">${url}</a></p>
 <p>${escapeHtml(expiry)}</p>
-<p>${escapeHtml(ignore)}</p>
-<hr style="border:0;border-top:1px solid #dde2e8">
-<p style="font-size:12px;color:#475569">${escapeHtml(footer)}</p>
+<p>${escapeHtml(ignore)}</p>${unsubscribeHtml}
+<hr style="border:0;border-top:1px solid #e4e6e9">
+<p style="font-size:12px;color:#4f545a">${escapeHtml(footer)}</p>
 </div>
 </body>
 </html>

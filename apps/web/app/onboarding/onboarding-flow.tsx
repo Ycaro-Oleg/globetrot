@@ -5,9 +5,9 @@ import { formatYearMonth, type SupportedLocale } from '@globetrot/i18n';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
-import { track } from '../../lib/analytics';
 import { confetti } from '../../lib/confetti';
-import { livePlan, parseAmount } from '../app/budget/budget-plan';
+import { livePlan, parseAmount } from '../app/(trip)/budget/budget-plan';
+import { Logomark } from '../logomark';
 import { SITE_NAME } from '../site';
 import { currencyOptions } from '../settings/options';
 import { finishOnboarding, type OnboardingPlace } from './actions';
@@ -168,7 +168,7 @@ export function OnboardingFlow({
       return;
     }
     if (!destination || !range || !estimateMoney) return;
-    track('first_trip');
+    // `first_trip` and `trip_created` are counted by the server action once the trip exists, not on the click.
     startTransition(async () => {
       const result = await finishOnboarding({
         idempotencyKey,
@@ -247,8 +247,8 @@ export function OnboardingFlow({
       <form className={styles.panel} onSubmit={next} noValidate>
         <header className={styles.top}>
           <Link href="/app" className={styles.brand}>
-            <span className={styles.brandRing} aria-hidden="true" />
-            <span>{SITE_NAME.toLowerCase()}</span>
+            <Logomark className={styles.brandRing} />
+            <span>{SITE_NAME}</span>
           </Link>
           <span className={styles.skip}>{t('skipNote')}</span>
         </header>

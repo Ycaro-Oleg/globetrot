@@ -88,7 +88,10 @@ describe('Resend over HTTPS', () => {
       const read = vi.spyOn(response, 'json');
       const api = fakeFetch(() => response);
       const error = await failureOf(
-        createResendEmail({ from: FROM, apiKey: KEY }, { fetch: api.call }).send(message),
+        createResendEmail(
+          { from: FROM, apiKey: KEY },
+          { fetch: api.call, sleep: () => Promise.resolve() },
+        ).send(message),
       );
       expect(error).toBeInstanceOf(EmailDeliveryError);
       expect(error.code).toBe(`RESEND_${status}`);
@@ -135,6 +138,166 @@ describe('Resend over HTTPS', () => {
       createResendEmail({ from: FROM, apiKey: KEY }, { fetch: api.call }).send(message),
     );
     for (const log of logs) expect(log).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * A clock that only moves when the adapter waits, and the waits it asked for. `frozen` never moves, so sends that
+ * start together each show their whole wait from the same moment.
+ */
+function fakeTime({ frozen = false } = {}) {
+  let t = 1_000_000;
+  const waits: number[] = [];
+  return {
+    waits,
+    now: () => t,
+    sleep: (ms: number) => {
+      waits.push(ms);
+      if (!frozen) t += ms;
+      return Promise.resolve();
+    },
+  };
+}
+
+/** A `Response` whose body records whether it was cancelled (the connection released) or read. */
+function trackedResponse(status: number, headers: Record<string, string> = {}) {
+  const seen = { cancelled: false, read: false };
+  // A high-water mark of 0: nothing is pulled until someone reads.
+  const body = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        seen.read = true;
+        controller.enqueue(new TextEncoder().encode('{"message":"ana@example.test"}'));
+        controller.close();
+      },
+      cancel() {
+        seen.cancelled = true;
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  return { response: new Response(body, { status, headers }), seen };
+}
+
+describe('Resend: rate limit, retries and the connection (#218)', () => {
+  const resend = (call: typeof fetch, time = fakeTime(), extra = {}) =>
+    createResendEmail(
+      { from: FROM, apiKey: KEY },
+      { fetch: call, now: time.now, sleep: time.sleep, ...extra },
+    );
+
+  it('cancels the body of a success without reading it', async () => {
+    const answer = trackedResponse(200);
+    const api = fakeFetch(() => answer.response);
+    await resend(api.call).send(message);
+    expect(answer.seen).toEqual({ cancelled: true, read: false });
+  });
+
+  it('waits for Retry-After on a 429 and tries again, with the same idempotency key', async () => {
+    const answers = [trackedResponse(429, { 'retry-after': '2' }), trackedResponse(200)];
+    const api = fakeFetch(() => answers[api.calls.length - 1]!.response);
+    const time = fakeTime();
+    await resend(api.call, time).send(message);
+    expect(api.calls).toHaveLength(2);
+    expect(time.waits).toEqual([2000]);
+    expect(answers[0]!.seen).toEqual({ cancelled: true, read: false });
+    const keys = api.calls.map(
+      (c) => (c.init.headers as Record<string, string>)['idempotency-key'],
+    );
+    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(keys[1]).toBe(keys[0]);
+    expect(api.calls[1]!.init.body).toBe(api.calls[0]!.init.body);
+  });
+
+  it('reads Retry-After as an HTTP date, and waits one second without it', async () => {
+    const time = fakeTime();
+    const at = new Date(time.now() + 3000).toUTCString();
+    const answers = [
+      trackedResponse(429, { 'retry-after': at }),
+      trackedResponse(429),
+      trackedResponse(200),
+    ];
+    const api = fakeFetch(() => answers[api.calls.length - 1]!.response);
+    await resend(api.call, time).send(message);
+    expect(api.calls).toHaveLength(3);
+    // An HTTP date has whole seconds, so the first wait is up to 3 s.
+    expect(time.waits[0]).toBeGreaterThan(2000);
+    expect(time.waits[0]).toBeLessThanOrEqual(3000);
+    expect(time.waits[1]).toBe(1000);
+  });
+
+  it('stops after three attempts with RESEND_429', async () => {
+    const api = fakeFetch(() => trackedResponse(429, { 'retry-after': '1' }).response);
+    const time = fakeTime();
+    const error = await failureOf(resend(api.call, time).send(message));
+    expect(error.code).toBe('RESEND_429');
+    expect(api.calls).toHaveLength(3);
+    expect(time.waits).toEqual([1000, 1000]);
+  });
+
+  it('gives up at once when Retry-After is longer than ten seconds (a daily quota)', async () => {
+    const api = fakeFetch(() => trackedResponse(429, { 'retry-after': '3600' }).response);
+    const time = fakeTime();
+    const error = await failureOf(resend(api.call, time).send(message));
+    expect(error.code).toBe('RESEND_429');
+    expect(api.calls).toHaveLength(1);
+    expect(time.waits).toEqual([]);
+  });
+
+  it.each([500, 503, 422])('never retries a %i', async (status) => {
+    const api = fakeFetch(() => trackedResponse(status, { 'retry-after': '1' }).response);
+    const error = await failureOf(resend(api.call).send(message));
+    expect(error.code).toBe(`RESEND_${status}`);
+    expect(api.calls).toHaveLength(1);
+  });
+
+  it('never retries a timeout, which Resend may have accepted', async () => {
+    let calls = 0;
+    const call: typeof fetch = (_input, init) =>
+      new Promise((_, reject) => {
+        calls += 1;
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      });
+    const error = await failureOf(resend(call, fakeTime(), { timeoutMs: 20 }).send(message));
+    expect(error.code).toBe('RESEND_TIMEOUT');
+    expect(calls).toBe(1);
+  });
+
+  it('spaces sends to the configured rate, also when they start together', async () => {
+    const api = fakeFetch(() => trackedResponse(200).response);
+    const time = fakeTime({ frozen: true });
+    const email = resend(api.call, time, { maxPerSecond: 2 });
+    await Promise.all([1, 2, 3].map(() => email.send(message)));
+    expect(api.calls).toHaveLength(3);
+    // From the same moment: the first leaves at once, the second after 500 ms, the third after 1 s.
+    expect(time.waits).toEqual([500, 1000]);
+  });
+
+  it('gives each email its own idempotency key', async () => {
+    const api = fakeFetch(() => trackedResponse(200).response);
+    const email = resend(api.call);
+    await email.send(message);
+    await email.send(message);
+    const keys = api.calls.map(
+      (c) => (c.init.headers as Record<string, string>)['idempotency-key'],
+    );
+    expect(new Set(keys).size).toBe(2);
+  });
+
+  it('holds the next send back after a 429, for the whole process', async () => {
+    const answers = [
+      trackedResponse(429, { 'retry-after': '2' }),
+      trackedResponse(200),
+      trackedResponse(200),
+    ];
+    const api = fakeFetch(() => answers[api.calls.length - 1]!.response);
+    const time = fakeTime();
+    const email = resend(api.call, time, { maxPerSecond: 4 });
+    await email.send(message);
+    const afterRetry = time.now();
+    await email.send(message);
+    expect(time.waits).toEqual([2000, 250]);
+    expect(time.now()).toBe(afterRetry + 250);
   });
 });
 
