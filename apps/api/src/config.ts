@@ -31,6 +31,10 @@ const envSchema = z.object({
   SESSION_UPDATE_AGE_SECONDS: number(DAY, 60),
   AUTH_SIGN_IN_ATTEMPTS_PER_MINUTE: number(5, 1, 1000),
   AUTH_SIGN_UP_ATTEMPTS_PER_MINUTE: number(5, 1, 1000),
+  CLIENT_IP_HEADER: z
+    .string()
+    .regex(/^[a-z0-9-]+$/, 'CLIENT_IP_HEADER must be a lowercase header name')
+    .default('x-forwarded-for'),
   REQUIRE_VERIFIED_EMAIL: z.enum(['true', 'false']).default('true'),
   VERIFICATION_EXPIRES_IN_SECONDS: number(DAY, 1),
   RESET_PASSWORD_EXPIRES_IN_SECONDS: number(60 * 60, 1),
@@ -49,6 +53,7 @@ const envSchema = z.object({
   DEEPSEEK_MODEL: z.string().default('deepseek-flash'),
   SENTRY_DSN: z.url().optional(),
   ADMIN_EMAILS: z.string().optional(),
+  INTEREST_LIST_DAILY_EMAILS: number(50, 0, 10_000),
   INBOUND_EMAIL_SECRET: z.string().min(24).optional(),
   INBOUND_EMAIL_DOMAIN: z
     .string()
@@ -123,6 +128,8 @@ export interface AuthConfig {
   readonly sessionUpdateAge: number;
   readonly signInAttemptsPerMinute: number;
   readonly signUpAttemptsPerMinute: number;
+  /** The request header that holds the client address (`x-real-ip` behind Railway's edge). */
+  readonly clientIpHeader: string;
   readonly secureCookies: boolean;
   /** A password sign-in needs a verified email. Google sign-in counts as verified. */
   readonly requireVerifiedEmail: boolean;
@@ -172,6 +179,8 @@ export interface ApiConfig {
   readonly sentryDsn: string | null;
   /** Lower-case addresses that may see the internal dashboard (ADR-0031); empty for nobody. */
   readonly adminEmails: readonly string[];
+  /** The interest list (ADR-0037): confirmation emails it may send in one UTC day, for the whole list. */
+  readonly interestList: { readonly dailyEmails: number };
   /** Booking emails forwarded to Pip (ADR-0032); `null` keeps the inbound route off. */
   readonly inboundEmail: {
     readonly secret: string;
@@ -257,6 +266,11 @@ export function loadApiConfig(
       throw new ApiConfigError('SMTP_HOST is required in production');
     if (present.EMAIL_FROM === undefined)
       throw new ApiConfigError('EMAIL_FROM is required in production');
+    // The sign-in rate limits are only as good as the client address. Which header the edge overwrites
+    // depends on the host (Railway: `x-real-ip`), so production must name it rather than fall back to
+    // `x-forwarded-for`, which Railway's edge passes through from the client.
+    if (present.CLIENT_IP_HEADER === undefined)
+      throw new ApiConfigError('CLIENT_IP_HEADER is required in production');
   }
 
   // Google is on only with both values; one without the other is a mistake worth stopping for.
@@ -361,6 +375,7 @@ export function loadApiConfig(
     storage,
     stripe,
     sentryDsn: values.SENTRY_DSN ?? null,
+    interestList: { dailyEmails: values.INTEREST_LIST_DAILY_EMAILS },
     inboundEmail:
       values.INBOUND_EMAIL_SECRET && values.INBOUND_EMAIL_DOMAIN
         ? {
@@ -382,6 +397,7 @@ export function loadApiConfig(
       sessionUpdateAge: values.SESSION_UPDATE_AGE_SECONDS,
       signInAttemptsPerMinute: values.AUTH_SIGN_IN_ATTEMPTS_PER_MINUTE,
       signUpAttemptsPerMinute: values.AUTH_SIGN_UP_ATTEMPTS_PER_MINUTE,
+      clientIpHeader: values.CLIENT_IP_HEADER,
       secureCookies: isProduction,
       requireVerifiedEmail: values.REQUIRE_VERIFIED_EMAIL === 'true',
       verificationExpiresIn: values.VERIFICATION_EXPIRES_IN_SECONDS,

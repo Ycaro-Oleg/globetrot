@@ -83,6 +83,10 @@
     "motionFull": "Full",
     "motionReduced": "Reduced",
     "appearanceHelp": "“Match my device” follows your device’s light or dark setting. If your device asks for reduced motion, the app always follows it.",
+    "themeSaved": "Theme saved.",
+    "themeSaveFailed": "The theme could not be saved, so it went back to the previous one. Try again.",
+    "motionSaved": "Motion saved.",
+    "motionSaveFailed": "Motion could not be saved, so it went back to the previous setting. Try again.",
     "homeCity": "Home city",
     "homeCityHelp": "The city you usually leave from. Optional; used to show where a trip starts.",
     "data": {
@@ -96,8 +100,10 @@
       "deleteList1": "Your trips, with their stops, costs, savings, lists and day plans.",
       "deleteList2": "Your visas, your community profile, posts, comments, likes and follows.",
       "deleteList3": "Your photos, your settings and every signed-in device.",
+      "deletePlan": "If you pay for a plan, it is canceled right away and nothing more is charged.",
       "confirmLabel": "To confirm, type your email: {email}",
       "mismatch": "That is not your account’s email.",
+      "planNotCanceled": "We could not cancel your plan, so nothing was deleted. Try again in a few minutes.",
       "cancel": "Keep my account",
       "deleteConfirm": "Delete my account forever",
       "deleting": "Deleting…"
@@ -111,8 +117,10 @@
   },
   "email": {
     "greeting": "Hi {name},",
+    "greetingNoName": "Hi,",
     "linkHint": "If the button does not work, paste this link into your browser:",
     "footer": "You are receiving this email because this address was used on Globetrot.",
+    "unsubscribe": "To leave the list now, open this link:",
     "verifyEmail": {
       "subject": "Confirm your email address",
       "body": "Confirm your email address to finish setting up your Globetrot account.",
@@ -153,6 +161,13 @@
       "action": "Check in",
       "expiry": "We send this on Sundays when the week has no check-in yet.",
       "ignore": "To stop these emails, turn off the weekly reminder in Settings."
+    },
+    "interestConfirm": {
+      "subject": "Confirm your email for the Globetrot list",
+      "body": "Someone, hopefully you, asked to join the Globetrot list with this address: news about Globetrot and trip-planning tips, at most 2 emails a month, unsubscribe in one click. Confirm it to stay on the list.",
+      "action": "Confirm my email",
+      "expiry": "This link expires in {hours, plural, one {# hour} other {# hours}}.",
+      "ignore": "If it was not you, ignore this email: the address is deleted in 7 days."
     }
   },
   "auth": {
@@ -2087,6 +2102,11 @@
     "explorer": "Explorer",
     "voyager": "Voyager",
     "passes": "Trip passes in force",
+    "emailFailures": "Emails not sent",
+    "failedVerify7": "Confirmation emails, last 7 days",
+    "failedVerify30": "Confirmation emails, last 30 days",
+    "failedReset7": "Password reset emails, last 7 days",
+    "failedReset30": "Password reset emails, last 30 days",
     "checkins": "Check-ins per week",
     "none": "No check-ins yet."
   },
@@ -2094,12 +2114,14 @@
     "metaTitle": "Trip",
     "sidebarLabel": "Trip sections",
     "jumpLabel": "Go to a section of the trip",
-    "sidebarHide": "Hide sections",
-    "sidebarShow": "Show the trip sections",
+    "sidebarHide": "Collapse panel",
+    "sidebarShow": "Open panel",
     "sidebarResize": "Resize the trip sections",
     "overview": "Overview",
     "places": "Places",
     "itinerary": "Itinerary",
+    "daysShow": "Show days",
+    "daysHide": "Hide days",
     "budget": "Budget",
     "checklist": "Checklist",
     "expandMap": "Expand map",
