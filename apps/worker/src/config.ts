@@ -1,5 +1,5 @@
 import { loadDatabaseConfig } from '@globetrot/db';
-import type { EmailConfig } from '@globetrot/mailer';
+import { RESEND_MAX_PER_SECOND, type EmailConfig } from '@globetrot/mailer';
 import { storageConfigFromEnv, type StorageConfig } from '@globetrot/storage';
 
 export interface WorkerConfig {
@@ -48,6 +48,10 @@ export function loadWorkerConfig(
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('SMTP_PORT must be a port number');
   }
+  const perSecond = Number(value('RESEND_MAX_PER_SECOND') ?? RESEND_MAX_PER_SECOND);
+  if (!Number.isInteger(perSecond) || perSecond < 1 || perSecond > 100) {
+    throw new Error('RESEND_MAX_PER_SECOND must be a whole number from 1 to 100');
+  }
   return {
     databaseUrl: loadDatabaseConfig(env).url,
     storage,
@@ -61,6 +65,7 @@ export function loadWorkerConfig(
       user: value('SMTP_USER'),
       password: value('SMTP_PASSWORD'),
       resendApiKey: value('RESEND_API_KEY'),
+      resendMaxPerSecond: perSecond,
     },
   };
 }

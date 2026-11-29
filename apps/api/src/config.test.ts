@@ -184,6 +184,7 @@ describe('email and verification settings', () => {
       from: 'Globetrot <hello@globetrot.local>',
       user: undefined,
       password: undefined,
+      resendMaxPerSecond: 4,
     });
     expect(config.auth).toMatchObject({
       requireVerifiedEmail: true,
@@ -220,6 +221,7 @@ describe('email and verification settings', () => {
       from: 'Globetrot <no-reply@example.test>',
       user: 'mailer',
       password: 'not-a-real-password',
+      resendMaxPerSecond: 4,
     });
   });
 
@@ -267,6 +269,17 @@ describe('email and verification settings', () => {
     }
     expect(message).toMatch(/EMAIL_FROM is required in production/);
     expect(message).not.toContain(key);
+  });
+
+  it('paces Resend at 4 requests a second unless RESEND_MAX_PER_SECOND says otherwise (#218)', () => {
+    expect(loadApiConfig(production()).email.resendMaxPerSecond).toBe(4);
+    expect(loadApiConfig(production({ RESEND_MAX_PER_SECOND: '2' })).email.resendMaxPerSecond).toBe(
+      2,
+    );
+    for (const bad of ['0', '101', '1.5', 'fast'])
+      expect(() => loadApiConfig(production({ RESEND_MAX_PER_SECOND: bad }))).toThrow(
+        /RESEND_MAX_PER_SECOND/,
+      );
   });
 
   it('requires CLIENT_IP_HEADER in production, so the rate limits never fall back to a header the edge passes through', () => {

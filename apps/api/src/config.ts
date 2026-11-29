@@ -1,5 +1,6 @@
 import type { PriceCurrency } from '@globetrot/domain';
 import { loadDatabaseConfig } from '@globetrot/db';
+import { RESEND_MAX_PER_SECOND } from '@globetrot/mailer';
 import { storageConfigFromEnv, StorageConfigError, type StorageConfig } from '@globetrot/storage';
 import { z } from 'zod';
 
@@ -46,6 +47,7 @@ const envSchema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   EMAIL_FROM: z.string().default('Globetrot <hello@globetrot.local>'),
   RESEND_API_KEY: z.string().optional(),
+  RESEND_MAX_PER_SECOND: number(RESEND_MAX_PER_SECOND, 1, 100),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GEOAPIFY_API_KEY: z.string().optional(),
@@ -155,6 +157,8 @@ export interface EmailConfig {
   readonly password: string | undefined;
   /** Resend's API key (a secret): when set, email goes through Resend's HTTPS API instead of SMTP. */
   readonly resendApiKey: string | undefined;
+  /** Requests per second this process makes to Resend's API (`RESEND_MAX_PER_SECOND`). */
+  readonly resendMaxPerSecond: number;
 }
 
 export interface ApiConfig {
@@ -417,6 +421,7 @@ export function loadApiConfig(
       user: values.SMTP_USER,
       password: values.SMTP_PASSWORD,
       resendApiKey: values.RESEND_API_KEY,
+      resendMaxPerSecond: values.RESEND_MAX_PER_SECOND,
     },
   };
 }
