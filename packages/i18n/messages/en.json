@@ -2186,6 +2186,8 @@
     "sidebarHide": "Collapse panel",
     "sidebarShow": "Open panel",
     "sidebarResize": "Resize the trip sections",
+    "mapResize": "Resize the map and the itinerary",
+    "mapResizeValue": "Map takes {share}% of the space",
     "overview": "Overview",
     "places": "Places",
     "itinerary": "Itinerary",
