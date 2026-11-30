@@ -1,6 +1,6 @@
 # Globetrot documentation
 
-This folder is the canonical source of project knowledge. Each doc owns one topic: link to it, don't copy it. When code changes a rule, a contract or a convention, update the owning doc in the same PR (the table in [`agents/playbook.md`](agents/playbook.md#which-docs-to-update) says which). `pnpm docs:check` verifies links, anchors, this index and the settings reference.
+This folder is the canonical source of project knowledge. Each doc owns one topic: link to it, don't copy it. When code changes a rule, a contract or a convention, update the owning doc in the same PR (the table in [`agents/playbook.md`](agents/playbook.md#which-docs-to-update) says which), and after every release audit the agent and design docs so they stay current. `pnpm docs:check` verifies links, anchors, repository paths, this index, the context map and the settings reference.
 
 Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.md) to choose what you need.
 
@@ -8,7 +8,7 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 
 ### Agents
 - [`agents/current-state.md`](agents/current-state.md): where the project is, what exists, open work, owner-dependent items, known gaps, next steps. **Read first.**
-- [`agents/playbook.md`](agents/playbook.md): how to take an issue to a merged PR, how to verify, the owner's rules and pitfalls that already cost time.
+- [`agents/playbook.md`](agents/playbook.md): how to take an issue to a merged PR, how to verify, which docs to update (after a release too), the owner's rules and pitfalls that already cost time.
 - [`agents/context-map.md`](agents/context-map.md): which docs to read for each task type.
 - [`agents/handoff.md`](agents/handoff.md): handoff convention and the end-of-session checklist.
 - [`glossary.md`](glossary.md): the words this project uses, and what each means.
@@ -25,9 +25,10 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 ### Design
 - [`design/design-audit.md`](design/design-audit.md): review of the Claude Design v1 prototype (Preserve / Refine / Replace / Add) and what has been resolved.
 - [`design/design-system.md`](design/design-system.md): tokens, components, motion, accessibility, responsive models, patterns first used by the account screens.
-- [`design/missing-screens.md`](design/missing-screens.md): specs for the screens the prototype lacks (#7, awaiting the owner's review).
+- [`design/missing-screens.md`](design/missing-screens.md): specs for the screens the prototype lacks (#7, closed on 2026-11-13).
 - [`design/pip-character.md`](design/pip-character.md): the brief for Pip's illustration and states (#9, awaiting approval).
-- Reference prototype: [`../design/reference/claude-design-v1/`](../design/reference/claude-design-v1/).
+- Reference prototype: [`../design/reference/claude-design-v1/`](../design/reference/claude-design-v1/) (v1; the visual direction is now design handoff v2, as built in the design system).
+- The web app's product and design context: [`../apps/web/PRODUCT.md`](../apps/web/PRODUCT.md) and [`../apps/web/DESIGN.md`](../apps/web/DESIGN.md), read by the impeccable design tooling.
 
 ### Architecture
 - [`architecture/overview.md`](architecture/overview.md): stack, layers, what exists today, deployment shape.
@@ -52,10 +53,10 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 - [`engineering/m3-foundation-breakdown.md`](engineering/m3-foundation-breakdown.md): the M3 plan, the dependency table and the PR that delivered each slice. A model for breaking down a milestone.
 
 ### Integrations
-- [`integrations/stripe.md`](integrations/stripe.md): commercial architecture (planned, M10).
+- [`integrations/stripe.md`](integrations/stripe.md): commercial architecture: plans, credits, trip passes, Checkout, the Customer Portal and webhooks (built; off until the `STRIPE_*` settings are set).
 - [`integrations/mcp.md`](integrations/mcp.md): external MCP server (planned, M12+).
-- [`integrations/photos.md`](integrations/photos.md): destination photos from Pexels (key) and Wikipedia (no key), ADR-0038.
+- [`integrations/photos.md`](integrations/photos.md): destination photos from Pexels (key; new keys are paused) and Wikipedia (no key), ADR-0038.
 
 ## Docs that will be added when they have content
 
-`integrations/ai-companion.md` (M7). `infrastructure/*` (M11). `product/user-flows.md`, `product/monetization.md` (when those decisions are made). Data export and deletion design (before a public release). Don't create empty placeholders.
+`integrations/ai-companion.md`. `infrastructure/*` (M11). `product/user-flows.md`. Don't create empty placeholders. Until then: Pip's providers are in ADR-0016 and ADR-0022, pricing in ADR-0019, ADR-0023 and ADR-0033, data export and deletion in ADR-0015, and production on Railway in the launch runbook and ADR-0034.

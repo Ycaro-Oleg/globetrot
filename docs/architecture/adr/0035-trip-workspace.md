@@ -25,3 +25,9 @@ The trip was spread over separate screens switched by tabs in the TopBar: the ma
 - The workspace map adds MapLibre to `/app/trip` on wide screens only (loaded on demand, ADR-0003's code split holds).
 - The offline worker (ADR-0027) keeps `/app/trip` instead of `/app/days` (cache `globetrot-trip-v2`).
 - Follow-ups: per-day colours and the day's places as pins on the workspace map; reservations and attachments in the document.
+
+## Later changes
+- #225: the edge between the document and the map drags (25–75% for the map, by pointer or the arrow keys), remembered on the device.
+- #228: a click into the workspace map hands it the scroll wheel (zoom); a click elsewhere or Escape gives it back.
+- #229 ([ADR-0038](0038-destination-photos-pexels-and-wikipedia.md)): the document opens on a cover banner with the trip's name on a card, then the "Explore" gallery; the places show a photo each and recommended places.
+- #231: beside the map, the drawer's one arrow shows the map alone (the drawer folds to its rail and the document folds away) and brings both back; below 1100px it folds the drawer only.

@@ -1,6 +1,6 @@
 # Missing MVP screens: interaction specification
 
-**Status: the trip list and switcher study was reviewed and approved by the product owner on 2026-11-08 for issue #62.** Other #7 screens remain draft. This specifies behavior and layout for the missing MVP screens. Initial desktop/mobile frames in both themes and languages are in [the screen studies](../../design/prototypes/missing-screens.html). They are visual-only examples, not a functional application. The other screen studies remain under review. Existing visual language comes from [the design system](design-system.md) and [prototype](../../design/reference/claude-design-v1/README.md). Business rules take precedence over the prototype.
+**Status: the trip list and switcher study was reviewed and approved by the product owner on 2026-11-08 for issue #62; the remaining #7 studies were approved and #7 closed on 2026-11-13.** The design handoff v2 now supersedes these studies for visuals. This specifies behavior and layout for the missing MVP screens. Initial desktop/mobile frames in both themes and languages are in [the screen studies](../../design/prototypes/missing-screens.html). They are visual-only examples, not a functional application. The other screen studies remain under review. Existing visual language comes from [the design system](design-system.md) and [prototype](../../design/reference/claude-design-v1/README.md). Business rules take precedence over the prototype.
 
 ## Shared layout and states
 
