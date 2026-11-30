@@ -116,8 +116,8 @@ function subscribeFold(onChange: () => void): () => void {
 }
 
 /**
- * Whether the page beside the map is folded away, so the map has the whole width (from 1100 px). Remembered on
- * this device; the server renders it open.
+ * Whether the page beside the map is folded away with the drawer, so the map has the whole width (from 1100 px;
+ * the drawer's arrow sets it). Remembered on this device; the server renders it open.
  */
 export function useDocumentFolded(): [boolean, (folded: boolean) => void] {
   const raw = useSyncExternalStore(subscribeFold, readFold, () => null);
@@ -131,36 +131,6 @@ export function useDocumentFolded(): [boolean, (folded: boolean) => void] {
     window.dispatchEvent(new Event(FOLD_EVENT));
   }, []);
   return [raw === 'folded', update];
-}
-
-/**
- * The arrow on the map's edge that folds the page away (the map alone, beside the sidebar) and brings it back,
- * like the sidebar's own arrow.
- */
-export function DocumentFoldToggle({
-  folded,
-  onChange,
-  contentId,
-}: {
-  folded: boolean;
-  onChange: (folded: boolean) => void;
-  contentId: string;
-}) {
-  const t = useTranslations('workspace');
-  const label = folded ? t('documentShow') : t('documentHide');
-  return (
-    <button
-      type="button"
-      className={styles.documentToggle}
-      aria-expanded={!folded}
-      aria-controls={contentId}
-      aria-label={label}
-      title={label}
-      onClick={() => onChange(!folded)}
-    >
-      <span aria-hidden="true">{folded ? '»' : '«'}</span>
-    </button>
-  );
 }
 
 /**

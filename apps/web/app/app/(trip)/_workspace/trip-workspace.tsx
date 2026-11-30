@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { RouteStop } from '../../board/board-route';
 import { TRIP_HOME } from '../../_components/nav-model';
-import { DocumentFoldToggle, MapSplitHandle, useDocumentFolded, useMapShare } from './map-split';
+import { MapSplitHandle, useDocumentFolded, useMapShare } from './map-split';
 import { SidebarDrawer, useDrawer } from './sidebar-drawer';
 import { useSections } from './sections-state';
 import { ExpandMapLink, TripJumpBar, TripSidebar, type WorkspaceDay } from './trip-sidebar';
@@ -89,7 +89,10 @@ export function TripWorkspace({
   const [sections, setSection] = useSections();
   const [mapShare, setMapShare] = useMapShare();
   const [documentFolded, setDocumentFolded] = useDocumentFolded();
-  const folded = wide && Boolean(trip) && documentFolded;
+  const withMap = wide && Boolean(trip);
+  // Beside the map the drawer's one arrow shows the map alone: the drawer folds to its rail and the page folds
+  // away with it, and the same arrow brings both back. The page is only away while the drawer is folded too.
+  const folded = withMap && documentFolded && !drawer.open;
   const contentId = useId();
   const mapId = useId();
   const focusStopId = days.find((day) => day.index === activeDay)?.stopId ?? null;
@@ -137,7 +140,25 @@ export function TripWorkspace({
         } as CSSProperties
       }
     >
-      <SidebarDrawer state={drawer} onChange={setDrawer} footer={<ExpandMapLink />}>
+      <SidebarDrawer
+        state={drawer}
+        onChange={setDrawer}
+        footer={<ExpandMapLink />}
+        toggle={
+          withMap
+            ? {
+                hide: t('mapOnly'),
+                show: t('panelsShow'),
+                controls: contentId,
+                onToggle: () => {
+                  const open = !drawer.open;
+                  setDrawer({ ...drawer, open });
+                  setDocumentFolded(!open);
+                },
+              }
+            : undefined
+        }
+      >
         <TripSidebar
           tripTitle={trip?.title ?? null}
           days={days}
@@ -155,22 +176,15 @@ export function TripWorkspace({
         <TripMapPane
           id={mapId}
           handle={
-            <>
-              {/* Folded, there is no page to share the room with: only the arrow that brings it back. */}
-              {folded ? null : (
-                <MapSplitHandle
-                  share={mapShare}
-                  onChange={setMapShare}
-                  contentId={contentId}
-                  mapId={mapId}
-                />
-              )}
-              <DocumentFoldToggle
-                folded={folded}
-                onChange={setDocumentFolded}
+            // The map alone has no page to share the room with.
+            folded ? null : (
+              <MapSplitHandle
+                share={mapShare}
+                onChange={setMapShare}
                 contentId={contentId}
+                mapId={mapId}
               />
-            </>
+            )
           }
           stops={stops}
           focusStopId={focusStopId}

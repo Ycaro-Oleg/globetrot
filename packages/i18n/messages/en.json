@@ -2233,8 +2233,8 @@
     "placeAddedShort": "{name} is in your places to see",
     "placeAdded": "{name} added to your places to see, under “No day”",
     "placeAddError": "That did not work. Try again in a moment.",
-    "documentHide": "Hide the page and show only the map",
-    "documentShow": "Show the page"
+    "mapOnly": "Show only the map",
+    "panelsShow": "Show the sections and the page"
   },
   "money": {
     "title": "Trip money",
