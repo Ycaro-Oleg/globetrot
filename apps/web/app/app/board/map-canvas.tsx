@@ -91,6 +91,8 @@ type Props = {
   /** A mini-pin was tapped: open its stop's card on that spot. */
   onOpenSpot: (stopId: string, index: number) => void;
   onPin: (longitude: number, latitude: number, name: string | null) => void;
+  /** With the Select tool and the map zoomed out: a click on a country, by its ISO code. */
+  onCountryClick?: ((iso: string) => void) | undefined;
   onZoom: (zoom: number) => void;
   onMove: () => void;
   /** The map has loaded and made its first fit: a move asked for now is not undone by it. */
@@ -113,6 +115,8 @@ type PinMarker = {
 };
 
 const DRAW_MS = 1100;
+/** Countries are picked by a click only while the map shows them whole; closer in, a click is about the city. */
+const COUNTRY_CLICK_MAX_ZOOM = 6;
 const COMET_MS = 2800;
 
 function reducedMotion() {
@@ -801,6 +805,21 @@ export function MapCanvas(props: Props) {
           if (!disposed && name === 'WebGLNotSupportedError') setError(true);
         });
         map.on('click', (event) => {
+          // Selecting, with the map far enough out to see countries whole: a click picks (or drops) a country.
+          if (
+            latest.current.tool === 'select' &&
+            latest.current.onCountryClick &&
+            map!.getZoom() <= COUNTRY_CLICK_MAX_ZOOM &&
+            map!.getLayer('gt-countries-fill')
+          ) {
+            const country = map!.queryRenderedFeatures(event.point, {
+              layers: ['gt-countries-fill'],
+            })[0];
+            const iso = country?.properties?.iso;
+            if (typeof iso === 'string' && /^[A-Z]{2}$/.test(iso))
+              latest.current.onCountryClick(iso);
+            return;
+          }
           if (latest.current.tool !== 'pin' || latest.current.phone) return;
           const point = event.point;
           const feature = map!

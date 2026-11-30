@@ -33,6 +33,13 @@ import {
   fromDestination,
   type ApiDestination,
 } from './board-route';
+import {
+  countryKey,
+  countryPlace,
+  isCountryKey,
+  loadCountryPoints,
+  searchCountries,
+} from './country-places';
 import type { PipFill, PipSpotChange } from './pin-card';
 import { NO_PARTNERS, type Partners } from '../../../lib/partners';
 import {
@@ -471,18 +478,22 @@ export function WorldMapBoard({
     const timer = window.setTimeout(async () => {
       setSearching(true);
       setSearchError(null);
+      // Countries come first and need no provider: they still answer while the city search is down.
+      const countries = searchCountries(text, locale, await loadCountryPoints());
+      if (abort.signal.aborted) return;
+      if (countries.length) setResults(countries);
       try {
         const params = new URLSearchParams({ query: text, language: locale });
         const response = await fetch(`/v1/places/search?${params}`, { signal: abort.signal });
         if (response.status === 429) {
-          setSearchError('busy');
+          if (!countries.length) setSearchError('busy');
           return;
         }
         if (!response.ok) throw new Error('search failed');
         const found = (await response.json()) as { places: ApiPlace[] };
-        setResults(found.places.map(fromApi));
+        setResults([...countries, ...found.places.map(fromApi)]);
       } catch {
-        if (!abort.signal.aborted) setSearchError('unavailable');
+        if (!abort.signal.aborted && !countries.length) setSearchError('unavailable');
       } finally {
         if (!abort.signal.aborted) setSearching(false);
       }
@@ -723,7 +734,30 @@ export function WorldMapBoard({
       .catch(() => undefined);
   };
 
+  /** A click on a country while selecting: it joins the trip as a stop, and a second click takes it out again. */
+  const toggleCountry = async (iso: string) => {
+    const key = countryKey(iso);
+    if (stops.some((stop) => stop.id === key)) {
+      removeStop(key);
+      return;
+    }
+    const point = (await loadCountryPoints()).get(iso);
+    if (!point) return;
+    const place = countryPlace(iso, locale, point);
+    commit((current) =>
+      current.some((stop) => stop.id === key) ? current : [...current, newStop(place)],
+    );
+    flash(t('countryAdded', { place: place.name }), true);
+  };
+
   const pickResult = (place: MapPlace) => {
+    // A country from the search is shown whole, not at city zoom.
+    if (isCountryKey(place.id)) {
+      addPlace(place, 4);
+      setQuery('');
+      setResults([]);
+      return;
+    }
     addPlace(place);
     setQuery('');
     setResults([]);
@@ -881,6 +915,8 @@ export function WorldMapBoard({
         inset={inset}
         phone={phone}
         apiKey={API_KEY}
+        // Picking countries by a click is for planning, not for the landing's demo.
+        onCountryClick={demo ? undefined : (iso) => void toggleCountry(iso)}
         cooperative={
           demo ? { windows: t('coopWindows'), mac: t('coopMac'), mobile: t('coopMobile') } : null
         }

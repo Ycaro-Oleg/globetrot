@@ -752,7 +752,7 @@
     "stopAria": "{place}, stop {index}",
     "stopOf": "STOP {index} OF {count}",
     "emptyTitle": "Where would you go first?",
-    "emptyCopy": "Search a place or use Pin and click the exact spot on the map.",
+    "emptyCopy": "Click a country on the map, search a place, or use Pin and click the exact spot.",
     "addStop": "+ Add a stop",
     "addHint": "Search a city above, or press Pin (P) and click the map: the pin lands on the exact spot and takes the place name.",
     "crow": "≈ {km} km as the crow flies",
@@ -882,7 +882,8 @@
       "tours": "Tours in {place}",
       "stays": "Stays in {place}",
       "label": "Partner links: Globetrot may earn a commission; prices are on the partner’s page."
-    }
+    },
+    "countryAdded": "{place} is on your trip. Click it again to take it out."
   },
   "daysPage": {
     "title": "Days",

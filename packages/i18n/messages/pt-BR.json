@@ -752,7 +752,7 @@
     "stopAria": "{place}, parada {index}",
     "stopOf": "PARADA {index} DE {count}",
     "emptyTitle": "Onde você iria primeiro?",
-    "emptyCopy": "Busque um lugar ou use Fixar e clique no ponto exato do mapa.",
+    "emptyCopy": "Clique num país no mapa, busque um lugar ou use Fixar e clique no ponto exato.",
     "addStop": "+ Adicionar parada",
     "addHint": "Busque uma cidade acima, ou use Fixar (P) e clique no mapa: o pin cai no ponto exato e ganha o nome do lugar.",
     "crow": "≈ {km} km em linha reta",
@@ -882,7 +882,8 @@
       "tours": "Passeios em {place}",
       "stays": "Hospedagem em {place}",
       "label": "Links de parceiro: o Globetrot pode ganhar uma comissão; os preços estão na página do parceiro."
-    }
+    },
+    "countryAdded": "{place} entrou na sua viagem. Clique de novo para tirar."
   },
   "daysPage": {
     "title": "Dias",
