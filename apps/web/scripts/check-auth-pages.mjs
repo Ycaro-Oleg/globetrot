@@ -1962,6 +1962,28 @@ try {
       );
       await page.getByRole('button', { name: ws.sidebarShow }).click();
       check(await sidebarNav(page).isVisible(), 'the drawer did not open again');
+      // The page folds away too (the map alone, the whole width), stays folded on reload and comes back.
+      const mapWidth = async () => (await mapRegion.boundingBox())?.width ?? 0;
+      const sharedWidth = await mapWidth();
+      await page.getByRole('button', { name: ws.documentHide }).click();
+      check(
+        !(await page.getByRole('heading', { level: 1 }).first().isVisible()),
+        'the folded page still shows',
+      );
+      check((await mapWidth()) > sharedWidth + 200, 'the map did not take the folded page’s room');
+      check(
+        (await page
+          .getByRole('button', { name: ws.documentShow })
+          .getAttribute('aria-expanded')) === 'false',
+        'the page toggle is not collapsed when folded',
+      );
+      await page.reload();
+      await page.waitForLoadState('networkidle');
+      await page.getByRole('button', { name: ws.documentShow }).click();
+      check(
+        await page.getByRole('heading', { level: 1 }).first().isVisible(),
+        'the page did not come back',
+      );
       await context.close();
     }
 

@@ -93,6 +93,76 @@ export function useMapShare(): [number, (next: number) => void] {
   return [share, update];
 }
 
+const FOLD_KEY = 'globetrot.workspace.document';
+const FOLD_EVENT = 'globetrot:workspace-document';
+/** The fold kept for this visit when storage is blocked. */
+let foldMemory: string | null = null;
+
+function readFold(): string | null {
+  try {
+    return window.localStorage.getItem(FOLD_KEY) ?? foldMemory;
+  } catch {
+    return foldMemory;
+  }
+}
+
+function subscribeFold(onChange: () => void): () => void {
+  window.addEventListener(FOLD_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(FOLD_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+/**
+ * Whether the page beside the map is folded away, so the map has the whole width (from 1100 px). Remembered on
+ * this device; the server renders it open.
+ */
+export function useDocumentFolded(): [boolean, (folded: boolean) => void] {
+  const raw = useSyncExternalStore(subscribeFold, readFold, () => null);
+  const update = useCallback((folded: boolean) => {
+    foldMemory = folded ? 'folded' : 'open';
+    try {
+      window.localStorage.setItem(FOLD_KEY, foldMemory);
+    } catch {
+      /* storage blocked: `foldMemory` keeps it for this visit */
+    }
+    window.dispatchEvent(new Event(FOLD_EVENT));
+  }, []);
+  return [raw === 'folded', update];
+}
+
+/**
+ * The arrow on the map's edge that folds the page away (the map alone, beside the sidebar) and brings it back,
+ * like the sidebar's own arrow.
+ */
+export function DocumentFoldToggle({
+  folded,
+  onChange,
+  contentId,
+}: {
+  folded: boolean;
+  onChange: (folded: boolean) => void;
+  contentId: string;
+}) {
+  const t = useTranslations('workspace');
+  const label = folded ? t('documentShow') : t('documentHide');
+  return (
+    <button
+      type="button"
+      className={styles.documentToggle}
+      aria-expanded={!folded}
+      aria-controls={contentId}
+      aria-label={label}
+      title={label}
+      onClick={() => onChange(!folded)}
+    >
+      <span aria-hidden="true">{folded ? '»' : '«'}</span>
+    </button>
+  );
+}
+
 /**
  * The edge between the document and the map: a focusable separator that drags, steps with the arrow keys (Home
  * and End go to the limits) and goes back to the default on a double click. `contentId` names the document column,

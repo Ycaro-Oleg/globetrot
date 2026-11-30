@@ -474,6 +474,47 @@
   .workspace[data-workspace-map] .content {
     padding-block-end: 0;
   }
+
+  /* The page folded away: the map alone beside the sidebar, the whole width. */
+  .workspace[data-workspace-map][data-document-folded] {
+    grid-template-columns: var(--sidebar-width, 232px) minmax(0, 1fr);
+  }
+
+  .workspace[data-document-folded] .content {
+    display: none;
+  }
+}
+
+/* The arrow that folds the page away, at the top of the map's edge, as the sidebar has its own. The map is always
+   light, so it uses the board's own light pair in both themes. */
+.documentToggle {
+  position: absolute;
+  inset-block-start: 16px;
+  inset-inline-start: 22px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--gt-primitive-size-button-small);
+  height: var(--gt-primitive-size-button-small);
+  padding: 0;
+  border: var(--gt-primitive-border-1) solid rgb(0 0 0 / 0.12);
+  border-radius: var(--gt-primitive-radius-12);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  box-shadow: var(--gt-primitive-shadow-small);
+  cursor: pointer;
+}
+
+.documentToggle:hover {
+  background: var(--surface-2, #f1f2f4);
+}
+
+.documentToggle:focus-visible {
+  outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
+  outline-offset: 2px;
 }
 
 /* The map has the wheel (the person clicked into it): a thin ring and a short note say so. */
