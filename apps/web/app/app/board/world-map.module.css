@@ -95,8 +95,11 @@
 }
 
 /* --- Pins: a teardrop anchored at its tip, with petals that fan out on hover or focus --- */
+/* A MapLibre marker must stay `position: absolute` (its transform puts it on the map). `relative` here tied with
+   MapLibre's own rule and won whenever this file loaded later (the trip's map pane): the pins then sat in the page's
+   flow, each pushed down by the ones before it, further off the more pins there were. */
 .pin {
-  position: relative;
+  position: absolute;
   width: 34px;
   height: 41px;
 }
