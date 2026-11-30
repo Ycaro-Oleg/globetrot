@@ -32,3 +32,7 @@ The site is live, but a visitor who is not ready to sign up has no way to leave 
 - A suppressed person cannot rejoin until the account path exists.
 - **The daily ceiling is counted before the entry is written.** The count itself is one atomic upsert, so two requests never read the same number. When two requests for the same new address race, the one that loses the insert has already counted an email that is never sent. The ceiling can therefore stop one email early, never let one more through.
 - **`internal` comes from the client.** It is trusted on purpose: it can only take an entry out of the counts, never send more email or reach anyone's data. The worst misuse makes the numbers smaller, and the address rule (team and reserved test domains) applies whatever the client sends.
+
+## Later changes
+- #217 (#192): the form (on the landing and the public itineraries) and the `/list/confirm` and `/list/unsubscribe` pages are built. The form shows only with `FEATURE_INTEREST_LIST=true`; the two pages stay on either way, so links already sent keep working.
+- Still open: the counts for the owner (#202).

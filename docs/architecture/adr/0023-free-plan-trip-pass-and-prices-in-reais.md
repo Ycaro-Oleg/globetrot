@@ -1,6 +1,6 @@
 # 0023. A free plan for one trip, the trip pass and prices in reais
 
-- Status: Accepted (the owner chose the "new model" on 2026-11-26); supersedes parts of [ADR-0019](0019-plans-trial-and-pip-credits.md)
+- Status: Accepted (the owner chose the "new model" on 2026-11-26); supersedes parts of [ADR-0019](0019-plans-trial-and-pip-credits.md); amended by [ADR-0033](0033-pricing-adjustments-before-launch.md) (the pass costs R$49 and brings 50 Pip credits)
 - Date: 2026-11-27
 
 ## Context
@@ -24,3 +24,7 @@ ADR-0019 made the account read-only after a 7-day trial. The gap review found th
 - The trial emails change meaning: "one trip stays free" instead of "read-only".
 - Offline and group limits must read `tripEntitlements` when they are built (PR 4 and PR 6 of the gap plan).
 - The owner creates the new Stripe Prices (trip pass, the BRL set) and switches Pix on before charging.
+
+## Later changes
+- #173 ([ADR-0033](0033-pricing-adjustments-before-launch.md)): the trip pass costs R$49 (US$9.99 unchanged) and adds 50 Pip credits that never expire; a small pack of 50 credits (R$4,90 or US$0.99) joins the top-up.
+- The paid tools that waited for this are built and read the entitlements: planning with any number of people (#163, [ADR-0024](0024-trip-members.md)) and offline reading (#166, [ADR-0027](0027-offline-reading.md)).

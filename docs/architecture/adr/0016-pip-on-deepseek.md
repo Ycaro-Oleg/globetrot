@@ -23,3 +23,10 @@ ADR-0007 chose structured, approvable proposals behind a provider-agnostic port,
 - Trip plans leave our infrastructure for DeepSeek when someone asks Pip; the screen says so, and the privacy policy must say so before launch (owner item).
 - Undo restores the route as it was when the proposal was applied, so route edits made after it are lost by an undo; the window is short and the screen offers undo right after applying.
 - Proposed stops are not drawn on the map before applying yet (pencilled pins remain a follow-up).
+
+## Later changes
+- #107: proposed stops are drawn as pencilled pins on the board before applying.
+- #109 ([ADR-0019](0019-plans-trial-and-pip-credits.md)): the 20 requests a day became Pip credits (one per answered request) with a daily cap of 40 on any plan.
+- #171 ([ADR-0032](0032-bookings-by-email.md)): a booking email forwarded to the person's private address becomes a Pip request on their most recent active trip.
+- #176 ([ADR-0022](0022-backup-ai-provider.md)): Pip runs on DeepSeek only (`deepseek-flash` by default); the backup provider stays off.
+- #226: the output budget is 6,000 tokens (the model reasons inside it) and DeepSeek's timeout 100 seconds. An answer cut off keeps every change that arrived whole; an answer with nothing usable says Pip is not available and costs no credit.

@@ -60,7 +60,7 @@ git checkout -b feature/issue-<n>-<slug>    # feature/<slug> when there is no is
 | A test layer or CI check | `engineering/testing-strategy.md`, `engineering/git-workflow.md` (Required checks) |
 | Progress on a feature or milestone | `product/progress.md`, `product/roadmap.md`, `agents/current-state.md` |
 | A new doc | `docs/README.md` (the index) and `agents/context-map.md`. `pnpm docs:check` enforces both |
-| A release (`vX.Y.Z`) | **After every release** (the owner's rule since 2026-11-30: everything current, always), a `docs: record release vX.Y.Z` PR into `develop` audits these against the repository and updates them: `agents/current-state.md`, `product/progress.md`, `AGENTS.md`, `CLAUDE.md`, `apps/web/PRODUCT.md`, `apps/web/DESIGN.md`, `design/design-system.md`, `agents/context-map.md` and the ADR index (`architecture/adr/README.md`) |
+| A release (`vX.Y.Z`) | **After every release** (the owner's rule since 2026-11-30: everything current, always), a `docs: record release vX.Y.Z` PR into `develop` audits **every doc** against the repository and updates it. At least: `agents/current-state.md`, `product/progress.md`, `product/roadmap.md`, `product/business-rules.md`, `AGENTS.md`, `CLAUDE.md`, `apps/web/PRODUCT.md`, `apps/web/DESIGN.md`, `design/design-system.md`, `agents/context-map.md`, the engineering docs (`engineering/*`, which drift the most: project structure, configuration, testing, the launch runbook), the architecture docs (`architecture/overview.md`, `data-model.md`, `api-contracts.md`) and each ADR the release touched (a dated "Later changes" entry, plus the index) |
 
 ## 3. Verify before you open the PR
 

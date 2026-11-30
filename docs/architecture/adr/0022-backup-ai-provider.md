@@ -1,6 +1,6 @@
 # 0022. A backup AI provider for Pip (Claude Haiku)
 
-- Status: Accepted, dormant. On 2026-11-27 the owner decided to run Pip on DeepSeek only, for cost: `ANTHROPIC_API_KEY` stays unset, so the backup never runs. The adapter stays in the code so it can be switched on later with the key alone
+- Status: Accepted, dormant; amended by [ADR-0033](0033-pricing-adjustments-before-launch.md) (no sampling settings, low effort). On 2026-11-27 the owner decided to run Pip on DeepSeek only, for cost: `ANTHROPIC_API_KEY` stays unset, so the backup never runs. The adapter stays in the code so it can be switched on later with the key alone
 - Date: 2026-11-26
 
 ## Context
@@ -19,3 +19,8 @@ Pip runs on DeepSeek ([ADR-0016](0016-pip-on-deepseek.md)) behind `AiPort` ([ADR
 ## Consequences
 - Two providers may phrase proposals differently; proposals are structured and validated, so the person still previews and applies the same kind of change list.
 - The owner needs an Anthropic account and key; the DeepSeek key still needs rotating.
+
+## Later changes
+- #173 ([ADR-0033](0033-pricing-adjustments-before-launch.md)): the backup sends no `temperature` (current Claude models refuse it) and asks for low effort (`output_config.effort`).
+- #176: dormant, as the status says.
+- #226: the timeouts differ per provider: DeepSeek gets 100 seconds (its reasoning shares the 6,000-token budget), the backup keeps 30.

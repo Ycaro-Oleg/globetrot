@@ -22,3 +22,8 @@ LGPD and GDPR require that people can get a copy of their data and delete their 
 - If deleting stored bytes fails, the object is unreachable (no row points to it); the worker sweeps such objects ([ADR-0017](0017-worker-housekeeping.md)).
 - The export is assembled in one request; it is bounded by the existing per-trip and per-person limits, and history is capped at 10 000 events.
 - **Billing** (added with #201, a consequence of plans existing since ADR-0019, not a change of this decision): a subscription that still renews is canceled at the payment provider, at once and with no refund, **before** anything is deleted; if the provider does not confirm, the deletion stops and can be repeated. Without it, a deleted account could keep being charged with nobody able to sign in and stop it. Details: [`stripe.md`](../../integrations/stripe.md#how-it-is-built).
+
+## Later changes
+- #102: the export also holds the person's Pip proposals (request, summary, changes, status).
+- #203 ([ADR-0037](0037-interest-list.md)): an interest-list entry whose address matches the account's verified email is in the export and is deleted with the account.
+- #214 (#201): the billing step above.

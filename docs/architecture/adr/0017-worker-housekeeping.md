@@ -22,3 +22,8 @@ Three earlier decisions left work for "a job runner, later": uploads that are ne
 - The worker needs `DATABASE_URL` and the `S3_*` settings in production, like the API.
 - The bundled worker gets a `require` shim so bundled CommonJS dependencies (pg) can load Node built-ins.
 - Retention numbers (24 h, 1 h, 7 days) are constants in the application, documented in the data model.
+
+## Later changes
+- The round does more, in this order: the three steps above, unconfirmed interest-list entries older than 7 days (#203, [ADR-0037](0037-interest-list.md)), the trial emails (#111), then the weekly saving reminders (#165, [ADR-0026](0026-saving-habit-and-countdown.md)).
+- #161 ([ADR-0021](0021-error-monitoring-and-product-analytics.md)): a failed round and an unhandled rejection are reported to Sentry when `SENTRY_DSN` is set, without personal data.
+- #216 and #220 ([ADR-0012](0012-email-delivery-and-verified-sign-in.md)): the worker sends through Resend's HTTPS API when `RESEND_API_KEY` is set (SMTP otherwise; production needs one of the two and `EMAIL_FROM`). One sender paces both email batches; an email that still fails is reported and counted as `email.failed`, and a provider limit or refusal stops the round's emails until the next round.

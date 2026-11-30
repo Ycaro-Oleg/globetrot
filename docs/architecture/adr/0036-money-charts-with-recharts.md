@@ -20,3 +20,6 @@ The owner wants the trip's money to read as a professional dashboard: the total,
 ## Consequences
 - Recharts adds weight to the overview and Budget pages only.
 - Open finance can feed the same series later: the history query is the seam.
+
+## Later changes
+- #228: the charts always show. Without costs the panel draws empty charts with a note instead of nothing; the savings chart always has its axes, grid and goal; costs by category use a chart palette (shadcn's chart-1 to chart-6 on our tokens).

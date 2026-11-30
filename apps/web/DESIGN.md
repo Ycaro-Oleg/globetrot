@@ -15,7 +15,7 @@ The web app's visual system in short, for agents building UI. [PRODUCT.md](PRODU
 
 A personal travel universe, not a dashboard or a booking site: calm, flat and light, so the destination does the talking. In Day: a light grey page, white cards and drawer, 1px hairlines, near-black text and selection. Colour comes from three places only: the **photos** of the destination, the **map** (its blue sea and airmail routes) and **one coral action** per view. The headings have character (Bricolage Grotesque); the app screens stay small and quiet.
 
-Two themes on `<html data-theme>`: **Day** (`day`, the default) and **Red-eye** (`red-eye`), a neutral charcoal night with no navy. The map is always light and its panels always charcoal, whatever the theme. Where there is no photo, the brand's halftone world stands in (`/world-halftone-sea.svg` in blue, `/world-halftone-ink.svg` in grey).
+Two themes on `<html data-theme>`: **Day** (`day`) and **Red-eye** (`red-eye`), a neutral charcoal night with no navy. The default choice follows the device (`system`): the server renders Day, and a script in `<head>` switches to Red-eye before anything is painted when the device is dark. The map is always light and its panels always charcoal, whatever the theme. Where there is no photo, the brand's halftone world stands in (`/world-halftone-sea.svg` in blue, `/world-halftone-ink.svg` in grey).
 
 ## Colour roles
 
@@ -42,7 +42,7 @@ Semantic tokens, `--gt-semantic-color-<name>`. Build with these, not with primit
 | Light in both themes | `always-light-surface`, `always-light-text` (`-secondary`, `-tertiary`) | `#FFFFFF`, `#1C1C1E` (`#4F545A`, `#62676D`) | the same |
 
 - The v1 role names (`marigold`, `thread`, `rail-*` and the like) remain as aliases so older screens keep working; new UI uses the roles above. Mint is a fill, never text.
-- The map board keeps its own palette in both themes (`.stage` in `apps/web/app/app/board/world-map.module.css`): charcoal panels `#111111` and `#1C1C1E` with `#F2F2F2` text, white floating cards, blue `#2563EB` routes, amber `#F59E0B` pins (red `#EF4444` selected, green `#10B981` visited), coral `#D63F24` for its one action, a light blue focus ring `#93C5FD`.
+- The map board keeps its own palette in both themes (`.stage` in `apps/web/app/app/board/world-map.module.css`): charcoal panels `#111111` and `#1C1C1E` with `#F2F2F2` text, white floating cards, blue `#2563EB` routes, amber `#F59E0B` pins (red `#EF4444` selected, green `#10B981` visited), coral `#D63F24` for its one action, a light blue focus ring `#93C5FD` (`#2563EB` on a cluster's button).
 - Over photos the colours are fixed in both themes: a black shade (`rgb(0 0 0 / 0.32)`) at the cover's foot, credit pills on `rgb(0 0 0 / 0.5)`, a white round plus.
 
 ## Typography
@@ -55,7 +55,7 @@ Semantic tokens, `--gt-semantic-color-<name>`. Build with these, not with primit
 
 Self-hosted `woff2` subsets under `apps/web/public/fonts/`, `font-display: swap`; never a font CDN.
 
-**The app scale** (`--gt-primitive-type-…`), for the trip document, money, the budget and Settings: no weight 800 and nothing under 11px.
+**The app scale** (`--gt-primitive-type-…`), for the trip document, money, the budget and Settings (the trip hub's titles use it too): no weight 800 and nothing under 11px (still at 800 in code: the workspace's "Expand map" and "Map" buttons and the empty itinerary card).
 
 | Level | Token | Size | Weight |
 |---|---|---|---|
@@ -69,24 +69,24 @@ Self-hosted `woff2` subsets under `apps/web/public/fonts/`, `font-display: swap`
 | Money | `app-money` | 22px (18px below 720px) | 700, tabular digits |
 | Money hero | `app-money-hero` | clamp(24px, 2.4vw, 30px) | 700 |
 
-The landing, auth and marketing screens keep the big scale (`type.hero` clamp(48px, 7.2vw, 88px), `type.page` clamp(30px, 3.4vw, 38px), `type.answer` clamp(30px, 3.6vw, 42px); `weight-black` 800). In the app only the trip cover's name is larger: clamp(1.75rem, 1.1rem + 2vw, 2.5rem).
+The landing, auth and marketing screens keep the big scale (`type.hero` clamp(48px, 7.2vw, 88px), `type.page` clamp(30px, 3.4vw, 38px), `type.answer` clamp(30px, 3.6vw, 42px); `weight-black` 800). In the app, the pages not yet on the app scale still use larger titles at 800: `type.page` on the checklists, profile, plan, community and Pip, and their own clamps on the trip list, Today, the passport and Discover. The trip cover's name is clamp(1.75rem, 1.1rem + 2vw, 2.5rem).
 
 ## Components and patterns
 
 Primitives come from [`@globetrot/ui`](../../packages/ui/src/index.ts) (React Aria Components styled with the tokens): Button, TextField, Checkbox, Switch, SelectField, Range, Banner, Modal, SegmentedControl, Toast and StatusMark.
 
-- **Buttons.** Pills (`component.button-radius`, 99px), at least 44px (`component.hit-target`), 16px at 700. `primary` near-black; `ghost` on `surface-card` with an `input-border`; `cta` coral with `shadow.cta`, once per view; `danger` an outline; `quiet` text only. Small: radius 11; large: 54px, radius 16. Pending shows a spinner.
+- **Buttons.** Pills (`component.button-radius`, 99px), at least 44px (`component.hit-target`), 16px at 700. `primary` near-black; `ghost` on `surface-card` with an `input-border`; `cta` coral with `shadow.cta`, once per view; `thread` the red one (on `danger`); `danger` an outline; `quiet` text only. Small: radius 11; large: 54px, radius 16. Pending shows a spinner.
 - **Fields.** 48px (`size.input`), radius 12 (`component.input-radius`), a 1px border; Settings fields are 44px with `input-border`. The label above; the description and the error below, read with the field.
 - **Cards and lists.** `surface-card` on `surface-page`, a 1px `hairline`, no shadow. A list is one bordered block with thin dividers (radius 12), not a card per row. Stop numbers are 24px `primary` discs.
 - **Current state.** A filled `primary` pill (trip tabs, the sidebar's sections, the jump bar), a 3px `primary` underline (Discover), a bar above the label (bottom bar), an inset 3px bar (the day being read). Never colour alone; `StatusMark` pairs a glyph with a word.
 - **Icons.** Lucide (`lucide-react`) at 20px, stroke 1.6; elsewhere small inline SVGs and characters.
-- **Money and charts.** The display face with tabular digits under 11px uppercase labels; Recharts drawn with tokens (saved area `savings`, the plan a dashed `text` line, the goal a dashed `cta` rule, a `hairline` grid). Every chart has a caption, a one-line summary and a screen-reader table.
+- **Money and charts.** The display face with tabular digits under 11px uppercase labels; Recharts drawn with tokens (saved area `savings`, the plan a dashed `text` line, the goal a dashed `cta` rule, a `hairline` grid, category bars from the `--chart-1` to `--chart-6` palette). The savings chart has a one-line summary and a screen-reader table, the category chart a screen-reader table, the status split a visible list.
 - **Trip cover** (`.hero` in `apps/web/app/app/(trip)/trip/trip.module.css`). A banner across the whole content column, flush with the top: it cancels the column's padding through `--content-pad-inline` and `--content-pad-top`. Height clamp(200px, 30vw, 300px), a soft shade at the photo's foot, the credit in a small pill at the top corner. The trip's name and dates stand on a card in front of it (`.heroCard`: `surface-card`, radius 16, 46rem at most, a soft shadow of its own), over the banner's foot by 104px (72px at 520px and below). Without a photo, the halftone world (`/world-halftone-sea.svg`) on a `primary-tint` to `surface-page` gradient; while photos load, the banner holds its room and pulses.
 - **Photo strips.** "Explore {country}": 4:3 photos 180 to 220px wide (radius 12) in a sideways strip that snaps; a caption of two lines at most, linking to the place's article, "Near {stop}", a one-line credit, and a white round plus (36px) over the photo's corner. "Recommended places": cards 250 to 280px wide with a 64px photo, the name as a link, "Near {stop}" and a round plus on `primary-tint` that becomes a tick on `savings-tint`. Thin `hairline` scrollbars; each photo's room is tinted with its own colour (`--photo-color`).
 - **Stop thumbnails.** The stop's number on a 56px photo of the place (radius 12), the badge moved to its corner; `primary-tint` when there is no photo. The small photos are credited in a folded "Photo credits" `<details>`.
 - **Map pins and clusters** (`apps/web/app/app/board/world-map.module.css`). Amber teardrop pins with an ink border and a number. Pins that would overlap fold into a 36px bubble with their count, a stack of discs behind it and a "Name +n" label; a click zooms in (never past z14) or, when that cannot part them, fans them out round the point on dashed spokes.
 - **Workspace edges** (`apps/web/app/app/(trip)/_workspace/workspace.module.css`). The drawer's edge and the edge between the page and the map drag and are focusable separators; the map's edge has a handle that always shows (an 8 × 40px `surface-card` pill). A click into the map hands it the wheel (a 2px blue ring and a short note); from 1100px the drawer's one arrow shows the map alone.
-- **Pip's mini chat** (`apps/web/app/app/_components/pip-dock.module.css`). A floating `surface-card` pill button; a small window (420 × 600px at most, radius 14) that zooms out of it like a Finder window, moves by its title bar (arrow keys too), resizes from its corner (Shift + arrows), remembers its place, and folds the suggestions into one compact menu.
+- **Pip's mini chat** (`apps/web/app/app/_components/pip-dock.module.css`). A floating `surface-card` pill button; a small window (opening at 420 × 600px at most, radius 14) that zooms out of it like a Finder window, moves by its title bar (arrow keys too), resizes from its corner (Shift + arrows), remembers its place, and folds the suggestions into one compact menu.
 
 ## Layout
 
@@ -113,7 +113,7 @@ Primitives come from [`@globetrot/ui`](../../packages/ui/src/index.ts) (React Ar
 
 - **Durations** (`--gt-primitive-duration-…`): `button` 120ms, `panel-min` to `panel-max` 350 to 400ms, `stamp` 500ms (`stamp-hold` 3400ms), `route-reveal` 600ms, `pin-enter` 700ms, `world-transition` 900ms, `route-loop` 1800ms, `pip-idle` 2800ms. Easing is chosen per component.
 - **In use.** Chevrons turn in 120ms; the cover (500ms) and the stop thumbnails (420ms) fade in, ease-out; the cover's room pulses (1.6s) while photos load; Pip's window zooms out of its button in 260ms (`cubic-bezier(0.2, 0.9, 0.25, 1.05)`) and back in 180ms (`cubic-bezier(0.4, 0, 1, 1)`); a cluster lifts on hover (0.18s) and its click flies in 700ms.
-- **How.** CSS transitions and keyframes. GSAP, loaded on demand, only on the landing (flights, scroll, anchors) and for the confetti.
+- **How.** CSS transitions and keyframes. GSAP, loaded on demand, only on the landing (flights, scroll, anchors), in the onboarding and for the confetti.
 - **Reduced motion.** `prefers-reduced-motion: reduce` or the person's setting (`data-motion="reduced"` on `<html>`) cuts every animation and transition (one rule in `apps/web/app/globals.css`; the OS always wins). Components drop their own animations too, and scripted motion checks both: Pip's window appears and goes at once, a cluster click jumps, the confetti and the landing's effects do not run.
 
 ## Do and don't

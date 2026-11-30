@@ -21,3 +21,7 @@ The browser needs a session cookie that is sent with every page request and ever
 
 ## Consequences
 One image per app serves every environment. A cookie, an origin and an `Origin` check cover CSRF for both `/api/auth/*` and `/v1/*`. Every request to the API from a browser costs one extra hop through Next. The web app must forward the incoming `cookie` header itself when it calls the API from the server. A native client (Expo) will call the API directly with its own token flow; revisit then.
+
+## Later changes
+- #182 and #200 ([ADR-0034](0034-hosting-on-railway.md)): the edge is Railway's, not Traefik on Coolify, and the API is reached over Railway's private network. The API no longer trusts the leftmost `X-Forwarded-For`: it reads the header named by `CLIENT_IP_HEADER` (`x-real-ip` on Railway, required in production) and otherwise the rightmost `X-Forwarded-For` entry that is not a private hop ([trust model](../authentication.md#which-client-address-counts-trust-model)).
+- `proxy.ts` does two more things: a `?lang=` link stores the language in the cookie and redirects to the same address without it (#119, #141), and a page behind a feature flag that is off (`/app/pip`, `/app/community`) answers like an unknown address (#161).

@@ -1,24 +1,24 @@
 # Roadmap
 
-Each milestone maps to a GitHub milestone. Issues for a milestone are created when the previous one nears completion, roughly 10–15 at a time, never dozens in advance. Live status: [`../agents/current-state.md`](../agents/current-state.md). Per-feature progress: [`progress.md`](progress.md).
+Each milestone maps to a GitHub milestone. Issues for a milestone are created when the previous one nears completion, roughly 10–15 at a time, never dozens in advance. M0 to M8 exist on GitHub; the work started early on M9 and later, and most launch issues since #188, have no GitHub milestone. Live status: [`../agents/current-state.md`](../agents/current-state.md). Per-feature progress: [`progress.md`](progress.md).
 
 | # | Milestone | Status | Exit criteria | Depends on |
 |---|---|---|---|---|
-| M0 | Product Foundation | **Complete** | Vision, PRD, business rules, design audit, ADRs 0001–0009, agent docs merged | — |
+| M0 | Product Foundation | **Complete** (the GitHub milestone stays open until the owner closes it) | Vision, PRD, business rules, design audit, ADRs 0001–0009, agent docs merged | — |
 | M1 | Design System & Spikes | **Partly open** (owner-dependent) | Tokens v1.1 (USD, fixed contrast). Storybook with primitives. **MapLibre spike** meets its metrics. Places spike meets its metrics. Usability test of the prototype run (5 beginners, en + pt-BR) | M0 |
 | M2 | Engineering Foundation | **Complete** | pnpm/Turborepo monorepo, CI (lint, typecheck, unit, integration; E2E arrives in M3), local Docker Compose, `packages/domain` with Money/FX and savings rules ported and tested | M0 |
-| M3 | App Foundation | **Active** (12 of 13 issues done) | Auth, i18n, preferences, responsive shell, themes, trip CRUD | M1, M2 |
-| M4 | Travel Workspace & Map | **Started** (map board v2, #75; the trip workspace's map) | Full board, stop panel, mobile sheet, city search | M3 |
-| M5 | Itinerary & Checklists | **Started** (days page, checklists) | Days, accessible drag-and-drop, checklists, readiness stamps | M4 |
-| M6 | Budget & Savings | **Started** (budget page, savings answer) | Expenses, FX, savings plan, answer sentence | M3 (in parallel with M5) |
+| M3 | App Foundation | **Complete** (the GitHub milestone closed on 2026-11-30: all 13 issues done, Google sign-in confirmed in production) | Auth, i18n, preferences, responsive shell, themes, trip CRUD | M1, M2 |
+| M4 | Travel Workspace & Map | **Started**; its exit criteria are met in code (map board v2, #75; the trip workspace's map). The owner decides when to close it | Full board, stop panel, mobile sheet, city search | M3 |
+| M5 | Itinerary & Checklists | **Started** (the itinerary in the trip workspace, checklists, readiness stamps) | Days, accessible drag-and-drop, checklists, readiness stamps | M4 |
+| M6 | Budget & Savings | **Started** (budget page, savings answer, money charts) | Expenses, FX, savings plan, answer sentence | M3 (in parallel with M5) |
 | M7 | Pip v1 | **Done in code** (behind the flag, [ADR-0016](../architecture/adr/0016-pip-on-deepseek.md)) | AIProposal, change list, apply/undo, cost limits, feature flag | M4–M6 |
-| M8 | Landing & MVP RC | **Started** (landing done in code, example trips, #74) | Landing (i18n, mock pricing), example trips, accessibility and performance QA, closed beta | M3–M7 |
+| M8 | Landing & MVP RC | **Started** (landing done in code, example trips, #74) | Landing (i18n, pricing: a mock until the pricing was approved in ADR-0019), example trips, accessibility and performance QA, closed beta | M3–M7 |
 | M9 | Passport & Identity | **Started** (commemorative visas, the passport screen, the profile) | Account passport, place stamps, profile | M8 |
 | M10 | Commercial | **Started** (pricing approved; plans, entitlements, Checkout and the customer portal built and off until the owner's Stripe settings; NFS-e not started) | Approved pricing, Stripe sandbox, entitlements, customer portal, NFS-e integration | Pricing decision |
 | M11 | Production Readiness | **Started** (live on Railway; account data export and deletion built; monitoring wired, off until its keys) | Railway ([ADR-0034](../architecture/adr/0034-hosting-on-railway.md)), backups and restore test, monitoring, security review, account data export and deletion | M8 |
 | M12+ | Social → Ranks → Native apps (Expo) → MCP | **Social started early** (the v2 community, at the owner's request, [ADR-0013](../architecture/adr/0013-community.md)); **native apps pulled forward on 2026-11-30** (milestone "Native apps (Expo)", #235–#240, [ADR-0039](../architecture/adr/0039-native-clients-bearer-sessions.md)); ranks and MCP not started | Each scoped when started | M9–M11 |
 
-## What each active milestone contains
+## What M1 and M3 contain
 
 ### M1: Design System & Spikes (GitHub issues #2 to #9)
 
@@ -35,7 +35,7 @@ Each milestone maps to a GitHub milestone. Issues for a milestone are created wh
 
 ### M3: App Foundation (issues #50 and #52 to #63)
 
-Breakdown, dependency table and reasoning: [`../engineering/m3-foundation-breakdown.md`](../engineering/m3-foundation-breakdown.md).
+Complete: every issue is done and the GitHub milestone closed on 2026-11-30. Breakdown, dependency table and reasoning: [`../engineering/m3-foundation-breakdown.md`](../engineering/m3-foundation-breakdown.md).
 
 | Issue | What | State |
 |---|---|---|
@@ -43,7 +43,7 @@ Breakdown, dependency table and reasoning: [`../engineering/m3-foundation-breakd
 | #52 | Database migration foundation | Done |
 | #53 | Auth server and sessions | Done |
 | #54 | Email verification and recovery | Done |
-| #55 | Google sign-in | Open (real-provider test is the owner's) |
+| #55 | Google sign-in | Done (the owner confirmed it works in production on 2026-11-30) |
 | #56 | Authenticated API, actor, typed client | Done |
 | #57 | Sign-up, log-in and recovery screens | Done |
 | #58 | Preferences persistence | Done |
@@ -56,6 +56,8 @@ Breakdown, dependency table and reasoning: [`../engineering/m3-foundation-breakd
 ### Before M4 (the map board) starts
 
 M4 has started (#75, closed on 2026-11-12, and the trip workspace's map), so this table is the planning snapshot from before it, kept for its decisions; what is built is in [`progress.md`](progress.md). What is already decided, what is built, and what must be settled first, so planning M4 starts from facts. Plan M4 with the owner the way M3 was planned ([`../engineering/m3-foundation-breakdown.md`](../engineering/m3-foundation-breakdown.md) is the model): propose slices, reconcile with this table, create 10 to 15 issues only after approval.
+
+**Built differently since the snapshot:** the tiles come from Geoapify's hosted service (no tile server of our own); place search is Geoapify on the server plus a built-in list of the GeoNames cities of 15 000 people or more inside the API (no `place` table, GeoNames import job or `pg-boss`); the country fills come from Natural Earth at 1:110m; the route is the stops in order with a way of travel per leg (no separate connections). M4's exit criteria are met in code.
 
 | Topic | State |
 |---|---|

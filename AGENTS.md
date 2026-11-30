@@ -94,7 +94,7 @@ pnpm format:check && pnpm turbo run lint typecheck test build   # what CI's firs
 pnpm test:int                                  # integration tests (real Postgres and Mailpit)
 pnpm verify:web                                # builds the web app, then checks its screens in a real browser (axe, keyboard)
 pnpm api:generate                              # after changing an API route or schema (rewrites the OpenAPI file and typed client)
-pnpm docs:check                                # links, anchors, repository paths, the docs index and context map, settings
+pnpm docs:check                                # links, anchors, repository paths, the indexes and context map, settings, contract, schema, catalogs
 ```
 
 Screens, account flows and `proxy.ts` need `pnpm verify:web`; the journey from sign-up to a trip is `pnpm --filter @globetrot/web test:e2e` (CI's `E2E (Playwright)` job). The full list, and what to run for which change, is in the [playbook](docs/agents/playbook.md#3-verify-before-you-open-the-pr).
