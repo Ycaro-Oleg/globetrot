@@ -264,7 +264,6 @@
   "legal": {
     "termsTitle": "Termos de uso",
     "privacyTitle": "Política de privacidade",
-    "draft": "Rascunho para revisão: os campos entre [colchetes] são do dono, e o texto final precisa de revisão jurídica antes do lançamento.",
     "back": "Voltar",
     "privacy": {
       "s1": {
@@ -285,11 +284,11 @@
       },
       "s5": {
         "h": "Quem mais trata os dados",
-        "p": "A Railway hospeda o app, o banco de dados e o armazenamento de fotos (um Railway Bucket), nos Estados Unidos (US East), pelo tempo em que guardamos os dados. A Resend envia os e-mails da conta e da lista de interesse: recebe seu e-mail e o conteúdo da mensagem ([dono: região da Resend e por quanto tempo ela guarda os e-mails enviados]). A Geoapify, na busca de lugares, recebe o texto que você pesquisa e as coordenadas do mapa envolvidas. A DeepSeek, quando você pergunta ao Pip (opcional): o plano daquela viagem (título, datas, paradas, noites, lugares, itens da checklist, totais de custos e valores de poupança) vai para rascunhar sugestões; nunca seu nome, e-mail ou outras viagens ([dono: região e retenção da DeepSeek, pelos termos dela]). A Stripe, quando os pagamentos forem ligados, recebe seu e-mail e cuida do seu cartão; nunca vemos o número do cartão ([dono: região e retenção da Stripe, pelos termos dela]). O Sentry recebe relatórios técnicos de erro: o erro e a pilha de execução, sem guardar endereço IP, com o filtro padrão de dados sensíveis ligado e sem dados do usuário ([dono: região e retenção do Sentry]). Alguns desses provedores ficam fora do Brasil, então seus dados podem ser tratados no exterior, sob os termos de proteção de dados deles."
+        "p": "A Railway hospeda o app, o banco de dados e o armazenamento de fotos (um Railway Bucket), nos Estados Unidos (US East), pelo tempo em que guardamos os dados. A Resend envia os e-mails da conta e da lista de interesse: recebe seu e-mail e o conteúdo da mensagem. A Geoapify, na busca de lugares, recebe o texto que você pesquisa e as coordenadas do mapa envolvidas. A DeepSeek, quando você pergunta ao Pip (opcional): o plano daquela viagem (título, datas, paradas, noites, lugares, itens da checklist, totais de custos e valores de poupança) vai para rascunhar sugestões; nunca seu nome, e-mail ou outras viagens. A Stripe, quando os pagamentos forem ligados, recebe seu e-mail e cuida do seu cartão; nunca vemos o número do cartão. O Sentry recebe relatórios técnicos de erro: o erro e a pilha de execução, sem guardar endereço IP, com o filtro padrão de dados sensíveis ligado e sem dados do usuário. Alguns desses provedores ficam fora do Brasil, então seus dados podem ser tratados no exterior, sob os termos de proteção de dados deles."
       },
       "s6": {
         "h": "Medição e cookies",
-        "p": "Cada ferramenta abaixo só funciona quando a configuramos. O PostHog conta como o Globetrot é usado: alguns passos nomeados (por exemplo, uma viagem criada ou um check-in de poupança) e as páginas que você abre, cada um só com o idioma da página, nunca seu nome, e-mail, conteúdo das viagens ou valores, e sem gravação de sessão. Depois que você aceita o aviso, ele guarda um cookie (e dados no navegador) que reconhece este navegador nas próximas visitas. Antes de você responder ou depois de recusar: [dono: decisão pendente (#207): o PostHog não envia nada, ou conta a visita sem nenhum cookie nem armazenamento]. O PostHog é usado nos servidores dele na União Europeia ([dono: confirmar região e retenção]). O Plausible dá contagens agregadas de páginas, sem cookies. O Meta Pixel só carrega depois que você aceita: a Meta passa a saber que este navegador visitou e chegou a alguns passos (começar a planejar, um plano salvo, o cadastro, a primeira viagem, uma viagem compartilhada), nunca seu nome ou e-mail por nós. Sua escolha fica num cookie por 180 dias e pode ser mudada em Preferências de cookies, no rodapé da página inicial."
+        "p": "Cada ferramenta abaixo só funciona quando a configuramos. O PostHog conta como o Globetrot é usado: alguns passos nomeados (por exemplo, uma viagem criada ou um check-in de poupança) e as páginas que você abre, cada um só com o idioma da página, nunca seu nome, e-mail, conteúdo das viagens ou valores, e sem gravação de sessão. Depois que você aceita o aviso, ele guarda um cookie (e dados no navegador) que reconhece este navegador nas próximas visitas. O Plausible dá contagens agregadas de páginas, sem cookies. O Meta Pixel só carrega depois que você aceita: a Meta passa a saber que este navegador visitou e chegou a alguns passos (começar a planejar, um plano salvo, o cadastro, a primeira viagem, uma viagem compartilhada), nunca seu nome ou e-mail por nós. Sua escolha fica num cookie por 180 dias e pode ser mudada em Preferências de cookies, no rodapé da página inicial."
       },
       "s7": {
         "h": "De onde veio a visita",
@@ -305,7 +304,7 @@
       },
       "s10": {
         "h": "Por quanto tempo",
-        "p": "Até você apagar, ou até apagar sua conta. Ao apagar a conta, somem suas viagens, fotos, posts, comentários, curtidas, seguidores, configurações, sessões e a origem da sua visita. As linhas do registro de alterações ficam, sem valores pessoais. As inscrições na lista de interesse seguem as regras acima. Backups e relatórios de erro são guardados por [dono: prazo de retenção]."
+        "p": "Até você apagar, ou até apagar sua conta. Ao apagar a conta, somem suas viagens, fotos, posts, comentários, curtidas, seguidores, configurações, sessões e a origem da sua visita. As linhas do registro de alterações ficam, sem valores pessoais. As inscrições na lista de interesse seguem as regras acima."
       },
       "s11": {
         "h": "Seus direitos",
@@ -313,11 +312,11 @@
       },
       "s12": {
         "h": "Crianças",
-        "p": "O Globetrot não é feito para crianças menores de [dono: idade mínima]."
+        "p": "O Globetrot não é feito para crianças."
       },
       "s13": {
         "h": "Mudanças",
-        "p": "Vamos avisar aqui, com data, quando esta política mudar. Última alteração: [dono: data]."
+        "p": "Vamos avisar aqui, com data, quando esta política mudar. Última alteração: 29 de novembro de 2026."
       }
     },
     "terms": {
@@ -327,7 +326,7 @@
       },
       "s2": {
         "h": "Planos, passe por viagem e créditos do Pip",
-        "p": "Toda conta começa com uma semana grátis com tudo liberado e depois fica no plano grátis para sempre, com uma viagem ativa e menos créditos do Pip. Você também pode pagar pelo plano Explorer ou Voyager (por mês ou por ano), por um passe por viagem (um pagamento que libera tudo o que é pago numa viagem e soma créditos do Pip à sua conta) ou por um pacote de créditos do Pip. Os preços são os mostrados na página de planos e no pagamento, e cupons podem valer. Você pode cancelar um plano quando quiser e mantém o plano até o fim do período pago. Seus dados nunca são apagados por falta de plano: você sempre pode ver, exportar e excluir. Créditos do Pip comprados nunca expiram. Se um pagamento for reembolsado por inteiro, o passe por viagem comprado com ele termina e os créditos não usados daquela compra são removidos. Quando cabe reembolso: [dono: política de reembolso]. Os pagamentos são feitos pela Stripe, sob os termos dela."
+        "p": "Toda conta começa com uma semana grátis com tudo liberado e depois fica no plano grátis para sempre, com uma viagem ativa e menos créditos do Pip. Você também pode pagar pelo plano Explorer ou Voyager (por mês ou por ano), por um passe por viagem (um pagamento que libera tudo o que é pago numa viagem e soma créditos do Pip à sua conta) ou por um pacote de créditos do Pip. Os preços são os mostrados na página de planos e no pagamento, e cupons podem valer. Você pode cancelar um plano quando quiser e mantém o plano até o fim do período pago. Seus dados nunca são apagados por falta de plano: você sempre pode ver, exportar e excluir. Créditos do Pip comprados nunca expiram. Se um pagamento for reembolsado por inteiro, o passe por viagem comprado com ele termina e os créditos não usados daquela compra são removidos. Os pagamentos são feitos pela Stripe, sob os termos dela."
       },
       "s3": {
         "h": "Estimativas, não reservas",
@@ -347,7 +346,7 @@
       },
       "s7": {
         "h": "Mudanças e lei",
-        "p": "Podemos atualizar estes termos; avisaremos aqui com data. Estes termos seguem [dono: lei aplicável e foro]. Contato: ycaro.oleg@gmail.com."
+        "p": "Podemos atualizar estes termos; avisaremos aqui com data. Contato: ycaro.oleg@gmail.com."
       }
     }
   },

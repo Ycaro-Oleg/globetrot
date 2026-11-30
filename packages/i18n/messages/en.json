@@ -264,7 +264,6 @@
   "legal": {
     "termsTitle": "Terms of use",
     "privacyTitle": "Privacy policy",
-    "draft": "Draft for review: placeholders in [brackets] are the owner's to fill in, and the final text needs a legal review before launch.",
     "back": "Back",
     "privacy": {
       "s1": {
@@ -285,11 +284,11 @@
       },
       "s5": {
         "h": "Who else handles it",
-        "p": "Railway hosts the app, the database and the photo storage (a Railway Bucket), in the United States (US East), for as long as we keep the data. Resend sends the account emails and the interest-list emails: it receives your email address and the email's content ([owner: Resend region and how long it keeps sent emails]). Geoapify, for place search, receives the text you search for and the map coordinates involved. DeepSeek, when you ask Pip (optional): the plan of that trip (title, dates, stops, nights, places, checklist labels, cost totals and savings amounts) is sent to draft suggestions; never your name, email or other trips ([owner: DeepSeek region and retention, from its terms]). Stripe, once payments are switched on, receives your email and handles your card; we never see card numbers ([owner: Stripe region and retention, from its terms]). Sentry receives technical error reports: the error and its stack trace, with no IP address stored, its default filter for sensitive data on, and no user details ([owner: Sentry region and retention]). Some of these providers are outside Brazil, so your data may be processed abroad under their data protection terms."
+        "p": "Railway hosts the app, the database and the photo storage (a Railway Bucket), in the United States (US East), for as long as we keep the data. Resend sends the account emails and the interest-list emails: it receives your email address and the email's content. Geoapify, for place search, receives the text you search for and the map coordinates involved. DeepSeek, when you ask Pip (optional): the plan of that trip (title, dates, stops, nights, places, checklist labels, cost totals and savings amounts) is sent to draft suggestions; never your name, email or other trips. Stripe, once payments are switched on, receives your email and handles your card; we never see card numbers. Sentry receives technical error reports: the error and its stack trace, with no IP address stored, its default filter for sensitive data on, and no user details. Some of these providers are outside Brazil, so your data may be processed abroad under their data protection terms."
       },
       "s6": {
         "h": "Measurement and cookies",
-        "p": "Each tool below runs only when we have set it up. PostHog counts how Globetrot is used: a few named steps (for example a trip created or a savings check-in) and the pages you open, each with the page's language only, never your name, email, trip content or amounts, and no session recordings. After you accept the banner it keeps a cookie (and browser storage) that recognises this browser on later visits. Before you answer or after you reject: [owner: decision pending (#207): PostHog either sends nothing, or counts the visit without any cookie or storage]. PostHog is used on its EU servers ([owner: confirm region and retention]). Plausible gives aggregate page counts without cookies. The Meta Pixel loads only after you accept: Meta then learns that this browser visited and reached a few steps (start planning, a saved plan, sign-up, the first trip, a shared trip), never your name or email from us. Your choice is kept in a cookie for 180 days and can be changed under Cookie preferences at the bottom of the home page."
+        "p": "Each tool below runs only when we have set it up. PostHog counts how Globetrot is used: a few named steps (for example a trip created or a savings check-in) and the pages you open, each with the page's language only, never your name, email, trip content or amounts, and no session recordings. After you accept the banner it keeps a cookie (and browser storage) that recognises this browser on later visits. Plausible gives aggregate page counts without cookies. The Meta Pixel loads only after you accept: Meta then learns that this browser visited and reached a few steps (start planning, a saved plan, sign-up, the first trip, a shared trip), never your name or email from us. Your choice is kept in a cookie for 180 days and can be changed under Cookie preferences at the bottom of the home page."
       },
       "s7": {
         "h": "Where a visit came from",
@@ -305,7 +304,7 @@
       },
       "s10": {
         "h": "How long",
-        "p": "Until you delete it, or until you delete your account. Deleting the account removes your trips, photos, posts, comments, likes, follows, settings, sessions and the origin of your visit. Audit log rows stay, without personal values. Interest-list entries follow the rules above. Backups and error reports are kept for [owner: retention period]."
+        "p": "Until you delete it, or until you delete your account. Deleting the account removes your trips, photos, posts, comments, likes, follows, settings, sessions and the origin of your visit. Audit log rows stay, without personal values. Interest-list entries follow the rules above."
       },
       "s11": {
         "h": "Your rights",
@@ -313,11 +312,11 @@
       },
       "s12": {
         "h": "Children",
-        "p": "Globetrot is not meant for children under [owner: minimum age]."
+        "p": "Globetrot is not meant for children."
       },
       "s13": {
         "h": "Changes",
-        "p": "We will say here, with a date, when this policy changes. Last change: [owner: date]."
+        "p": "We will say here, with a date, when this policy changes. Last change: 29 November 2026."
       }
     },
     "terms": {
@@ -327,7 +326,7 @@
       },
       "s2": {
         "h": "Plans, the trip pass and Pip credits",
-        "p": "Every account starts with a free week with everything open, then stays on the free plan for good, with one active trip and fewer Pip credits. You can also pay for the Explorer or Voyager plan (monthly or yearly), a trip pass (one payment that opens everything paid on one trip and adds Pip credits to your account) or a pack of Pip credits. Prices are the ones shown on the plans page and at checkout, and promotion codes may apply. You can cancel a plan at any time and keep it until the end of the period paid. Your data is never deleted for lack of a plan: you can always see, export and delete it. Bought Pip credits never expire. If a payment is refunded in full, the trip pass it bought ends and the unspent credits of that purchase are removed. When a refund is granted: [owner: refund policy]. Payments are handled by Stripe under its terms."
+        "p": "Every account starts with a free week with everything open, then stays on the free plan for good, with one active trip and fewer Pip credits. You can also pay for the Explorer or Voyager plan (monthly or yearly), a trip pass (one payment that opens everything paid on one trip and adds Pip credits to your account) or a pack of Pip credits. Prices are the ones shown on the plans page and at checkout, and promotion codes may apply. You can cancel a plan at any time and keep it until the end of the period paid. Your data is never deleted for lack of a plan: you can always see, export and delete it. Bought Pip credits never expire. If a payment is refunded in full, the trip pass it bought ends and the unspent credits of that purchase are removed. Payments are handled by Stripe under its terms."
       },
       "s3": {
         "h": "Estimates, not bookings",
@@ -347,7 +346,7 @@
       },
       "s7": {
         "h": "Changes and law",
-        "p": "We may update these terms; we will say so here with a date. These terms are governed by [owner: governing law and venue]. Contact: ycaro.oleg@gmail.com."
+        "p": "We may update these terms; we will say so here with a date. Contact: ycaro.oleg@gmail.com."
       }
     }
   },
