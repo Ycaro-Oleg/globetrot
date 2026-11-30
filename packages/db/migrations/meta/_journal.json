@@ -232,6 +232,13 @@
       "when": 1795824320251,
       "tag": "0032_interest_list",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796076612749,
+      "tag": "0033_push_token",
+      "breakpoints": true
     }
   ]
 }

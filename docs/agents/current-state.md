@@ -53,6 +53,7 @@ Read this first. It says where the project is, what exists, what is open, what o
 | M6 Budget & Savings | **Started** (budget v1, #83, now the v2 Budget screen; money charts, #209) | — | Open: a rates source, per-stop costs, editing a cost in place |
 | M7 Pip v1 | **Done in code** (behind `FEATURE_PIP`, [ADR-0016](../architecture/adr/0016-pip-on-deepseek.md)) | — | The mini chat over the map and the trip screens (#227, #228). Open: golden prompt tests against the live model; the final art (#9, in M1) |
 | M8 Landing & MVP RC | **Started** (landing done in code, #74, closed on 2026-11-12) | — | Prices are approved and wired; example trips work; the Terms and Privacy are published (#213). Open: the owner's copy and visual review, a Lighthouse run on the deployed site, images for the destinations (#198) |
+| **Native apps (Expo)** | **Active** (pulled forward by the owner on 2026-11-30) | #235–#240 | Android first (owner has an Android phone, no Mac; builds on EAS), iOS when the Apple membership is bought. Store billing through RevenueCat with the store's 7-day trial on Explorer (highlighted) and Voyager; an onboarding with questions, feature screens, the offer and a notification prompt. Phase 1 (#235): bearer sessions, language header, `/client-config`, push tokens ([ADR-0039](../architecture/adr/0039-native-clients-bearer-sessions.md)) |
 | M9 and later | **Parts started early** | — | The passport and profile (M9), plans and Stripe in code (M10), production on Railway (M11), the community behind `FEATURE_COMMUNITY` (M12). See the roadmap |
 
 ## What exists (by area)
@@ -132,6 +133,7 @@ Honest list of what is missing or deliberately simple, so nobody assumes otherwi
 
 The product is feature-complete for launch in code; what remains is mostly the owner's (table above). Agent work, in order:
 
+0. **The native apps** (milestone "Native apps (Expo)", #235 to #240, in that order): #235 backend for native clients, #236 the Expo app's foundation and onboarding (first Android build, so the Play closed test of 12 testers for 14 days can start), #237 store purchases, Google sign-in and push, #238 trip and map, #239 money, lists, passport and Pip, #240 the store release.
 1. Keep walking real flows in the browser (desktop and phone, en and pt-BR) and fix what hurts conversion; one focused PR each.
 2. The open agent-ready issues, by their priority label: **#202** (p0, the owner's pre-sales metrics), **#194** and **#195** (p1: the client-address check script, refunds and disputes), then #197, #198, #199 and #206 (p2). **#221** (the API honours `FEATURE_INTEREST_LIST`) has no label; until it lands, `POST /v1/leads` works while the form is off.
 3. When the owner provides Stripe test keys: run the checkout, portal and webhook path end to end ([`stripe.md`](../integrations/stripe.md); #196 is that walkthrough, blocked until then).

@@ -17,6 +17,7 @@ import { registerChecklistRoutes } from './routes/checklists';
 import { registerCommunityRoutes } from './routes/community';
 import { registerMediaRoutes } from './routes/media';
 import { registerAccountRoutes } from './routes/account';
+import { registerPushRoutes } from './routes/push';
 import { registerBillingRoutes } from './routes/billing';
 import { registerShareRoutes, registerSharedTripRoute } from './routes/shares';
 import { registerMemberRoutes } from './routes/members';
@@ -206,7 +207,9 @@ export function createApp({
     in: 'cookie',
     name: 'globetrot.session_token',
     description:
-      'The session cookie set by sign-in (`__Secure-globetrot.session_token` over https). Browsers send it by themselves.',
+      'The session cookie set by sign-in (`__Secure-globetrot.session_token` over https). Browsers send it by themselves. ' +
+      'Native apps send the same signed token as `Authorization: Bearer <token>` instead, read from the ' +
+      '`set-auth-token` header of the sign-in answer (ADR-0038); every operation accepts either.',
   });
 
   // The contract is public. Registered BEFORE the authentication middleware below: Hono runs middleware in
@@ -258,8 +261,9 @@ export function createApp({
     return c.json({ outcome }, 200);
   });
 
-  // The only place an `Actor` is created. It comes from the verified session cookie and from nothing else:
-  // not a header, a query parameter or a body field. Do not read any of those here.
+  // The only place an `Actor` is created. It comes from the verified session and from nothing else: the session
+  // cookie, or the same signed session token sent by a native app as `Authorization: Bearer` (ADR-0038), both
+  // checked by Better Auth. Never an identity header, a query parameter or a body field. Do not read those here.
   app.use('/v1/*', async (c, next) => {
     const session = await auth.getSession(c.req.raw.headers);
     if (!session) throw new UnauthenticatedError();
@@ -282,6 +286,7 @@ export function createApp({
   registerCommunityRoutes(app, application);
   registerMediaRoutes(app, application);
   registerAccountRoutes(app, application);
+  registerPushRoutes(app, application);
   registerPipRoutes(app, application);
   registerBillingRoutes(app, application);
   app.openapi(inboundAddressRoute, async (c) => {

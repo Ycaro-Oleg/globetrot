@@ -11,6 +11,7 @@ import {
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { bearer } from 'better-auth/plugins';
 import type { AuthConfig } from './config';
 
 export const MIN_PASSWORD_LENGTH = PASSWORD_MIN_LENGTH;
@@ -40,6 +41,21 @@ export const TRUSTED_PROXY_RANGES = [
   'fe80::/10',
 ];
 
+/**
+ * The language a native app sends with sign-up and email requests (ADR-0038). Browsers send the language
+ * cookie instead; an app cannot, because Better Auth refuses a cookie-carrying POST without a trusted `Origin`.
+ */
+export const LOCALE_HEADER = 'x-globetrot-locale';
+
+/** The request's language: the cookie the web app sends, else the native app's header, else nothing. */
+export function requestLocale(headers: Headers | undefined | null): SupportedLocale | null {
+  if (!headers) return null;
+  const fromCookie = localeFromCookieHeader(headers.get('cookie'));
+  if (fromCookie) return fromCookie;
+  const header = headers.get(LOCALE_HEADER)?.trim();
+  return isSupportedLocale(header) ? header : null;
+}
+
 /** A confirmation or reset email that could not be sent: the type, the error code and whose account. */
 export interface EmailFailure {
   readonly template: EmailTemplate;
@@ -66,7 +82,7 @@ export const errorCode = (error: unknown) => {
 };
 
 /**
- * Better Auth for Globetrot (ADR-0005): e-mail + password, cookie sessions, rate limits stored in
+ * Better Auth for Globetrot (ADR-0005): e-mail + password, cookie sessions (bearer for native apps, ADR-0038), rate limits stored in
  * PostgreSQL, e-mail verification and password reset. Passwords are hashed by Better Auth; nothing here
  * touches them. Never log tokens, passwords or e-mail addresses.
  */
@@ -80,12 +96,13 @@ export function createAuth(
 
   /**
    * The language of an email: the stored preference when there is one, otherwise the language cookie sent with
-   * the request (at sign-up the row may not exist yet), otherwise the default. Never `Accept-Language`.
+   * the request or the app's `X-Globetrot-Locale` header (at sign-up the row may not exist yet), otherwise the
+   * default. Never `Accept-Language`.
    */
   async function localeFor(userId: string, request: Request | undefined): Promise<SupportedLocale> {
     const stored = await preferences.find(userId);
     if (stored && isSupportedLocale(stored.locale)) return stored.locale;
-    return localeFromCookieHeader(request?.headers.get('cookie')) ?? DEFAULT_LOCALE;
+    return requestLocale(request?.headers) ?? DEFAULT_LOCALE;
   }
 
   /**
@@ -218,13 +235,14 @@ export function createAuth(
       user: {
         create: {
           // A new account starts with the language the person was using, read from the language cookie the
-          // web app sends along. Everything else takes the defaults (USD, no country, nationality or time
+          // web app sends along (or the native app's `X-Globetrot-Locale` header). Everything else takes the defaults (USD, no country, nationality or time
           // zone). If this fails the account still exists and `getPreferences` falls back to the same
           // defaults, so sign-up must not fail because of it.
           after: async (created, context) => {
-            const cookie =
-              context?.headers?.get('cookie') ?? context?.request?.headers.get('cookie');
-            const locale = localeFromCookieHeader(cookie) ?? DEFAULT_LOCALE;
+            const locale =
+              requestLocale(context?.headers) ??
+              requestLocale(context?.request?.headers) ??
+              DEFAULT_LOCALE;
             try {
               await preferences.createDefaults(created.id, locale, new Date());
             } catch (error) {
@@ -267,6 +285,10 @@ export function createAuth(
         }
       }),
     },
+    // Native apps (ADR-0038) send the signed session token as `Authorization: Bearer` instead of the cookie, and
+    // read it from the `set-auth-token` header of the sign-in answer. Only a signed token is accepted: the raw
+    // token alone, or anything else in that header, authenticates nobody. Browsers keep using the cookie.
+    plugins: [bearer({ requireSignature: true })],
     logger: { level: 'warn' },
   });
 }

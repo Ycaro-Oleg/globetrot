@@ -42,7 +42,7 @@ Where to look, so you can find things without searching. Behaviour is documented
 |---|---|
 | `src/index.ts` | Entry point: loads config, connects the database, serves, shuts down cleanly |
 | `src/config.ts` | The only reader of the environment ([`configuration.md`](configuration.md)) |
-| `src/auth.ts` | Better Auth: email and password, sessions, verification and reset emails, the sign-up language hook, the email cooldown |
+| `src/auth.ts` | Better Auth: email and password, sessions (cookie, or bearer for the native apps, ADR-0039), verification and reset emails, the sign-up language hook (cookie or `X-Globetrot-Locale`), the email cooldown |
 | `src/app.ts` | The Hono app: Origin check, public routes, the session middleware that creates the actor, error handling, the OpenAPI document |
 | `src/routes/*.ts` | One file per area (`trips`, `preferences`, `providers`). Handlers only call one operation |
 | `src/wire.ts` | Composition root: database, repositories, clock, ids, SMTP sender, Better Auth |
@@ -57,6 +57,7 @@ Where to look, so you can find things without searching. Behaviour is documented
 | Path | Role |
 |---|---|
 | `proxy.ts` | Forwards `/api/auth/*` and `/v1/*` to the API, and sends anonymous visitors of `/app` to `/login?next=…` ([ADR-0010](../architecture/adr/0010-web-proxies-the-api.md)) |
+| `app/client-config/route.ts` | Public `GET /client-config` for the native apps: feature flags and partner ids from this environment (`lib/client-config.ts`, [ADR-0039](../architecture/adr/0039-native-clients-bearer-sessions.md)) |
 | `app/(auth)/` | Account screens: `login`, `signup`, `recover`, `reset-password`, `email-verified`, with `_components/` (forms, password field, resend control, language switcher) and `auth.module.css` |
 | `app/(legal)/` | Draft `/terms` and `/privacy` |
 | `app/_interest-list/`, `app/list/`, `lib/leads.ts` | The interest list (#192): the form on the landing and the public itineraries, `/list/confirm` and `/list/unsubscribe` (the pages the list emails link to, in the email's `lang`), and the client for the public `/v1/leads` routes |

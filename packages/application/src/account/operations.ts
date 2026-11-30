@@ -147,3 +147,52 @@ export function createDeleteTrip(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids
     },
   });
 }
+
+/** An Expo push token, as `expo-notifications` hands it to the app (ADR-0038). */
+export const pushTokenSchema = z
+  .string()
+  .trim()
+  .regex(/^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,200}\]$/)
+  .meta({ description: 'The Expo push token of the device, `ExponentPushToken[…]`.' });
+
+export const registerPushTokenFields = z.object({
+  token: pushTokenSchema,
+  platform: z.enum(['android', 'ios']),
+});
+
+/**
+ * Remembers that this device may receive the person's notifications, after they allowed them on the phone
+ * (ADR-0038). Registering again only refreshes it; a device that signs in to another account moves to it. The
+ * token is a device identifier: never logged or audited.
+ */
+export function createRegisterPushToken(deps: Pick<Ports, 'unitOfWork' | 'clock'>) {
+  return defineOperation({
+    name: 'registerPushToken',
+    kind: 'command',
+    input: registerPushTokenFields,
+    output: okSchema,
+    async handler(actor, input) {
+      await deps.unitOfWork.run((tx) =>
+        tx.account.savePushToken(actor.userId, input.token, input.platform, deps.clock.now()),
+      );
+      return { ok: true as const };
+    },
+  });
+}
+
+/** Stops notifications on a device (sign-out, or the person turned them off). Unknown tokens are "not found". */
+export function createRemovePushToken(deps: Pick<Ports, 'unitOfWork'>) {
+  return defineOperation({
+    name: 'removePushToken',
+    kind: 'command',
+    input: z.object({ token: pushTokenSchema }),
+    output: okSchema,
+    async handler(actor, input) {
+      const removed = await deps.unitOfWork.run((tx) =>
+        tx.account.removePushToken(actor.userId, input.token),
+      );
+      if (!removed) throw new NotFoundError();
+      return { ok: true as const };
+    },
+  });
+}

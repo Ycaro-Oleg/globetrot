@@ -258,6 +258,14 @@ Migration `0032_interest_list`. Rules: [business rules](../product/business-rule
 
 - Audit (`audit_event`, `actor_kind` `visitor`, `entity_type` `interest_list_entry`): `interest.join` and `interest.rejoin` (`source`, whether an email went out), `interest.confirm`, `interest.unsubscribe`. Never the address.
 
+## Notification devices
+
+Migration `0033_push_token`. [ADR-0039](adr/0039-native-clients-bearer-sessions.md).
+
+| Table | What | Rules |
+|---|---|---|
+| `push_token` | Devices that may receive the person's push notifications | `token` (primary key, the Expo push token, 10 to 255 characters; a device identifier, never logged, audited or exported), `user_id` (cascade, indexed), `platform` (`android`, `ios`), `created_at`, `seen_at` (refreshed on each registration). A token registered by another account moves to it. The export lists the devices (platform, date) without the token |
+
 ## Extensions
 
 The first migration (`0000_extensions.sql`) enables `postgis`, `pg_trgm` and `unaccent`, using `IF NOT EXISTS`. The local Docker init script (`infra/postgres/init/`) enables the same ones as a convenience, and production relies on the migration.

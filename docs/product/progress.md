@@ -56,7 +56,7 @@ One row per feature of the [PRD](prd.md), with where it stands, the issues, and 
 
 ## Post-launch and experimental
 
-**The community (social) is built ahead of plan at the owner's request** (see the table above). Ranks, native apps, the MCP server, real routing and the experimental items are not started and not scoped. They are in the [PRD](prd.md) and the [roadmap](roadmap.md). The architecture already prepares for them: the application layer, ports, audit, idempotency and the actor model ([ADR-0006](../architecture/adr/0006-api-and-application-layer.md), [ADR-0011](../architecture/adr/0011-idempotency-audit-and-units-of-work.md)).
+**The community (social) is built ahead of plan at the owner's request** (see the table above). **Native apps (Expo) were pulled forward by the owner on 2026-11-30** (milestone "Native apps (Expo)", #235 to #240): the backend for native clients is in progress ([ADR-0039](../architecture/adr/0039-native-clients-bearer-sessions.md)). Ranks, the MCP server, real routing and the experimental items are not started and not scoped. They are in the [PRD](prd.md) and the [roadmap](roadmap.md). The architecture already prepares for them: the application layer, ports, audit, idempotency and the actor model ([ADR-0006](../architecture/adr/0006-api-and-application-layer.md), [ADR-0011](../architecture/adr/0011-idempotency-audit-and-units-of-work.md)).
 
 ## Cross-cutting
 
