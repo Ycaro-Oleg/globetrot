@@ -31,7 +31,7 @@ export function AskPipLink({
         if (openPipDock(topic)) event.preventDefault();
       }}
     >
-      <PipAvatar size={26} still />
+      <PipAvatar size={22} still />
       <span>{t(topic)}</span>
     </Link>
   );

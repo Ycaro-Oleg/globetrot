@@ -1,15 +1,15 @@
 .link {
   display: inline-flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
-  min-height: var(--gt-component-hit-target);
-  padding: 0 16px 0 8px;
+  min-height: 36px;
+  padding: 0 14px 0 6px;
   border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-input-border);
   border-radius: var(--gt-primitive-radius-pill);
   background: var(--gt-semantic-color-surface-card);
   color: var(--gt-semantic-color-text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
 }

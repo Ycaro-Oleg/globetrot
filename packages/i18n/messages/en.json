@@ -2214,7 +2214,8 @@
     "budgetSee": "See the budget",
     "noTrip": "Create a trip to start planning.",
     "goTrips": "Your trips",
-    "mapRegion": "Map of the trip"
+    "mapRegion": "Map of the trip",
+    "wheelOn": "Scroll to zoom · click outside the map to scroll the page"
   },
   "money": {
     "title": "Trip money",

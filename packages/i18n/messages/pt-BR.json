@@ -2214,7 +2214,8 @@
     "budgetSee": "Ver o orçamento",
     "noTrip": "Crie uma viagem para começar a planejar.",
     "goTrips": "Suas viagens",
-    "mapRegion": "Mapa da viagem"
+    "mapRegion": "Mapa da viagem",
+    "wheelOn": "Role para dar zoom · clique fora do mapa para rolar a página"
   },
   "money": {
     "title": "Dinheiro da viagem",

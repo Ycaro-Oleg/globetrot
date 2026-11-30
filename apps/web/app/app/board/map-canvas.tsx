@@ -68,6 +68,8 @@ type Props = {
    * the page over it still scrolls the page; the texts are the hint MapLibre shows.
    */
   cooperative?: { windows: string; mac: string; mobile: string } | null;
+  /** With `cooperative`: true hands the plain wheel to the map (the person clicked into it). */
+  wheelZoom?: boolean;
   text: {
     map: string;
     loading: string;
@@ -984,6 +986,18 @@ export function MapCanvas(props: Props) {
   }, [apiKey]);
 
   const { stops, selectedId, styleName, locale, tool, visitedCountries, inset, pencilled } = props;
+
+  // A cooperative map (Ctrl + wheel to zoom) can be handed the wheel: once the person clicks into it, scrolling
+  // zooms the map; clicking back on the page gives the wheel back to the page.
+  const { wheelZoom } = props;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !props.cooperative) return;
+    if (wheelZoom) map.cooperativeGestures.disable();
+    else map.cooperativeGestures.enable();
+    // `cooperative` only matters at creation; the toggle follows `wheelZoom`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wheelZoom, ready]);
 
   // Pip's suggested stops: dashed, see-through pins with their name, until the proposal is applied. The route
   // panel lists the same suggestions in words, so these are decoration for pointer and screen alike.

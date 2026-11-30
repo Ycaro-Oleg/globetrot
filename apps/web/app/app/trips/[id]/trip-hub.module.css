@@ -377,3 +377,11 @@ a.tool {
   min-height: 44px;
   cursor: pointer;
 }
+
+/* "Rename" beside the trip's name: a quiet, small action, not a second headline. */
+.titleRow .ghost {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
