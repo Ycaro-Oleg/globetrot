@@ -9,6 +9,8 @@ import { tripIdSchema } from '../trips/schemas';
 export const PHOTOS_MAX_STOPS = 6;
 export const PLACES_PER_STOP = 6;
 export const GALLERY_SIZE = 8;
+/** Fewer beautiful places than this make no gallery: a strip of one or two photos looks unfinished. */
+export const GALLERY_MIN = 3;
 const TRIP_PHOTOS_PER_MINUTE = 20;
 
 export const placePhotoSchema = z.object({
@@ -34,26 +36,39 @@ export const placePhotoSchema = z.object({
   }),
 });
 
+const notablePlaceSchema = z.object({
+  name: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  url: z.string().meta({ description: 'The place’s encyclopedia article.' }),
+  photo: placePhotoSchema,
+});
+
 export const tripPhotosSchema = z.object({
   /** The trip's cover: the country with the most nights, or a place at its main stop. */
   cover: placePhotoSchema.nullable(),
   countryCode: z.string().nullable().meta({
     description: 'The country the cover and the gallery show: the one with the most nights.',
   }),
-  gallery: z.array(placePhotoSchema),
+  gallery: z
+    .array(
+      z.object({
+        photo: placePhotoSchema,
+        place: notablePlaceSchema.extend({ stopId: z.string() }).nullable().meta({
+          description: 'The place a gallery photo shows, near which stop; null for stock photos.',
+        }),
+      }),
+    )
+    .meta({
+      description:
+        'Stock photos of the country, or without them the trip’s most beautiful places (nature and historic ' +
+        'monuments, wide photos), which then leave the stops’ places.',
+    }),
   stops: z.array(
     z.object({
       stopId: z.string(),
       photo: placePhotoSchema.nullable(),
-      places: z.array(
-        z.object({
-          name: z.string(),
-          latitude: z.number(),
-          longitude: z.number(),
-          url: z.string(),
-          photo: placePhotoSchema,
-        }),
-      ),
+      places: z.array(notablePlaceSchema),
     }),
   ),
 });
@@ -159,11 +174,68 @@ export function createTripPhotos(
         ),
       ]);
 
-      // A place shows once, near the first stop that has it, and never when it is already planned or is a stop.
+      const view = (place: NotablePlace) => ({
+        name: place.name,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        url: place.url,
+        photo: place.photo,
+      });
+
+      // Without stock photos the cover is the most beautiful place of the main country, at any of its stops.
+      const inCountry = perStop.filter(
+        ({ stop }) => countryCode === null || stop.countryCode === countryCode,
+      );
+      const coverPlace =
+        countryPhotos.length > 0
+          ? null
+          : mostBeautiful(inCountry.flatMap(({ notable }) => notable));
+      const cover = countryPhotos[0] ?? coverPlace?.photo ?? null;
+
+      // A place shows once, and never when it is already planned or is a stop itself.
       const taken = new Set([
         ...planned.map((place) => fold(place.name)),
         ...all.map((stop) => fold(stop.name)),
       ]);
+
+      // The gallery: stock photos of the country, or else the trip's most beautiful places in wide photos
+      // (nature, then historic monuments), taking turns between the stops, which then leave the stops' lists.
+      let gallery: {
+        photo: PlacePhoto;
+        place: (ReturnType<typeof view> & { stopId: string }) | null;
+      }[] = countryPhotos.slice(1, GALLERY_SIZE + 1).map((photo) => ({ photo, place: null }));
+      if (gallery.length === 0) {
+        const skip = new Set([...taken, ...(coverPlace ? [fold(coverPlace.name)] : [])]);
+        const queues = perStop.map(({ stop, notable }) =>
+          notable
+            .map((place, rank) => ({ place, rank, stopId: stop.id }))
+            .filter(({ place }) => place.kind !== 'other' && wide(place.photo))
+            .sort(
+              (a, b) =>
+                KIND_ORDER[a.place.kind] - KIND_ORDER[b.place.kind] ||
+                Number(big(b.place.photo)) - Number(big(a.place.photo)) ||
+                a.rank - b.rank,
+            ),
+        );
+        const picked: { place: NotablePlace; stopId: string }[] = [];
+        while (picked.length < GALLERY_SIZE && queues.some((queue) => queue.length > 0)) {
+          for (const queue of queues) {
+            const next = queue.shift();
+            if (!next || skip.has(fold(next.place.name)) || picked.length >= GALLERY_SIZE) continue;
+            skip.add(fold(next.place.name));
+            picked.push(next);
+          }
+        }
+        if (picked.length >= GALLERY_MIN) {
+          gallery = picked.map(({ place, stopId }) => ({
+            photo: place.photo,
+            place: { ...view(place), stopId },
+          }));
+          for (const { place } of picked) taken.add(fold(place.name));
+        }
+      }
+
+      // Each stop's places: the ones left, near the first stop that has them.
       const stopsOut = perStop.map(({ stop, stock, notable }) => {
         const places: NotablePlace[] = [];
         for (const place of notable) {
@@ -175,30 +247,11 @@ export function createTripPhotos(
         return {
           stopId: stop.id,
           photo: stock[0] ?? mostBeautiful(notable)?.photo ?? null,
-          places: places.map((place) => ({
-            name: place.name,
-            latitude: place.latitude,
-            longitude: place.longitude,
-            url: place.url,
-            photo: place.photo,
-          })),
+          places: places.map(view),
         };
       });
 
-      // Without stock photos the cover is the most beautiful place of the main country, at any of its stops.
-      const inCountry = perStop.filter(
-        ({ stop }) => countryCode === null || stop.countryCode === countryCode,
-      );
-      const cover =
-        countryPhotos[0] ??
-        mostBeautiful(inCountry.flatMap(({ notable }) => notable))?.photo ??
-        null;
-      return {
-        cover,
-        countryCode,
-        gallery: countryPhotos.slice(1, GALLERY_SIZE + 1),
-        stops: stopsOut,
-      };
+      return { cover, countryCode, gallery, stops: stopsOut };
     },
   });
 }

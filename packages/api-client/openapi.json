@@ -11065,69 +11065,178 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "url": {
-                            "type": "string",
-                            "description": "About 1280-1920 px wide, for a cover."
-                          },
-                          "thumbUrl": {
-                            "type": "string",
-                            "description": "About 500-940 px wide, for cards."
-                          },
-                          "width": {
-                            "type": "integer"
-                          },
-                          "height": {
-                            "type": "integer"
-                          },
-                          "alt": {
-                            "type": "string"
-                          },
-                          "color": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "description": "Average colour, shown while the photo loads."
-                          },
-                          "credit": {
-                            "type": [
-                              "string",
-                              "null"
-                            ],
-                            "description": "The photographer or author, to show with it."
-                          },
-                          "source": {
-                            "type": "string",
-                            "enum": [
-                              "pexels",
-                              "wikimedia"
+                          "photo": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": "string",
+                                "description": "About 1280-1920 px wide, for a cover."
+                              },
+                              "thumbUrl": {
+                                "type": "string",
+                                "description": "About 500-940 px wide, for cards."
+                              },
+                              "width": {
+                                "type": "integer"
+                              },
+                              "height": {
+                                "type": "integer"
+                              },
+                              "alt": {
+                                "type": "string"
+                              },
+                              "color": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Average colour, shown while the photo loads."
+                              },
+                              "credit": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The photographer or author, to show with it."
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "pexels",
+                                  "wikimedia"
+                                ]
+                              },
+                              "pageUrl": {
+                                "type": "string",
+                                "description": "The photo’s own page at its source (the credit links there)."
+                              },
+                              "license": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Licence to name with the credit (\"CC BY-SA 4.0\"); null when none is needed."
+                              }
+                            },
+                            "required": [
+                              "url",
+                              "thumbUrl",
+                              "width",
+                              "height",
+                              "alt",
+                              "color",
+                              "credit",
+                              "source",
+                              "pageUrl",
+                              "license"
                             ]
                           },
-                          "pageUrl": {
-                            "type": "string",
-                            "description": "The photo’s own page at its source (the credit links there)."
-                          },
-                          "license": {
+                          "place": {
                             "type": [
-                              "string",
+                              "object",
                               "null"
                             ],
-                            "description": "Licence to name with the credit (\"CC BY-SA 4.0\"); null when none is needed."
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "latitude": {
+                                "type": "number"
+                              },
+                              "longitude": {
+                                "type": "number"
+                              },
+                              "url": {
+                                "type": "string",
+                                "description": "The place’s encyclopedia article."
+                              },
+                              "photo": {
+                                "type": "object",
+                                "properties": {
+                                  "url": {
+                                    "type": "string",
+                                    "description": "About 1280-1920 px wide, for a cover."
+                                  },
+                                  "thumbUrl": {
+                                    "type": "string",
+                                    "description": "About 500-940 px wide, for cards."
+                                  },
+                                  "width": {
+                                    "type": "integer"
+                                  },
+                                  "height": {
+                                    "type": "integer"
+                                  },
+                                  "alt": {
+                                    "type": "string"
+                                  },
+                                  "color": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "Average colour, shown while the photo loads."
+                                  },
+                                  "credit": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "The photographer or author, to show with it."
+                                  },
+                                  "source": {
+                                    "type": "string",
+                                    "enum": [
+                                      "pexels",
+                                      "wikimedia"
+                                    ]
+                                  },
+                                  "pageUrl": {
+                                    "type": "string",
+                                    "description": "The photo’s own page at its source (the credit links there)."
+                                  },
+                                  "license": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "description": "Licence to name with the credit (\"CC BY-SA 4.0\"); null when none is needed."
+                                  }
+                                },
+                                "required": [
+                                  "url",
+                                  "thumbUrl",
+                                  "width",
+                                  "height",
+                                  "alt",
+                                  "color",
+                                  "credit",
+                                  "source",
+                                  "pageUrl",
+                                  "license"
+                                ]
+                              },
+                              "stopId": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "latitude",
+                              "longitude",
+                              "url",
+                              "photo",
+                              "stopId"
+                            ],
+                            "description": "The place a gallery photo shows, near which stop; null for stock photos."
                           }
                         },
                         "required": [
-                          "url",
-                          "thumbUrl",
-                          "width",
-                          "height",
-                          "alt",
-                          "color",
-                          "credit",
-                          "source",
-                          "pageUrl",
-                          "license"
+                          "photo",
+                          "place"
                         ]
-                      }
+                      },
+                      "description": "Stock photos of the country, or without them the trip’s most beautiful places (nature and historic monuments, wide photos), which then leave the stops’ places."
                     },
                     "stops": {
                       "type": "array",
@@ -11221,7 +11330,8 @@
                                   "type": "number"
                                 },
                                 "url": {
-                                  "type": "string"
+                                  "type": "string",
+                                  "description": "The place’s encyclopedia article."
                                 },
                                 "photo": {
                                   "type": "object",

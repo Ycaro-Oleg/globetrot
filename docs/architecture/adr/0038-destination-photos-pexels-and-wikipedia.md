@@ -18,6 +18,7 @@ The owner wants the trip to feel alive: real photos of the destination, so peopl
 
   No key. The API names itself with `WIKIMEDIA_USER_AGENT`, as Wikimedia asks. It keeps two requests in flight at most and pauses for as long as a 429 answer asks.
 - **One query per trip** (`tripPhotos`, `GET /v1/trips/{id}/photos`): cover, gallery, and per stop a photo and up to 6 places, without places already on the plan. Without stock photos, the cover and each stop's photo are the most beautiful place: scenic nature first, then a historic monument, then any sight. Within that, a wide, big photo wins, then the more notable place. The cover is picked among all the stops in the main country. Rate limit 20 a minute per person.
+- **The gallery without stock photos** ("Explore {country}"): the trip's most beautiful places, in wide photos: scenic nature first, then historic monuments, taking turns between the stops. It needs at least 3; the cover's place is never one of them. Each card names the place (its article), its stop and its photo's author and licence, with a plus to add it to the places to see. Those places then leave the stops' "Recommended places", so nothing shows twice.
 - **The cover's layout:** a banner across the whole column, flush with the top, with the trip's name on a card in front of it, as travel magazines open a story. Without any photo, the brand's halftone world fills the banner.
 - **Hotlinked, never stored:** the page loads photos from Pexels and Wikimedia. The API keeps each answer in memory for a day, so a trip opened again costs no call to the providers.
 - **Streamed:** the trip's page shows at once and each photo part arrives when the call answers; a missing provider only leaves its part out.
@@ -30,6 +31,7 @@ The owner wants the trip to feel alive: real photos of the destination, so peopl
 - **Copying photos into our storage:** independent from the providers, but storage and bandwidth to pay for and against Pexels' and Wikimedia's own hotlinking practice.
 
 ## Consequences
+- Pexels paused new API keys (its help center, checked 2026-11-30, gives no date), so the app runs on Wikipedia alone for now; a Pexels key, once issued, turns the stock photos on with no code change.
 - The trip's page depends on two outside services for its photos; both may be slow or down, and the page shows without them.
 - Pexels allows 200 calls an hour and 20 000 a month for free (more on request). One new trip costs up to 7 calls, then nothing for a day.
 - Wikipedia's notability and beauty guesses (incoming links, the short description) can miss a sight or keep a dull one; the list is only suggestions.

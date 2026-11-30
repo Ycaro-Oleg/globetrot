@@ -103,7 +103,11 @@ describe('trip photos', () => {
     const result = await app.tripPhotos.execute(as(ana), { tripId: trip.id, language: 'en' });
     expect(result.countryCode).toBe('PT');
     expect(result.cover?.alt).toBe('tram');
-    expect(result.gallery.map((item) => item.alt)).toEqual(['porto', 'algarve']);
+    // Stock photos make the gallery, with no place of their own: the stops keep all their places.
+    expect(result.gallery.map((item) => [item.photo.alt, item.place])).toEqual([
+      ['porto', null],
+      ['algarve', null],
+    ]);
     expect(photos.queries).toEqual(
       expect.arrayContaining(['Portugal landscape', 'Lisbon Portugal', 'Sintra Portugal']),
     );
@@ -174,6 +178,64 @@ describe('trip photos', () => {
         : [notable('Jeti-Oguz Rocks', 42.3, 'nature')];
     const result = await app.tripPhotos.execute(as(ana), { tripId: trip.id, language: 'en' });
     expect(result.cover?.alt).toBe('Jeti-Oguz Rocks');
+  });
+
+  it('without stock photos, makes the gallery from the most beautiful places, taking turns between stops', async () => {
+    const { app, trip, destinations, photos } = await setup([lisbon, sintra]);
+    await app.addDayPlace.execute(as(ana), {
+      tripId: trip.id,
+      name: 'Jerónimos Monastery',
+      destinationId: destinations[0]!.id,
+      minutes: 60,
+    });
+    photos.notable = (point) =>
+      point.latitude > 38.75
+        ? [
+            notable('Pena Palace', 38.79),
+            notable('Sintra Mountains', 38.78, 'nature'),
+            notable('Moorish Castle', 38.79),
+            notable('Sintra Museum', 38.8, 'other'),
+          ]
+        : [
+            notable('Belém Tower'),
+            notable('Jerónimos Monastery'),
+            notable('Tagus Estuary', 38.7, 'nature', { width: 900, height: 1300 }),
+            notable('São Jorge Castle'),
+          ];
+    const result = await app.tripPhotos.execute(as(ana), { tripId: trip.id, language: 'en' });
+    // The cover is the most beautiful of all: the wide nature photo (the tall one does not count).
+    expect(result.cover?.alt).toBe('Sintra Mountains');
+    // Then nature and monuments, a turn each between the stops: not the cover, not what is planned, not the
+    // tall photo, not the museum.
+    expect(result.gallery.map((item) => [item.place?.name, item.place?.stopId])).toEqual([
+      ['Belém Tower', destinations[0]!.id],
+      ['Pena Palace', destinations[1]!.id],
+      ['São Jorge Castle', destinations[0]!.id],
+      ['Moorish Castle', destinations[1]!.id],
+    ]);
+    // The gallery's places leave the stops' lists; the cover's place and the rest stay there.
+    expect(result.stops[0]!.places.map((place) => place.name)).toEqual(['Tagus Estuary']);
+    expect(result.stops[1]!.places.map((place) => place.name)).toEqual([
+      'Sintra Mountains',
+      'Sintra Museum',
+    ]);
+  });
+
+  it('makes no gallery from fewer than three beautiful places', async () => {
+    const { app, trip, photos } = await setup([lisbon]);
+    photos.notable = () => [
+      notable('Belém Tower'),
+      notable('Lisbon Oceanarium', 38.76, 'other'),
+      notable('São Jorge Castle'),
+    ];
+    const result = await app.tripPhotos.execute(as(ana), { tripId: trip.id, language: 'en' });
+    // The cover takes Belém Tower; São Jorge alone is not a gallery.
+    expect(result.gallery).toEqual([]);
+    expect(result.stops[0]!.places.map((place) => place.name)).toEqual([
+      'Belém Tower',
+      'Lisbon Oceanarium',
+      'São Jorge Castle',
+    ]);
   });
 
   it('answers with nothing to show when every provider is down', async () => {

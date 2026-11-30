@@ -128,7 +128,12 @@ export default async function TripPage() {
 
       <article className={styles.document} aria-labelledby="trip-title">
         <Suspense fallback={null}>
-          <ExploreGallery photos={photos} />
+          <ExploreGallery
+            photos={photos}
+            tripId={trip.id}
+            stops={destinations ?? []}
+            canEdit={canEdit}
+          />
         </Suspense>
 
         {budget && extras ? (
