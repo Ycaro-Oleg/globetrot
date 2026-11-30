@@ -54,12 +54,9 @@ export const tripPhotosSchema = z.object({
     .array(
       z.object({
         photo: placePhotoSchema,
-        place: notablePlaceSchema
-          .extend({ stopId: z.string() })
-          .nullable()
-          .meta({
-            description: 'The place a gallery photo shows, near which stop; null for stock photos.',
-          }),
+        place: notablePlaceSchema.extend({ stopId: z.string() }).nullable().meta({
+          description: 'The place a gallery photo shows, near which stop; null for stock photos.',
+        }),
       }),
     )
     .meta({
