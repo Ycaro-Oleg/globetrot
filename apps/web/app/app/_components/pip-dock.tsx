@@ -84,6 +84,12 @@ function saveFrame(frame: PipFrame) {
 
 const viewportSize = () => ({ w: window.innerWidth, h: window.innerHeight });
 
+/** With reduced motion (the system's or the app's setting) the window closes without its zoom out. */
+function reducedMotion() {
+  if (document.documentElement.dataset.motion === 'reduced') return true;
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
 /**
  * Pip as a mini chat over the map and every trip screen: a small window that opens from Pip's button with a zoom
  * (like a Finder window), moves by its title bar (or the arrow keys on it), resizes from its corner, and remembers
@@ -130,13 +136,18 @@ export function PipDock() {
     [load],
   );
 
+  // Closed at once for assistive tech and the keyboard (the focus goes back to Pip's button); only the picture
+  // finishes its zoom out.
   const close = useCallback(() => {
     setClosing(true);
-    window.setTimeout(() => {
-      setOpen(false);
-      setClosing(false);
-      button.current?.focus();
-    }, CLOSE_MS);
+    button.current?.focus();
+    window.setTimeout(
+      () => {
+        setOpen(false);
+        setClosing(false);
+      },
+      reducedMotion() ? 0 : CLOSE_MS,
+    );
   }, []);
 
   // "Ask Pip" links elsewhere open this chat instead of leaving the screen.
@@ -263,6 +274,8 @@ export function PipDock() {
           role="dialog"
           aria-modal="false"
           aria-label={t('chat')}
+          aria-hidden={closing || undefined}
+          inert={closing}
           tabIndex={-1}
         >
           <div
