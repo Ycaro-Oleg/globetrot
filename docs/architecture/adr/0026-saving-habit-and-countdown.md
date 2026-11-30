@@ -22,3 +22,7 @@ A trip is planned and saved for over months, but the product gave no reason to c
 ## Consequences
 - The worker sends a new kind of email; the production email provider must be set before it reaches anyone.
 - Offline reading of the trip (the paid "offline" tool) is a separate change.
+
+## Later changes
+- #166 ([ADR-0027](0027-offline-reading.md)): offline reading is built.
+- #216: production sends email through Resend's HTTPS API ([ADR-0012](0012-email-delivery-and-verified-sign-in.md)), so the weekly reminder reaches people; #220 paces it with the other worker emails.

@@ -17,3 +17,7 @@ Two gaps from the review: revenue beyond subscriptions (people leave Globetrot t
 ## Consequences
 - The owner applies to the partner programmes and sets the ids.
 - The dashboard queries are aggregate scans; fine at launch scale, to be moved to a reporting view if they slow down.
+
+## Later changes
+- #210 (#204): the dashboard also counts the confirmation and reset emails that were not sent, in the last 7 and 30 days (`emailFailures`, from the `email.failed` audit events).
+- Still open: pre-sales metrics without internal and test accounts (#202).

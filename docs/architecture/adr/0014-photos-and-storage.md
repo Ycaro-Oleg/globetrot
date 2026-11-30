@@ -22,3 +22,8 @@ Posts (design handoff v2, "Community") and the pin card's "Photos" petal need ph
 - An upload that is never placed is removed by the worker after 24 hours ([ADR-0017](0017-worker-housekeeping.md)).
 - No thumbnails: the browser receives the uploaded size (at most 2048 px from the web app).
 - A JPEG uploaded straight to the API loses its orientation flag with the rest of EXIF; the web app applies orientation before upload.
+
+## Later changes
+- `StoragePort` gained `delete` (#100, for account deletion, [ADR-0015](0015-account-export-and-deletion.md)) and `list` (#103, for the worker's sweep). The adapter moved to `@globetrot/storage` (#103, [ADR-0017](0017-worker-housekeeping.md)).
+- #163 ([ADR-0024](0024-trip-members.md)): stop photos are no longer the owner's alone. A trip member may see the photos on the trip's stops, and an editor may keep photos another member placed; new photos must still be the caller's own uploads.
+- #177 ([ADR-0034](0034-hosting-on-railway.md)): production storage is a Railway Bucket, which Railway does not back up.

@@ -2,6 +2,8 @@
 
 **Status: protocol prepared; no sessions conducted and no findings yet.** Issue #8 remains open. Do not report the acceptance thresholds as met until five eligible people complete the study and results are synthesized.
 
+*Since this protocol was written (note of 2026-11-30):* the app itself is built in English and Portuguese and live at globetrot.com.br, and the design handoff v2 replaced this prototype as the visual direction. Whether to run the study on the prototype or on the live app is the owner's call (#8).
+
 ## Research questions and decision
 
 Can people who rarely travel internationally understand how to build a three-stop trip, interpret the budget answer, and review a Pip change list on desktop and phone? Use findings to prioritize changes to the board, budget and proposal flow before production UI work. The study tests the reference prototype, not the reliability of the eventual app, real pricing, live AI or real bookings.

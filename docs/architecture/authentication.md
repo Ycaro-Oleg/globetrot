@@ -1,13 +1,13 @@
 # Authentication (as built)
 
-Decisions: [ADR-0005](adr/0005-authentication.md) (Better Auth), [ADR-0010](adr/0010-web-proxies-the-api.md) (the web app proxies the API, so the cookie is first-party) and [ADR-0012](adr/0012-email-delivery-and-verified-sign-in.md) (email and the verified-address policy). This page describes what is built: email and password with server-side sessions (#53), email verification and recovery (#54) and the account screens (#57). **Google sign-in (#55) is not built yet**; the screens already show its button when the API lists the provider. The authenticated API and the actor built from the session are in [`api-contracts.md`](api-contracts.md) (#56). Business rules: [`../product/business-rules.md`](../product/business-rules.md#accounts-and-sign-in).
+Decisions: [ADR-0005](adr/0005-authentication.md) (Better Auth), [ADR-0010](adr/0010-web-proxies-the-api.md) (the web app proxies the API, so the cookie is first-party) and [ADR-0012](adr/0012-email-delivery-and-verified-sign-in.md) (email and the verified-address policy). This page describes what is built: email and password with server-side sessions (#53), email verification and recovery (#54), the account screens (#57) and Google sign-in (#55, built in #82), which is on only when both of its credentials are set; the screens show its button only when the API lists the provider. The authenticated API and the actor built from the session are in [`api-contracts.md`](api-contracts.md) (#56). Business rules: [`../product/business-rules.md`](../product/business-rules.md#accounts-and-sign-in).
 
 ## Shape
 
 ```text
 Browser ──► apps/web (Next.js, public origin) ──proxy.ts──► apps/api (Hono + Better Auth, private)
    cookie: globetrot.session_token (first-party)      /api/auth/*, /v1/*      └──► PostgreSQL (user, session, account, verification, rate_limit, …)
-                                                                         └──► SMTP (Mailpit locally): verification and reset emails
+                                                                         └──► Email: Resend's HTTPS API in production, SMTP (Mailpit) locally
 ```
 
 - **Better Auth runs inside `apps/api`**, mounted at `/api/auth/*` (`src/auth.ts`, `src/app.ts`). It uses the Drizzle adapter over the shared `@globetrot/db` client.
@@ -17,7 +17,7 @@ Browser ──► apps/web (Next.js, public origin) ──proxy.ts──► apps
 
 ## Configuration
 
-Every setting (names, defaults, what production requires) is in the reference: [`../engineering/configuration.md`](../engineering/configuration.md). Behaviour that depends on them is described in the sections below. `apps/api/src/config.ts` is the only reader of the environment. Starting in development without a secret prints a warning and uses the public development secret; `NODE_ENV=production` refuses to start with a missing, short or default secret, a non-`https` `BETTER_AUTH_URL`, or no `SMTP_HOST` and `EMAIL_FROM`. Web side: `API_INTERNAL_URL` (default `http://localhost:4000`), read by Next from `apps/web/.env*` or the container environment, **not** from the root `.env`.
+Every setting (names, defaults, what production requires) is in the reference: [`../engineering/configuration.md`](../engineering/configuration.md). Behaviour that depends on them is described in the sections below. `apps/api/src/config.ts` is the only reader of the environment. Starting in development without a secret prints a warning and uses the public development secret; `NODE_ENV=production` refuses to start with a missing, short or default secret, a non-`https` `BETTER_AUTH_URL`, neither `SMTP_HOST` nor `RESEND_API_KEY`, no `EMAIL_FROM`, no `CLIENT_IP_HEADER` ([trust model](#which-client-address-counts-trust-model)), or missing or local `S3_*` settings. Web side: `API_INTERNAL_URL` (default `http://localhost:4000`), read by Next from `apps/web/.env*` or the container environment, **not** from the root `.env`.
 
 ## Passwords
 
@@ -28,7 +28,7 @@ Every setting (names, defaults, what production requires) is in the reference: [
 
 ## Email verification and recovery
 
-Policy (decided in #54, to be confirmed by the owner): **a password sign-in requires a verified email**, and Google sign-in counts as verified (#55). The alternative, letting unverified accounts in behind a banner, is the setting `REQUIRE_VERIFIED_EMAIL=false`. Changing the email address is not built yet.
+Policy (decided in #54, confirmed by the owner on 2026-11-14, [ADR-0012](adr/0012-email-delivery-and-verified-sign-in.md)): **a password sign-in requires a verified email**, and Google sign-in counts as verified (#55). The alternative, letting unverified accounts in behind a banner, is the setting `REQUIRE_VERIFIED_EMAIL=false`. Changing the email address is not built yet.
 
 | | Verification | Password reset |
 |---|---|---|
@@ -43,7 +43,7 @@ Policy (decided in #54, to be confirmed by the owner): **a password sign-in requ
 - **Same answer for known and unknown addresses.** A reset or resend request returns `200` with the same body whether or not an account exists, and only a known address receives mail. The cooldown below applies to the address as typed, so a second request is `429` for both. The mail is sent **in the background**: if the request waited for the mail server, a known address would answer more slowly and timing would reveal it.
 - **Cooldown and limits.** One email of each kind per address every `EMAIL_COOLDOWN_SECONDS`, from any client: `429` with code `EMAIL_COOLDOWN` and a `Retry-After` header in seconds. The key holds a hash of the address, in the `rate_limit` table. On top of that, `AUTH_EMAIL_REQUESTS_PER_MINUTE` per client address (Better Auth's limiter; its `X-Retry-After` is also sent as `Retry-After`).
 - **Language of the email.** The stored preference when there is one, otherwise the `globetrot_locale` cookie sent with the request (at sign-up), otherwise English. Never `Accept-Language`. Templates and strings: [`i18n.md`](i18n.md#email).
-- **Sending.** `EmailPort` (application layer) with an SMTP adapter in `packages/mailer/src/index.ts` (nodemailer). Locally it is Mailpit (<http://localhost:8025>). The production provider is Resend, through the SMTP settings. Plain text plus simple HTML, no remote images and no tracking. A delivery failure never fails the request and the screen still says the email was sent, so the answer never reveals whether an account exists. The failure is:
+- **Sending.** `EmailPort` (application layer) with two adapters in `packages/mailer/src/index.ts`: Resend's HTTPS API when `RESEND_API_KEY` is set (production, since Railway's trial plan blocks outgoing SMTP), and SMTP (nodemailer) otherwise, which locally is Mailpit (<http://localhost:8025>). The Resend adapter paces each process to `RESEND_MAX_PER_SECOND` and retries a `429` ([ADR-0012](adr/0012-email-delivery-and-verified-sign-in.md#later-changes)). Plain text plus simple HTML, no remote images and no tracking. A delivery failure never fails the request and the screen still says the email was sent, so the answer never reveals whether an account exists. The failure is:
   - logged as `could not send the <template> email (<code>)`, never with an address or a link. `<code>` is the error's code only when it looks like one (`^[A-Z0-9_]{1,32}$`, such as `ECONNREFUSED`); anything else becomes `unknown error`, so free text from a provider never reaches the logs, the audit table or monitoring;
   - reported to error monitoring (Sentry, when `SENTRY_DSN` is set) as `EmailDeliveryFailed` with the message `<template> email not sent (<code>)` and nothing else (#204);
   - counted as an `audit_event` (`action` `email.failed`, actor kind `system`, metadata `template` and `code` only), so `/app/admin/metrics` shows the failed confirmation and reset emails of the last 7 and 30 days. It is counted also when monitoring is off.
@@ -58,8 +58,8 @@ Policy (decided in #54, to be confirmed by the owner): **a password sign-in requ
 | `/recover` | Email, then the same "Check your inbox" for any address | Resend with a countdown |
 | `/reset-password` | The page the reset email leads to (`?token=…` or `?error=INVALID_TOKEN`) | A bad, used or expired token shows the problem and "Ask for a new link" |
 | `/email-verified` | The page the verification email leads to | Success only when the visitor really is signed in with a verified address; its button goes to `?next=` (default `/app`). An expired, tampered or already used link shows the problem and a form to ask for a new one |
-| `/terms`, `/privacy` | Placeholder pages marked **draft** | The real legal text is the owner's |
-| `/app` and `/app/*` | The signed-in shell around its pages; `/app` itself sends a signed-in visitor to `/app/board` ([design-system](../design/design-system.md#the-shell-as-built-design-handoff-v2-the-topbar)). Log out is in the account menu | An anonymous visitor goes to `/login?next=<page>` (`proxy.ts`); a stale or revoked session is caught by the layout, which asks the API. Both checks cover every page under `/app`, including ones that do not exist yet |
+| `/terms`, `/privacy` | The Terms of use and the Privacy policy, written from what the product does (#213) | Facts the owner has not decided are left out; a fuller text and a legal review can come later |
+| `/app` and `/app/*` | The signed-in shell around its pages; `/app` itself sends a signed-in visitor to the trip workspace (`/app/trip`), or, with no trip yet, to `/app/start` (a plan saved on the landing) or `/onboarding` ([design-system](../design/design-system.md#the-shell-as-built-design-handoff-v2-the-topbar)). Log out is in the account menu | An anonymous visitor goes to `/login?next=<page>` (`proxy.ts`); a stale or revoked session is caught by the layout, which asks the API. Both checks cover every page under `/app`, including ones that do not exist yet |
 
 - **How the screens talk to the server.** Client components call `/api/auth/*` with `fetch` from the browser (`lib/auth-client.ts`), so the session cookie the API sets is a first-party cookie. The result is a value, never a thrown error. Passwords only travel in the JSON body.
 - **Errors.** `lib/auth-errors.ts` maps the stable `code` and HTTP status to catalog messages (`auth.errors.*`); the server's English `message` is never shown. Bad credentials are one generic banner, the same for an unknown address and a wrong password. A duplicate email appears under the email field with a link to log in. A `429` becomes "try again in N seconds" from `Retry-After`. Empty or malformed fields are caught before sending, with an error under each field, a summary announced as an alert (`role="alert"`) and focus moved to the first field with a problem.
@@ -110,7 +110,7 @@ When an account is created, a Better Auth database hook (`databaseHooks.user.cre
 
 ## Tables
 
-`user`, `session`, `account`, `verification` and `rate_limit` (`packages/db/src/schema/auth.ts`, migration `0001_auth_tables`). They follow Better Auth's shape, including its text ids, and the rest of [`data-model.md`](data-model.md) otherwise. `account` holds the password hash (and later OAuth links), never `user`.
+`user`, `session`, `account`, `verification` and `rate_limit` (`packages/db/src/schema/auth.ts`, migration `0001_auth_tables`). They follow Better Auth's shape, including its text ids, and the rest of [`data-model.md`](data-model.md) otherwise. `account` holds the password hash and the Google links, never `user`.
 
 ## Tests
 
@@ -134,7 +134,7 @@ Better Auth's Google provider, on **only** when `GOOGLE_CLIENT_ID` and `GOOGLE_C
 
 1. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in your git-ignored `.env`, allow the redirect URI above in the Google console, and start the stack (`pnpm services:up`, `pnpm dev`).
 2. `GET http://localhost:3000/v1/auth/providers` answers `{"providers":["google"]}` and `/login` shows "Continue with Google".
-3. Click it: Google's consent screen opens for your client; accept. You land on `/app/board`, signed in, with your Google name in the account menu.
+3. Click it: Google's consent screen opens for your client; accept. You land in the app, signed in (a new account starts at the first-trip onboarding), with your Google name in the account menu.
 4. Settings: the language is the one you had before signing in; currency is USD; country, nationality and time zone are not set.
 5. Log out, then sign in with Google again: same account, no duplicate (check `user` has one row for your address).
 6. Deny consent on the Google screen: you return to `/login` with the Google error message and no session.

@@ -44,7 +44,8 @@ Avoid epics disguised as issues ("Build the travel planner"). Split them.
 ### Labels
 
 - `type:feature`, `type:bug`, `type:spike`, `type:docs`, `type:chore`
-- `area:map`, `area:budget`, `area:itinerary`, `area:ai`, `area:auth`, `area:i18n`, `area:design-system`, `area:infra`, `area:docs`, `area:db`, `area:trips`, `area:app-shell`, `area:preferences`
+- `area:map`, `area:budget`, `area:itinerary`, `area:ai`, `area:auth`, `area:i18n`, `area:design-system`, `area:infra`, `area:docs`, `area:db`, `area:trips`, `area:app-shell`, `area:preferences`, `area:mobile`
+- `accessibility`
 - `priority:p0` to `priority:p2`
 - `status:blocked`, `needs:decision`
 - `agent-ready` (fully specified, safe for an agent to pick up)
@@ -73,10 +74,10 @@ Workflow: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml). It runs 
 | Integration tests (`*.int.test.ts`) against a real PostgreSQL + PostGIS (each test in a throwaway database) and a real SMTP catcher | `Integration (Postgres)` | Active (service containers `postgis/postgis:17-3.7` and `axllent/mailpit:v1.33.0`) |
 | Migration consistency (`drizzle-kit check`) | same job as lint: `@globetrot/db` `lint` | Active |
 | E2E (Playwright) | `E2E (Playwright)` | Active: the real journey against the real API, PostgreSQL and Mailpit: sign up, confirm by mail, settings, trip, theme, keyboard, axe; two widths, two languages (`apps/web/e2e/journey.mjs`). Its API runs with `WIKIPEDIA_PLACES=off`, so the job calls nothing outside the runner |
-| Accessibility (axe) | `Accessibility (axe)` | Active for Storybook stories in both themes and locales (with select, checkbox and switch keyboard checks), and for the built web app in a real browser against a stand-in API (`apps/web/scripts/check-auth-pages.mjs`: every account-screen state, the shell, the trip screens and the landing; keyboard paths, redirects, axe in both themes and languages). Screen-reader and complete interaction reviews remain manual |
+| Accessibility (axe) | `Accessibility (axe)` | Active for Storybook stories in both themes and locales (with keyboard checks for select, range, segmented control, checkbox, switch, modal and toast), and for the built web app in a real browser against a stand-in API (`apps/web/scripts/check-auth-pages.mjs`: every account-screen state, the shell, the trip screens and the landing; keyboard paths, redirects, axe in both themes and languages). Screen-reader and complete interaction reviews remain manual |
 | Documentation (`pnpm docs:check`) | `Lint · typecheck · test · build` | Active: relative links and anchors, backticked repository paths, every doc reachable from the index and routed by the context map, every ADR in the ADR index, every `.env.example` variable and API setting in the configuration reference, every API operation, table, migration and catalog namespace in its owning doc, the current-state date |
 
-- **Do not merge a PR with a failing or missing check:** all four jobs are active. On GitHub Free nothing blocks the merge button, so this is enforced by convention (ADR-0009).
+- **Do not merge a PR with a failing or missing check:** all four jobs are active. No branch protection or ruleset is set on GitHub, so nothing blocks the merge button: this is enforced by convention (ADR-0009).
 - A newer push to the same PR cancels the older run.
 - Run the same checks locally before pushing: `pnpm format:check && pnpm turbo run lint typecheck test build && pnpm docs:check`, `pnpm test:int` when the database or email is involved, `pnpm verify:web` for screens, and the end-to-end journey ([local development](local-development.md#the-fast-loop)) when it is affected.
 

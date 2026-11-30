@@ -15,3 +15,9 @@ The product is global, with USD as the default currency and user-selectable curr
 
 ## Consequences
 Every finance feature handles conversion explicitly. A small, well-tested `Money` module in `packages/domain` is an early M2 deliverable.
+
+## Later changes
+- #19: the `Money` module is built (`packages/domain/src/money/`).
+- #83: a cost keeps its conversion provenance on its own row (`expense.fx_rate` as an exact decimal string, `fx_source`, `fx_as_of`) instead of referencing a separate `ExchangeRate` record. The person types the rate (source `manual`); live and locked rates, and a worker that fetches rates, are not built.
+- #157 and #160 ([ADR-0020](0020-suggested-plans-and-curated-cost-ranges.md)): suggested plans convert with ECB reference rates (via Frankfurter) recorded with their source and date in `packages/domain/src/suggest/rates.ts`; a trip created from a plan stores that rate as its estimate's provenance.
+- #162 ([ADR-0023](0023-free-plan-trip-pass-and-prices-in-reais.md)): prices are set in USD or BRL; the price currency follows the person's chosen currency, never their language or country.
