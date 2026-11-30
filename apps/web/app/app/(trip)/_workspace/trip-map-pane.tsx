@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KIT_TABS, type KitTab, type RouteStop } from '../../board/board-route';
 import { MapCanvas, type BoardMapController, type MapStop } from '../../board/map-canvas';
 import { kitCounts } from '../../board/pin-card';
@@ -21,11 +21,17 @@ const DAY_ZOOM = 7;
  * document never depends on it: every stop and day is in the list too.
  */
 export function TripMapPane({
+  id,
+  handle = null,
   stops,
   focusStopId,
   selectedId,
   onSelect,
 }: {
+  /** The region's id, which the edge between the document and the map controls. */
+  id?: string;
+  /** The draggable edge on the map's side next to the document. */
+  handle?: ReactNode;
   stops: readonly RouteStop[];
   /** The stop of the day being read; the map flies there when it changes. */
   focusStopId: string | null;
@@ -61,10 +67,12 @@ export function TripMapPane({
 
   return (
     <div
+      id={id}
       className={`${boardStyles.stage} ${styles.mapPane}`}
       role="region"
       aria-label={tw('mapRegion')}
     >
+      {handle}
       <MapCanvas
         stops={mapStops}
         pencilled={NONE}

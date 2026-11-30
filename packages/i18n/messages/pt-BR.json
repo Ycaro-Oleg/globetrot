@@ -2186,6 +2186,8 @@
     "sidebarHide": "Recolher painel",
     "sidebarShow": "Abrir painel",
     "sidebarResize": "Redimensionar as seções da viagem",
+    "mapResize": "Redimensionar o mapa e o roteiro",
+    "mapResizeValue": "O mapa ocupa {share}% do espaço",
     "overview": "Visão geral",
     "places": "Lugares",
     "itinerary": "Itinerário",

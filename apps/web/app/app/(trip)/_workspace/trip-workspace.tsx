@@ -4,9 +4,10 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import type { RouteStop } from '../../board/board-route';
 import { TRIP_HOME } from '../../_components/nav-model';
+import { MapSplitHandle, useMapShare } from './map-split';
 import { SidebarDrawer, useDrawer } from './sidebar-drawer';
 import { useSections } from './sections-state';
 import { ExpandMapLink, TripJumpBar, TripSidebar, type WorkspaceDay } from './trip-sidebar';
@@ -86,6 +87,9 @@ export function TripWorkspace({
   const [selected, setSelected] = useState<string | null>(null);
   const [drawer, setDrawer] = useDrawer();
   const [sections, setSection] = useSections();
+  const [mapShare, setMapShare] = useMapShare();
+  const contentId = useId();
+  const mapId = useId();
   const focusStopId = days.find((day) => day.index === activeDay)?.stopId ?? null;
 
   /** A pin was chosen: show that stop in the document's places. */
@@ -104,8 +108,15 @@ export function TripWorkspace({
     <div
       className={styles.workspace}
       data-workspace-map={wide && trip ? '' : undefined}
-      // The drawer's width drives the first column; folded, it is a thin rail with the button to open it.
-      style={{ '--sidebar-width': drawer.open ? `${drawer.width}px` : '56px' } as CSSProperties}
+      // The drawer's width drives the first column; folded, it is a thin rail with the button to open it. The
+      // document and the map share the rest by the map's share, which the edge between them drags.
+      style={
+        {
+          '--sidebar-width': drawer.open ? `${drawer.width}px` : '56px',
+          '--content-fr': `${Math.round((1 - mapShare) * 100)}fr`,
+          '--map-fr': `${Math.round(mapShare * 100)}fr`,
+        } as CSSProperties
+      }
     >
       <SidebarDrawer state={drawer} onChange={setDrawer} footer={<ExpandMapLink />}>
         <TripSidebar
@@ -117,12 +128,21 @@ export function TripWorkspace({
           onItineraryOpen={(open) => setSection('itinerary', open)}
         />
       </SidebarDrawer>
-      <div className={styles.content}>
+      <div id={contentId} className={styles.content}>
         <TripJumpBar pathname={pathname} />
         {children}
       </div>
       {wide && trip ? (
         <TripMapPane
+          id={mapId}
+          handle={
+            <MapSplitHandle
+              share={mapShare}
+              onChange={setMapShare}
+              contentId={contentId}
+              mapId={mapId}
+            />
+          }
           stops={stops}
           focusStopId={focusStopId}
           selectedId={selected}
