@@ -48,3 +48,4 @@ ADRs 0010 to 0012 were written after the work they describe (#53 to #61), which 
 | [0036](0036-money-charts-with-recharts.md) | Money charts with Recharts in shadcn's style: headline figures, the savings chart (check-ins, then the plan) and costs by category and status | Accepted |
 | [0037](0037-interest-list.md) | An interest list with double opt-in: email, language and visit origin only, 7 days unconfirmed, a keyed hash after unsubscribing | Accepted |
 | [0038](0038-destination-photos-pexels-and-wikipedia.md) | Destination photos: Pexels for the cover, the Explore gallery and the stops; Wikipedia for notable places near each stop with their own photo; hotlinked, credited, a day in memory | Accepted |
+| [0039](0039-native-clients-bearer-sessions.md) | Native apps call the API through the web origin with a signed bearer session token, a language header, a public client config and registered push tokens | Accepted |

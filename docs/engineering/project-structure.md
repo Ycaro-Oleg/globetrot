@@ -43,7 +43,7 @@ Where to look, so you can find things without searching. Behaviour is documented
 | `src/index.ts` | Entry point: loads config, connects the database, serves, shuts down cleanly |
 | `src/migrate.ts` | The release step (`node dist/migrate.js`): applies the migrations the image ships, then exits |
 | `src/config.ts` | The API's reader of the environment ([`configuration.md`](configuration.md)) |
-| `src/auth.ts` | Better Auth: email and password, Google, sessions, verification and reset emails, the sign-up language hook, the email cooldown |
+| `src/auth.ts` | Better Auth: email and password, Google, sessions (cookie, or bearer for the native apps, ADR-0039), verification and reset emails, the sign-up language hook (cookie or `X-Globetrot-Locale`), the email cooldown |
 | `src/app.ts` | The Hono app: Origin check, `/health` and `/ready`, public routes, the session middleware that creates the actor, error handling, the OpenAPI document |
 | `src/routes/*.ts` | One file per area (`trips`, `destinations`, `day-places`, `budget`, `checklists`, `members`, `shares`, `photos`, `places`, `pip`, `billing`, `miles`, `habit`, `community`, `media`, `account`, `leads`, `preferences`, `providers`). Handlers only call one operation |
 | `src/wire.ts` | Composition root: database, repositories, clock, ids, the mailer, storage, the adapters below, Better Auth |
@@ -59,6 +59,7 @@ Where to look, so you can find things without searching. Behaviour is documented
 | Path | Role |
 |---|---|
 | `proxy.ts` | Forwards `/api/auth/*` and `/v1/*` to the API ([ADR-0010](../architecture/adr/0010-web-proxies-the-api.md)), sends anonymous visitors of `/app` to `/login?next=…`, answers 404 for pages whose feature flag is off, and stores a `?lang=` from a link in the language cookie |
+| `app/client-config/route.ts` | Public `GET /client-config` for the native apps: feature flags and partner ids from this environment (`lib/client-config.ts`, [ADR-0039](../architecture/adr/0039-native-clients-bearer-sessions.md)) |
 | `app/(auth)/` | Account screens: `login`, `signup`, `recover`, `reset-password`, `email-verified`, with `_components/` (forms, password field, resend control, language switcher, the Google button) and `auth.module.css` |
 | `app/(legal)/` | `/terms` and `/privacy`, published for the live product (#213) |
 | `app/_interest-list/`, `app/list/`, `lib/leads.ts` | The interest list (#192): the form on the landing and the public itineraries, `/list/confirm` and `/list/unsubscribe` (the pages the list emails link to, in the email's `lang`), and the client for the public `/v1/leads` routes |

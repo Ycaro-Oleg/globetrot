@@ -19,6 +19,7 @@ import {
   postLike,
   postReport,
   postSave,
+  pushToken,
   trip,
   tripPlace,
   tripSavings,
@@ -32,7 +33,7 @@ import {
  * purpose: password hashes, OAuth tokens and session tokens are never selected.
  */
 
-type Executor = Pick<Database, 'select' | 'delete'>;
+type Executor = Pick<Database, 'select' | 'delete' | 'insert'>;
 
 /**
  * The interest-list entry of an account (ADR-0037): matched by the account's email, and only when that email is
@@ -113,6 +114,7 @@ export function createAccountRepository(executor: Executor) {
         media,
         history,
         proposals,
+        devices,
       ] = await Promise.all([
         executor
           .select({ provider: account.providerId, createdAt: account.createdAt })
@@ -220,6 +222,12 @@ export function createAccountRepository(executor: Executor) {
           .from(aiProposal)
           .where(eq(aiProposal.ownerId, userId))
           .orderBy(asc(aiProposal.createdAt)),
+        // The devices that receive notifications, without the token itself (a device identifier).
+        executor
+          .select({ platform: pushToken.platform, createdAt: pushToken.createdAt })
+          .from(pushToken)
+          .where(eq(pushToken.userId, userId))
+          .orderBy(asc(pushToken.createdAt)),
       ]);
       const pref = preferences[0];
       const strip = <T extends Record<string, unknown>>(row: T, ...keys: (keyof T)[]) => {
@@ -228,7 +236,7 @@ export function createAccountRepository(executor: Executor) {
         return copy;
       };
       return stringify({
-        account: { ...profile, signIn },
+        account: { ...profile, signIn, notificationDevices: devices },
         preferences: pref ? strip(pref, 'userId') : null,
         trips: trips.map((row) => ({
           ...strip(row, 'ownerId'),
@@ -275,6 +283,19 @@ export function createAccountRepository(executor: Executor) {
      * cascades to sessions, sign-in methods, preferences, visas, uploads and everything in the community. The
      * audit log keeps its rows; they name an id that no longer belongs to anyone and hold no personal data.
      */
+    async savePushToken(userId: string, token: string, platform: string, at: Date): Promise<void> {
+      await executor
+        .insert(pushToken)
+        .values({ token, userId, platform, createdAt: at, seenAt: at })
+        .onConflictDoUpdate({ target: pushToken.token, set: { userId, platform, seenAt: at } });
+    },
+    async removePushToken(userId: string, token: string): Promise<boolean> {
+      const removed = await executor
+        .delete(pushToken)
+        .where(and(eq(pushToken.token, token), eq(pushToken.userId, userId)))
+        .returning({ token: pushToken.token });
+      return removed.length > 0;
+    },
     async deleteAccount(userId: string): Promise<void> {
       const [profile] = await executor
         .select({ email: user.email, emailVerified: user.emailVerified })
