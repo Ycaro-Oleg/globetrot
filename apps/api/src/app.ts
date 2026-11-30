@@ -25,6 +25,7 @@ import { registerLeadRoutes, type LeadRoutesDependencies } from './routes/leads'
 import { registerMilesRoutes } from './routes/miles';
 import { registerPipRoutes } from './routes/pip';
 import { registerDayPlaceRoutes } from './routes/day-places';
+import { registerPhotoRoutes } from './routes/photos';
 import { registerDestinationRoutes } from './routes/destinations';
 import { registerPlaceRoutes } from './routes/places';
 import { registerPreferencesRoutes } from './routes/preferences';
@@ -276,6 +277,7 @@ export function createApp({
   registerBudgetRoutes(app, application);
   registerChecklistRoutes(app, application);
   registerDayPlaceRoutes(app, application);
+  registerPhotoRoutes(app, application);
   registerPlaceRoutes(app, application);
   registerCommunityRoutes(app, application);
   registerMediaRoutes(app, application);

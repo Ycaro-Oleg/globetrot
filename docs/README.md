@@ -37,7 +37,7 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 - [`architecture/i18n.md`](architecture/i18n.md): languages, locales, formatting, message catalogs, the web integration, emails.
 - [`architecture/api-contracts.md`](architecture/api-contracts.md): the `/v1` API: actor, problem+json errors, every operation, idempotency, audit, how to add an operation, the typed client.
 - [`architecture/authentication.md`](architecture/authentication.md): sessions, the web proxy and first-party cookie, email verification and recovery, the account screens, redirect rules, rate limits, error codes.
-- [`architecture/adr/`](architecture/adr/README.md): Architecture Decision Records (0001 to 0037).
+- [`architecture/adr/`](architecture/adr/README.md): Architecture Decision Records (0001 to 0038).
 - [`architecture/spikes/maplibre.md`](architecture/spikes/maplibre.md): the map stack spike (#2). [`places.md`](architecture/spikes/places.md): places search on GeoNames + PostGIS (#3). [`geocoding.md`](architecture/spikes/geocoding.md): managed geocoding evaluation (#4, open).
 
 ### Engineering
@@ -54,6 +54,7 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 ### Integrations
 - [`integrations/stripe.md`](integrations/stripe.md): commercial architecture (planned, M10).
 - [`integrations/mcp.md`](integrations/mcp.md): external MCP server (planned, M12+).
+- [`integrations/photos.md`](integrations/photos.md): destination photos from Pexels (key) and Wikipedia (no key), ADR-0038.
 
 ## Docs that will be added when they have content
 

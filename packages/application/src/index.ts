@@ -3,6 +3,7 @@
  * (ADR-0006). No HTTP, database or UI imports: adapters pass their implementations in through `Ports`.
  */
 import { createSuggestDayPlaces } from './days/ideas';
+import { createTripPhotos } from './photos/operations';
 import { createGetPreferences, createUpdatePreferences } from './preferences/operations';
 import { createGetTripShare, createShareTrip, createUnshareTrip } from './trips/share';
 import {
@@ -86,6 +87,7 @@ export {
   tripMembersSchema,
 } from './members/operations';
 export { dayIdeasSchema } from './days/ideas';
+export { placePhotoSchema, tripPhotosSchema } from './photos/operations';
 export {
   createSharedTrips,
   sharedTripSchema,
@@ -191,6 +193,10 @@ export type {
   GeocodingPort,
   PlaceResult,
   SightResult,
+  PlacePhoto,
+  PhotoSearchPort,
+  NotablePlace,
+  NotablePlacesPort,
   RateLimiter,
   ChecklistItemPatch,
   CommentRecord,
@@ -512,6 +518,7 @@ export function createApplication(ports: Ports) {
     shareTrip: createShareTrip(ports),
     unshareTrip: createUnshareTrip(ports),
     suggestDayPlaces: createSuggestDayPlaces(ports),
+    tripPhotos: createTripPhotos(ports),
   };
   // After the trial, without a plan, the account is read-only: every command but a few passes this guard.
   return Object.fromEntries(

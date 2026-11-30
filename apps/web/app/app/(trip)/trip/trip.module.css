@@ -174,3 +174,340 @@
 .section :global([id^='day-']) {
   scroll-margin-block-start: 128px;
 }
+
+/* --- Photos (ADR-0038) ------------------------------------------------------------------------------------ */
+
+/* The cover: a photo of the trip's country above its name, which then sits on a card over the photo's edge. */
+.hero {
+  display: flex;
+  flex-direction: column;
+}
+
+.cover,
+.coverPending {
+  position: relative;
+  height: clamp(180px, 36vw, 300px);
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--gt-primitive-radius-16);
+  background: var(--photo-color, var(--gt-semantic-color-track));
+}
+
+.coverPending {
+  animation: gt-photo-wait 1.6s ease-in-out infinite;
+}
+
+@keyframes gt-photo-wait {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.coverImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: gt-photo-in 420ms ease-out;
+}
+
+@keyframes gt-photo-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The credit sits at the top: the name's card covers the bottom of the photo. */
+.coverCredit {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  max-width: calc(100% - 20px);
+}
+
+.coverCredit a {
+  display: block;
+  padding: 3px 10px;
+  overflow: hidden;
+  border-radius: var(--gt-primitive-radius-pill);
+  background: rgb(0 0 0 / 0.58);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.coverCredit a:hover,
+.coverCredit a:focus-visible {
+  text-decoration: underline;
+}
+
+.hero:has(.cover, .coverPending) .header {
+  position: relative;
+  margin: -56px 20px 0;
+  padding: 18px 22px;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: var(--gt-primitive-radius-16);
+  background: var(--gt-semantic-color-surface-card);
+  box-shadow: var(--gt-primitive-shadow-small);
+}
+
+@media (max-width: 520px) {
+  .hero:has(.cover, .coverPending) .header {
+    margin-inline: 10px;
+    padding: 14px 16px;
+  }
+}
+
+/* "Explore Portugal": more photos of the country, in a strip that scrolls sideways. */
+.sourceLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gallery,
+.recommendedList {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 14px;
+  margin: 0;
+  padding: 2px 2px 10px;
+  overflow-x: auto;
+  list-style: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  /* A quiet scrollbar in both themes, not the system's white one. */
+  scrollbar-color: var(--gt-semantic-color-hairline) transparent;
+  scrollbar-width: thin;
+}
+
+.gallery {
+  grid-auto-columns: minmax(180px, 220px);
+}
+
+.galleryCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.galleryImage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--gt-primitive-radius-12);
+  background: var(--photo-color, var(--gt-semantic-color-track));
+  object-fit: cover;
+}
+
+.galleryCaption {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--gt-primitive-type-app-body);
+  font-weight: var(--gt-primitive-type-weight-600);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.galleryCredit {
+  overflow: hidden;
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: 0.8125rem;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.galleryCredit:hover,
+.galleryCredit:focus-visible {
+  text-decoration: underline;
+}
+
+/* A stop's number on a photo of the place, or on a tint while there is none. */
+.stopThumb {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--gt-primitive-radius-12);
+  background: var(--photo-color, var(--gt-semantic-color-primary-tint));
+}
+
+.stopThumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: gt-photo-in 420ms ease-out;
+}
+
+.stopThumb[data-photo] .stopNumber {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  width: 22px;
+  height: 22px;
+  box-shadow: 0 0 0 2px var(--gt-semantic-color-surface-card);
+}
+
+/* Famous places near the stops: a photo, the name (its article) and a plus to add it to the places to see. */
+.recommended {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-block-start: 6px;
+}
+
+.recommendedTitle {
+  margin: 0;
+  color: var(--gt-semantic-color-text-secondary);
+  font-family: var(--gt-primitive-font-body);
+  font-size: var(--gt-primitive-type-app-body);
+  font-weight: var(--gt-primitive-type-weight-600);
+}
+
+.recommendedList {
+  grid-auto-columns: minmax(250px, 280px);
+  gap: 10px;
+}
+
+.placeCard {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 10px 8px 8px;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: var(--gt-primitive-radius-12);
+  background: var(--gt-semantic-color-surface-card);
+  scroll-snap-align: start;
+}
+
+.placeImage {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  background: var(--photo-color, var(--gt-semantic-color-track));
+  object-fit: cover;
+}
+
+.placeText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.placeName {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--gt-semantic-color-text);
+  font-weight: var(--gt-primitive-type-weight-600);
+  line-height: 1.3;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.placeName:hover,
+.placeName:focus-visible {
+  text-decoration: underline;
+}
+
+.placeNear {
+  overflow: hidden;
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placeAdd {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gt-semantic-color-primary-tint);
+  color: var(--gt-semantic-color-primary);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.placeAdd:hover:not(:disabled) {
+  background: var(--gt-semantic-color-primary-soft);
+}
+
+.placeAdd:focus-visible {
+  outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
+  outline-offset: 2px;
+}
+
+.placeAdd[data-done] {
+  background: var(--gt-semantic-color-savings-tint);
+  color: var(--gt-semantic-color-savings);
+  cursor: default;
+}
+
+.placeAdd:disabled:not([data-done]) {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* Who took the small photos, folded away under the places. */
+.credits {
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.credits summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.credits ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding-inline-start: 18px;
+}
+
+.credits a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverPending,
+  .coverImage,
+  .stopThumb img {
+    animation: none;
+  }
+}

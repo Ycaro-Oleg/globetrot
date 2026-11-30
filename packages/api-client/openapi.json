@@ -10938,6 +10938,563 @@
         }
       }
     },
+    "/v1/trips/{id}/photos": {
+      "get": {
+        "operationId": "tripPhotos",
+        "tags": [
+          "Photos"
+        ],
+        "summary": "Photos that bring a trip to life",
+        "description": "A cover and a gallery of the country with the most nights (stock photos, when the photo provider is configured), a photo per stop and up to 6 notable places near each of the first 6 stops, each with a photo of that very place (Wikipedia), without places already on the plan. Photos are hotlinked from their source: show each one’s `credit` (and `license`) linking to its `pageUrl`. Any part may be empty. `429` after 20 a minute (ADR-0038).",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Trip id (UUID)."
+            },
+            "required": true,
+            "description": "Trip id (UUID).",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "pt-BR"
+              ]
+            },
+            "required": false,
+            "name": "language",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The cover, the gallery and each stop’s photo and places.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cover": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "description": "About 1280-1920 px wide, for a cover."
+                        },
+                        "thumbUrl": {
+                          "type": "string",
+                          "description": "About 500-940 px wide, for cards."
+                        },
+                        "width": {
+                          "type": "integer"
+                        },
+                        "height": {
+                          "type": "integer"
+                        },
+                        "alt": {
+                          "type": "string"
+                        },
+                        "color": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Average colour, shown while the photo loads."
+                        },
+                        "credit": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The photographer or author, to show with it."
+                        },
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "pexels",
+                            "wikimedia"
+                          ]
+                        },
+                        "pageUrl": {
+                          "type": "string",
+                          "description": "The photo’s own page at its source (the credit links there)."
+                        },
+                        "license": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Licence to name with the credit (\"CC BY-SA 4.0\"); null when none is needed."
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "thumbUrl",
+                        "width",
+                        "height",
+                        "alt",
+                        "color",
+                        "credit",
+                        "source",
+                        "pageUrl",
+                        "license"
+                      ]
+                    },
+                    "countryCode": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The country the cover and the gallery show: the one with the most nights."
+                    },
+                    "gallery": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "url": {
+                            "type": "string",
+                            "description": "About 1280-1920 px wide, for a cover."
+                          },
+                          "thumbUrl": {
+                            "type": "string",
+                            "description": "About 500-940 px wide, for cards."
+                          },
+                          "width": {
+                            "type": "integer"
+                          },
+                          "height": {
+                            "type": "integer"
+                          },
+                          "alt": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Average colour, shown while the photo loads."
+                          },
+                          "credit": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The photographer or author, to show with it."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "pexels",
+                              "wikimedia"
+                            ]
+                          },
+                          "pageUrl": {
+                            "type": "string",
+                            "description": "The photo’s own page at its source (the credit links there)."
+                          },
+                          "license": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Licence to name with the credit (\"CC BY-SA 4.0\"); null when none is needed."
+                          }
+                        },
+                        "required": [
+                          "url",
+                          "thumbUrl",
+                          "width",
+                          "height",
+                          "alt",
+                          "color",
+                          "credit",
+                          "source",
+                          "pageUrl",
+                          "license"
+                        ]
+                      }
+                    },
+                    "stops": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "stopId": {
+                            "type": "string"
+                          },
+                          "photo": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "url": {
+                                "type": "string",
+                                "description": "About 1280-1920 px wide, for a cover."
+                              },
+                              "thumbUrl": {
+                                "type": "string",
+                                "description": "About 500-940 px wide, for cards."
+                              },
+                              "width": {
+                                "type": "integer"
+                              },
+                              "height": {
+                                "type": "integer"
+                              },
+                              "alt": {
+                                "type": "string"
+                              },
+                              "color": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Average colour, shown while the photo loads."
+                              },
+                              "credit": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The photographer or author, to show with it."
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "pexels",
+                                  "wikimedia"
+                                ]
+                              },
+                              "pageUrl": {
+                                "type": "string",
+                                "description": "The photo’s own page at its source (the credit links there)."
+                              },
+                              "license": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Licence to name with the credit (\"CC BY-SA 4.0\"); null when none is needed."
+                              }
+                            },
+                            "required": [
+                              "url",
+                              "thumbUrl",
+                              "width",
+                              "height",
+                              "alt",
+                              "color",
+                              "credit",
+                              "source",
+                              "pageUrl",
+                              "license"
+                            ]
+                          },
+                          "places": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "latitude": {
+                                  "type": "number"
+                                },
+                                "longitude": {
+                                  "type": "number"
+                                },
+                                "url": {
+                                  "type": "string"
+                                },
+                                "photo": {
+                                  "type": "object",
+                                  "properties": {
+                                    "url": {
+                                      "type": "string",
+                                      "description": "About 1280-1920 px wide, for a cover."
+                                    },
+                                    "thumbUrl": {
+                                      "type": "string",
+                                      "description": "About 500-940 px wide, for cards."
+                                    },
+                                    "width": {
+                                      "type": "integer"
+                                    },
+                                    "height": {
+                                      "type": "integer"
+                                    },
+                                    "alt": {
+                                      "type": "string"
+                                    },
+                                    "color": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "description": "Average colour, shown while the photo loads."
+                                    },
+                                    "credit": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "description": "The photographer or author, to show with it."
+                                    },
+                                    "source": {
+                                      "type": "string",
+                                      "enum": [
+                                        "pexels",
+                                        "wikimedia"
+                                      ]
+                                    },
+                                    "pageUrl": {
+                                      "type": "string",
+                                      "description": "The photo’s own page at its source (the credit links there)."
+                                    },
+                                    "license": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "description": "Licence to name with the credit (\"CC BY-SA 4.0\"); null when none is needed."
+                                    }
+                                  },
+                                  "required": [
+                                    "url",
+                                    "thumbUrl",
+                                    "width",
+                                    "height",
+                                    "alt",
+                                    "color",
+                                    "credit",
+                                    "source",
+                                    "pageUrl",
+                                    "license"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "latitude",
+                                "longitude",
+                                "url",
+                                "photo"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "stopId",
+                          "photo",
+                          "places"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "cover",
+                    "countryCode",
+                    "gallery",
+                    "stops"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such trip, or it belongs to someone else.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/places/search": {
       "get": {
         "operationId": "searchPlaces",

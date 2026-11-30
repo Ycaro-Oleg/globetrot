@@ -2219,7 +2219,20 @@
     "noTrip": "Crie uma viagem para começar a planejar.",
     "goTrips": "Suas viagens",
     "mapRegion": "Mapa da viagem",
-    "wheelOn": "Role para dar zoom · clique fora do mapa para rolar a página"
+    "wheelOn": "Role para dar zoom · clique fora do mapa para rolar a página",
+    "exploreTitle": "Explore {place}",
+    "photosFromPexels": "Fotos do Pexels",
+    "photoCreditPexels": "Foto: {name} · Pexels",
+    "photoCreditWikimedia": "Foto: {name} · {license} · Wikimedia Commons",
+    "photoUnknownAuthor": "autor desconhecido",
+    "photoFreeLicense": "licença livre",
+    "photoCredits": "Créditos das fotos",
+    "recommendedTitle": "Lugares recomendados",
+    "recommendedNear": "Perto de {stop}",
+    "placeAdd": "Adicionar {name} aos lugares para ver",
+    "placeAddedShort": "{name} já está nos lugares para ver",
+    "placeAdded": "{name} entrou nos lugares para ver, em “Sem dia”",
+    "placeAddError": "Não deu certo. Tente de novo em instantes."
   },
   "money": {
     "title": "Dinheiro da viagem",

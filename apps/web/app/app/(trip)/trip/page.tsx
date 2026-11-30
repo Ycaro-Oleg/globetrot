@@ -1,7 +1,12 @@
 import { formatLocalDate, type SupportedLocale } from '@globetrot/i18n';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { loadCurrentDestinations, loadCurrentTrip } from '../../../../lib/current-trip';
+import { Suspense } from 'react';
+import {
+  loadCurrentDestinations,
+  loadCurrentTrip,
+  loadCurrentTripPhotos,
+} from '../../../../lib/current-trip';
 import { isPipEnabled } from '../../../../lib/flags';
 import { fetchBudget } from '../../../../lib/trips';
 import { loadMoneyExtras } from '../../_components/money/load-money';
@@ -9,6 +14,15 @@ import { MoneyPanel } from '../../_components/money/money-panel';
 import { DaysView } from '../../days/days-view';
 import { loadDays } from '../../days/load-days';
 import { TitleEditor } from '../../trips/[id]/title-editor';
+import {
+  ExploreGallery,
+  PhotoCredits,
+  RecommendedPlacesSection,
+  StopBadge,
+  StopThumb,
+  TripCover,
+  TripCoverPending,
+} from './trip-photos';
 import styles from './trip.module.css';
 
 export async function generateMetadata() {
@@ -44,6 +58,8 @@ export default async function TripPage() {
     );
   }
 
+  // The photos are streamed in after the rest (ADR-0038): started now, waited for by each part that shows them.
+  const photos = loadCurrentTripPhotos();
   const [budget, extras] = options
     ? await Promise.all([fetchBudget(options, trip.id), loadMoneyExtras(options, trip.id)])
     : [null, null];
@@ -66,21 +82,30 @@ export default async function TripPage() {
 
   return (
     <article className={styles.document} aria-labelledby="trip-title">
-      <header className={styles.header}>
-        {canEdit ? (
-          <TitleEditor tripId={trip.id} title={trip.title} />
-        ) : (
-          <h1 id="trip-title" className={styles.title}>
-            {trip.title}
-          </h1>
-        )}
-        <p className={styles.meta}>
-          <span>{range}</span>
-          <Link href={`/app/trips/${trip.id}`} className={styles.link}>
-            {t('settings')}
-          </Link>
-        </p>
-      </header>
+      <div className={styles.hero}>
+        <Suspense fallback={<TripCoverPending />}>
+          <TripCover photos={photos} />
+        </Suspense>
+        <header className={styles.header}>
+          {canEdit ? (
+            <TitleEditor tripId={trip.id} title={trip.title} />
+          ) : (
+            <h1 id="trip-title" className={styles.title}>
+              {trip.title}
+            </h1>
+          )}
+          <p className={styles.meta}>
+            <span>{range}</span>
+            <Link href={`/app/trips/${trip.id}`} className={styles.link}>
+              {t('settings')}
+            </Link>
+          </p>
+        </header>
+      </div>
+
+      <Suspense fallback={null}>
+        <ExploreGallery photos={photos} />
+      </Suspense>
 
       {budget && extras ? (
         <MoneyPanel
@@ -117,9 +142,9 @@ export default async function TripPage() {
             {(destinations ?? []).map((stop, index) => (
               // The map knows a stop by its place key, so the pin and this row share it.
               <li key={stop.id} id={`stop-${stop.placeKey}`} tabIndex={-1} className={styles.stop}>
-                <span className={styles.stopNumber} aria-hidden="true">
-                  {index + 1}
-                </span>
+                <Suspense fallback={<StopBadge index={index} />}>
+                  <StopThumb photos={photos} stopId={stop.id} index={index} />
+                </Suspense>
                 <span className={styles.stopText}>
                   <span className={styles.stopName}>{stop.name}</span>
                   <span className={styles.muted}>
@@ -132,6 +157,17 @@ export default async function TripPage() {
             ))}
           </ol>
         )}
+        <Suspense fallback={null}>
+          <RecommendedPlacesSection
+            photos={photos}
+            tripId={trip.id}
+            stops={destinations ?? []}
+            canEdit={canEdit}
+          />
+        </Suspense>
+        <Suspense fallback={null}>
+          <PhotoCredits photos={photos} />
+        </Suspense>
       </section>
 
       <section id="itinerary" className={styles.section} aria-label={t('itinerary')}>

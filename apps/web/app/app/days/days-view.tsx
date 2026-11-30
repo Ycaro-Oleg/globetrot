@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } fr
 import { PipAvatar } from '../_components/pip-avatar';
 import { StartDateForm } from '../_components/start-date-form';
 import { addPlace, movePlace, removePlace, type DayIdea, type DayIdeas } from './actions';
+import { DAY_PLAN_EVENT } from './day-plan-event';
 import {
   buildBoard,
   dropTarget,
@@ -148,6 +149,15 @@ function Board({
   const Column = stacked ? 'h3' : 'h2';
   const CardTitle = stacked ? 'h4' : 'h3';
   const [places, setPlaces] = useState<readonly BoardPlace[]>(initial);
+  // A place added elsewhere on the page (a recommended place) shows here at once.
+  useEffect(() => {
+    const onPlan = (event: Event) => {
+      const plan = (event as CustomEvent<{ places?: readonly BoardPlace[] } | null>).detail;
+      if (plan?.places) setPlaces(plan.places);
+    };
+    window.addEventListener(DAY_PLAN_EVENT, onPlan);
+    return () => window.removeEventListener(DAY_PLAN_EVENT, onPlan);
+  }, []);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);

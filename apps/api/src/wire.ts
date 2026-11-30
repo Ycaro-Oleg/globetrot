@@ -10,6 +10,8 @@ import {
   type AiPort,
   type PaymentsPort,
   type GeocodingPort,
+  type NotablePlacesPort,
+  type PhotoSearchPort,
   type StoragePort,
   type UserReader,
 } from '@globetrot/application';
@@ -44,6 +46,7 @@ import { createAuth, type Auth, type EmailFailure } from './auth';
 import type { ApiConfig } from './config';
 import { createEmail } from '@globetrot/mailer';
 import { createCityIndex } from './cities';
+import { createPexelsPhotos, createWikipediaPlaces } from './photos';
 import { createGeoapifyGeocoder, createMemoryRateLimiter } from './places';
 import { createS3Storage } from '@globetrot/storage';
 import { createAnthropicAi, createDeepSeekAi, fallbackAi } from './ai';
@@ -118,6 +121,8 @@ export function createServices(
   overrides: {
     readonly email?: EmailPort;
     readonly geocoding?: GeocodingPort;
+    readonly photos?: PhotoSearchPort;
+    readonly notablePlaces?: NotablePlacesPort;
     readonly storage?: StoragePort;
     readonly ai?: AiPort;
     readonly payments?: PaymentsPort;
@@ -195,6 +200,14 @@ export function createServices(
     ids,
     geocoding: overrides.geocoding ?? createGeoapifyGeocoder(config.geoapifyKey),
     cities: createCityIndex(),
+    // Destination photos (ADR-0038): stock photos only with a Pexels key; the encyclopedia needs none, but tests
+    // never call out to it.
+    photos: overrides.photos ?? createPexelsPhotos(config.pexelsKey),
+    notablePlaces:
+      overrides.notablePlaces ??
+      (config.nodeEnv === 'test'
+        ? { near: async () => null }
+        : createWikipediaPlaces(config.wikimediaUserAgent)),
     rateLimiter: createMemoryRateLimiter(),
     // The internal dashboard (ADR-0031): only the addresses in ADMIN_EMAILS, with a verified email.
     admins: {
