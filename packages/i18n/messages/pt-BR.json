@@ -884,7 +884,8 @@
       "stays": "Hospedagem em {place}",
       "label": "Links de parceiro: o Globetrot pode ganhar uma comissão; os preços estão na página do parceiro."
     },
-    "countryAdded": "{place} entrou na sua viagem. Clique de novo para tirar."
+    "countryAdded": "{place} entrou na sua viagem. Clique de novo para tirar.",
+    "clusterAria": "{count, plural, one {# parada aqui} other {# paradas aqui}}: {names}. Aproxime para separar."
   },
   "daysPage": {
     "title": "Dias",

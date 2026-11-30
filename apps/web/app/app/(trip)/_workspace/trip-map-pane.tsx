@@ -134,6 +134,11 @@ export function TripMapPane({
           items: (count) => t('pinItems', { count }),
           pencilled: (name) => t('pip.pencilled', { name }),
           home: (name) => t('home', { name }),
+          cluster: (names) =>
+            t('clusterAria', {
+              count: names.length,
+              names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(names),
+            }),
         }}
         onSelect={onSelect}
         onOpenCard={(stopId) => onSelect(stopId)}

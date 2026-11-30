@@ -884,7 +884,8 @@
       "stays": "Stays in {place}",
       "label": "Partner links: Globetrot may earn a commission; prices are on the partner’s page."
     },
-    "countryAdded": "{place} is on your trip. Click it again to take it out."
+    "countryAdded": "{place} is on your trip. Click it again to take it out.",
+    "clusterAria": "{count, plural, one {# stop here} other {# stops here}}: {names}. Zoom in to tell them apart."
   },
   "daysPage": {
     "title": "Days",
