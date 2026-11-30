@@ -93,8 +93,11 @@ export function TripMapPane({
       role="region"
       aria-label={tw('mapRegion')}
       onPointerDown={(event) => {
-        // The edge between the document and the map is not the map.
-        if ((event.target as HTMLElement).closest('[role="separator"]')) return;
+        // The edge between the document and the map, and the buttons over the map (fold the page, expand the
+        // map), are not the map; its pins are.
+        const target = event.target as HTMLElement;
+        if (target.closest('[role="separator"]')) return;
+        if (target.closest('button, a') && !target.closest('.maplibregl-map')) return;
         setWheel(true);
       }}
     >

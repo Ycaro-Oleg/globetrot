@@ -363,8 +363,17 @@ async function journey(browser, { width, height, locale }) {
       expect(await shown(dayLink), 'the open itinerary is not remembered after a reload');
 
       // The panel button folds the whole drawer to the 56px rail and opens it again, remembered on the device.
-      const collapse = page.getByRole('button', { name: workspaceCopy.sidebarHide, exact: true });
-      const reopen = page.getByRole('button', { name: workspaceCopy.sidebarShow, exact: true });
+      // Beside the map (from 1100 px) it is the one arrow that shows the map alone: the page folds away with it.
+      const besideMap = width >= 1100;
+      const collapse = page.getByRole('button', {
+        name: besideMap ? workspaceCopy.mapOnly : workspaceCopy.sidebarHide,
+        exact: true,
+      });
+      const reopen = page.getByRole('button', {
+        name: besideMap ? workspaceCopy.panelsShow : workspaceCopy.sidebarShow,
+        exact: true,
+      });
+      const pageTitle = page.getByRole('heading', { level: 1 }).first();
       // The drawer holds the panel that holds the nav. Folded, the nav stays in the DOM but hidden, and role
       // queries skip hidden elements, so the drawer is found through the nav including hidden ones.
       const drawer = page
@@ -395,6 +404,10 @@ async function journey(browser, { width, height, locale }) {
       );
       expect(!(await sidebar.isVisible()), 'the folded panel still shows the sections');
       expect(
+        (await pageTitle.isVisible()) === !besideMap,
+        besideMap ? 'the map alone still shows the page' : 'folding the panel hid the page',
+      );
+      expect(
         await reopen.evaluate((element) => element === document.activeElement),
         'focus left the panel button after folding',
       );
@@ -411,6 +424,7 @@ async function journey(browser, { width, height, locale }) {
         `the panel did not open back to ${openColumn} (${await firstColumn()})`,
       );
       expect(await sidebar.isVisible(), 'the reopened panel does not show the sections');
+      expect(await pageTitle.isVisible(), 'the page did not come back with the panel');
     } else {
       // A phone has the sections as a jump bar and the map one tap away.
       expect(

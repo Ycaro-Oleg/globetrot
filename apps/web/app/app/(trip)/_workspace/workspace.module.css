@@ -474,6 +474,15 @@
   .workspace[data-workspace-map] .content {
     padding-block-end: 0;
   }
+
+  /* The map alone (the drawer's arrow folded the drawer and the page): the whole width beside the rail. */
+  .workspace[data-workspace-map][data-document-folded] {
+    grid-template-columns: var(--sidebar-width, 232px) minmax(0, 1fr);
+  }
+
+  .workspace[data-document-folded] .content {
+    display: none;
+  }
 }
 
 /* The map has the wheel (the person clicked into it): a thin ring and a short note say so. */

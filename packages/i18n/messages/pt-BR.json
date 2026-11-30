@@ -2232,7 +2232,9 @@
     "placeAdd": "Adicionar {name} aos lugares para ver",
     "placeAddedShort": "{name} já está nos lugares para ver",
     "placeAdded": "{name} entrou nos lugares para ver, em “Sem dia”",
-    "placeAddError": "Não deu certo. Tente de novo em instantes."
+    "placeAddError": "Não deu certo. Tente de novo em instantes.",
+    "mapOnly": "Deixar só o mapa",
+    "panelsShow": "Mostrar o painel e a página"
   },
   "money": {
     "title": "Dinheiro da viagem",

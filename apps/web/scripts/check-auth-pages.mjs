@@ -1947,11 +1947,34 @@ try {
       const nav = sidebarNav(page);
       const navBox = await nav.boundingBox();
       check(navBox !== null && navBox.width > 300, 'the wider sidebar did not grow on screen');
-      await page.getByRole('button', { name: ws.sidebarHide }).click();
-      check(!(await nav.isVisible()), 'the folded drawer still shows the sections');
-      const show = page.getByRole('button', { name: ws.sidebarShow });
+      // Beside the map the drawer's one arrow shows the map alone: the sections and the page fold away together,
+      // stay so on reload, and the same arrow brings both back.
+      const heading = page.getByRole('heading', { level: 1 }).first();
+      const mapWidth = async () => (await mapRegion.boundingBox())?.width ?? 0;
+      const sharedWidth = await mapWidth();
+      await page.getByRole('button', { name: ws.mapOnly }).click();
+      check(!(await nav.isVisible()), 'the map alone still shows the sections');
+      check(!(await heading.isVisible()), 'the map alone still shows the page');
+      check((await mapWidth()) > sharedWidth + 200, 'the map did not take the page’s room');
       check(
-        (await show.getAttribute('aria-expanded')) === 'false',
+        (await page.getByRole('button', { name: ws.panelsShow }).getAttribute('aria-expanded')) ===
+          'false',
+        'the arrow is not collapsed when the map is alone',
+      );
+      await page.reload();
+      await page.waitForLoadState('networkidle');
+      check(!(await heading.isVisible()), 'the map alone did not stay so on reload');
+      await page.getByRole('button', { name: ws.panelsShow }).click();
+      check(await sidebarNav(page).isVisible(), 'the sections did not come back');
+      check(await heading.isVisible(), 'the page did not come back');
+      // Without the map beside it, the arrow folds the sections alone and keeps the page.
+      await page.setViewportSize({ width: 1099, height: 800 });
+      await page.getByRole('button', { name: ws.sidebarHide }).click();
+      check(!(await sidebarNav(page).isVisible()), 'the folded drawer still shows the sections');
+      check(await heading.isVisible(), 'folding the drawer hid the page without the map');
+      check(
+        (await page.getByRole('button', { name: ws.sidebarShow }).getAttribute('aria-expanded')) ===
+          'false',
         'the folded toggle is not collapsed',
       );
       await page.reload();
