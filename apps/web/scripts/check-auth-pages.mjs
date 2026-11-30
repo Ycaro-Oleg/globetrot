@@ -1164,7 +1164,8 @@ try {
       true,
       async (page) => {
         await go(page, `${base}/app/trip`);
-        await page.locator('main button', { hasText: '+' }).first().click();
+        // The days' own "+", not a recommended place's (those add at once, ADR-0038).
+        await page.locator('#itinerary button', { hasText: '+' }).first().click();
         await page.locator('#place-name').waitFor();
       },
       VIEWPORTS.desktop,

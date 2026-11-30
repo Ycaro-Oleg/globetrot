@@ -85,6 +85,8 @@ if (!process.env.E2E_NO_SPAWN) {
       AUTH_SIGN_UP_ATTEMPTS_PER_MINUTE: '500',
       AUTH_EMAIL_REQUESTS_PER_MINUTE: '500',
       EMAIL_COOLDOWN_SECONDS: '1',
+      // No calls out to Wikipedia for recommended places (ADR-0038): the run stays offline and steady.
+      WIKIPEDIA_PLACES: 'off',
     },
   });
   start('node', ['server.js'], {

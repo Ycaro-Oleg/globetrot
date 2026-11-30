@@ -55,6 +55,7 @@ const envSchema = z.object({
   GEOAPIFY_API_KEY: z.string().optional(),
   PEXELS_API_KEY: z.string().optional(),
   WIKIMEDIA_USER_AGENT: z.string().optional(),
+  WIKIPEDIA_PLACES: z.enum(['on', 'off']).default('on'),
   DEEPSEEK_API_KEY: z.string().optional(),
   DEEPSEEK_BASE_URL: z.url().default('https://api.deepseek.com'),
   DEEPSEEK_MODEL: z.string().default('deepseek-flash'),
@@ -176,6 +177,8 @@ export interface ApiConfig {
   readonly pexelsKey: string | null;
   /** How the API introduces itself to Wikimedia (its policy asks for a name and a contact). */
   readonly wikimediaUserAgent: string;
+  /** Whether recommended places are looked up on Wikipedia (off in end-to-end runs: no calls out). */
+  readonly wikipediaPlaces: boolean;
   readonly auth: AuthConfig;
   readonly email: EmailConfig;
   /** Pip's model (DeepSeek); `null` turns Pip off (asking answers 503). */
@@ -374,6 +377,7 @@ export function loadApiConfig(
     geoapifyKey: values.GEOAPIFY_API_KEY ?? null,
     pexelsKey: values.PEXELS_API_KEY ?? null,
     wikimediaUserAgent: values.WIKIMEDIA_USER_AGENT ?? DEFAULT_WIKIMEDIA_USER_AGENT,
+    wikipediaPlaces: values.WIKIPEDIA_PLACES === 'on',
     ai:
       values.DEEPSEEK_API_KEY === undefined
         ? null

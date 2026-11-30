@@ -201,11 +201,11 @@ export function createServices(
     geocoding: overrides.geocoding ?? createGeoapifyGeocoder(config.geoapifyKey),
     cities: createCityIndex(),
     // Destination photos (ADR-0038): stock photos only with a Pexels key; the encyclopedia needs none, but tests
-    // never call out to it.
+    // and end-to-end runs (WIKIPEDIA_PLACES=off) never call out to it.
     photos: overrides.photos ?? createPexelsPhotos(config.pexelsKey),
     notablePlaces:
       overrides.notablePlaces ??
-      (config.nodeEnv === 'test'
+      (config.nodeEnv === 'test' || !config.wikipediaPlaces
         ? { near: async () => null }
         : createWikipediaPlaces(config.wikimediaUserAgent)),
     rateLimiter: createMemoryRateLimiter(),
