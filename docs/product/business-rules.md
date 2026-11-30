@@ -4,7 +4,7 @@ This is the authoritative list. The prototype's executable spec is `design/refer
 
 ## Locale and currency
 
-- The user's **language**, **home country**, **nationality**, **current location** and **preferred currency** are independent settings. None is inferred from another. Detected values are only suggestions the user confirms. A visitor whose browser prefers another supported language is offered it once, in that language; a link may also name its language (`?lang=pt-BR`), which counts as the visitor's choice. The language switch on the public pages changes the language of someone signed in too: it saves their stored language, which otherwise wins over the browser's choice.
+- The user's **language**, **home country**, **nationality**, **time zone** and **preferred currency** are independent settings (Globetrot keeps no current location). None is inferred from another. Detected values are only suggestions the user confirms. A visitor whose browser prefers another supported language is offered it once, in that language; a link may also name its language (`?lang=pt-BR`), which counts as the visitor's choice. The language switch on the public pages changes the language of someone signed in too: it saves their stored language, which otherwise wins over the browser's choice.
 - The default preferred currency is **USD**.
 - Each trip has a **trip currency** (budgeting currency). It defaults to the user's preferred currency and can be changed. **In the onboarding** it is suggested from the destination: the currency of the destination's country (Paris → EUR), shown with a selector to pick another. This reads the destination, never the person's own language, country or nationality.
 - Each expense keeps its **original currency and amount**. Totals are computed in the trip currency using a recorded exchange rate. See [`../architecture/money.md`](../architecture/money.md).
@@ -17,35 +17,35 @@ This is the authoritative list. The prototype's executable spec is `design/refer
 - **From the landing page:** the app plans a trip for anyone ([ADR-0020](../architecture/adr/0020-suggested-plans-and-curated-cost-ranges.md)): a curated destination, what the person enjoys, the days and how they travel give the stops and nights, the experiences worth it (the ones few people talk about first, suggestions only, never bookings or contacts), the legs, and a typical cost range per person from researched ranges (an estimate with the research date, flights excluded); the savings rule answers when they can go at a monthly amount. “Save this plan” keeps the estimate (its middle), saved 0, the monthly amount, the currency picked there (one of the main currencies, USD first, shown at a recorded ECB reference rate) and the chosen plan in the `globetrot.plan_draft` cookie for 30 days so the money step starts with them after sign-up. Finishing onboarding clears it.
 
 - **A plan from the landing skips the onboarding.** After sign-up, `/app/start` turns the saved plan into the person's first trip (`createTripFromSuggestion`): the plan's stops, nights and legs, its experiences as places (with the A→B→C route when every place is in town), its estimate as the trip's guess (converted at the recorded reference rate when the trip is not in USD) and the monthly amount; then the board opens and the draft is cleared. A trip limit sends the person to the plan page instead.
-- Without a plan, four steps: where (the destination, and where the person leaves from if they want), dates, money, the answer. Home city and destination are picked from a list of every city of 15 000 people or more (GeoNames), as on airline sites. The dates are a calendar: the day the person leaves and the day they come back give the nights. Pip is offered from the app and Settings, not asked here. Every step can be changed later, and nothing is charged.
+- Without a plan, four steps: where (the destination, and where the person leaves from if they want), dates, money, the answer. Home city and destination are picked from a list of every city of 15 000 people or more (GeoNames), as on airline sites. The dates are a calendar: the day the person leaves and the day they come back give the nights. Pip is not asked here: the app offers it (Pip's button and the "Ask Pip" links, while `FEATURE_PIP` is on); Settings has no Pip choice. Every step can be changed later, and nothing is charged.
 - **The cost is the person's own rough guess**, or the suggested plan's estimate they carried from the landing: it is stored as one cost with status `estimate` ("Whole-trip estimate"), marked as the trip's guess, in the trip's currency (the preferred currency). Outside a suggested plan Globetrot does not show typical ranges.
   - **The guess stands for the rest of the trip.** Real costs added later come out of it instead of adding on top: the budget counts the guess minus every other cost, never below zero. So a 2,500 guess with 800 of flights still totals 2,500, and once real costs pass the guess the total follows them.
   - The guess row says how much of it still counts, and that it can be removed once the real costs cover it. A trip keeps at most one guess.
 - The answer uses the savings plan rule (below) on that guess, the amount saved, the monthly amount and the day the trip starts.
 - "Open my map" creates the trip through the same API as everything else: the trip (titled with the destination, starting on the chosen day, in the chosen currency), its first stop with the nights between the two dates when the place was found, the estimate cost and the savings; then the board opens. The place step also offers eight popular destinations as one-tap choices (built in, so they always give a real stop), and the city list is built in, so it never depends on a provider (the map's place search falls back to it too when the provider is not configured or not answering). Only a name that matches neither can be continued as typed, and that trip starts without a stop. The new trip's checklist starts with the suggested items in the person's language (documents, money, bookings, packing), which they can tick or remove.
-- A signed-in person with no trip who opens the app lands on the onboarding.
+- A signed-in person with no trip who opens the app lands on the onboarding, or on `/app/start` when a plan from the landing is saved.
 
 ## Accounts and sign-in
 
-Implemented in #53, #54, #57 and #58. Mechanics: [`../architecture/authentication.md`](../architecture/authentication.md); decisions: [ADR-0005](../architecture/adr/0005-authentication.md), [ADR-0012](../architecture/adr/0012-email-delivery-and-verified-sign-in.md).
+Implemented in #53, #54, #55, #57 and #58. Mechanics: [`../architecture/authentication.md`](../architecture/authentication.md); decisions: [ADR-0005](../architecture/adr/0005-authentication.md), [ADR-0012](../architecture/adr/0012-email-delivery-and-verified-sign-in.md).
 
-- Sign-in is by email and password, and by Google (planned, #55). **One account per email address**, compared case-insensitively; addresses are stored in lower case.
+- Sign-in is by email and password, and by Google (#55; the owner confirmed it works in production on 2026-11-30). **One account per email address**, compared case-insensitively; addresses are stored in lower case.
 - **Password:** 8 to 128 characters and no composition rules (they do not make passwords better; passphrases are welcome). The strength meter on the screens is guidance and never blocks submitting. There is **no account lockout** (it would let anyone lock a victim out); abuse is limited per client address by rate limits.
-- **A password sign-in needs a verified email**, and Google sign-in counts as verified. This is the default chosen in #54 and **awaits the owner's confirmation**; it is a setting (`REQUIRE_VERIFIED_EMAIL`).
+- **A password sign-in needs a verified email**, and Google sign-in counts as verified. This is the default chosen in #54, which **the owner confirmed on 2026-11-14** ([ADR-0012](../architecture/adr/0012-email-delivery-and-verified-sign-in.md)); it is a setting (`REQUIRE_VERIFIED_EMAIL`, `true` by default).
 - **Verification link:** valid 24 hours; following it verifies the address and signs the person in. **Reset link:** valid 1 hour, works once, and a successful reset ends every session of the account.
 - **Recovery never reveals whether an address has an account.** The answer is the same for both, and so is the wait: at most one email of each kind per address every 30 seconds.
 - **Sessions** last 30 days and are renewed daily when used. The cookie is `HttpOnly`, `SameSite=Lax` and belongs to the web origin.
 - **Language at sign-up:** the language the person was using is recorded as their language. Currency, country, nationality and time zone are not inferred from it.
-- **Terms and privacy:** creating the account is the acceptance, stated next to the submit button with links to both (no checkbox to tick). Acceptance is not stored yet, and the legal text is a draft the owner has to write.
-- **Email** is transactional only (verification and reset): plain, in the person's language, with no tracking and no remote images. Marketing email needs explicit consent: the [interest list](#interest-list) collects it with double opt-in, and no campaign is sent today.
+- **Terms and privacy:** creating the account is the acceptance, stated next to the submit button with links to both (no checkbox to tick). Acceptance is not stored yet. The Terms and Privacy are published for the live product (#213); a fuller text and a legal review are the owner's, later.
+- **Email** is transactional only (verification and reset, the two [free-week emails](#plans-trial-and-pip-credits), the [weekly saving reminder](#the-saving-habit) and the [interest list](#interest-list)'s confirmation): plain, in the person's language, with no tracking and no remote images. Marketing email needs explicit consent: the [interest list](#interest-list) collects it with double opt-in, and no campaign is sent today.
 - **Every mutation is audited** with the names of the fields it changed, never their values. Another user's data is reported as not found.
 
 ## Trips
 
 - A user can have many trips.
 - **Status** is set explicitly: `active`, `traveling`, `completed`, `archived`. Archiving hides a trip from the default list; it does not delete it, and setting the status back to `active` restores it. **Deleting** is only for an archived trip, after a confirmation, and takes everything in the trip with it.
-- **Title:** trimmed, 1 to 120 characters. **Start date:** a real calendar date or none. **Currency:** an active ISO 4217 code, `USD` by default (the UI pre-fills the user's preferred currency). A trip is **private** and only its owner can read or change it; anyone else gets "not found".
-- **Stage** is derived, never stored. Each station is met when its condition holds, and the trip sits at the first unmet station. When everything is met, the trip is at `ready`:
+- **Title:** trimmed, 1 to 120 characters. **Start date:** a real calendar date or none. **Currency:** an active ISO 4217 code, `USD` by default (the UI pre-fills the user's preferred currency). A trip is **private**: only its owner and the people they invite can read it, and only the owner and editors change it ([Planning together](#planning-together)); anyone else gets "not found".
+- **Stage** is derived, never stored (`journeyStage`; no screen shows it yet). Each station is met when its condition holds, and the trip sits at the first unmet station. When everything is met, the trip is at `ready`:
   - `dream`: a destination;
   - `explore`: any place added to a stop;
   - `connect`: a route (2+ stops);
@@ -57,10 +57,10 @@ Implemented in #53, #54, #57 and #58. Mechanics: [`../architecture/authenticatio
 - **A stop's spots (the pin card's "Spots", the map's mini-pins):** up to 30 per stop, each with a name (1 to 120 characters), a **kind** (stay, food, sight, shop, transport or other; `sight` when none is given, and for spots saved before kinds existed), an optional place on the map and a done mark. A spot with a place shows on the map as a mini-pin with the mark of its kind, from city zoom on; one without a place is listed and says so. A place comes only from a real point of interest on the map near the stop or from the person marking it on the map: nothing is invented. **The spot route:** once a stop has two spots with a place, the person may draw its route: the placed spots get letters A, B, C… in their list order and are joined by straight lines, each leg and the total shown **as the crow flies (an estimate)**, never as directions. ↑/↓ reorder; "Shortest order" suggests one (start where the person sleeps, then always the nearest spot), which Undo takes back.
 - **Days:** consecutive local dates from `trip.start` across planned stops in order, one day per night. Without a start date, days are still numbered but have no dates.
 - **The trip's days:** one day per night, in route order from the start date, then the **departure day** (the day after the last night), spent at the last stop slept in. Day trips (0 nights) add no day of their own; a route of day trips only is one day. The departure day can hold places (the card says "you leave today, so plan the morning"), but it is not needed for "Every day has a plan".
-- **From the map to the days:** the Days page offers each stop's map spots (not where the person sleeps or arrives) first among its ideas, those not on the plan yet; one tap puts one in "No day" with a typical time (a sight 2 h, food, shopping and other 1 h).
+- **From the map to the days:** the itinerary (the former Days page, now on the trip's page, [ADR-0035](../architecture/adr/0035-trip-workspace.md)) offers each stop's map spots (not where the person sleeps or arrives) first among its ideas, those not on the plan yet; one tap puts one in "No day" with a typical time (a sight 2 h, food, shopping and other 1 h).
 - **Places on days (the day plan):** a trip keeps up to 200 places to see, each with a name (1 to 120 characters), an estimated time (15 minutes to 12 hours), an optional stop and a day or "No day". A new place goes to "No day". Places move to a day (at its end or before another place of that day) by drag and drop or the "Move to" select, and every move can be undone. A day's load is the sum of its places' times: **more than 9 hours is a "full day"**, under 3 is "light". A place on a day spent at another stop shows a warning ("Outside the stop"), never a block. When the route changes, nothing is lost: a day the route no longer reaches reads as "No day", and a place whose stop was removed reads with no stop. "Every day has a plan" (readiness) is earned when each day has at least one place.
-- **Calendar file:** once the trip has a start date, "Add to calendar" downloads an iCalendar (`.ics`) file made in the browser: one all-day event per day ("Day 1 · Lisbon — Portugal") with that day's places and times. Event ids are stable, so importing again updates the same days. Nothing is sent anywhere.
-- **Ideas to fill the days:** the Days screen suggests up to 6 places worth a visit near each of the first 6 stops, with a kind of visit and a typical time (45 minutes for a viewpoint up to 3 hours for a beach), leaving out places already on the plan. They come from the places provider (Geoapify, with its credit) when it is configured, otherwise from Globetrot's own short list for the 12 most chosen cities (labelled as such, with "check opening times"). One tap puts an idea in "No day" with its typical time; nothing else is assumed (no prices, hours or bookings).
+- **Calendar file:** once the trip has a start date, "Add to calendar" downloads an iCalendar (`.ics`) file made in the browser: one all-day event per day ("Day 1 · Lisbon · Portugal": the day, its stop and the trip's title) with that day's places and times. Event ids are stable, so importing again updates the same days. Nothing is sent anywhere.
+- **Ideas to fill the days:** the itinerary suggests up to 6 places worth a visit near each of the first 6 stops, with a kind of visit and a typical time (45 minutes for a viewpoint, 3 hours for a beach, 8 hours for a day trip or a theme park), leaving out places already on the plan. They come from the places provider (Geoapify, with its credit) when it is configured, otherwise from Globetrot's own short list for the 12 most chosen cities (labelled as such, with "check opening times"). One tap puts an idea in "No day" with its typical time; nothing else is assumed (no prices, hours or bookings).
 - **Next steps:** up to 4, in this priority order:
   1. place the first pin;
   2. the first stop (with nights) that has no stay expense;
@@ -68,7 +68,7 @@ Implemented in #53, #54, #57 and #58. Mechanics: [`../architecture/authenticatio
   4. the first unchecked document;
   5. the monthly saving needed. This one appears only when not on time, a departure date exists and departure is still ahead.
 
-  The domain returns structured steps, and the UI localizes them.
+  The domain returns structured steps for the UI to localize (the `nextSteps` catalog). No screen shows them yet: the trip's page lists the next three stamps to earn instead.
 - **Connections** between pins are first-class (`sequence`, `alternate`, `custom`). The route order is the sequence of stops. A drawn connection is conceptual, not a geographically accurate route.
 
 ## Budget
@@ -77,7 +77,7 @@ Implemented in #53, #54, #57 and #58. Mechanics: [`../architecture/authenticatio
 - An expense belongs to the whole trip, a stop, a day or an activity.
 - Categories (domain keys): `flights`, `stay`, `local_transport`, `intercity_transport`, `food`, `experiences`, `insurance`, `documents`, `taxes`, `shopping`, `buffer`, `other`. Custom categories come later.
 - Totals are computed by category, by status, by stop and for the whole trip, always in the trip currency. Expenses must be converted before totals are derived.
-- Estimates carry the disclaimer "typical-range estimate, not a live quote".
+- Estimates are labelled as typical ranges, never quotes: the Budget screen says "≈ Estimates are typical ranges."
 
 ## Savings plan
 
@@ -118,7 +118,7 @@ Implementation: `packages/domain/src/trip/` (`tripDays`, `emptyDays`, `tripTotal
 
 - The passport belongs to the **account**. It is decorative and fictional, and must never look like or claim to be an official document.
 - Each trip gets a **visa page**. Readiness stamps land there.
-- **Place stamps** (country, city) are added when a trip is completed or when a user declares a past visit. They are labelled `self-declared` unless a real verification mechanism exists.
+- **Place stamps** (country, city) are added when a trip is completed or when a user declares a past visit. They are labelled `self-declared` unless a real verification mechanism exists. Not built yet: today the passport holds the Globetrot visas below.
 - **Globetrot visas** (design handoff v2): marking a stop **visited** on the board is a self-declared visit. The first visited stop in a country stamps that country's commemorative visa, one per person and country, with the stop's name and the date. A visa is a souvenir: it is **never taken back**, even if the stop is un-visited, the stop is removed or the trip is archived. Wherever visas are shown, the UI says they are commemorative and not official documents.
 
 ## Profile and My Pip
@@ -166,7 +166,7 @@ Decision record: [ADR-0013](../architecture/adr/0013-community.md).
 - The owner can turn on **one public link per trip** (from the trip's page). The address is 128 random bits; anyone who has it can open the page, and search engines are told not to list it.
 - The page shows the trip's title, the route (stops in order, their countries and nights, drawn as a sketch), the **month** of departure (never the day, so nobody learns when a house is empty), and the savings answer as a percentage and a ready month.
 - **Amounts** (cost, saved, monthly) show only if the owner ticks "Show the amounts". The person's name, email, notes, places, photos and checklist never show.
-- **Stopping** deletes the link: the old address answers "not found" for good, and a new link gets a new address. Stopping works even when the account is read-only; turning sharing on needs the trial or a plan.
+- **Stopping** deletes the link: the old address answers "not found" for good, and a new link gets a new address. Stopping always works, even when the account holds more trips than its plan keeps; turning sharing on is a change like any other, so it waits in that case ([Plans](#plans-trial-and-pip-credits), [ADR-0023](../architecture/adr/0023-free-plan-trip-pass-and-prices-in-reais.md)).
 - When a change earns a stamp, the celebration offers **Share my trip**: it turns the link on if needed and opens the phone's share sheet (or copies the link).
 - **Language:** the social card and link preview speak the owner's language, like the title they wrote. A link shared from a non-default language names it (`?lang=pt-BR`), so friends open the page in that language; the page otherwise follows the visitor's own choice.
 - An archived trip's link answers "not found" too. The page invites visitors to plan their own trip (the free week).
@@ -239,7 +239,7 @@ Decided in [ADR-0037](../architecture/adr/0037-interest-list.md). For visitors w
 
 Decided in [ADR-0027](../architecture/adr/0027-offline-reading.md).
 
-- On a paid plan, in the free week or on a trip with a pass, the trip's screens (Today, Map, Days, Money, Checklist) keep their last version on the device and open without a connection, with a line saying it is the last saved version.
+- On a paid plan, in the free week or on a trip with a pass, the trip's screens (Today, the trip's page with its itinerary, the map, the budget and the checklist) keep their last version on the device and open without a connection, with a line saying it is the last saved version.
 - Changes need a connection; nothing typed offline is saved later. Map tiles are not saved.
 - Signing out deletes the saved screens.
 
@@ -276,7 +276,7 @@ Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), 
 - **A trip pass** opens everything paid on one trip (any number of people, offline reading), for one payment, and adds 50 Pip credits to the buyer's account (bought credits: they never expire). It lasts until 30 days after the trip's last day, or 12 months from the purchase when the trip has no dates, and never less than 30 days. Only the trip's owner can buy it, from the trip's page.
 - **More counted trips than the plan keeps** (after the free week, or when a plan lapses): creating or changing anything else waits, with the way out shown (archive trips, add a pass, or choose a plan).
   - Everything can still be seen and exported, and trips archived or deleted.
-  - Settings, the community handle, deleting own posts and comments, reporting, muting and paying stay open.
+  - Settings, the community handle, deleting own posts and comments, reporting, muting and paying stay open, and so do stopping a public link, joining or leaving someone else's trip, removing people and stopping invites on one's own trips, one's own savings on a trip shared with them, the weekly check-in, referrals and free passes, and miles (`OPEN_WHEN_READ_ONLY`).
   - In the web app a refused change opens the plan page, which says the change was not saved and why; "Create trip" leads there directly.
   - Data is never deleted for lack of a plan.
 - **Canceling** keeps the plan until the end of the paid period.
@@ -290,7 +290,7 @@ Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), 
 - Trips are private by default, and the API answers "not found" (never "forbidden") for another user's trip.
 - The audit log records who changed what and when, with field names only, and cannot be edited. It is kept when an account is deleted: it holds no personal values and its actor id then belongs to nobody ([ADR-0015](../architecture/adr/0015-account-export-and-deletion.md)).
 - Future public content must support delayed location publication, and never shows live location.
-- EXIF location data is stripped from uploaded media unless the user explicitly keeps it.
+- Location and camera data (EXIF, GPS, XMP) are always stripped from uploaded photos; there is no option to keep them ([ADR-0014](../architecture/adr/0014-photos-and-storage.md), [Photos](#photos)).
 - **Export:** Settings → "Your data" downloads everything the account holds as JSON (never passwords or tokens).
 - **Account deletion:** after typing their email again, the person's account and everything in it go for good: trips, visas, community profile, posts and comments (also on others' posts), likes, follows, photos (with their stored files), settings and sessions. It cannot be undone. A paid plan that still renews is canceled at once, before anything is deleted, so nothing more is charged; the unused period is not refunded. If the cancellation fails, nothing is deleted and the person is told to try again. The screen says this before they confirm.
 

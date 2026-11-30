@@ -24,3 +24,6 @@ Most trips are planned by two or more people, and the gap review found that Glob
 - Every new trip operation must choose `view`, `edit` or `own`.
 - Two people editing the same route at the same moment can overwrite each other until live sync exists; the 30-second refresh keeps the window small.
 - The money split between members ("your share", settling up) builds on `trip_member` (the next PR).
+
+## Later changes
+- #164 ([ADR-0025](0025-money-between-members.md)): the money split is built on `trip_member`.

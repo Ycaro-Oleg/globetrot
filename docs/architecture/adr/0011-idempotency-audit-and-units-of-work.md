@@ -21,3 +21,11 @@
 
 ## Consequences
 Every new command repeats one pattern (`trips/operations.ts` is the model, and [`api-contracts.md`](../api-contracts.md#adding-an-operation) lists the steps). Idempotency rows accumulate until a cleanup job exists (they only matter for a retry window). Audit rows are permanent: account and data deletion (LGPD/GDPR) must be designed around that before it is built.
+
+## Later changes
+- `Idempotency-Key` is also honoured by `POST /v1/trips/from-example` (#85), `POST /v1/trips/from-suggestion` (#160), `POST /v1/community/posts` and `POST /v1/community/posts/{postId}/copy-route` (#98).
+- #103 ([ADR-0017](0017-worker-housekeeping.md)): the worker deletes idempotency records older than 7 days.
+- #100 ([ADR-0015](0015-account-export-and-deletion.md)): account deletion was designed around the audit log, which keeps its rows.
+- #163 ([ADR-0024](0024-trip-members.md)): trip operations check access with `loadTripFor(…, 'view' | 'edit' | 'own')`. A stranger still gets "not found"; a member asking for more than their role gets `403 FORBIDDEN`. `loadOwnedTrip` (through `assertOwner`) remains where only the owner may reach the trip at all.
+- Besides `user`, audit rows have the actor kinds `system` (`email.failed`, #210) and `visitor` (the interest list, #203).
+- The SQL now spans several files: `packages/db/src/repositories.ts` and one `*-repository.ts` per area.

@@ -16,3 +16,8 @@ Pip must help without taking control, must not invent facts, must control costs,
 
 ## Consequences
 The same proposal mechanism serves MCP confirmations later. Prompt and schema changes need tests (golden examples).
+
+## Later changes
+- #102 ([ADR-0016](0016-pip-on-deepseek.md)): the port is `AiPort.completeJson`, with a DeepSeek adapter over `fetch` (no Vercel AI SDK); Claude Haiku is a backup adapter that stays off ([ADR-0022](0022-backup-ai-provider.md)). The change kinds are ADR-0016's, not the prototype's.
+- The model gets no tools: the prompt carries the trip's plan (stops, places, checklist labels, cost totals, savings), and the server validates the answer.
+- `ai_usage` records the provider, the model and the input and output tokens of each request, not a cost. Limits are Pip credits and a daily cap of 40 ([ADR-0019](0019-plans-trial-and-pip-credits.md), #109).

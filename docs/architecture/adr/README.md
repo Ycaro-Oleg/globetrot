@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-An ADR records one significant decision: its context, the decision itself and its consequences. ADRs are immutable once accepted. To change a decision, write a new ADR that supersedes the old one and update the old ADR's status line.
+An ADR records one significant decision: its context, the decision itself and its consequences. ADRs are immutable once accepted. To change a decision, write a new ADR that supersedes the old one and update the old ADR's status line. When the code moves on without a new decision (a provider swapped in a PR, a follow-up built), leave the text as it was and add dated, factual bullets citing the PRs to a `## Later changes` section at the end; amend the status line when the decision no longer holds as written.
 
 **When to write one:** you are choosing or replacing a framework or library with wide impact, changing a cross-cutting convention, changing a data or contract strategy, or making anything that would surprise the next agent.
 
@@ -11,14 +11,14 @@ ADRs 0010 to 0012 were written after the work they describe (#53 to #61), which 
 | # | Title | Status |
 |---|---|---|
 | [0001](0001-documentation-and-language-policy.md) | Documentation and language policy | Accepted |
-| [0002](0002-monorepo-and-stack.md) | TypeScript monorepo and core stack | Accepted |
-| [0003](0003-map-stack.md) | Map stack: MapLibre + OSM (Protomaps) + own places DB | Accepted (spikes #2 and #3 done, device FPS pending) |
+| [0002](0002-monorepo-and-stack.md) | TypeScript monorepo and core stack | Accepted; hosting replaced by 0034, the worker without pg-boss (0017) |
+| [0003](0003-map-stack.md) | Map stack: MapLibre + OSM (Protomaps) + own places DB | Accepted; amended by #76 and #137 (Geoapify's hosted tiles instead of Protomaps, a built-in city index instead of a places table); device FPS pending |
 | [0004](0004-money-and-currency.md) | Money as integer minor units with FX provenance | Accepted |
 | [0005](0005-authentication.md) | Authentication with Better Auth | Accepted |
 | [0006](0006-api-and-application-layer.md) | REST/OpenAPI API over a shared application layer | Accepted |
 | [0007](0007-ai-provider-abstraction.md) | Provider-agnostic AI with structured, approvable proposals | Accepted; provider and library superseded by 0016 |
 | [0008](0008-internationalization.md) | ICU-based internationalization | Accepted |
-| [0009](0009-git-workflow.md) | GitFlow-lite with convention-based protection | Accepted |
+| [0009](0009-git-workflow.md) | GitFlow-lite with convention-based protection | Accepted (the repository is public since 2026-11-26; rulesets not enabled yet) |
 | [0010](0010-web-proxies-the-api.md) | The web app proxies the API so the session cookie is first-party | Accepted |
 | [0011](0011-idempotency-audit-and-units-of-work.md) | Mutations are one transaction with their audit event and idempotency record | Accepted |
 | [0012](0012-email-delivery-and-verified-sign-in.md) | Email through a port and SMTP, and a verified address for password sign-in | Accepted (verified-email policy confirmed by the owner) |
@@ -28,11 +28,11 @@ ADRs 0010 to 0012 were written after the work they describe (#53 to #61), which 
 | [0016](0016-pip-on-deepseek.md) | Pip v1 on DeepSeek, through a small JSON port | Accepted (supersedes the provider choice in 0007) |
 | [0017](0017-worker-housekeeping.md) | The worker: hourly housekeeping behind an advisory lock | Accepted |
 | [0018](0018-launch-measurement-and-consent.md) | Launch measurement: cookieless analytics, and the Meta Pixel only with consent | Accepted |
-| [0019](0019-plans-trial-and-pip-credits.md) | Plans, the free week and Pip credits: credits per request, payments behind a port (read-only after the trial superseded by 0023) | Partly superseded |
+| [0019](0019-plans-trial-and-pip-credits.md) | Plans, the free week and Pip credits: credits per request, payments behind a port (read-only after the trial superseded by 0023) | Partly superseded by 0023 |
 | [0020](0020-suggested-plans-and-curated-cost-ranges.md) | Suggested plans: curated destinations, experiences and typical cost ranges with a research date; the landing plans the trip | Accepted |
 | [0021](0021-error-monitoring-and-product-analytics.md) | Error monitoring with Sentry and product analytics with PostHog, both off unless configured and without personal data | Accepted |
-| [0022](0022-backup-ai-provider.md) | A backup AI provider for Pip: Claude Haiku, asked when DeepSeek does not answer | Accepted, dormant |
-| [0023](0023-free-plan-trip-pass-and-prices-in-reais.md) | A free plan for one trip, the trip pass and prices in reais; no read-only wall after the free week | Accepted |
+| [0022](0022-backup-ai-provider.md) | A backup AI provider for Pip: Claude Haiku, asked when DeepSeek does not answer | Accepted, dormant; amended by 0033 |
+| [0023](0023-free-plan-trip-pass-and-prices-in-reais.md) | A free plan for one trip, the trip pass and prices in reais; no read-only wall after the free week | Accepted; amended by 0033 |
 | [0024](0024-trip-members.md) | Trip members: editors and viewers by invite link (hash stored, 7 days), one access check, guest limit from the plan | Accepted |
 | [0025](0025-money-between-members.md) | Money between members: equal or custom parts, each person's savings, who paid, settling up the paid costs | Accepted |
 | [0026](0026-saving-habit-and-countdown.md) | The saving habit: weekly check-in with a streak, countdown phases, the Today screen and a weekly reminder email | Accepted |

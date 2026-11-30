@@ -1,6 +1,6 @@
 # Globetrot documentation
 
-This folder is the canonical source of project knowledge. Each doc owns one topic: link to it, don't copy it. When code changes a rule, a contract or a convention, update the owning doc in the same PR (the table in [`agents/playbook.md`](agents/playbook.md#which-docs-to-update) says which), and after every release audit the agent and design docs so they stay current. `pnpm docs:check` verifies links, anchors, repository paths, this index, the context map and the settings reference.
+This folder is the canonical source of project knowledge. Each doc owns one topic: link to it, don't copy it. When code changes a rule, a contract or a convention, update the owning doc in the same PR (the table in [`agents/playbook.md`](agents/playbook.md#which-docs-to-update) says which), and after every release audit the agent and design docs so they stay current. `pnpm docs:check` verifies links, anchors, repository paths, this index, the ADR index, the context map and the settings reference, and that every API operation, table, migration and catalog namespace is described in its owning doc.
 
 Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.md) to choose what you need.
 
@@ -25,7 +25,7 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 ### Design
 - [`design/design-audit.md`](design/design-audit.md): review of the Claude Design v1 prototype (Preserve / Refine / Replace / Add) and what has been resolved.
 - [`design/design-system.md`](design/design-system.md): tokens, components, motion, accessibility, responsive models, patterns first used by the account screens.
-- [`design/missing-screens.md`](design/missing-screens.md): specs for the screens the prototype lacks (#7, closed on 2026-11-13).
+- [`design/missing-screens.md`](design/missing-screens.md): specs for the screens the prototype lacks (#7, closed on 2026-11-13), and how each was built.
 - [`design/pip-character.md`](design/pip-character.md): the brief for Pip's illustration and states (#9, awaiting approval).
 - Reference prototype: [`../design/reference/claude-design-v1/`](../design/reference/claude-design-v1/) (v1; the visual direction is now design handoff v2, as built in the design system).
 - The web app's product and design context: [`../apps/web/PRODUCT.md`](../apps/web/PRODUCT.md) and [`../apps/web/DESIGN.md`](../apps/web/DESIGN.md), read by the impeccable design tooling.
@@ -47,10 +47,10 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 - [`engineering/configuration.md`](engineering/configuration.md): every environment variable, who reads it, what production requires.
 - [`engineering/local-development.md`](engineering/local-development.md): local services, `.env`, running the apps, troubleshooting.
 - [`engineering/analytics.md`](engineering/analytics.md): the product events, keeping the team's traffic out (`?interno=1`, admin accounts), what the visitor count means, and the pre-sales PostHog dashboard.
-- [`engineering/launch-runbook.md`](engineering/launch-runbook.md): putting Globetrot in production (Railway services, required settings, first deploy, smoke test) and the owner's launch decisions.
+- [`engineering/launch-runbook.md`](engineering/launch-runbook.md): putting Globetrot in production (Railway services, required settings, first deploy, smoke test) and the owner's launch decisions. Production is live on Railway at globetrot.com.br.
 - [`engineering/coding-standards.md`](engineering/coding-standards.md): TypeScript, naming, architecture boundaries, money/dates/copy, errors, config, React, dependencies.
 - [`engineering/testing-strategy.md`](engineering/testing-strategy.md): test layers, what each change must test, deterministic tests, coverage, flaky tests.
-- [`engineering/m3-foundation-breakdown.md`](engineering/m3-foundation-breakdown.md): the M3 plan, the dependency table and the PR that delivered each slice. A model for breaking down a milestone.
+- [`engineering/m3-foundation-breakdown.md`](engineering/m3-foundation-breakdown.md): the M3 plan (complete), the dependency table and the PR that delivered each slice. A model for breaking down a milestone.
 
 ### Integrations
 - [`integrations/stripe.md`](integrations/stripe.md): commercial architecture: plans, credits, trip passes, Checkout, the Customer Portal and webhooks (built; off until the `STRIPE_*` settings are set).
