@@ -36,7 +36,7 @@ export function createDeepSeekAi(
             max_tokens: input.maxTokens,
             temperature: 0.4,
           }),
-          signal: AbortSignal.timeout(options.timeoutMs ?? 60_000),
+          signal: AbortSignal.timeout(options.timeoutMs ?? 100_000),
         });
         if (!response.ok) {
           console.warn(`ai: provider answered ${response.status}`);

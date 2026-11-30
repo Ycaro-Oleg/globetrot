@@ -9,7 +9,7 @@ export type ProposalData =
   paths['/v1/trips/{id}/pip/proposals']['post']['responses'][201]['content']['application/json'];
 
 /** The model can take tens of seconds to answer, so asking gets a longer timeout than other calls. */
-const ASK_TIMEOUT_MS = 90_000;
+const ASK_TIMEOUT_MS = 120_000;
 
 async function apiClient(timeoutMs?: number) {
   const store = await cookies();
