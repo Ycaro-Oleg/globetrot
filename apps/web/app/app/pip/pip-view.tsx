@@ -210,7 +210,32 @@ export function PipView({
           placeholder={t('placeholder')}
           onChange={(event) => setRequest(event.target.value)}
         />
-        <div className={styles.suggestions} role="group" aria-label={t('suggestionsLabel')}>
+        {dock ? (
+          // In the mini chat the ideas fold into one small menu: picking one writes it in the box.
+          <select
+            className={styles.ideaSelect}
+            aria-label={t('suggestionsLabel')}
+            value=""
+            disabled={pending}
+            onChange={(event) => {
+              const key = event.target.value as (typeof SUGGESTIONS)[number];
+              if (key) setRequest(t(`suggestions.${key}`));
+            }}
+          >
+            <option value="">{t('ideasMenu')}</option>
+            {SUGGESTIONS.map((key) => (
+              <option key={key} value={key}>
+                {t(`suggestions.${key}`)}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        <div
+          className={styles.suggestions}
+          role="group"
+          aria-label={t('suggestionsLabel')}
+          hidden={dock}
+        >
           {SUGGESTIONS.map((key) => (
             <button
               key={key}

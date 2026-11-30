@@ -2,7 +2,7 @@
 .document {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 40px;
   width: 100%;
   max-width: 46rem;
   margin: 0 auto;
@@ -44,7 +44,7 @@
 .link {
   display: inline-flex;
   align-items: center;
-  min-height: var(--gt-component-hit-target);
+  min-height: 32px;
   color: var(--gt-semantic-color-primary);
   font-size: var(--gt-primitive-type-app-body);
   font-weight: var(--gt-primitive-type-weight-500);
@@ -88,7 +88,7 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   /* A jump from the sidebar lands below the sticky bars, not under them. */
   scroll-margin-block-start: 128px;
 }
@@ -109,12 +109,15 @@
   line-height: 1.25;
 }
 
+/* The places in order: one light list with thin dividers, not a card per city. */
 .stops {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: var(--gt-primitive-radius-12);
   list-style: none;
 }
 
@@ -122,11 +125,13 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  padding: 12px 14px;
-  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
-  border-radius: var(--gt-primitive-radius-12);
+  padding: 12px 16px;
   background: var(--gt-semantic-color-surface-card);
   scroll-margin-block: 128px;
+}
+
+.stop + .stop {
+  border-block-start: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
 }
 
 .stop:focus {
@@ -138,8 +143,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--gt-semantic-color-primary);
   color: var(--gt-semantic-color-on-primary);

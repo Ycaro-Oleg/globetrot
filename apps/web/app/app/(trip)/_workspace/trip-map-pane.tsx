@@ -65,14 +65,45 @@ export function TripMapPane({
     if (stop) controller.current?.flyTo(stop.longitude, stop.latitude, DAY_ZOOM);
   }, [ready, focusStopId, stops]);
 
+  // A click into the map hands it the wheel (scroll zooms); a click anywhere else gives it back to the document.
+  const pane = useRef<HTMLDivElement>(null);
+  const [wheel, setWheel] = useState(false);
+  useEffect(() => {
+    if (!wheel) return;
+    const onDown = (event: PointerEvent) => {
+      if (!pane.current?.contains(event.target as Node)) setWheel(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setWheel(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [wheel]);
+
   return (
     <div
+      ref={pane}
       id={id}
       className={`${boardStyles.stage} ${styles.mapPane}`}
+      data-wheel={wheel ? '' : undefined}
       role="region"
       aria-label={tw('mapRegion')}
+      onPointerDown={(event) => {
+        // The edge between the document and the map is not the map.
+        if ((event.target as HTMLElement).closest('[role="separator"]')) return;
+        setWheel(true);
+      }}
     >
       {handle}
+      {wheel ? (
+        <p className={styles.wheelHint} role="status">
+          {tw('wheelOn')}
+        </p>
+      ) : null}
       <MapCanvas
         stops={mapStops}
         pencilled={NONE}
@@ -86,8 +117,10 @@ export function TripMapPane({
         inset={NO_INSET}
         phone={false}
         apiKey={API_KEY}
-        // The document scrolls beside the map: the wheel scrolls it, Ctrl + wheel zooms the map.
+        // The document scrolls beside the map: the wheel scrolls it, Ctrl + wheel zooms the map, until the
+        // person clicks into the map; then the plain wheel zooms.
         cooperative={{ windows: t('coopWindows'), mac: t('coopMac'), mobile: t('coopMobile') }}
+        wheelZoom={wheel}
         controllerRef={controller}
         text={{
           map: t('mapLabel'),
@@ -101,6 +134,11 @@ export function TripMapPane({
           items: (count) => t('pinItems', { count }),
           pencilled: (name) => t('pip.pencilled', { name }),
           home: (name) => t('home', { name }),
+          cluster: (names) =>
+            t('clusterAria', {
+              count: names.length,
+              names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(names),
+            }),
         }}
         onSelect={onSelect}
         onOpenCard={(stopId) => onSelect(stopId)}

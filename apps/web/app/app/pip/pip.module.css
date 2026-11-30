@@ -430,3 +430,40 @@
   min-height: 64px;
   font-size: 15px;
 }
+
+/* The mini chat's ideas: one small menu instead of four big buttons. */
+.ideaSelect {
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 28px 0 10px;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-input-border);
+  border-radius: 8px;
+  background: var(--gt-semantic-color-surface-card);
+  color: var(--gt-semantic-color-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ideaSelect:focus-visible {
+  outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
+  outline-offset: 2px;
+}
+
+.suggestions[hidden] {
+  display: none;
+}
+
+/* The mini chat's ask button: compact, no glow. */
+.page[data-variant='dock'] .cta,
+.page[data-variant='dock'] .ghost {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.page[data-variant='dock'] .note {
+  font-size: 12px;
+}

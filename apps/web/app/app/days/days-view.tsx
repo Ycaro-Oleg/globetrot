@@ -579,15 +579,18 @@ function Board({
                   <Column id={`day-${day.index}`}>{t('dayLabel', { index: day.index })}</Column>
                   {day.stop ? <span className={styles.stopChip}>{day.stop.name}</span> : null}
                 </div>
-                <span className={styles.columnSub}>
-                  {day.date
-                    ? formatLocalDate(day.date, locale, {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                      })
-                    : t('noDate')}
-                </span>
+                {/* In the trip's document the banner above already says there is no start date: no line per day. */}
+                {day.date || !stacked ? (
+                  <span className={styles.columnSub}>
+                    {day.date
+                      ? formatLocalDate(day.date, locale, {
+                          weekday: 'short',
+                          day: 'numeric',
+                          month: 'short',
+                        })
+                      : t('noDate')}
+                  </span>
+                ) : null}
                 {day.hours > 0 ? (
                   <div className={styles.load} data-load={day.load}>
                     <span aria-hidden="true">

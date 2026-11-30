@@ -770,3 +770,200 @@
   border-color: var(--gt-semantic-color-primary);
   background: var(--gt-semantic-color-primary-tint);
 }
+
+/*
+ * The itinerary inside the trip's document (owner's overhaul, December 2026): calm and airy. No card around each
+ * day: a heading, its places, and a thin line before the next day. Buttons and chips are small and quiet so the
+ * places read first; plenty of room between days.
+ */
+.page[data-layout='stacked'] {
+  gap: 20px;
+}
+
+.page[data-layout='stacked'] .title {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.page[data-layout='stacked'] .sub {
+  margin-top: 2px;
+}
+
+.page[data-layout='stacked'] .board {
+  gap: 0;
+  padding-bottom: 0;
+}
+
+.page[data-layout='stacked'] .days {
+  gap: 0;
+}
+
+.page[data-layout='stacked'] .column {
+  gap: 10px;
+  padding: 24px 0;
+  border: 0;
+  border-block-start: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* "No day": a short, light area above the days, not a heavy box. */
+.page[data-layout='stacked'] .column[data-tray] {
+  padding: 16px 0 24px;
+  border-block-start: 0;
+  background: transparent;
+}
+
+.page[data-layout='stacked'] .column[data-over] {
+  border-radius: 12px;
+  background: var(--gt-semantic-color-primary-soft);
+}
+
+.page[data-layout='stacked'] .columnHead {
+  gap: 2px;
+}
+
+.page[data-layout='stacked'] .columnTitle {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+.page[data-layout='stacked'] .columnTitle h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* The stop of the day: plain secondary text beside the day, not a coloured pill. */
+.page[data-layout='stacked'] .stopChip,
+.page[data-layout='stacked'] .count {
+  padding: 0;
+  background: transparent;
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.page[data-layout='stacked'] .stopChip::before,
+.page[data-layout='stacked'] .count::before {
+  margin-inline-end: 8px;
+  content: '·';
+}
+
+.page[data-layout='stacked'] .columnSub {
+  font-size: 13px;
+}
+
+/* The move from the last city and the departure: one quiet line each. */
+.page[data-layout='stacked'] .travel,
+.page[data-layout='stacked'] .departure {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.page[data-layout='stacked'] .card {
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--gt-semantic-color-surface-card);
+}
+
+.page[data-layout='stacked'] .empty {
+  padding: 14px 12px;
+  border-width: 1px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.page[data-layout='stacked'] .empty[data-free] {
+  padding: 0;
+  color: var(--gt-semantic-color-text-tertiary);
+}
+
+.page[data-layout='stacked'] .board[data-dragging] .empty[data-free] {
+  padding: 14px 12px;
+}
+
+/* Small, quiet actions: the places are what matters on this page. */
+.page[data-layout='stacked'] .cta,
+.page[data-layout='stacked'] .ghost {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.page[data-layout='stacked'] .calendarButton {
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.page[data-layout='stacked'] .idea {
+  min-height: 32px;
+  padding: 0 12px;
+  border-color: var(--gt-semantic-color-hairline);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.page[data-layout='stacked'] .ideaGroup {
+  gap: 10px;
+}
+
+.page[data-layout='stacked'] .ideaGroup h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.page[data-layout='stacked'] .ideaGroup ul {
+  gap: 6px;
+}
+
+/* "Your days are free: what can't you miss?": a light frame, not a coloured block. */
+.page[data-layout='stacked'] .start {
+  gap: 10px;
+  margin: 0;
+  padding: 20px;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: 12px;
+  background: transparent;
+}
+
+.page[data-layout='stacked'] .start h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.page[data-layout='stacked'] .start p {
+  font-size: 14px;
+}
+
+.page[data-layout='stacked'] .dateBanner {
+  padding: 12px 16px;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: 12px;
+  background: transparent;
+}
+
+.page[data-layout='stacked'] .dateBanner > p {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.page[data-layout='stacked'] .moreIdeas {
+  padding: 2px 14px;
+  border-radius: 12px;
+}
+
+.page[data-layout='stacked'] .moreIdeas > summary {
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+}

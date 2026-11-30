@@ -79,10 +79,20 @@
   font-size: var(--gt-primitive-type-app-body);
 }
 
-/* Segmented controls (theme, motion, reminder): 44px, labels in the body size, the chosen one a step bolder. */
+/* Segmented controls (theme, motion, reminder): compact pills in a thin frame (owner, December 2026), the chosen one
+   filled and a step bolder. */
+.form :global(.gt-segmented__items) {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
 .form :global(.gt-segmented__item) {
-  min-height: var(--gt-component-hit-target);
-  font-size: var(--gt-primitive-type-app-body);
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 13px;
   font-weight: var(--gt-primitive-type-weight-500);
 }
 
@@ -90,17 +100,26 @@
   font-weight: var(--gt-primitive-type-weight-600);
 }
 
+/* Touch screens keep a finger-sized target. */
+@media (pointer: coarse) {
+  .form :global(.gt-segmented__item) {
+    min-height: 40px;
+  }
+}
+
 .actions {
   grid-column: 1 / -1;
   display: flex;
   justify-content: flex-start;
-  padding-top: 0.35rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--gt-semantic-color-hairline);
 }
 
 .actions :global(.gt-button) {
-  min-width: 9rem;
-  min-height: 3rem;
+  min-width: 7rem;
+  min-height: 2.5rem;
+  font-size: 14px;
+  box-shadow: none;
 }
 
 @media (max-width: 640px) {

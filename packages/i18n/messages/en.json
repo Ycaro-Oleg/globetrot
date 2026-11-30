@@ -386,7 +386,8 @@
       "close": "Close",
       "loading": "Opening your trip…",
       "failed": "Pip could not open.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "move": "Move the window: drag, or arrow keys (Shift resizes). Double-click puts it back."
     },
     "comingSoon": {
       "label": "Not available yet",
@@ -752,7 +753,7 @@
     "stopAria": "{place}, stop {index}",
     "stopOf": "STOP {index} OF {count}",
     "emptyTitle": "Where would you go first?",
-    "emptyCopy": "Search a place or use Pin and click the exact spot on the map.",
+    "emptyCopy": "Click a country on the map, search a place, or use Pin and click the exact spot.",
     "addStop": "+ Add a stop",
     "addHint": "Search a city above, or press Pin (P) and click the map: the pin lands on the exact spot and takes the place name.",
     "crow": "≈ {km} km as the crow flies",
@@ -882,7 +883,9 @@
       "tours": "Tours in {place}",
       "stays": "Stays in {place}",
       "label": "Partner links: Globetrot may earn a commission; prices are on the partner’s page."
-    }
+    },
+    "countryAdded": "{place} is on your trip. Click it again to take it out.",
+    "clusterAria": "{count, plural, one {# stop here} other {# stops here}}: {names}. Zoom in to tell them apart."
   },
   "daysPage": {
     "title": "Days",
@@ -1592,7 +1595,8 @@
       "copied": "Address copied.",
       "copyFailed": "Could not copy: select the address and copy it.",
       "note": "Only the start of the email is read. Costs come in as estimates for you to mark as paid. It uses a Pip credit."
-    }
+    },
+    "ideasMenu": "Ideas…"
   },
   "tripHub": {
     "metaTitle": "Trip",
@@ -2214,7 +2218,8 @@
     "budgetSee": "See the budget",
     "noTrip": "Create a trip to start planning.",
     "goTrips": "Your trips",
-    "mapRegion": "Map of the trip"
+    "mapRegion": "Map of the trip",
+    "wheelOn": "Scroll to zoom · click outside the map to scroll the page"
   },
   "money": {
     "title": "Trip money",
@@ -2243,6 +2248,8 @@
     "tableDate": "Date",
     "tableCategory": "Category",
     "tableAmount": "Amount",
-    "tableShare": "Share"
+    "tableShare": "Share",
+    "noCostsShort": "No costs yet",
+    "noCategories": "Your costs by category show here."
   }
 }

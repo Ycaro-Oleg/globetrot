@@ -386,7 +386,8 @@
       "close": "Fechar",
       "loading": "Abrindo sua viagem…",
       "failed": "Não deu para abrir o Pip.",
-      "retry": "Tentar de novo"
+      "retry": "Tentar de novo",
+      "move": "Mover a janela: arraste ou use as setas (Shift redimensiona). Duplo clique volta ao lugar."
     },
     "comingSoon": {
       "label": "Ainda não disponível",
@@ -752,7 +753,7 @@
     "stopAria": "{place}, parada {index}",
     "stopOf": "PARADA {index} DE {count}",
     "emptyTitle": "Onde você iria primeiro?",
-    "emptyCopy": "Busque um lugar ou use Fixar e clique no ponto exato do mapa.",
+    "emptyCopy": "Clique num país no mapa, busque um lugar ou use Fixar e clique no ponto exato.",
     "addStop": "+ Adicionar parada",
     "addHint": "Busque uma cidade acima, ou use Fixar (P) e clique no mapa: o pin cai no ponto exato e ganha o nome do lugar.",
     "crow": "≈ {km} km em linha reta",
@@ -882,7 +883,9 @@
       "tours": "Passeios em {place}",
       "stays": "Hospedagem em {place}",
       "label": "Links de parceiro: o Globetrot pode ganhar uma comissão; os preços estão na página do parceiro."
-    }
+    },
+    "countryAdded": "{place} entrou na sua viagem. Clique de novo para tirar.",
+    "clusterAria": "{count, plural, one {# parada aqui} other {# paradas aqui}}: {names}. Aproxime para separar."
   },
   "daysPage": {
     "title": "Dias",
@@ -1592,7 +1595,8 @@
       "copied": "Endereço copiado.",
       "copyFailed": "Não deu para copiar: selecione o endereço e copie.",
       "note": "Só o começo do e-mail é lido. Os custos entram como estimativa para você marcar como pagos. Usa um crédito do Pip."
-    }
+    },
+    "ideasMenu": "Ideias…"
   },
   "tripHub": {
     "metaTitle": "Viagem",
@@ -2214,7 +2218,8 @@
     "budgetSee": "Ver o orçamento",
     "noTrip": "Crie uma viagem para começar a planejar.",
     "goTrips": "Suas viagens",
-    "mapRegion": "Mapa da viagem"
+    "mapRegion": "Mapa da viagem",
+    "wheelOn": "Role para dar zoom · clique fora do mapa para rolar a página"
   },
   "money": {
     "title": "Dinheiro da viagem",
@@ -2243,6 +2248,8 @@
     "tableDate": "Data",
     "tableCategory": "Categoria",
     "tableAmount": "Valor",
-    "tableShare": "Parte"
+    "tableShare": "Parte",
+    "noCostsShort": "Ainda sem custos",
+    "noCategories": "Seus custos por categoria aparecem aqui."
   }
 }

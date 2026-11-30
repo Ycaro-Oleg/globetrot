@@ -76,7 +76,7 @@ describe('savingsSeries', () => {
     ]);
   });
 
-  it('stops the plan at the departure, and draws only today without check-ins or a monthly amount', () => {
+  it('stops the plan at the departure; without check-ins or a monthly amount it spans to the departure, empty', () => {
     const late = savingsSeries(history, budget({ departure: '2027-01-10' }), '2026-11-27');
     expect(late.points.at(-1)).toEqual({ date: '2026-12-27', saved: null, plan: 5500 });
     const bare = savingsSeries(
@@ -84,7 +84,17 @@ describe('savingsSeries', () => {
       budget({ monthly: brl('0.00') }),
       '2026-11-27',
     );
-    expect(bare.points).toEqual([{ date: '2026-11-27', saved: 2500, plan: 2500 }]);
+    // Today, then an empty point at the departure, so the axes, grid and goal still draw.
+    expect(bare.points).toEqual([
+      { date: '2026-11-27', saved: 2500, plan: 2500 },
+      { date: '2027-06-01', saved: null, plan: null },
+    ]);
+    const undated = savingsSeries(
+      { ...history, weeks: [] },
+      budget({ monthly: brl('0.00'), departure: null }),
+      '2026-11-27',
+    );
+    expect(undated.points.at(-1)).toEqual({ date: '2027-05-27', saved: null, plan: null });
   });
 });
 

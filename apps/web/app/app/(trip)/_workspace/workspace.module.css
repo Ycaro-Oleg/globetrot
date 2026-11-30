@@ -471,3 +471,30 @@
     padding-block-end: 0;
   }
 }
+
+/* The map has the wheel (the person clicked into it): a thin ring and a short note say so. */
+.workspace .mapPane[data-wheel]::after {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 2px solid var(--blue);
+  content: '';
+  pointer-events: none;
+}
+
+.wheelHint {
+  position: absolute;
+  inset-block-end: 16px;
+  inset-inline-start: 50%;
+  z-index: 6;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--gt-primitive-radius-pill);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

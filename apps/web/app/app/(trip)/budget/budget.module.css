@@ -986,3 +986,13 @@
 :global([data-workspace-map]) .top {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* "Add expense" at the top of the page: a calm, compact action (owner's overhaul, December 2026). The drawer's
+   own submit keeps its size. */
+.cta {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
