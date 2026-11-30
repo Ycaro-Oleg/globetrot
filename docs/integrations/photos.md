@@ -25,6 +25,6 @@ Each recommended place's photo is credited with its author and licence (CC BY-SA
 
 ## Without a key or offline
 
-- No Pexels key: no gallery; the cover and the stops' photos come from Wikipedia's places.
+- No Pexels key: the cover, the stops' photos and the "Explore" gallery (the trip's most beautiful places, three or more) come from Wikipedia's places.
 - Wikipedia not answering: no recommended places.
 - Neither: the page looks as it did before photos.

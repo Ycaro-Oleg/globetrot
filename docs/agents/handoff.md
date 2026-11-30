@@ -5,12 +5,13 @@ Chat history is not a durable record. When a session ends with work in progress,
 - **Work in progress:** a comment on the GitHub issue, titled `Handoff`.
 - **PR opened:** the "Handoff" section of the PR description.
 - **Project state changed** (milestone progress, new blocker, new decision, a feature finished): update [`current-state.md`](current-state.md), [`../product/progress.md`](../product/progress.md) and, if a milestone moved, [`../product/roadmap.md`](../product/roadmap.md), **in the same PR**.
+- **A release:** its own `docs: record release vX.Y.Z` PR audits the agent and design docs and brings each one up to date ([which ones](playbook.md#which-docs-to-update)).
 
 ## Template
 
 ```markdown
 ## Handoff
-- **Issue:** #<n> <title>
+- **Issue:** #<n> <title> (or "the owner's request" when there is no issue)
 - **Branch:** feature/issue-<n>-<slug> (pushed: yes/no)
 - **Done:** what was completed
 - **Relevant files:** paths, with a one-line role each
