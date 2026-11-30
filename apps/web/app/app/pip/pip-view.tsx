@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import { PipAvatar } from '../_components/pip-avatar';
@@ -28,7 +29,10 @@ export function PipView({
   initial,
   idea = null,
   credits = null,
+  variant = 'page',
 }: {
+  /** `dock`: the mini chat over the map and the trip's screens (a small header, the box at the bottom). */
+  variant?: 'page' | 'dock';
   trip: { id: string; title: string; currency: string } | null;
   stops: readonly { id: string; name: string }[];
   initial: readonly ProposalData[];
@@ -39,7 +43,9 @@ export function PipView({
 }) {
   const t = useTranslations('pipPage');
   const locale = useLocale();
+  const router = useRouter();
   const id = useId();
+  const dock = variant === 'dock';
   const [request, setRequest] = useState(() => (idea ? t(`suggestions.${idea}`) : ''));
   const [proposals, setProposals] = useState<ProposalData[]>([...initial]);
   const [current, setCurrent] = useState<ProposalData | null>(
@@ -124,6 +130,8 @@ export function PipView({
       );
       if (!next) return setError(t('errors.UNKNOWN'));
       remember(next);
+      // The map, the itinerary and the budget behind show what was applied or undone.
+      if (action !== 'discard') router.refresh();
       setCurrent(next.status === 'proposed' ? next : action === 'apply' ? next : null);
       setStatus(
         action === 'apply'
@@ -165,10 +173,10 @@ export function PipView({
   const history = proposals.filter((p) => p.id !== current?.id);
 
   return (
-    <section className={styles.page} aria-labelledby={`${id}-title`}>
+    <section className={styles.page} data-variant={variant} aria-labelledby={`${id}-title`}>
       <header className={styles.header}>
         <PipAvatar
-          size={88}
+          size={dock ? 40 : 88}
           pose={
             pending
               ? step === 0
@@ -183,8 +191,12 @@ export function PipView({
         />
         <div>
           <p className={styles.eyebrow}>{t('eyebrow', { trip: trip.title })}</p>
-          <h1 id={`${id}-title`}>{t('title')}</h1>
-          <p className={styles.lead}>{t('lead')}</p>
+          {dock ? (
+            <h2 id={`${id}-title`}>{t('title')}</h2>
+          ) : (
+            <h1 id={`${id}-title`}>{t('title')}</h1>
+          )}
+          {dock ? null : <p className={styles.lead}>{t('lead')}</p>}
         </div>
       </header>
 
@@ -337,15 +349,17 @@ export function PipView({
                   {t('undo')}
                 </button>
               ) : null}
-              <Link href="/app/board" className={styles.textLink}>
-                {t('seeMap')}
-              </Link>
+              {dock ? null : (
+                <Link href="/app/board" className={styles.textLink}>
+                  {t('seeMap')}
+                </Link>
+              )}
             </div>
           ) : null}
         </section>
       ) : null}
 
-      {history.length > 0 ? (
+      {history.length > 0 && !dock ? (
         <section className={styles.history} aria-labelledby={`${id}-history`}>
           <h2 id={`${id}-history`}>{t('history')}</h2>
           <ul>

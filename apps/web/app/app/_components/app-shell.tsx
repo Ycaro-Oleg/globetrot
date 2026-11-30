@@ -11,7 +11,7 @@ import { PlanBanner } from './plan-banner';
 import { PipLookProvider } from './pip-look';
 import { BottomBar, GlobalNav, TripTabs } from './nav-links';
 import { TRIP_HOME } from './nav-model';
-import { PipFab } from './pip-fab';
+import { PipDock } from './pip-dock';
 import { offlineAllowed } from '../../../lib/offline';
 import { OfflineSupport } from './offline-support';
 import { ReferralClaim } from './referral-claim';
@@ -80,7 +80,7 @@ export function AppShell({
         {/* A trip shared with the person refreshes on its own; the owner's when they come back to the tab. */}
         <TripRefresh shared={activeTrip !== undefined && activeTrip.role !== 'owner'} />
         <ReferralClaim />
-        {pipEnabled ? <PipFab /> : null}
+        {pipEnabled ? <PipDock /> : null}
         <BottomBar />
       </div>
     </PipLookProvider>

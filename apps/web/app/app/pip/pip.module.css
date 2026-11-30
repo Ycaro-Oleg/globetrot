@@ -386,3 +386,47 @@
   color: var(--gt-semantic-color-text-secondary);
   font-size: 13px;
 }
+
+/* --- The mini chat (`variant="dock"`): a small header, the answer above, the box at the bottom like a chat --- */
+.page[data-variant='dock'] {
+  gap: 12px;
+  max-width: none;
+  margin: 0;
+}
+
+.page[data-variant='dock'] .header {
+  gap: 10px;
+  padding-inline-end: 40px;
+}
+
+.page[data-variant='dock'] .header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.page[data-variant='dock'] .eyebrow {
+  margin: 0 0 2px;
+  font-size: 11px;
+}
+
+.page[data-variant='dock'] > .ask {
+  order: 10;
+  gap: 10px;
+  padding: 12px;
+}
+
+.page[data-variant='dock'] .proposal {
+  gap: 10px;
+  padding: 14px;
+}
+
+.page[data-variant='dock'] .proposal h2 {
+  font-size: 16px;
+}
+
+.page[data-variant='dock'] .ask textarea {
+  min-height: 64px;
+  font-size: 15px;
+}

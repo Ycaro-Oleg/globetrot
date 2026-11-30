@@ -4,9 +4,15 @@ import type { paths } from '@globetrot/api-client';
 import { cookies } from 'next/headers';
 import { apiInternalUrl } from '../../../lib/api-proxy';
 import { createServerApiClient, sessionCookieHeader } from '../../../lib/stored-preferences';
+import { loadPipContextData, type PipContextData } from './context';
 
 export type ProposalData =
   paths['/v1/trips/{id}/pip/proposals']['post']['responses'][201]['content']['application/json'];
+
+/** The trip Pip talks about and what it already proposed, for the mini chat that opens over any screen. */
+export async function pipContext(): Promise<PipContextData> {
+  return loadPipContextData();
+}
 
 /** The model can take tens of seconds to answer, so asking gets a longer timeout than other calls. */
 const ASK_TIMEOUT_MS = 120_000;

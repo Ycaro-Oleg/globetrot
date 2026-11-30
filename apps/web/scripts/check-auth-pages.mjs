@@ -2042,20 +2042,20 @@ try {
     }
 
     {
-      // Pip is off by default: no entry point anywhere and no page. With the flag on it appears and leads to
-      // the Pip page.
+      // Pip is off by default: no entry point anywhere and no page. With the flag on a floating button opens
+      // Pip's mini chat over the screen (no page change); Escape closes it and gives the focus back.
       for (const viewport of [VIEWPORTS.phone, VIEWPORTS.desktop]) {
         const off = await open('en', { signedIn: true, viewport });
         await go(off.page, `${base}/app/budget`);
         check(
-          (await off.page.getByRole('link', { name: shell.pip.ask, exact: true }).count()) === 0,
+          (await off.page.getByRole('button', { name: shell.pip.ask, exact: true }).count()) === 0,
           `the Pip entry point shows at ${viewport.width}px while the flag is off`,
         );
         await off.context.close();
 
         const on = await open('en', { signedIn: true, viewport });
         await go(on.page, `${pipBase}/app/budget`);
-        const entry = on.page.getByRole('link', { name: shell.pip.ask, exact: true });
+        const entry = on.page.getByRole('button', { name: shell.pip.ask, exact: true });
         check(
           (await entry.count()) === 1,
           `the Pip entry point is missing at ${viewport.width}px with the flag on`,
@@ -2066,18 +2066,26 @@ try {
           `the Pip entry point is under 44px at ${viewport.width}px`,
         );
         await entry.click();
-        // The floating button opens Pip on the screen's topic (here the budget).
-        await on.page.waitForURL((next) => next.pathname === '/app/pip');
-        // The URL changes before the page streams in behind the loading state: wait for the text itself.
+        // The chat opens in place, over the budget: the address does not change.
+        const chat = on.page.getByRole('dialog', { name: shell.pip.chat });
+        await chat.waitFor({ timeout: 10_000 }).catch(() => {});
+        check(await chat.isVisible(), `Pip's mini chat does not open at ${viewport.width}px`);
+        check(
+          new URL(on.page.url()).pathname === '/app/budget',
+          'the Pip button left the screen instead of opening the chat on it',
+        );
+        // The trip's context loads behind a short wait: then the box to ask in shows.
         const pipCopy = CATALOGS.en.pipPage;
-        await on.page
+        await chat
           .getByText(pipCopy.askLabel)
           .waitFor({ timeout: 10_000 })
           .catch(() => {});
         check(
-          await on.page.getByText(pipCopy.askLabel).isVisible(),
-          'the Pip page does not offer to ask Pip',
+          await chat.getByText(pipCopy.askLabel).isVisible(),
+          "Pip's mini chat does not offer to ask Pip",
         );
+        await on.page.keyboard.press('Escape');
+        check(!(await chat.isVisible()), "Escape does not close Pip's mini chat");
         await on.context.close();
       }
     }

@@ -143,9 +143,13 @@ describe.each(SUPPORTED_LOCALES)('app shell (%s)', (locale) => {
     expect(html).not.toContain(copy.pip.ask);
   });
 
-  it('floats one Pip button when the flag is on', () => {
+  it('floats one Pip button when the flag is on, opening the mini chat in place', () => {
     const html = shell(locale, true);
-    expect(html.match(/href="\/app\/pip[^"]*"/g)).toHaveLength(1);
+    // A button that opens the chat over the screen, not a link to another page.
+    expect(
+      html.match(/aria-expanded="false"[^>]*>(?:(?!<\/button>).)*/g)?.length ?? 0,
+    ).toBeGreaterThan(0);
+    expect(html.match(/href="\/app\/pip[^"]*"/g)).toBeNull();
     expect(html).toContain(copy.pip.ask);
   });
 

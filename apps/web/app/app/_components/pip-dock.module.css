@@ -1,0 +1,125 @@
+/* Pip's mini chat: a panel in the corner over the map and the trip's screens, opened by the floating button. */
+.fab {
+  position: fixed;
+  inset-inline-end: max(16px, env(safe-area-inset-right, 0px));
+  inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 29;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 16px 6px 8px;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: 999px;
+  background: var(--gt-semantic-color-surface-card);
+  color: var(--gt-semantic-color-text);
+  box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.45);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.fab:hover {
+  transform: translateY(-2px);
+}
+
+.panel {
+  position: fixed;
+  inset-inline-end: max(16px, env(safe-area-inset-right, 0px));
+  inset-block-end: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(640px, calc(100vh - 140px));
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: var(--gt-component-card-radius);
+  background: var(--gt-semantic-color-surface-page);
+  box-shadow: var(--gt-primitive-shadow-modal);
+  outline: none;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.close {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: 999px;
+  background: var(--gt-semantic-color-surface-card);
+  color: var(--gt-semantic-color-text);
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.message {
+  margin: 8px 40px 8px 0;
+  color: var(--gt-semantic-color-text-secondary);
+}
+
+.retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gt-semantic-color-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fab:focus-visible,
+.close:focus-visible,
+.retry:focus-visible,
+.panel:focus-visible {
+  outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab {
+    transition: none;
+  }
+}
+
+/* Phones: above the bottom bar; the chat takes the width and most of the height; the button shows Pip only. */
+@media (max-width: 719px) {
+  .fab {
+    inset-block-end: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .fab span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .panel {
+    inset-inline: 8px;
+    inset-block-end: calc(136px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-height: calc(100vh - 220px);
+  }
+}
