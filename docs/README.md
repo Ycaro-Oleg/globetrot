@@ -42,6 +42,7 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 - [`architecture/spikes/maplibre.md`](architecture/spikes/maplibre.md): the map stack spike (#2). [`places.md`](architecture/spikes/places.md): places search on GeoNames + PostGIS (#3). [`geocoding.md`](architecture/spikes/geocoding.md): managed geocoding evaluation (#4, open).
 
 ### Engineering
+- [`engineering/mobile.md`](engineering/mobile.md): the Android and iOS app: stack, screens, running it, settings, EAS builds, store releases.
 - [`engineering/git-workflow.md`](engineering/git-workflow.md): branches, issues, PRs, commits, required checks, merge rules, releases.
 - [`engineering/project-structure.md`](engineering/project-structure.md): monorepo layout, what is in each app and package, commands, Docker images.
 - [`engineering/configuration.md`](engineering/configuration.md): every environment variable, who reads it, what production requires.

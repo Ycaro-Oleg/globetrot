@@ -93,6 +93,16 @@ Semantics, error codes and the trust model for the client address: [`authenticat
 | `BETTER_AUTH_URL` | `http://localhost:3000` | **required**, `https` | The public web origin, for the plans link in those emails |
 | `SENTRY_DSN` | unset | optional, as for the API | A failed round is reported to Sentry ([ADR-0021](../architecture/adr/0021-error-monitoring-and-product-analytics.md)) |
 
+## Mobile (`apps/mobile`)
+
+Read by `app.config.ts` at build time; set as EAS environment variables. All public by design (they end up in the app). Details: [`mobile.md`](mobile.md#settings).
+
+| Variable | Default | Production | What it does |
+|---|---|---|---|
+| `EXPO_PUBLIC_API_ORIGIN` | `https://globetrot.com.br` | set in `eas.json` | The public web origin the app calls |
+| `EAS_PROJECT_ID` | unset | **required** for push and updates | The EAS project id (`eas init`) |
+| `EXPO_OWNER` | unset | optional | The Expo account that owns the project |
+
 ## Database tooling (`packages/db`)
 
 | Variable | Default | What it does |

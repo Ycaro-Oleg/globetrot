@@ -15,6 +15,7 @@ apps/
   web/      @globetrot/web      Next.js 16 App Router (account screens, settings, the app). Standalone output for Docker
   api/      @globetrot/api      Hono + OpenAPI HTTP adapter and Better Auth. Bundled with tsup into dist/
   worker/   @globetrot/worker   Background housekeeping (ADR-0017): an hourly round behind an advisory lock. Bundled with tsup into dist/
+  mobile/   @globetrot/mobile   Expo app for Android and iOS (Expo Router, React Native). Built on EAS (mobile.md)
 packages/
   config/       @globetrot/config       Shared tsconfig presets (base, library, nextjs)
   domain/       @globetrot/domain       Pure domain rules. Relative imports only (lint-enforced)
@@ -51,6 +52,15 @@ Where to look, so you can find things without searching. Behaviour is documented
 | `src/openapi.ts`, `src/generate-openapi.ts` | Builds the OpenAPI document without a database; `pnpm api:generate` writes it |
 | `src/testing/mailpit.ts` | Test helper that reads the mail the API sent, over Mailpit's HTTP API |
 | `*.test.ts`, `*.int.test.ts` | Unit tests; integration tests (real Postgres and Mailpit) |
+
+### `apps/mobile`
+
+| Path | Role |
+|---|---|
+| `src/app/` | Expo Router screens: `welcome`, `onboarding`, `offer`, `sign-up`, `verify`, `sign-in`, `recover`, `notifications`, `(tabs)/` (Trip, Discover, Profile), `trips`, `settings`. Only routes live here (tests go in `src/tests/`) |
+| `src/lib/` | Session and bearer token, the API client, auth calls, theme, language, onboarding answers and plan, the funnel after sign-up, notifications, client config |
+| `src/components/` | Text, buttons, option cards, screens and the onboarding's feature illustrations |
+| `app.config.ts`, `eas.json` | App identity (`br.com.globetrot.app`), plugins, EAS build profiles ([`mobile.md`](mobile.md)) |
 
 ### `apps/web`
 

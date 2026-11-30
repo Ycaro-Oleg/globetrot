@@ -1,0 +1,79 @@
+# Mobile app (Android and iOS)
+
+`apps/mobile` (`@globetrot/mobile`) is the Expo app ([ADR-0002](../architecture/adr/0002-monorepo-and-stack.md)). It reuses `@globetrot/domain`, `@globetrot/i18n` (namespace `mobile`), `@globetrot/tokens` and `@globetrot/api-client`. It calls the public web origin like the browser does, with a bearer session token ([ADR-0039](../architecture/adr/0039-native-clients-bearer-sessions.md)). The milestone is "Native apps (Expo)" (#235 to #240).
+
+## Stack
+
+| Piece | Choice |
+|---|---|
+| Framework | Expo SDK 58, React Native 0.88 (New Architecture), Expo Router (`src/app/`) |
+| Data | TanStack Query over `@globetrot/api-client`, token added by `src/lib/api.ts` |
+| Session | Bearer token in `expo-secure-store` (`src/lib/session.tsx`); a `401` signs the app out |
+| Language | `use-intl` with the shared catalogs; Hermes gets `Intl.PluralRules` / `Intl.Locale` polyfills when missing (`src/lib/intl-polyfills.ts`) |
+| Look | Tokens `day` and `red-eye` (`src/lib/theme.tsx`); fonts from `@expo-google-fonts/*`; motion with Reanimated 4 (press scale 0.97, layout entrances), always with a reduced-motion path |
+| Notifications | `expo-notifications`; the token goes to `PUT /v1/me/push-tokens` after the person allows them |
+| Builds | EAS Build (cloud: no Mac and no Android Studio needed), EAS Submit, EAS Update |
+
+## Screens (phase 2, #236)
+
+First run: `welcome` → `onboarding` (questions with emoji cards, feature screens built from real UI: the map with an airmail route, the savings answer from `suggestPlan`, planning together, Pip or stamps) → `offer` (Explorer highlighted, yearly chosen, 7-day trial; Voyager one tap away; "Continue with the free plan") → `sign-up` → `verify` (signs in by itself when the person comes back from the email, the password kept in memory only) → `notifications` (explains, then the system prompt) → the tabs. The answers become the first trip (`POST /v1/trips/from-suggestion`, idempotent) and stay on the phone otherwise.
+
+Tabs follow the web's phone navigation: Trip, Discover, Profile. Also `trips`, `settings` (language, currency, theme, notifications, export, account deletion, legal links), `sign-in`, `recover`.
+
+Until store billing lands (#237) the offer's trial button says purchases come in the next update and continues: the account's free week has everything unlocked.
+
+## Running it
+
+Builds always run on EAS; nothing native is built on the development machine (WSL memory).
+
+```bash
+pnpm --filter @globetrot/mobile test        # Jest (jest-expo) + React Native Testing Library
+pnpm --filter @globetrot/mobile typecheck
+pnpm --filter @globetrot/mobile lint
+pnpm --filter @globetrot/mobile doctor      # expo-doctor: dependency and config checks
+```
+
+- **A quick look in a browser:** `pnpm --filter @globetrot/mobile web` (react-native-web; a preview for layout, not a product). Native-only pieces (secure storage, notifications) use web stand-ins (`*.web.ts`).
+- **On an Android phone:** install a `preview` build from the Play Console's internal testing track, or a `development` build and `pnpm --filter @globetrot/mobile start --tunnel`. Since 30/09/2026, Android in Brazil refuses APKs from unregistered developers installed from a link; use the Play track, or "advanced flow" / USB once.
+- **iOS without a Mac:** the `ios-simulator` profile builds an unsigned simulator app (no Apple account), which runs in a browser on Appetize; real iPhones need the Apple Developer Program and TestFlight.
+
+## Settings
+
+Read in `app.config.ts`, set as EAS environment variables (or a local `.env` in the app folder, never committed).
+
+| Variable | Default | What it does |
+|---|---|---|
+| `EXPO_PUBLIC_API_ORIGIN` | `https://globetrot.com.br` | The public web origin the app calls (`/api/auth/*`, `/v1/*`, `/client-config`) |
+| `EAS_PROJECT_ID` | unset | The EAS project, from `eas init`: turns on push tokens and EAS Update |
+| `EXPO_OWNER` | unset | The Expo account that owns the project |
+
+Feature flags and partner ids come from the web's `GET /client-config`, so a flag switched on Railway reaches the apps without a release.
+
+## Builds and releases (`eas.json`)
+
+| Profile | What | Use |
+|---|---|---|
+| `development` | Dev client, internal APK | Day-to-day work with `expo start` |
+| `preview` | Release APK, internal | Quick checks on the owner's phone |
+| `ios-simulator` | Unsigned simulator app | iOS look without a Mac or an Apple account (Appetize) |
+| `production` | AAB (Android), store build (iOS), build number from EAS | The stores |
+
+```bash
+npx eas-cli login                                         # the owner, once (types their own password)
+npx eas-cli init                                          # once: creates the project, gives EAS_PROJECT_ID
+npx eas-cli build -p android --profile production
+npx eas-cli submit -p android --profile production        # after the first upload, done by hand in Play Console
+npx eas-cli update --channel production --message "…"     # JavaScript-only fixes, no store review
+```
+
+- **Google Play:** a personal account must run a **closed test with at least 12 testers, opted in for 14 days in a row**, before it can ask for production. The first AAB is uploaded by hand in Play Console; after that `eas submit` (with a Google service account key stored on EAS) sends builds to the internal track.
+- **App Store:** the Apple Developer Program (US$99 a year), then `eas build -p ios` and `eas submit -p ios` with an App Store Connect API key stored on EAS (no password shared). TestFlight, then App Review.
+- Both stores need the published privacy policy (`/privacy`), the data-safety / App Privacy answers and a way to delete the account (Settings in the app, and the web's Settings).
+- `runtimeVersion` follows the native fingerprint, so an update only reaches builds with the same native code.
+
+## Rules
+
+- No secret in the app: everything in `EXPO_PUBLIC_*` and `/client-config` is public by design.
+- Prices in the app come from `PLAN_PRICES` today and from the store with #237, never typed into a component.
+- Every screen in both languages; interactive elements have a role and a label; touch targets are at least 44 pt; status never by colour alone; reduced motion keeps opacity and drops movement.
+- Copy sells what Globetrot does, never internal rules, and has no em dash.
