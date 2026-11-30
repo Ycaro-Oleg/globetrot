@@ -37,6 +37,7 @@ import type {
 } from '../ports';
 import { loadTripFor } from '../trips/operations';
 import { tripIdSchema } from '../trips/schemas';
+import { readPipAnswer } from './answer';
 import { systemPrompt, userPrompt, type PipContext } from './prompt';
 import {
   applyProposalFields,
@@ -50,7 +51,12 @@ import {
 } from './schemas';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MAX_OUTPUT_TOKENS = 1800;
+/**
+ * The model's output budget. `deepseek-flash` reasons before it answers and the reasoning counts here: with 1,800
+ * tokens a real request spent 1,440 on reasoning and the answer was cut off. 6,000 leaves room for both; at the
+ * worst it costs about US$0.007 a request.
+ */
+const MAX_OUTPUT_TOKENS = 6000;
 
 /** What applying created and what it replaced, so "Undo" can put the trip back. */
 interface UndoData {
@@ -343,18 +349,19 @@ export function createAskPip(
         maxTokens: MAX_OUTPUT_TOKENS,
       });
       if (!answer) throw new UnavailableError('Pip is not available right now');
-      let parsed: { summary?: unknown; changes?: unknown } = {};
-      try {
-        parsed = JSON.parse(answer.content) as typeof parsed;
-      } catch {
-        parsed = {};
-      }
+      // An answer cut off (the model ran out of tokens) keeps the changes that arrived whole.
+      const parsed = readPipAnswer(answer.content);
       const proposed = validChanges(parsed.changes, refs, trip.currency, candidates);
       // Asked to fill one pin, Pip answers spots for that pin and nothing else.
       const changes = input.spotCandidates
         ? proposed.filter((change) => change.kind === 'addSpot')
         : proposed;
-      const summary = typeof parsed.summary === 'string' ? parsed.summary.trim().slice(0, 300) : '';
+      // A broken answer with nothing usable is a failure, not "no changes": no credit is spent and the person can
+      // ask again.
+      if (!parsed.complete && changes.length === 0) {
+        throw new UnavailableError('Pip could not finish an answer');
+      }
+      const summary = parsed.summary.trim().slice(0, 300);
       const id = deps.ids.newId();
       return deps.unitOfWork.run(async (tx) => {
         if (balance.next === 'top-up') {

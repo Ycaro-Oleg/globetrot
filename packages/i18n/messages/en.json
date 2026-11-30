@@ -264,20 +264,19 @@
   "legal": {
     "termsTitle": "Terms of use",
     "privacyTitle": "Privacy policy",
-    "draft": "Draft for review: placeholders in [brackets] are the owner's to fill in, and the final text needs a legal review before launch.",
     "back": "Back",
     "privacy": {
       "s1": {
         "h": "Who we are",
-        "p": "Globetrot is a trip-planning app operated by [owner: legal name and country]. Contact: [owner: contact email]."
+        "p": "Globetrot is a trip-planning app operated by Ycaro Pires Olegário Silva, in Brazil. Contact: ycaro.oleg@gmail.com."
       },
       "s2": {
         "h": "What we keep",
-        "p": "Your account: name and email address (from your sign-up or your Google account), a hash of your password if you set one, your settings, and what you put in Globetrot: trips, stops, costs, savings amounts, lists, day plans, photos, visas, Pip requests, community posts, comments and likes. We also keep the technical records the service needs: sessions, rate-limit counters, an audit log of changes that holds field names but never personal values, and error reports (the error and its stack trace, never request bodies, headers or your account data). We do not collect your live location. Photos have their location and camera data removed before they are stored."
+        "p": "Your account: name and email address (from your sign-up or your Google account), a hash of your password if you set one, your settings, and what you put in Globetrot: trips, stops, costs, savings amounts, lists, day plans, photos, visas, Pip requests and, when the community is available, posts, comments and likes. We also keep the origin of the visit in which you signed up (below), and the technical records the service needs: sessions, rate-limit counters, an audit log of changes that holds field names but never personal values, and error reports (the error and its stack trace, never request bodies, headers or your account data). We do not collect your live location. Photos have their location and camera data removed before they are stored."
       },
       "s3": {
-        "h": "Why",
-        "p": "To run the app you asked for: save and show your plans, calculate your savings answer, send account emails (confirmation, password reset and the emails about your free week), process payments, answer Pip, and keep the service secure and working. Under the Brazilian LGPD these uses rest on providing the service you asked for and on our legitimate interest in keeping it secure. Analytics and the Meta Pixel rely on your consent, which you can withdraw at any time."
+        "h": "Why, and on what basis",
+        "p": "To run the app you asked for: save and show your plans, calculate your savings answer, send account emails (confirmation, password reset and the emails about your free week), process payments, answer Pip, and keep the service secure and working. Under the Brazilian LGPD these uses rest on providing the service you asked for and on our legitimate interest in keeping it secure and knowing, in aggregate, how it is used. PostHog's cookie, the Meta Pixel and the interest list rely on your consent, which you can withdraw at any time."
       },
       "s4": {
         "h": "Sign in with Google",
@@ -285,41 +284,53 @@
       },
       "s5": {
         "h": "Who else handles it",
-        "p": "Hosting and database: Railway, [owner: region]. Email: Resend. Photo storage: [owner: provider]. Place search: Geoapify receives the text you search for and the map coordinates involved. Pip: when you ask Pip, the plan of that trip (title, dates, stops, nights, places, checklist labels, cost totals and savings amounts) is sent to DeepSeek to draft suggestions; never your name, email or other trips. Payments: Stripe, which receives your email and handles your card; we never see card numbers. Errors: Sentry, with the error and its stack trace only. Measurement: Plausible (cookieless, aggregate counts) and, only after you accept, PostHog (a few named events, no session recordings) and the Meta Pixel. Some of these providers are outside Brazil, so your data may be processed abroad under their data protection terms."
+        "p": "Railway hosts the app, the database and the photo storage (a Railway Bucket), in the United States (US East), for as long as we keep the data. Resend sends the account emails and the interest-list emails: it receives your email address and the email's content. Geoapify, for place search, receives the text you search for and the map coordinates involved. DeepSeek, when you ask Pip (optional): the plan of that trip (title, dates, stops, nights, places, checklist labels, cost totals and savings amounts) is sent to draft suggestions; never your name, email or other trips. Stripe, once payments are switched on, receives your email and handles your card; we never see card numbers. Sentry receives technical error reports: the error and its stack trace, with no IP address stored, its default filter for sensitive data on, and no user details. Some of these providers are outside Brazil, so your data may be processed abroad under their data protection terms."
       },
       "s6": {
-        "h": "What others see",
-        "p": "Trips are private. Community posts are seen by everyone or only your followers, as you choose; your name, handle and Pip are shown with them. A shared route is a copy of the stops and nights at that moment, without amounts unless you chose to show them. A trip you share by link can be opened by anyone with that link: its title, stops, countries, nights, the month you leave and how far your savings are, and amounts only if you choose. Never your name or exact dates. Stopping the share ends the link for good."
+        "h": "Measurement and cookies",
+        "p": "Each tool below runs only when we have set it up. PostHog counts how Globetrot is used: a few named steps (for example a trip created or a savings check-in) and the pages you open, each with the page's language only, never your name, email, trip content or amounts, and no session recordings. After you accept the banner it keeps a cookie (and browser storage) that recognises this browser on later visits. Plausible gives aggregate page counts without cookies. The Meta Pixel loads only after you accept: Meta then learns that this browser visited and reached a few steps (start planning, a saved plan, sign-up, the first trip, a shared trip), never your name or email from us. Your choice is kept in a cookie for 180 days and can be changed under Cookie preferences at the bottom of the home page."
       },
       "s7": {
-        "h": "How long",
-        "p": "Until you delete it, or until you delete your account. Deleting the account removes your trips, photos, posts, comments, likes, follows, settings and sessions. Audit log rows stay, without personal values. Backups and error reports are kept for [owner: retention period]."
+        "h": "Where a visit came from",
+        "p": "On the first page of a visit, your browser keeps the campaign tags of the address (utm_source, utm_medium, utm_campaign), the referring site's domain (never its full address) and the path of that first page, in the tab's session storage. They are deleted when you close the tab. If you join the interest list or create an account in that tab, they are stored with the entry or the account, so we know which channels bring people. No IP address and no full address are kept. Your account export includes them, and deleting your account removes them."
       },
       "s8": {
-        "h": "Your rights",
-        "p": "You can download everything in Settings → Your data (JSON, never passwords or tokens) and delete your account there. For anything else (correction, portability, objection, withdrawing consent, questions) write to [owner: contact email]. You can also complain to the ANPD, the Brazilian data protection authority."
+        "h": "The interest list",
+        "p": "If you join the interest list, we keep your email address, the language you chose, the origin of your visit (above) and when you gave your consent. No IP address. The basis is your consent. We first send an email to confirm it is you: an entry not confirmed within 7 days is deleted. A confirmed entry is kept until you unsubscribe or delete your account. Every email has a link to unsubscribe in one click. After you unsubscribe, the entry is deleted and only an irreversible hash of the email is kept, so that nothing more is sent to it."
       },
       "s9": {
-        "h": "Children",
-        "p": "Globetrot is not meant for children under [owner: minimum age]."
+        "h": "What others see",
+        "p": "Trips are private. When the community is available, posts are seen by everyone or only your followers, as you choose; your name, handle and Pip are shown with them. A shared route is a copy of the stops and nights at that moment, without amounts unless you chose to show them. A trip you share by link can be opened by anyone with that link: its title, stops, countries, nights, the month you leave and how far your savings are, and amounts only if you choose. Never your name or exact dates. Stopping the share ends the link for good."
       },
       "s10": {
+        "h": "How long",
+        "p": "Until you delete it, or until you delete your account. Deleting the account removes your trips, photos, posts, comments, likes, follows, settings, sessions and the origin of your visit. Audit log rows stay, without personal values. Interest-list entries follow the rules above."
+      },
+      "s11": {
+        "h": "Your rights",
+        "p": "You can download everything in Settings → Your data (JSON, never passwords or tokens) and delete your account there. For anything else (correction, portability, objection, withdrawing consent, questions) write to ycaro.oleg@gmail.com. You can also complain to the ANPD, the Brazilian data protection authority."
+      },
+      "s12": {
+        "h": "Children",
+        "p": "Globetrot is not meant for children."
+      },
+      "s13": {
         "h": "Changes",
-        "p": "We will say here, with a date, when this policy changes. Last change: [owner: date]."
+        "p": "We will say here, with a date, when this policy changes. Last change: 29 November 2026."
       }
     },
     "terms": {
       "s1": {
         "h": "The service",
-        "p": "Globetrot helps you plan trips: a map, days, a budget with a savings answer, lists, a passport of keepsake visas, an optional AI companion (Pip) and a community. It is offered by [owner: legal name]. Using it means you accept these terms."
+        "p": "Globetrot helps you plan trips: a map, days, a budget with a savings answer, lists, a passport of keepsake visas, an optional AI companion (Pip) and, when it is available, a community. It is offered by Ycaro Pires Olegário Silva. Using it means you accept these terms."
       },
       "s2": {
-        "h": "Plans and the free trial",
-        "p": "Every account starts with a 7-day free trial with no card. After it, paid plans (Explorer and Voyager) are billed monthly or yearly by our payment provider; you can cancel at any time and keep your plan until the end of the period paid. Without a plan the account becomes read-only: you can still see, export and delete your data. Extra Pip credits never expire. [owner: refund policy and the payment provider’s terms]"
+        "h": "Plans, the trip pass and Pip credits",
+        "p": "Every account starts with a free week with everything open, then stays on the free plan for good, with one active trip and fewer Pip credits. You can also pay for the Explorer or Voyager plan (monthly or yearly), a trip pass (one payment that opens everything paid on one trip and adds Pip credits to your account) or a pack of Pip credits. Prices are the ones shown on the plans page and at checkout, and promotion codes may apply. You can cancel a plan at any time and keep it until the end of the period paid. Your data is never deleted for lack of a plan: you can always see, export and delete it. Bought Pip credits never expire. If a payment is refunded in full, the trip pass it bought ends and the unspent credits of that purchase are removed. Payments are handled by Stripe under its terms."
       },
       "s3": {
         "h": "Estimates, not bookings",
-        "p": "Globetrot never books, sells or holds money. Costs are what you type; estimates are labelled ≈ and are not quotes. Pip’s suggestions are drafts you review; they can be wrong. Always check prices, availability and entry or visa rules on official sources. Globetrot visas and stamps are keepsakes, not documents."
+        "p": "Globetrot never books, sells or holds money. Costs are what you type; estimates are labelled ≈ and are not quotes. Pip is optional and everything works without it: it only proposes changes, nothing changes until you review and apply them, and you can undo them. Its suggestions can be wrong. Always check prices, availability and entry or visa rules on official sources. The passport, its visas and stamps are decorative keepsakes, never official documents, and a visit you mark is self-declared."
       },
       "s4": {
         "h": "Your account",
@@ -327,7 +338,7 @@
       },
       "s5": {
         "h": "Your content",
-        "p": "What you post stays yours. By posting in the community you let us show it to the audience you chose, and to copy a shared route into someone’s trip when they ask. Do not post what you have no right to share, other people’s private data or live location, hate, harassment, spam or anything illegal. We may hide or remove such content and close accounts that break these rules."
+        "p": "What you post stays yours. By posting in the community, when it is available, you let us show it to the audience you chose, and to copy a shared route into someone’s trip when they ask. Do not post what you have no right to share, other people’s private data or live location, hate, harassment, spam or anything illegal. We may hide or remove such content and close accounts that break these rules."
       },
       "s6": {
         "h": "Availability",
@@ -335,7 +346,7 @@
       },
       "s7": {
         "h": "Changes and law",
-        "p": "We may update these terms; we will say so here with a date. These terms are governed by [owner: governing law and venue]. Contact: [owner: contact email]."
+        "p": "We may update these terms; we will say so here with a date. Contact: ycaro.oleg@gmail.com."
       }
     }
   },
@@ -370,7 +381,13 @@
     },
     "pip": {
       "ask": "Ask Pip",
-      "title": "Pip"
+      "title": "Pip",
+      "chat": "Pip, chat about this trip",
+      "close": "Close",
+      "loading": "Opening your trip…",
+      "failed": "Pip could not open.",
+      "retry": "Try again",
+      "move": "Move the window: drag, or arrow keys (Shift resizes). Double-click puts it back."
     },
     "comingSoon": {
       "label": "Not available yet",
@@ -736,7 +753,7 @@
     "stopAria": "{place}, stop {index}",
     "stopOf": "STOP {index} OF {count}",
     "emptyTitle": "Where would you go first?",
-    "emptyCopy": "Search a place or use Pin and click the exact spot on the map.",
+    "emptyCopy": "Click a country on the map, search a place, or use Pin and click the exact spot.",
     "addStop": "+ Add a stop",
     "addHint": "Search a city above, or press Pin (P) and click the map: the pin lands on the exact spot and takes the place name.",
     "crow": "≈ {km} km as the crow flies",
@@ -866,7 +883,9 @@
       "tours": "Tours in {place}",
       "stays": "Stays in {place}",
       "label": "Partner links: Globetrot may earn a commission; prices are on the partner’s page."
-    }
+    },
+    "countryAdded": "{place} is on your trip. Click it again to take it out.",
+    "clusterAria": "{count, plural, one {# stop here} other {# stops here}}: {names}. Zoom in to tell them apart."
   },
   "daysPage": {
     "title": "Days",
@@ -1576,7 +1595,8 @@
       "copied": "Address copied.",
       "copyFailed": "Could not copy: select the address and copy it.",
       "note": "Only the start of the email is read. Costs come in as estimates for you to mark as paid. It uses a Pip credit."
-    }
+    },
+    "ideasMenu": "Ideas…"
   },
   "tripHub": {
     "metaTitle": "Trip",
@@ -1687,8 +1707,8 @@
     }
   },
   "consent": {
-    "title": "Help us measure our ads?",
-    "body": "With your OK we load the Meta Pixel to know which ads bring people to Globetrot. It sets cookies. Saying no changes nothing else.",
+    "title": "{tools, select, pixel {Help us measure our ads?} other {Help us improve Globetrot?}}",
+    "body": "{tools, select, pixel {With your OK we load the Meta Pixel to know which ads bring people to Globetrot. It sets cookies. Saying no changes nothing else.} posthog {With your OK, PostHog keeps a cookie so we can see how Globetrot is used from one visit to the next. We never send it your name, your email or what is in your trips. Saying no changes nothing else.} other {With your OK, we load the Meta Pixel to know which ads bring people to Globetrot, and PostHog keeps a cookie so we can see how Globetrot is used from one visit to the next. Both set cookies. We never send them your name, your email or what is in your trips. Saying no changes nothing else.}}",
     "privacy": "Privacy policy",
     "accept": "Accept",
     "reject": "Reject",
@@ -2175,6 +2195,8 @@
     "sidebarHide": "Collapse panel",
     "sidebarShow": "Open panel",
     "sidebarResize": "Resize the trip sections",
+    "mapResize": "Resize the map and the itinerary",
+    "mapResizeValue": "Map takes {share}% of the space",
     "overview": "Overview",
     "places": "Places",
     "itinerary": "Itinerary",
@@ -2196,6 +2218,53 @@
     "budgetSee": "See the budget",
     "noTrip": "Create a trip to start planning.",
     "goTrips": "Your trips",
-    "mapRegion": "Map of the trip"
+    "mapRegion": "Map of the trip",
+    "wheelOn": "Scroll to zoom · click outside the map to scroll the page",
+    "exploreTitle": "Explore {place}",
+    "photosFromPexels": "Photos from Pexels",
+    "photoCreditPexels": "Photo: {name} · Pexels",
+    "photoCreditWikimedia": "Photo: {name} · {license} · Wikimedia Commons",
+    "photoUnknownAuthor": "unknown author",
+    "photoFreeLicense": "free licence",
+    "photoCredits": "Photo credits",
+    "recommendedTitle": "Recommended places",
+    "recommendedNear": "Near {stop}",
+    "placeAdd": "Add {name} to your places to see",
+    "placeAddedShort": "{name} is in your places to see",
+    "placeAdded": "{name} added to your places to see, under “No day”",
+    "placeAddError": "That did not work. Try again in a moment.",
+    "mapOnly": "Show only the map",
+    "panelsShow": "Show the sections and the page"
+  },
+  "money": {
+    "title": "Trip money",
+    "total": "Trip total",
+    "saved": "Saved so far",
+    "savedShare": "{share} of the total",
+    "left": "Still to save",
+    "monthly": "A month",
+    "monthlyPlan": "your monthly plan",
+    "monthlyNeeded": "{amount} a month gets there in time",
+    "ready": "Ready by {month}",
+    "readyDone": "Everything is saved",
+    "readyNever": "Set a monthly amount to see when",
+    "noCosts": "Add costs to the budget to see how much to save and when.",
+    "seeBudget": "See the budget",
+    "savingsChart": "How your savings grow",
+    "savingsSummary": "{saved} saved of {goal}. With your plan you reach it by {date}.",
+    "savingsSummaryNoPlan": "{saved} saved of {goal}.",
+    "legendSaved": "Saved",
+    "legendPlan": "Plan",
+    "legendGoal": "Goal: the trip total",
+    "planShort": "At this pace the plan does not reach the goal before the trip.",
+    "byCategory": "Where the money goes",
+    "byStatus": "How much is settled",
+    "estimateNote": "≈ marks estimates: they will change.",
+    "tableDate": "Date",
+    "tableCategory": "Category",
+    "tableAmount": "Amount",
+    "tableShare": "Share",
+    "noCostsShort": "No costs yet",
+    "noCategories": "Your costs by category show here."
   }
 }

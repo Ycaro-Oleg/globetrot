@@ -4,9 +4,10 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { RouteStop } from '../../board/board-route';
 import { TRIP_HOME } from '../../_components/nav-model';
+import { MapSplitHandle, useDocumentFolded, useMapShare } from './map-split';
 import { SidebarDrawer, useDrawer } from './sidebar-drawer';
 import { useSections } from './sections-state';
 import { ExpandMapLink, TripJumpBar, TripSidebar, type WorkspaceDay } from './trip-sidebar';
@@ -86,11 +87,35 @@ export function TripWorkspace({
   const [selected, setSelected] = useState<string | null>(null);
   const [drawer, setDrawer] = useDrawer();
   const [sections, setSection] = useSections();
+  const [mapShare, setMapShare] = useMapShare();
+  const [documentFolded, setDocumentFolded] = useDocumentFolded();
+  const withMap = wide && Boolean(trip);
+  // Beside the map the drawer's one arrow shows the map alone: the drawer folds to its rail and the page folds
+  // away with it, and the same arrow brings both back. The page is only away while the drawer is folded too.
+  const folded = withMap && documentFolded && !drawer.open;
+  const contentId = useId();
+  const mapId = useId();
   const focusStopId = days.find((day) => day.index === activeDay)?.stopId ?? null;
+
+  // Going to a section (the sidebar, a day's link) while the page is folded away brings the page back: that is
+  // what the person asked to see.
+  const lastPath = useRef(pathname);
+  useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    if (documentFolded) setDocumentFolded(false);
+  }, [pathname, documentFolded, setDocumentFolded]);
+  useEffect(() => {
+    if (!documentFolded) return;
+    const unfold = () => setDocumentFolded(false);
+    window.addEventListener('hashchange', unfold);
+    return () => window.removeEventListener('hashchange', unfold);
+  }, [documentFolded, setDocumentFolded]);
 
   /** A pin was chosen: show that stop in the document's places. */
   const select = (stopId: string) => {
     setSelected(stopId);
+    if (documentFolded) setDocumentFolded(false);
     const target = document.getElementById(`stop-${stopId}`);
     if (onHome && target) {
       target.scrollIntoView({ block: 'center' });
@@ -104,10 +129,36 @@ export function TripWorkspace({
     <div
       className={styles.workspace}
       data-workspace-map={wide && trip ? '' : undefined}
-      // The drawer's width drives the first column; folded, it is a thin rail with the button to open it.
-      style={{ '--sidebar-width': drawer.open ? `${drawer.width}px` : '56px' } as CSSProperties}
+      data-document-folded={folded ? '' : undefined}
+      // The drawer's width drives the first column; folded, it is a thin rail with the button to open it. The
+      // document and the map share the rest by the map's share, which the edge between them drags.
+      style={
+        {
+          '--sidebar-width': drawer.open ? `${drawer.width}px` : '56px',
+          '--content-fr': `${Math.round((1 - mapShare) * 100)}fr`,
+          '--map-fr': `${Math.round(mapShare * 100)}fr`,
+        } as CSSProperties
+      }
     >
-      <SidebarDrawer state={drawer} onChange={setDrawer} footer={<ExpandMapLink />}>
+      <SidebarDrawer
+        state={drawer}
+        onChange={setDrawer}
+        footer={<ExpandMapLink />}
+        toggle={
+          withMap
+            ? {
+                hide: t('mapOnly'),
+                show: t('panelsShow'),
+                controls: contentId,
+                onToggle: () => {
+                  const open = !drawer.open;
+                  setDrawer({ ...drawer, open });
+                  setDocumentFolded(!open);
+                },
+              }
+            : undefined
+        }
+      >
         <TripSidebar
           tripTitle={trip?.title ?? null}
           days={days}
@@ -117,12 +168,24 @@ export function TripWorkspace({
           onItineraryOpen={(open) => setSection('itinerary', open)}
         />
       </SidebarDrawer>
-      <div className={styles.content}>
+      <div id={contentId} className={styles.content}>
         <TripJumpBar pathname={pathname} />
         {children}
       </div>
       {wide && trip ? (
         <TripMapPane
+          id={mapId}
+          handle={
+            // The map alone has no page to share the room with.
+            folded ? null : (
+              <MapSplitHandle
+                share={mapShare}
+                onChange={setMapShare}
+                contentId={contentId}
+                mapId={mapId}
+              />
+            )
+          }
           stops={stops}
           focusStopId={focusStopId}
           selectedId={selected}

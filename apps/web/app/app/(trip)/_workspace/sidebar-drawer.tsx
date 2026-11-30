@@ -98,12 +98,18 @@ export function SidebarDrawer({
   onChange,
   children,
   footer = null,
+  toggle,
 }: {
   state: DrawerState;
   onChange: (next: DrawerState) => void;
   children: ReactNode;
   /** Pinned under the sections while the drawer is open (the full map). */
   footer?: ReactNode;
+  /**
+   * What the drawer's one arrow does instead of folding the drawer alone: beside the map it folds the page too
+   * (the map alone) and brings both back. `controls` names everything it shows and hides.
+   */
+  toggle?: { hide: string; show: string; onToggle: () => void; controls: string } | undefined;
 }) {
   const t = useTranslations('workspace');
   const panelId = useId();
@@ -133,6 +139,13 @@ export function SidebarDrawer({
     event.preventDefault();
     onChange({ open: true, width });
   };
+  const toggleLabel = toggle
+    ? state.open
+      ? toggle.hide
+      : toggle.show
+    : state.open
+      ? t('sidebarHide')
+      : t('sidebarShow');
 
   return (
     <div
@@ -144,10 +157,10 @@ export function SidebarDrawer({
         type="button"
         className={styles.drawerToggle}
         aria-expanded={state.open}
-        aria-controls={panelId}
-        aria-label={state.open ? t('sidebarHide') : t('sidebarShow')}
-        title={state.open ? t('sidebarHide') : t('sidebarShow')}
-        onClick={() => onChange({ ...state, open: !state.open })}
+        aria-controls={toggle ? `${panelId} ${toggle.controls}` : panelId}
+        aria-label={toggleLabel}
+        title={toggleLabel}
+        onClick={() => (toggle ? toggle.onToggle() : onChange({ ...state, open: !state.open }))}
       >
         <span aria-hidden="true">{state.open ? '«' : '»'}</span>
       </button>

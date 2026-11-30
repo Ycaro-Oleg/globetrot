@@ -161,6 +161,17 @@ const BUDGET = {
     ceilingSlack: usd('775.00'),
   },
 };
+/** The savings history behind the money chart: what was typed in, then three weeks of check-ins. */
+const SAVINGS_HISTORY = {
+  currency: 'USD',
+  saved: usd('500.00'),
+  start: usd('200.00'),
+  weeks: [
+    { week: '2026-W44', amount: usd('100.00'), saved: usd('300.00') },
+    { week: '2026-W46', amount: usd('100.00'), saved: usd('400.00') },
+    { week: '2026-W48', amount: usd('100.00'), saved: usd('500.00') },
+  ],
+};
 const EXPENSES = [
   {
     id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8d01',
@@ -224,6 +235,61 @@ const DESTINATIONS = {
     photos:
       position === 0
         ? [{ mediaId: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c9f03', alt: 'Senso-ji gate' }]
+        : [],
+  })),
+};
+
+/**
+ * The trip's photos (ADR-0038) from the landing's local demo images: a stock cover and gallery, a photo per stop
+ * and an encyclopedia place with its licence, so the cover, the gallery and "Recommended places" are checked.
+ */
+const demoPhoto = (file, alt, source = 'pexels') => ({
+  url: `/demo/${file}.webp`,
+  thumbUrl: `/demo/${file}.webp`,
+  width: 1200,
+  height: 800,
+  alt,
+  color: '#7a5c3e',
+  credit: 'Ana Lima',
+  source,
+  pageUrl:
+    source === 'pexels'
+      ? 'https://www.pexels.com/photo/1/'
+      : 'https://commons.wikimedia.org/wiki/File:A.jpg',
+  license: source === 'pexels' ? null : 'CC BY-SA 4.0',
+});
+const TRIP_PHOTOS = {
+  cover: demoPhoto('kyoto-fushimi', 'Red torii gates on a mountain path'),
+  countryCode: 'JP',
+  // A stock photo (no place) and an encyclopedia place with its plus, as the gallery shows without stock photos.
+  gallery: [
+    { photo: demoPhoto('tokyo-shibuya', 'A crossing in Tokyo at night'), place: null },
+    {
+      photo: demoPhoto('hakone-torii', 'Hakone Shrine', 'wikimedia'),
+      place: {
+        name: 'Hakone Shrine',
+        latitude: 35.2048,
+        longitude: 139.0255,
+        url: 'https://en.wikipedia.org/wiki/Hakone_Shrine',
+        photo: demoPhoto('hakone-torii', 'Hakone Shrine', 'wikimedia'),
+        stopId: DESTINATIONS.destinations[0].id,
+      },
+    },
+  ],
+  stops: DESTINATIONS.destinations.map((stop, index) => ({
+    stopId: stop.id,
+    photo: index === 0 ? demoPhoto('tokyo-sensoji', 'Senso-ji') : null,
+    places:
+      index === 1
+        ? [
+            {
+              name: 'Kiyomizu-dera',
+              latitude: 34.9949,
+              longitude: 135.785,
+              url: 'https://en.wikipedia.org/wiki/Kiyomizu-dera',
+              photo: demoPhoto('kyoto-kiyomizu', 'Kiyomizu-dera', 'wikimedia'),
+            },
+          ]
         : [],
   })),
 };
@@ -534,6 +600,10 @@ const stub = createServer(async (request, response) => {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
     return reply(response, 200, MEMBERS);
   }
+  if (/^\/v1\/trips\/[^/]+\/savings\/history$/.test(url.pathname) && request.method === 'GET') {
+    if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
+    return reply(response, 200, SAVINGS_HISTORY);
+  }
   if (/^\/v1\/trips\/[^/]+\/habit$/.test(url.pathname) && request.method === 'GET') {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
     return reply(response, 200, HABIT);
@@ -551,6 +621,10 @@ const stub = createServer(async (request, response) => {
   if (/^\/v1\/trips\/[^/]+\/day-places$/.test(url.pathname) && request.method === 'GET') {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
     return reply(response, 200, DAY_PLACES);
+  }
+  if (/^\/v1\/trips\/[^/]+\/photos$/.test(url.pathname) && request.method === 'GET') {
+    if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
+    return reply(response, 200, TRIP_PHOTOS);
   }
   if (/^\/v1\/trips\/[^/]+\/checklist$/.test(url.pathname) && request.method === 'GET') {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
@@ -614,9 +688,13 @@ if (existsSync(resolve(webRoot, 'public'))) {
   cpSync(resolve(webRoot, 'public'), resolve(standalone, 'public'), { recursive: true });
 }
 let webLog = '';
+// Each copy of the app gets its own port. Two random picks could collide: the second copy then fails to bind and
+// both URLs reach the first one, so the Pip-off and community-on checks run against the wrong flags.
+const firstPort = 3300 + Math.floor(Math.random() * 400);
+let launched = 0;
 /** Starts the built app as the Docker image runs it, with the API pointed at the stand-in. */
 function launch(extraEnv = {}) {
-  const port = 3300 + Math.floor(Math.random() * 400);
+  const port = firstPort + launched++;
   const child = spawn('node', ['server.js'], {
     cwd: standalone,
     env: {
@@ -1097,7 +1175,8 @@ try {
       true,
       async (page) => {
         await go(page, `${base}/app/trip`);
-        await page.locator('main button', { hasText: '+' }).first().click();
+        // The days' own "+", not a recommended place's (those add at once, ADR-0038).
+        await page.locator('#itinerary button', { hasText: '+' }).first().click();
         await page.locator('#place-name').waitFor();
       },
       VIEWPORTS.desktop,
@@ -1868,11 +1947,34 @@ try {
       const nav = sidebarNav(page);
       const navBox = await nav.boundingBox();
       check(navBox !== null && navBox.width > 300, 'the wider sidebar did not grow on screen');
-      await page.getByRole('button', { name: ws.sidebarHide }).click();
-      check(!(await nav.isVisible()), 'the folded drawer still shows the sections');
-      const show = page.getByRole('button', { name: ws.sidebarShow });
+      // Beside the map the drawer's one arrow shows the map alone: the sections and the page fold away together,
+      // stay so on reload, and the same arrow brings both back.
+      const heading = page.getByRole('heading', { level: 1 }).first();
+      const mapWidth = async () => (await mapRegion.boundingBox())?.width ?? 0;
+      const sharedWidth = await mapWidth();
+      await page.getByRole('button', { name: ws.mapOnly }).click();
+      check(!(await nav.isVisible()), 'the map alone still shows the sections');
+      check(!(await heading.isVisible()), 'the map alone still shows the page');
+      check((await mapWidth()) > sharedWidth + 200, 'the map did not take the page’s room');
       check(
-        (await show.getAttribute('aria-expanded')) === 'false',
+        (await page.getByRole('button', { name: ws.panelsShow }).getAttribute('aria-expanded')) ===
+          'false',
+        'the arrow is not collapsed when the map is alone',
+      );
+      await page.reload();
+      await page.waitForLoadState('networkidle');
+      check(!(await heading.isVisible()), 'the map alone did not stay so on reload');
+      await page.getByRole('button', { name: ws.panelsShow }).click();
+      check(await sidebarNav(page).isVisible(), 'the sections did not come back');
+      check(await heading.isVisible(), 'the page did not come back');
+      // Without the map beside it, the arrow folds the sections alone and keeps the page.
+      await page.setViewportSize({ width: 1099, height: 800 });
+      await page.getByRole('button', { name: ws.sidebarHide }).click();
+      check(!(await sidebarNav(page).isVisible()), 'the folded drawer still shows the sections');
+      check(await heading.isVisible(), 'folding the drawer hid the page without the map');
+      check(
+        (await page.getByRole('button', { name: ws.sidebarShow }).getAttribute('aria-expanded')) ===
+          'false',
         'the folded toggle is not collapsed',
       );
       await page.reload();
@@ -2023,20 +2125,20 @@ try {
     }
 
     {
-      // Pip is off by default: no entry point anywhere and no page. With the flag on it appears and leads to
-      // the Pip page.
+      // Pip is off by default: no entry point anywhere and no page. With the flag on a floating button opens
+      // Pip's mini chat over the screen (no page change); Escape closes it and gives the focus back.
       for (const viewport of [VIEWPORTS.phone, VIEWPORTS.desktop]) {
         const off = await open('en', { signedIn: true, viewport });
         await go(off.page, `${base}/app/budget`);
         check(
-          (await off.page.getByRole('link', { name: shell.pip.ask, exact: true }).count()) === 0,
+          (await off.page.getByRole('button', { name: shell.pip.ask, exact: true }).count()) === 0,
           `the Pip entry point shows at ${viewport.width}px while the flag is off`,
         );
         await off.context.close();
 
         const on = await open('en', { signedIn: true, viewport });
         await go(on.page, `${pipBase}/app/budget`);
-        const entry = on.page.getByRole('link', { name: shell.pip.ask, exact: true });
+        const entry = on.page.getByRole('button', { name: shell.pip.ask, exact: true });
         check(
           (await entry.count()) === 1,
           `the Pip entry point is missing at ${viewport.width}px with the flag on`,
@@ -2047,18 +2149,26 @@ try {
           `the Pip entry point is under 44px at ${viewport.width}px`,
         );
         await entry.click();
-        // The floating button opens Pip on the screen's topic (here the budget).
-        await on.page.waitForURL((next) => next.pathname === '/app/pip');
-        // The URL changes before the page streams in behind the loading state: wait for the text itself.
+        // The chat opens in place, over the budget: the address does not change.
+        const chat = on.page.getByRole('dialog', { name: shell.pip.chat });
+        await chat.waitFor({ timeout: 10_000 }).catch(() => {});
+        check(await chat.isVisible(), `Pip's mini chat does not open at ${viewport.width}px`);
+        check(
+          new URL(on.page.url()).pathname === '/app/budget',
+          'the Pip button left the screen instead of opening the chat on it',
+        );
+        // The trip's context loads behind a short wait: then the box to ask in shows.
         const pipCopy = CATALOGS.en.pipPage;
-        await on.page
+        await chat
           .getByText(pipCopy.askLabel)
           .waitFor({ timeout: 10_000 })
           .catch(() => {});
         check(
-          await on.page.getByText(pipCopy.askLabel).isVisible(),
-          'the Pip page does not offer to ask Pip',
+          await chat.getByText(pipCopy.askLabel).isVisible(),
+          "Pip's mini chat does not offer to ask Pip",
         );
+        await on.page.keyboard.press('Escape');
+        check(!(await chat.isVisible()), "Escape does not close Pip's mini chat");
         await on.context.close();
       }
     }

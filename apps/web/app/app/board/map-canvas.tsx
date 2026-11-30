@@ -20,6 +20,7 @@ import { PIN, relabel, restyle, styleCountries, type MapStyleName } from './map-
 import styles from './world-map.module.css';
 import { fitPadding } from './fit-padding';
 import { legIconMarkup } from './leg-icon';
+import { CLUSTER_MAX_ZOOM, clusterPins, clusterZoomGain, spreadOffsets } from './pin-clusters';
 import { spotIconMarkup } from './spot-icon';
 
 export type Inset = { top: number; right: number; bottom: number; left: number };
@@ -68,6 +69,8 @@ type Props = {
    * the page over it still scrolls the page; the texts are the hint MapLibre shows.
    */
   cooperative?: { windows: string; mac: string; mobile: string } | null;
+  /** With `cooperative`: true hands the plain wheel to the map (the person clicked into it). */
+  wheelZoom?: boolean;
   text: {
     map: string;
     loading: string;
@@ -82,6 +85,8 @@ type Props = {
     spot: (name: string, kind: SpotKind, place: string) => string;
     pencilled: (name: string) => string;
     home: (name: string) => string;
+    /** A cluster of pins that overlap, for its button: "4 stops here: A, B, C and D. Zoom in to tell them apart." */
+    cluster: (names: readonly string[]) => string;
   };
   controllerRef: MutableRefObject<BoardMapController | null>;
   onSelect: (id: string) => void;
@@ -89,6 +94,8 @@ type Props = {
   /** A mini-pin was tapped: open its stop's card on that spot. */
   onOpenSpot: (stopId: string, index: number) => void;
   onPin: (longitude: number, latitude: number, name: string | null) => void;
+  /** With the Select tool and the map zoomed out: a click on a country, by its ISO code. */
+  onCountryClick?: ((iso: string) => void) | undefined;
   onZoom: (zoom: number) => void;
   onMove: () => void;
   /** The map has loaded and made its first fit: a move asked for now is not undone by it. */
@@ -110,8 +117,34 @@ type PinMarker = {
   name: string;
 };
 
+/** Pins that overlap, drawn as one marker with their count (see pin-clusters.ts). */
+type ClusterMarker = {
+  marker: MapLibreMarker;
+  el: HTMLDivElement;
+  count: HTMLSpanElement;
+  label: HTMLSpanElement;
+  button: HTMLButtonElement;
+  /** The lines from the cluster's point to each pin while they are fanned out. */
+  spokes: SVGSVGElement;
+  ids: readonly string[];
+};
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
 const DRAW_MS = 1100;
+/** Countries are picked by a click only while the map shows them whole; closer in, a click is about the city. */
+const COUNTRY_CLICK_MAX_ZOOM = 6;
 const COMET_MS = 2800;
+
+/** Whether two boxes on screen overlap, or come closer than `gapX` across / `gapY` down. */
+function overlaps(a: DOMRect, b: DOMRect, gapX = 0, gapY = 0): boolean {
+  return (
+    a.left < b.right + gapX &&
+    a.right > b.left - gapX &&
+    a.top < b.bottom + gapY &&
+    a.bottom > b.top - gapY
+  );
+}
 
 function reducedMotion() {
   if (typeof window === 'undefined') return true;
@@ -148,7 +181,12 @@ export function MapCanvas(props: Props) {
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerClass = useRef<typeof MapLibreMarker | null>(null);
   const pins = useRef(new Map<string, PinMarker>());
+  const clusterMarks = useRef(new Map<string, ClusterMarker>());
+  /** The cluster fanned out right now (its key), until the map moves or is clicked. */
+  const spread = useRef<string | null>(null);
   const legBadges = useRef<MapLibreMarker[]>([]);
+  /** The stops at each end of each leg badge, in the same order, so a badge inside a cluster can hide. */
+  const legBadgeEnds = useRef<[string, string][]>([]);
   const spotMarks = useRef<MapLibreMarker[]>([]);
   /** Room a docked card takes on the left, for the next fit only. */
   const extraLeft = useRef(0);
@@ -168,41 +206,250 @@ export function MapCanvas(props: Props) {
   const [error, setError] = useState(false);
   const { apiKey } = props;
 
-  // Labels: shown from z4 (always for the selected stop); one that would collide or slide under the panel hides
-  // or flips to the left. The selected stop wins.
+  /** A marker for pins that overlap: their count, the first one's name and how many more, one button. */
+  const makeCluster = (key: string, ids: readonly string[]): ClusterMarker => {
+    const Marker = markerClass.current!;
+    const el = document.createElement('div');
+    el.className = styles.cluster ?? '';
+    const spokes = document.createElementNS(SVG_NS, 'svg');
+    spokes.setAttribute('class', styles.clusterSpokes ?? '');
+    spokes.setAttribute('aria-hidden', 'true');
+    const bubble = document.createElement('span');
+    bubble.className = styles.clusterBubble ?? '';
+    const count = document.createElement('span');
+    count.className = styles.clusterCount ?? '';
+    bubble.append(count);
+    const label = document.createElement('span');
+    label.className = styles.clusterLabel ?? '';
+    label.setAttribute('aria-hidden', 'true');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = styles.clusterButton ?? '';
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      expandCluster(key);
+    });
+    el.append(spokes, bubble, label, button);
+    const marker = new Marker({ element: el, anchor: 'center' })
+      .setLngLat([0, 0])
+      .addTo(mapRef.current!);
+    return { marker, el, count, label, button, spokes, ids };
+  };
+
+  /**
+   * Groups the pins that would overlap at this zoom (pin-clusters.ts): each group shows as one marker with its
+   * count and its pins hide, or, while it is fanned out, its pins stand round its point on thin lines. A leg badge
+   * whose two stops are in one group hides too. Runs on every zoom and move, before the labels.
+   */
+  const updateClusters = () => {
+    const map = mapRef.current;
+    if (!map || !markerClass.current) return;
+    const { stops, selectedId, text } = latest.current;
+    const byId = new Map(stops.map((stop) => [stop.id, stop]));
+    const screen = stops.map((stop) => {
+      const point = map.project([stop.longitude, stop.latitude]);
+      return { id: stop.id, x: point.x, y: point.y };
+    });
+    const at = new Map(screen.map((point) => [point.id, point]));
+    const groups = clusterPins(screen).filter((group) => group.ids.length > 1);
+    const owner = new Map<string, string>();
+    const offsets = new Map<string, [number, number]>();
+    const keep = new Set<string>();
+    for (const group of groups) {
+      const key = group.ids.join('|');
+      keep.add(key);
+      let mark = clusterMarks.current.get(key);
+      if (!mark) {
+        mark = makeCluster(key, group.ids);
+        clusterMarks.current.set(key, mark);
+      }
+      const names = group.ids.map((id) => byId.get(id)?.label ?? '');
+      const fanned = spread.current === key;
+      mark.marker.setLngLat(map.unproject([group.x, group.y]));
+      mark.count.textContent = String(group.ids.length);
+      mark.label.textContent = `${names[0]} +${group.ids.length - 1}`;
+      mark.button.setAttribute('aria-label', text.cluster(names));
+      mark.button.setAttribute('aria-expanded', String(fanned));
+      if (selectedId && group.ids.includes(selectedId)) mark.el.dataset.selected = 'true';
+      else delete mark.el.dataset.selected;
+      if (fanned) mark.el.dataset.spread = 'true';
+      else delete mark.el.dataset.spread;
+      mark.el.style.zIndex = fanned ? '5' : mark.el.dataset.selected ? '4' : '2';
+      const ring = spreadOffsets(group.ids.length);
+      const lines: string[] = [];
+      group.ids.forEach((id, index) => {
+        owner.set(id, key);
+        if (!fanned) return;
+        const [dx, dy] = ring[index]!;
+        const point = at.get(id)!;
+        // Each pin's tip on the circle round the cluster's point, wherever its own place is.
+        offsets.set(id, [group.x + dx - point.x, group.y + dy - point.y]);
+        lines.push(`<line x1="0" y1="0" x2="${dx}" y2="${dy}" />`);
+      });
+      mark.spokes.innerHTML = lines.join('');
+    }
+    for (const [key, mark] of clusterMarks.current) {
+      if (keep.has(key)) continue;
+      mark.marker.remove();
+      clusterMarks.current.delete(key);
+    }
+    if (spread.current && !keep.has(spread.current)) spread.current = null;
+    for (const [id, pin] of pins.current) {
+      const offset = offsets.get(id);
+      const hidden = owner.has(id) && !offset;
+      pin.el.style.display = hidden ? 'none' : '';
+      pin.marker.setOffset(offset ?? [0, 0]);
+      if (offset) pin.el.dataset.fanned = 'true';
+      else delete pin.el.dataset.fanned;
+      pin.el.style.zIndex = offset ? '6' : id === selectedId ? '3' : '1';
+    }
+    // A leg badge is decoration (the route list says the same in words): it hides when both its stops are in one
+    // cluster, or when it would sit on a pin or a cluster, which far out is where it lands.
+    const markers = markerBoxes();
+    legBadges.current.forEach((badge, index) => {
+      const el = badge.getElement();
+      const [from, to] = legBadgeEnds.current[index] ?? [];
+      const inside = from !== undefined && owner.has(from) && owner.get(from) === owner.get(to!);
+      el.style.display = inside ? 'none' : '';
+      if (inside) return;
+      const box = el.getBoundingClientRect();
+      if (markers.some((marker) => overlaps(box, marker.box, 2, 2))) el.style.display = 'none';
+    });
+  };
+
+  /** Where each pin and folded cluster on show sits on screen: labels and leg badges keep off them. */
+  const markerBoxes = () => {
+    const boxes: { el: HTMLElement; box: DOMRect }[] = [];
+    for (const pin of pins.current.values()) {
+      if (pin.el.style.display !== 'none') {
+        boxes.push({ el: pin.el, box: pin.el.getBoundingClientRect() });
+      }
+    }
+    for (const mark of clusterMarks.current.values()) {
+      if (!mark.el.dataset.spread)
+        boxes.push({ el: mark.el, box: mark.el.getBoundingClientRect() });
+    }
+    return boxes;
+  };
+
+  /**
+   * A click on a cluster: zoom in just enough for its pins to part (clear of the panels), or, when zooming cannot
+   * (they share a spot, or the map is already close), fan them out round its point. A second click folds them back.
+   */
+  const expandCluster = (key: string) => {
+    const map = mapRef.current;
+    const mark = clusterMarks.current.get(key);
+    if (!map || !mark) return;
+    if (spread.current === key) {
+      spread.current = null;
+      updateLabels();
+      return;
+    }
+    const members = mark.ids
+      .map((id) => latest.current.stops.find((stop) => stop.id === id))
+      .filter((stop): stop is MapStop => stop !== undefined);
+    const room = padding();
+    const container = map.getContainer();
+    const gain = clusterZoomGain(
+      members.map((stop) => map.project([stop.longitude, stop.latitude])),
+      {
+        width: Math.max(1, container.clientWidth - room.left - room.right),
+        height: Math.max(1, container.clientHeight - room.top - room.bottom),
+      },
+      map.getZoom(),
+    );
+    if (gain > 0) {
+      const lngs = members.map((stop) => stop.longitude);
+      const lats = members.map((stop) => stop.latitude);
+      fit(
+        map,
+        [
+          [Math.min(...lngs), Math.min(...lats)],
+          [Math.max(...lngs), Math.max(...lats)],
+        ],
+        { maxZoom: CLUSTER_MAX_ZOOM, duration: reducedMotion() ? 0 : 700 },
+      );
+      return;
+    }
+    spread.current = key;
+    updateLabels();
+  };
+
+  // Labels: shown from z4 (always for the selected stop and for pins fanned out of a cluster). One that would
+  // slide under the panel, or cover another label, pin or cluster, flips to the left, and hides if that side is
+  // taken too: a name over a pin would keep that pin from a click. The selected stop wins, then clusters, then pins.
   const updateLabels = () => {
     const map = mapRef.current;
     if (!map || !host.current) return;
+    updateClusters();
     const { selectedId, inset } = latest.current;
     const zoom = map.getZoom();
     const right = host.current.getBoundingClientRect().right - inset.right;
     const boxes: DOMRect[] = [];
-    const order = [...pins.current.entries()].sort(
-      (a, b) => Number(b[0] === selectedId) - Number(a[0] === selectedId),
-    );
-    for (const [id, pin] of order) {
-      if (zoom < 4 && id !== selectedId) {
-        pin.label.style.display = 'none';
+    const markers = markerBoxes();
+    type Entry = {
+      label: HTMLSpanElement;
+      /** The pin or cluster the label belongs to, which it may touch. */
+      owner: HTMLElement;
+      rank: number;
+      always: boolean;
+      far: boolean;
+      gap: string;
+    };
+    const entries: Entry[] = [];
+    for (const [id, pin] of pins.current) {
+      if (pin.el.style.display === 'none') continue;
+      const fanned = pin.el.dataset.fanned === 'true';
+      const selected = id === selectedId;
+      entries.push({
+        label: pin.label,
+        owner: pin.el,
+        rank: selected ? 0 : fanned ? 1 : 3,
+        always: selected || fanned,
+        far: true,
+        gap: '38px',
+      });
+    }
+    for (const mark of clusterMarks.current.values()) {
+      if (mark.el.dataset.spread) {
+        mark.label.style.display = 'none';
         continue;
       }
-      pin.label.style.display = 'block';
-      pin.label.style.left = '38px';
-      pin.label.style.right = 'auto';
-      let box = pin.label.getBoundingClientRect();
-      if (box.right > right) {
-        pin.label.style.left = 'auto';
-        pin.label.style.right = '38px';
-        box = pin.label.getBoundingClientRect();
+      // A cluster's name shows at every zoom: far out is where clusters are.
+      entries.push({
+        label: mark.label,
+        owner: mark.el,
+        rank: mark.el.dataset.selected ? 0 : 2,
+        always: false,
+        far: false,
+        gap: '24px',
+      });
+    }
+    entries.sort((a, b) => a.rank - b.rank);
+    for (const entry of entries) {
+      const { label } = entry;
+      if (entry.far && zoom < 4 && !entry.always) {
+        label.style.display = 'none';
+        continue;
       }
-      const hit = boxes.some(
-        (other) =>
-          box.left < other.right + 4 &&
-          box.right > other.left - 4 &&
-          box.top < other.bottom + 2 &&
-          box.bottom > other.top - 2,
-      );
-      if (hit && id !== selectedId) {
-        pin.label.style.display = 'none';
+      const place = (side: 'right' | 'left') => {
+        label.style.left = side === 'right' ? entry.gap : 'auto';
+        label.style.right = side === 'right' ? 'auto' : entry.gap;
+        return label.getBoundingClientRect();
+      };
+      const free = (box: DOMRect) =>
+        !boxes.some((other) => overlaps(box, other, 4, 2)) &&
+        !markers.some((marker) => marker.el !== entry.owner && overlaps(box, marker.box));
+      label.style.display = 'block';
+      let box = place('right');
+      const underPanel = box.right > right;
+      if (underPanel || !free(box)) {
+        const left = place('left');
+        if (underPanel || free(left)) box = left;
+        else box = place('right');
+      }
+      if (!free(box) && entry.rank !== 0) {
+        label.style.display = 'none';
         continue;
       }
       boxes.push(box);
@@ -216,7 +463,11 @@ export function MapCanvas(props: Props) {
   };
   const hideTip = (pin: PinMarker, id: string) => {
     delete pin.el.dataset.hover;
-    pin.el.style.zIndex = latest.current.selectedId === id ? '3' : '1';
+    pin.el.style.zIndex = pin.el.dataset.fanned
+      ? '6'
+      : latest.current.selectedId === id
+        ? '3'
+        : '1';
   };
 
   const makePin = (stop: MapStop): PinMarker => {
@@ -372,6 +623,7 @@ export function MapCanvas(props: Props) {
     const Marker = markerClass.current;
     legBadges.current.forEach((marker) => marker.remove());
     legBadges.current = [];
+    legBadgeEnds.current = [];
     if (!Marker) return;
     stops.slice(0, -1).forEach((stop, i) => {
       if (!stop.legMode) return;
@@ -395,6 +647,7 @@ export function MapCanvas(props: Props) {
       legBadges.current.push(
         new Marker({ element: badge }).setLngLat(arc[Math.floor(arc.length / 2)]!).addTo(map),
       );
+      legBadgeEnds.current.push([stop.id, stops[i + 1]!.id]);
     });
   };
 
@@ -737,6 +990,8 @@ export function MapCanvas(props: Props) {
           setReady(true);
           syncPins();
           rebuildRoute(true);
+          // The leg badges are new: one between two clustered stops hides at once.
+          updateClusters();
           updateSpots();
           fit(
             map,
@@ -799,6 +1054,27 @@ export function MapCanvas(props: Props) {
           if (!disposed && name === 'WebGLNotSupportedError') setError(true);
         });
         map.on('click', (event) => {
+          // A click beside a fanned-out cluster folds it back, and does nothing else.
+          if (spread.current) {
+            spread.current = null;
+            updateLabels();
+            return;
+          }
+          // Selecting, with the map far enough out to see countries whole: a click picks (or drops) a country.
+          if (
+            latest.current.tool === 'select' &&
+            latest.current.onCountryClick &&
+            map!.getZoom() <= COUNTRY_CLICK_MAX_ZOOM &&
+            map!.getLayer('gt-countries-fill')
+          ) {
+            const country = map!.queryRenderedFeatures(event.point, {
+              layers: ['gt-countries-fill'],
+            })[0];
+            const iso = country?.properties?.iso;
+            if (typeof iso === 'string' && /^[A-Z]{2}$/.test(iso))
+              latest.current.onCountryClick(iso);
+            return;
+          }
           if (latest.current.tool !== 'pin' || latest.current.phone) return;
           const point = event.point;
           const feature = map!
@@ -818,6 +1094,10 @@ export function MapCanvas(props: Props) {
             event.lngLat.lat,
             nameOf(feature, latest.current.locale),
           );
+        });
+        // Moving the map (a drag, a zoom, a fly to a stop) folds a fanned-out cluster back.
+        map.on('movestart', () => {
+          if (spread.current) spread.current = null;
         });
         map.on('moveend', updateLabels);
         map.on('zoom', () => {
@@ -964,6 +1244,7 @@ export function MapCanvas(props: Props) {
     const resize = new ResizeObserver(() => mapRef.current?.resize());
     resize.observe(host.current);
     const allPins = pins.current;
+    const allClusters = clusterMarks.current;
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
@@ -971,8 +1252,12 @@ export function MapCanvas(props: Props) {
       resize.disconnect();
       allPins.forEach((pin) => pin.marker.remove());
       allPins.clear();
+      allClusters.forEach((mark) => mark.marker.remove());
+      allClusters.clear();
+      spread.current = null;
       legBadges.current.forEach((marker) => marker.remove());
       legBadges.current = [];
+      legBadgeEnds.current = [];
       latest.current.controllerRef.current = null;
       map?.remove();
       mapRef.current = null;
@@ -984,6 +1269,18 @@ export function MapCanvas(props: Props) {
   }, [apiKey]);
 
   const { stops, selectedId, styleName, locale, tool, visitedCountries, inset, pencilled } = props;
+
+  // A cooperative map (Ctrl + wheel to zoom) can be handed the wheel: once the person clicks into it, scrolling
+  // zooms the map; clicking back on the page gives the wheel back to the page.
+  const { wheelZoom } = props;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !props.cooperative) return;
+    if (wheelZoom) map.cooperativeGestures.disable();
+    else map.cooperativeGestures.enable();
+    // `cooperative` only matters at creation; the toggle follows `wheelZoom`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wheelZoom, ready]);
 
   // Pip's suggested stops: dashed, see-through pins with their name, until the proposal is applied. The route
   // panel lists the same suggestions in words, so these are decoration for pointer and screen alike.
@@ -1086,6 +1383,7 @@ export function MapCanvas(props: Props) {
     if (!ready) return;
     syncPins();
     rebuildRoute(false);
+    updateClusters();
     updateSpots();
     if (mapRef.current) {
       styleCountries(mapRef.current, latest.current.styleName, tripCountries(), visitedCountries);
@@ -1125,6 +1423,8 @@ export function MapCanvas(props: Props) {
 
   useEffect(() => {
     if (ready) updateLabels();
+    // Labels and clusters read everything else through `latest`; only these change where they can go.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, inset.right]);
 
   return (

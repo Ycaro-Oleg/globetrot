@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { getLocale } from 'next-intl/server';
 import { cache } from 'react';
 import { apiInternalUrl } from './api-proxy';
 import type { FetchOptions } from './stored-preferences';
@@ -6,10 +7,12 @@ import { sessionCookieHeader } from './stored-preferences';
 import {
   fetchDayPlaces,
   fetchDestinations,
+  fetchTripPhotos,
   fetchTrips,
   SELECTED_TRIP_COOKIE,
   type DayPlanData,
   type DestinationView,
+  type TripPhotos,
   type TripView,
 } from './trips';
 
@@ -45,4 +48,12 @@ export const loadCurrentDestinations = cache(async (): Promise<DestinationView[]
 export const loadCurrentDayPlaces = cache(async (): Promise<DayPlanData | null> => {
   const { options, trip } = await loadCurrentTrip();
   return options && trip ? fetchDayPlaces(options, trip.id) : null;
+});
+
+/** The current trip's photos, once per request: the cover, the gallery and the places share one call. */
+export const loadCurrentTripPhotos = cache(async (): Promise<TripPhotos | null> => {
+  const [{ options, trip }, locale] = await Promise.all([loadCurrentTrip(), getLocale()]);
+  return options && trip
+    ? fetchTripPhotos(options, trip.id, locale === 'pt-BR' ? 'pt-BR' : 'en')
+    : null;
 });

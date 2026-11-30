@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { KIT_TABS, type KitTab, type RouteStop } from '../../board/board-route';
 import { MapCanvas, type BoardMapController, type MapStop } from '../../board/map-canvas';
 import { kitCounts } from '../../board/pin-card';
@@ -21,11 +21,17 @@ const DAY_ZOOM = 7;
  * document never depends on it: every stop and day is in the list too.
  */
 export function TripMapPane({
+  id,
+  handle = null,
   stops,
   focusStopId,
   selectedId,
   onSelect,
 }: {
+  /** The region's id, which the edge between the document and the map controls. */
+  id?: string;
+  /** The draggable edge on the map's side next to the document. */
+  handle?: ReactNode;
   stops: readonly RouteStop[];
   /** The stop of the day being read; the map flies there when it changes. */
   focusStopId: string | null;
@@ -59,12 +65,48 @@ export function TripMapPane({
     if (stop) controller.current?.flyTo(stop.longitude, stop.latitude, DAY_ZOOM);
   }, [ready, focusStopId, stops]);
 
+  // A click into the map hands it the wheel (scroll zooms); a click anywhere else gives it back to the document.
+  const pane = useRef<HTMLDivElement>(null);
+  const [wheel, setWheel] = useState(false);
+  useEffect(() => {
+    if (!wheel) return;
+    const onDown = (event: PointerEvent) => {
+      if (!pane.current?.contains(event.target as Node)) setWheel(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setWheel(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [wheel]);
+
   return (
     <div
+      ref={pane}
+      id={id}
       className={`${boardStyles.stage} ${styles.mapPane}`}
+      data-wheel={wheel ? '' : undefined}
       role="region"
       aria-label={tw('mapRegion')}
+      onPointerDown={(event) => {
+        // The edge between the document and the map, and the buttons over the map (fold the page, expand the
+        // map), are not the map; its pins are.
+        const target = event.target as HTMLElement;
+        if (target.closest('[role="separator"]')) return;
+        if (target.closest('button, a') && !target.closest('.maplibregl-map')) return;
+        setWheel(true);
+      }}
     >
+      {handle}
+      {wheel ? (
+        <p className={styles.wheelHint} role="status">
+          {tw('wheelOn')}
+        </p>
+      ) : null}
       <MapCanvas
         stops={mapStops}
         pencilled={NONE}
@@ -78,8 +120,10 @@ export function TripMapPane({
         inset={NO_INSET}
         phone={false}
         apiKey={API_KEY}
-        // The document scrolls beside the map: the wheel scrolls it, Ctrl + wheel zooms the map.
+        // The document scrolls beside the map: the wheel scrolls it, Ctrl + wheel zooms the map, until the
+        // person clicks into the map; then the plain wheel zooms.
         cooperative={{ windows: t('coopWindows'), mac: t('coopMac'), mobile: t('coopMobile') }}
+        wheelZoom={wheel}
         controllerRef={controller}
         text={{
           map: t('mapLabel'),
@@ -93,6 +137,11 @@ export function TripMapPane({
           items: (count) => t('pinItems', { count }),
           pencilled: (name) => t('pip.pencilled', { name }),
           home: (name) => t('home', { name }),
+          cluster: (names) =>
+            t('clusterAria', {
+              count: names.length,
+              names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(names),
+            }),
         }}
         onSelect={onSelect}
         onOpenCard={(stopId) => onSelect(stopId)}

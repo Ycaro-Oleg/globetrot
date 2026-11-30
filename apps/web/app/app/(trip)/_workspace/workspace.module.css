@@ -19,13 +19,16 @@
 }
 
 .content {
+  /* Read by what spans the whole column edge to edge (the trip's cover banner). */
+  --content-pad-inline: 14px;
+  --content-pad-top: 0px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
   /* Room under the page for the floating "Map" button (the shell's padding already clears the bottom bar). */
-  padding: 0 14px 72px;
+  padding: var(--content-pad-top) var(--content-pad-inline) 72px;
 }
 
 /* --- Sidebar drawer (from 720 px): folds to a rail, its edge drags between 200 and 360 px --- */
@@ -234,6 +237,60 @@
   border-inline-start: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
 }
 
+/* The edge between the document and the map: a wide grip over the map's border, with a handle that is always
+   visible (so people know it drags) and a line that lights up on hover, focus and while dragging. */
+.mapResizer {
+  position: absolute;
+  inset-block: 0;
+  /* Inside the map's own edge: the map clips what overflows it. */
+  inset-inline-start: 0;
+  z-index: 6;
+  width: 14px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.mapResizer::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: transparent;
+  content: '';
+}
+
+.mapResizer::before {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 4px;
+  z-index: 1;
+  width: 8px;
+  height: 40px;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: var(--gt-primitive-radius-pill);
+  background: var(--gt-semantic-color-surface-card);
+  box-shadow: var(--gt-primitive-shadow-small);
+  content: '';
+  transform: translateY(-50%);
+}
+
+.mapResizer:hover::after,
+.mapResizer:focus-visible::after,
+.mapResizer[data-dragging]::after {
+  background: var(--gt-semantic-color-primary);
+}
+
+.mapResizer:hover::before,
+.mapResizer:focus-visible::before,
+.mapResizer[data-dragging]::before {
+  border-color: var(--gt-semantic-color-primary);
+}
+
+.mapResizer:focus-visible {
+  outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
+  outline-offset: 0;
+}
+
 .expand {
   position: absolute;
   inset-block-start: 16px;
@@ -391,7 +448,8 @@
   }
 
   .content {
-    padding: 24px 28px 72px;
+    --content-pad-inline: 28px;
+    --content-pad-top: 24px;
   }
 
   .mapButton {
@@ -400,11 +458,56 @@
 }
 
 @media (min-width: 1100px) {
+  /* The document and the map share the room by the dragged edge (`--content-fr`, `--map-fr`), each keeping 320 px. */
   .workspace[data-workspace-map] {
-    grid-template-columns: var(--sidebar-width, 232px) minmax(0, 1fr) minmax(360px, 42%);
+    grid-template-columns:
+      var(--sidebar-width, 232px) minmax(320px, var(--content-fr, 58fr))
+      minmax(320px, var(--map-fr, 42fr));
+  }
+
+  /* No text selection and no map gestures while the edge is dragged. */
+  .workspace:has(.mapResizer[data-dragging]) {
+    cursor: col-resize;
+    user-select: none;
   }
 
   .workspace[data-workspace-map] .content {
     padding-block-end: 0;
   }
+
+  /* The map alone (the drawer's arrow folded the drawer and the page): the whole width beside the rail. */
+  .workspace[data-workspace-map][data-document-folded] {
+    grid-template-columns: var(--sidebar-width, 232px) minmax(0, 1fr);
+  }
+
+  .workspace[data-document-folded] .content {
+    display: none;
+  }
+}
+
+/* The map has the wheel (the person clicked into it): a thin ring and a short note say so. */
+.workspace .mapPane[data-wheel]::after {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 2px solid var(--blue);
+  content: '';
+  pointer-events: none;
+}
+
+.wheelHint {
+  position: absolute;
+  inset-block-end: 16px;
+  inset-inline-start: 50%;
+  z-index: 6;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--gt-primitive-radius-pill);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
 }

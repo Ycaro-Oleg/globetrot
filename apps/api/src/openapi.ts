@@ -35,6 +35,7 @@ export function buildOpenApiDocument() {
       savings: {
         find: unreachable,
         listCheckins: unreachable,
+        listTripCheckins: unreachable,
         listMiles: unreachable,
         listTripMiles: unreachable,
       },
@@ -84,6 +85,8 @@ export function buildOpenApiDocument() {
       ids: { newId: unreachable, newToken: unreachable },
       cities: { search: unreachable },
       geocoding: { search: unreachable, reverse: unreachable, sights: unreachable },
+      photos: { search: unreachable },
+      notablePlaces: { near: unreachable },
       rateLimiter: { consume: unreachable },
       admins: { isAdmin: unreachable },
       metrics: { snapshot: unreachable },

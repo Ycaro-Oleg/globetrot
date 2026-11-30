@@ -16,6 +16,16 @@ export function OfflineSupport({ enabled }: { enabled: boolean }) {
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
+    // In development the code's file names do not change with their content, so a kept copy would hide every
+    // change (a page kept its old styles): no worker there, and one left from before is removed.
+    if (process.env.NODE_ENV !== 'production') {
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => Promise.all(registrations.map((worker) => worker.unregister())))
+        .catch(() => {});
+      void clearOfflineCopies();
+      return;
+    }
     if (!enabled) {
       void clearOfflineCopies();
       return;

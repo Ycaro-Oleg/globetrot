@@ -313,6 +313,8 @@ export interface SavingsReader {
   find(tripId: string): Promise<SavingsRecord | null>;
   /** The person's check-ins on the trip, newest week first (at most a year's worth). */
   listCheckins(tripId: string, userId: string): Promise<CheckinRecord[]>;
+  /** Everyone's check-ins on the trip added up per week, oldest week first (at most two years' worth). */
+  listTripCheckins(tripId: string): Promise<CheckinRecord[]>;
   /** The person's miles per programme (ADR-0030). */
   listMiles(
     userId: string,
@@ -768,6 +770,61 @@ export interface SightResult {
   readonly attribution: string;
 }
 
+// --- Photos ------------------------------------------------------------------------------------------
+
+/**
+ * A free photo to show with a place (ADR-0038): hotlinked from its provider, never stored. `credit` and `pageUrl`
+ * are how the photo is credited (the photographer or author, and the photo's own page there).
+ */
+export interface PlacePhoto {
+  /** About 1280-1920 px wide: covers. */
+  readonly url: string;
+  /** About 500-940 px wide: cards and thumbnails. */
+  readonly thumbUrl: string;
+  readonly width: number;
+  readonly height: number;
+  readonly alt: string;
+  /** The photo's average colour (`#rrggbb`), shown while it loads. */
+  readonly color: string | null;
+  readonly credit: string | null;
+  readonly source: 'pexels' | 'wikimedia';
+  readonly pageUrl: string;
+  /** The licence to name with it ("CC BY-SA 4.0"); `null` when the provider's own licence needs no notice. */
+  readonly license: string | null;
+}
+
+/** Stock photos of a destination by name (Pexels today). `null`: not configured or not answering. */
+export interface PhotoSearchPort {
+  search(
+    query: string,
+    options: { readonly language: string; readonly limit: number },
+  ): Promise<PlacePhoto[] | null>;
+}
+
+/** A place worth a visit near a point, with a photo of that very place. */
+export interface NotablePlace {
+  /** The encyclopedia article's title in the language asked for, without "(disambiguation)". */
+  readonly name: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  /** The article, for "read more". */
+  readonly url: string;
+  /** What kind of sight it is, by its description: covers prefer nature, then historic monuments. */
+  readonly kind: 'nature' | 'monument' | 'other';
+  readonly photo: PlacePhoto;
+}
+
+/**
+ * Notable places near a point, most notable first (Wikipedia today: articles with a free photo, longest first).
+ * `null`: not answering.
+ */
+export interface NotablePlacesPort {
+  near(
+    point: { readonly latitude: number; readonly longitude: number },
+    options: { readonly language: string; readonly limit: number },
+  ): Promise<NotablePlace[] | null>;
+}
+
 /** Counts requests per key in a short window. `true` when this one is allowed. */
 export interface RateLimiter {
   consume(key: string, limitPerMinute: number): boolean;
@@ -1088,5 +1145,7 @@ export interface Ports {
   readonly ids: IdGenerator;
   readonly geocoding: GeocodingPort;
   readonly cities: CityIndexPort;
+  readonly photos: PhotoSearchPort;
+  readonly notablePlaces: NotablePlacesPort;
   readonly rateLimiter: RateLimiter;
 }

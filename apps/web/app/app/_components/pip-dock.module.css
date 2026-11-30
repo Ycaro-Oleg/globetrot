@@ -1,0 +1,228 @@
+/* Pip's mini chat: a panel in the corner over the map and the trip's screens, opened by the floating button. */
+.fab {
+  position: fixed;
+  inset-inline-end: max(16px, env(safe-area-inset-right, 0px));
+  inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 29;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 16px 6px 8px;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: 999px;
+  background: var(--gt-semantic-color-surface-card);
+  color: var(--gt-semantic-color-text);
+  box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.45);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+.fab:hover {
+  transform: translateY(-2px);
+}
+
+.panel {
+  position: fixed;
+  inset-inline-end: max(16px, env(safe-area-inset-right, 0px));
+  inset-block-end: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 32px));
+  height: min(600px, calc(100vh - 140px));
+  overflow: hidden;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: 14px;
+  background: var(--gt-semantic-color-surface-page);
+  box-shadow:
+    0 24px 60px -16px rgb(0 0 0 / 0.45),
+    0 0 0 0.5px rgb(0 0 0 / 0.08);
+  outline: none;
+  /* Opens with a zoom out of Pip's button, like a Finder window. */
+  transform-origin: bottom right;
+  animation: pip-window-open 260ms cubic-bezier(0.2, 0.9, 0.25, 1.05) both;
+}
+
+/* On the full map the route panel is on the right: the window opens on the left. */
+.panel[data-side='left'] {
+  inset-inline: max(16px, env(safe-area-inset-left, 0px)) auto;
+  transform-origin: bottom left;
+}
+
+/* Moved or resized by the person: it keeps that place and size (set inline). */
+.panel[data-placed] {
+  max-height: none;
+  transform-origin: center;
+}
+
+.panel[data-state='closing'] {
+  animation: pip-window-close 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes pip-window-open {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.18);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pip-window-close {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(24px) scale(0.18);
+  }
+}
+
+/* The title bar: drag it to move the window (double-click puts it back in its corner). */
+.titlebar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border-block-end: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  background: var(--gt-semantic-color-surface-card);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.titlebar:active {
+  cursor: grabbing;
+}
+
+.grip {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--gt-semantic-color-input-border);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.close {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gt-semantic-color-text-secondary);
+  font: inherit;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--gt-semantic-color-track);
+  color: var(--gt-semantic-color-text);
+}
+
+/* The corner that resizes the window. */
+.resize {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(
+    135deg,
+    transparent 0 50%,
+    var(--gt-semantic-color-input-border) 50% 56%,
+    transparent 56% 66%,
+    var(--gt-semantic-color-input-border) 66% 72%,
+    transparent 72%
+  );
+}
+
+.message {
+  margin: 8px 40px 8px 0;
+  color: var(--gt-semantic-color-text-secondary);
+}
+
+.retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gt-semantic-color-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fab:focus-visible,
+.close:focus-visible,
+.retry:focus-visible,
+.panel:focus-visible {
+  outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
+  outline-offset: 2px;
+}
+
+.titlebar:focus-visible {
+  outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab {
+    transition: none;
+  }
+
+  .panel,
+  .panel[data-state='closing'] {
+    animation: none;
+  }
+}
+
+/* Phones: above the bottom bar; the chat takes the width and most of the height; the button shows Pip only. */
+@media (max-width: 719px) {
+  .fab {
+    inset-block-end: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .fab span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .panel {
+    inset-inline: 8px;
+    inset-block-end: calc(136px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-height: calc(100vh - 220px);
+  }
+}

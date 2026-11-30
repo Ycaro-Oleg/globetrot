@@ -33,6 +33,13 @@ import {
   fromDestination,
   type ApiDestination,
 } from './board-route';
+import {
+  countryKey,
+  countryPlace,
+  isCountryKey,
+  loadCountryPoints,
+  searchCountries,
+} from './country-places';
 import type { PipFill, PipSpotChange } from './pin-card';
 import { NO_PARTNERS, type Partners } from '../../../lib/partners';
 import {
@@ -45,6 +52,7 @@ import {
 import { MAP_STYLES, SWATCHES, type MapStyleName } from './map-styles';
 import { kitCounts, PinCard } from './pin-card';
 import { AskPipLink } from '../_components/ask-pip-link';
+import { openPipDock } from '../_components/pip-dock';
 import { VisaOverlay, type StampedVisa } from './visa-overlay';
 import { LegIcon } from './leg-icon';
 import styles from './world-map.module.css';
@@ -470,18 +478,22 @@ export function WorldMapBoard({
     const timer = window.setTimeout(async () => {
       setSearching(true);
       setSearchError(null);
+      // Countries come first and need no provider: they still answer while the city search is down.
+      const countries = searchCountries(text, locale, await loadCountryPoints());
+      if (abort.signal.aborted) return;
+      if (countries.length) setResults(countries);
       try {
         const params = new URLSearchParams({ query: text, language: locale });
         const response = await fetch(`/v1/places/search?${params}`, { signal: abort.signal });
         if (response.status === 429) {
-          setSearchError('busy');
+          if (!countries.length) setSearchError('busy');
           return;
         }
         if (!response.ok) throw new Error('search failed');
         const found = (await response.json()) as { places: ApiPlace[] };
-        setResults(found.places.map(fromApi));
+        setResults([...countries, ...found.places.map(fromApi)]);
       } catch {
-        if (!abort.signal.aborted) setSearchError('unavailable');
+        if (!abort.signal.aborted && !countries.length) setSearchError('unavailable');
       } finally {
         if (!abort.signal.aborted) setSearching(false);
       }
@@ -722,7 +734,30 @@ export function WorldMapBoard({
       .catch(() => undefined);
   };
 
+  /** A click on a country while selecting: it joins the trip as a stop, and a second click takes it out again. */
+  const toggleCountry = async (iso: string) => {
+    const key = countryKey(iso);
+    if (stops.some((stop) => stop.id === key)) {
+      removeStop(key);
+      return;
+    }
+    const point = (await loadCountryPoints()).get(iso);
+    if (!point) return;
+    const place = countryPlace(iso, locale, point);
+    commit((current) =>
+      current.some((stop) => stop.id === key) ? current : [...current, newStop(place)],
+    );
+    flash(t('countryAdded', { place: place.name }), true);
+  };
+
   const pickResult = (place: MapPlace) => {
+    // A country from the search is shown whole, not at city zoom.
+    if (isCountryKey(place.id)) {
+      addPlace(place, 4);
+      setQuery('');
+      setResults([]);
+      return;
+    }
     addPlace(place);
     setQuery('');
     setResults([]);
@@ -880,6 +915,8 @@ export function WorldMapBoard({
         inset={inset}
         phone={phone}
         apiKey={API_KEY}
+        // Picking countries by a click is for planning, not for the landing's demo.
+        onCountryClick={demo ? undefined : (iso) => void toggleCountry(iso)}
         cooperative={
           demo ? { windows: t('coopWindows'), mac: t('coopMac'), mobile: t('coopMobile') } : null
         }
@@ -896,6 +933,11 @@ export function WorldMapBoard({
           items: (count) => t('pinItems', { count }),
           pencilled: (name) => t('pip.pencilled', { name }),
           home: (name) => t('home', { name }),
+          cluster: (names) =>
+            t('clusterAria', {
+              count: names.length,
+              names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(names),
+            }),
         }}
         onSelect={select}
         onOpenCard={openCard}
@@ -1421,7 +1463,15 @@ export function WorldMapBoard({
                     <strong>{t('pip.suggestionsTitle', { count: pipSuggestion.count })}</strong>
                     <small>{t('pip.suggestionsBody', { count: pipSuggestion.stops.length })}</small>
                   </span>
-                  <Link href="/app/pip" className={styles.pipReview}>
+                  <Link
+                    href="/app/pip"
+                    className={styles.pipReview}
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                      // Review it in Pip's mini chat, on the map.
+                      if (openPipDock()) event.preventDefault();
+                    }}
+                  >
                     {t('pip.review')} <span aria-hidden="true">→</span>
                   </Link>
                 </div>

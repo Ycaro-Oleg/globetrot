@@ -58,3 +58,16 @@
   outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
   outline-offset: 2px;
 }
+
+/* Compact (inside a banner): a small field and a small button. */
+.form[data-compact] .row input,
+.form[data-compact] .save {
+  min-height: 36px;
+  font-size: 14px;
+}
+
+.form[data-compact] .save {
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+}

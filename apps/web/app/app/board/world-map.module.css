@@ -95,8 +95,11 @@
 }
 
 /* --- Pins: a teardrop anchored at its tip, with petals that fan out on hover or focus --- */
+/* A MapLibre marker must stay `position: absolute` (its transform puts it on the map). `relative` here tied with
+   MapLibre's own rule and won whenever this file loaded later (the trip's map pane): the pins then sat in the page's
+   flow, each pushed down by the ones before it, further off the more pins there were. */
 .pin {
-  position: relative;
+  position: absolute;
   width: 34px;
   height: 41px;
 }
@@ -193,6 +196,140 @@
   border-radius: 50% 50% 8px 8px;
   background: transparent;
   cursor: pointer;
+}
+
+/*
+ * --- Clusters: pins that would overlap, as one stacked marker with their count (pin-clusters.ts) ---
+ * A click zooms in until they part, or fans them out on thin lines when they share a spot.
+ */
+.cluster {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+}
+
+.clusterBubble {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.55);
+  transition:
+    transform 0.18s ease,
+    background-color 0.25s;
+  pointer-events: none;
+}
+
+/* Two pins peeking out behind: it reads as a stack, not as one stop. */
+.clusterBubble::before,
+.clusterBubble::after {
+  position: absolute;
+  inset: -2.5px;
+  z-index: -1;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--amber);
+  content: '';
+}
+
+.clusterBubble::before {
+  transform: translate(5px, -4px);
+  opacity: 0.85;
+}
+
+.clusterBubble::after {
+  transform: translate(9px, -8px);
+  opacity: 0.6;
+}
+
+.clusterCount {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* The selected stop is in the group: the group wears the selected colour. */
+.cluster[data-selected] .clusterBubble {
+  background: var(--red);
+}
+
+.cluster[data-selected] .clusterCount {
+  color: #fff;
+}
+
+.clusterLabel {
+  position: absolute;
+  left: 24px;
+  top: 6px;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #f8f9fa;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.4);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.clusterButton {
+  position: absolute;
+  inset: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.cluster:hover .clusterBubble {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.clusterButton:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Fanned out: the stack shrinks to a dot at the shared spot, thin lines lead to each pin. */
+.cluster[data-spread] .clusterBubble {
+  transform: scale(0.34);
+}
+
+.cluster[data-spread] .clusterCount {
+  visibility: hidden;
+}
+
+.cluster[data-spread] .clusterButton {
+  cursor: zoom-out;
+}
+
+.clusterSpokes {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.clusterSpokes line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clusterBubble {
+    transition: none;
+  }
 }
 
 /* The count of what the stop holds, on the pin's head (the head is turned 45°, the badge turns back). */
