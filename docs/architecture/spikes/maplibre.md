@@ -6,6 +6,7 @@
 - **Verdict: Go, with conditions.**
   - The visual identity, overlay architecture, world ⇄ region transition and mobile crosshair all work.
   - Two criteria are **not met yet**: 60 fps on a real phone GPU (not measurable in this environment) and first render under 2.5 s on 4G (3.4 s measured). Both have concrete fixes, listed below.
+- **Later:** the product did not adopt Protomaps. Since #76 the board draws Geoapify's hosted OSM vector style, recoloured at runtime, so the tile endpoint and the self-hosted glyphs and sprites below were not built, and the map has no globe view. See [ADR-0003, "Later changes"](../adr/0003-map-stack.md#later-changes).
 
 ## What was built
 

@@ -4,6 +4,7 @@
 - **Date:** 2026-11-07
 - **Code:** branch `spike/issue-3-places-geonames` (commit `8f5e070`), folder `spikes/places/`: `import.sh`, `import.sql`, `bench.sql`, `names-check.sql`. Throwaway; not merged.
 - **Verdict: Go.** Search latency is ~15× below the target, the hierarchy works, and 28 of 30 pt-BR names are right out of the box. The two misses are pt-PT spellings, which a small curated override table will fix.
+- **Later:** no PostGIS `place` table was built. Since #137 city search is a built-in index of GeoNames `cities15000` that the API keeps in memory (`apps/api/src/cities.ts`), with Portuguese names for popular cities from the domain's `POPULAR_PLACES` instead of an override table, and no monthly refresh job. See [ADR-0003, "Later changes"](../adr/0003-map-stack.md#later-changes).
 
 ## What was built
 
@@ -58,6 +59,6 @@ Raw outputs: [`places/search-bench.txt`](places/search-bench.txt) (sample result
 
 ## Still open
 
-- Choose the managed geocoder (#4) for addresses and POIs, with caching rules.
-- Measure latency through the API (HTTP + JSON) once `apps/api` has a database adapter. Expect a few extra ms.
-- Seed the pt-BR override list.
+- Choose the managed geocoder (#4) for addresses and POIs, with caching rules. (Done: Geoapify, built in #86.)
+- Measure latency through the API (HTTP + JSON) once `apps/api` has a database adapter. Expect a few extra ms. (Superseded: the city index is in memory, #137.)
+- Seed the pt-BR override list. (Superseded: Portuguese names for popular cities come from `POPULAR_PLACES`.)

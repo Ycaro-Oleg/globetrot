@@ -25,7 +25,7 @@ Validate the core question: *does planning on a map, combined with an honest "ca
 | Trip readiness stamps (visa page) + celebration | Essential MVP | Motivation | S | Milestones | Low |
 | Example trips (duplicable) | Essential MVP | First session value | S | Trips | Low |
 | Light/dark themes | Essential MVP | Quality | S | Tokens | Low |
-| Landing page with **mock** pricing | Essential MVP | Acquisition | M | Tokens, i18n | Low |
+| Landing page with **mock** pricing (the real prices since the pricing was approved: ADR-0019, 0023, 0033) | Essential MVP | Acquisition | M | Tokens, i18n | Low |
 | Pip v1 (trip sketch + fill empty days) behind a feature flag | Essential MVP (last) | Differentiator | L | Budget, itinerary, AI port | Medium (cost, quality) |
 | Account passport + self-declared country stamps, basic profile | Initial public release | Identity | M | Trips | Low |
 | Stripe subscriptions + entitlements | Initial public release | Revenue | L | Approved pricing | Medium |
@@ -40,7 +40,7 @@ Validate the core question: *does planning on a map, combined with an honest "ca
 
 ## Why social, ranks and MCP are excluded from the MVP
 
-They need real users, moderation and a stable domain, and they don't answer the core validation question. The architecture prepares for them (application layer, XP ledger, scopes) without building them.
+They need real users, moderation and a stable domain, and they don't answer the core validation question. The architecture prepares for them (application layer, XP ledger, scopes) without building them. Two items were later built ahead of plan at the owner's request: the community ([ADR-0013](../architecture/adr/0013-community.md), hidden behind `FEATURE_COMMUNITY` until it has enough people) and planning a trip together ([ADR-0024](../architecture/adr/0024-trip-members.md)).
 
 ## MVP acceptance criteria (release candidate)
 
@@ -50,7 +50,7 @@ They need real users, moderation and a stable domain, and they don't answer the 
 - The savings answer sentence is correct for the edge cases in [`business-rules.md`](business-rules.md#savings-plan).
 - Every map action has a keyboard or non-map path. Automated axe checks pass and a manual WCAG 2.2 AA review is done.
 - Pip proposals can be previewed, partially applied and undone. The app is fully usable with Pip disabled.
-- The landing pricing is driven by config and visibly marked as placeholder.
+- The landing pricing is driven by config (the domain's price tables). It was to be marked as a placeholder; since the pricing was approved ([ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), [ADR-0023](../architecture/adr/0023-free-plan-trip-pass-and-prices-in-reais.md), [ADR-0033](../architecture/adr/0033-pricing-adjustments-before-launch.md)) it shows the real prices.
 
 ## Validation questions (usability testing)
 

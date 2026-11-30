@@ -20,3 +20,8 @@ Before a paid launch the team needs to know two things it could not see: when th
 - The privacy policy must name Sentry and PostHog (owner review).
 - Errors handled as product answers (404, 409, 422) are not reported; only unexpected ones are.
 - The admin metrics screen (planned) reads the database, so it does not depend on PostHog being configured.
+
+## Later changes
+- #170 ([ADR-0031](0031-partner-links-and-metrics.md)): the admin metrics screen is built and reads the database.
+- #207 (#190) and #217 (#192): two more events for the interest list ([ADR-0037](0037-interest-list.md)), `lead_submitted` (the form is sent) and `lead_captured` (the address is confirmed). A browser marked with `?interno=1`, or an admin's, sends nothing.
+- #210 (#204): a confirmation or reset email that fails is reported as `EmailDeliveryFailed` with its template and error code only.

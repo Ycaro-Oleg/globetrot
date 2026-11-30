@@ -4,7 +4,7 @@ Every environment variable the project reads, in one place. [`.env.example`](../
 
 ## Rules
 
-- **Only entry points and config modules read the environment** (`apps/api/src/config.ts`, `packages/db/src/config.ts`, `apps/web/lib/api-proxy.ts`, `apps/web/i18n/request.ts`). They validate once and pass typed settings inward ([`coding-standards.md`](coding-standards.md#configuration-logging-and-security)).
+- **Only entry points and config modules read the environment**: `apps/api/src/config.ts` and `apps/worker/src/config.ts` (with the shared readers in `packages/db/src/config.ts` and `packages/storage`), and on the web `apps/web/lib/api-proxy.ts`, `apps/web/lib/flags.ts`, `apps/web/lib/partners.ts` and `apps/web/instrumentation.ts`. They validate once and pass typed settings inward ([`coding-standards.md`](coding-standards.md#configuration-logging-and-security)). Exceptions today: `apps/api/src/migrate.ts` reads `MIGRATIONS_FOLDER`; the web's build-time `NEXT_PUBLIC_*` values are read where they are used (`apps/web/lib/analytics.ts`, `apps/web/instrumentation-client.ts` and the two map components); and the web reads `NODE_ENV` wherever it sets a cookie.
 - **Errors name the setting, never its value.** A bad value stops the process at startup with `Invalid configuration: <NAME …>`.
 - **An empty value counts as unset** (`KEY=` in a `.env` file does not override a default).
 - **Secrets only live in the environment of the running service** (Railway's service variables in production). The values in `.env.example` are local defaults for local Docker services, not secrets. Never commit a real secret, in code, docs, tests or a handoff.
@@ -17,6 +17,7 @@ Every environment variable the project reads, in one place. [`.env.example`](../
 |---|---|---|---|
 | `NODE_ENV` | `development` | `production` | `production` enables the strict rules in this table; `test` is used by the test suites |
 | `PORT` (or `API_PORT`) | `4000` | set by the platform | HTTP port. `PORT` wins; `API_PORT` is the local `.env` name |
+| `MIGRATIONS_FOLDER` | `../migrations` from the bundle (`/app/migrations` in the image) | leave unset | Read only by the release step (`node dist/migrate.js`, `apps/api/src/migrate.ts`): where the SQL migrations are. The image ships them there |
 | `DATABASE_URL` | local compose database (`.env.example`) | **required** | `postgres://user:pass@host:port/db`. Shared with `@globetrot/db` |
 | `BETTER_AUTH_SECRET` | the public development secret, with a warning | **required**, at least 32 characters, never the default | Signs and encrypts auth data. Generate with `openssl rand -base64 32`. Changing it signs everyone out |
 | `BETTER_AUTH_URL` | `http://localhost:3000` | **required**, `https` | The public origin of the **web** app (not the API) |
@@ -76,8 +77,8 @@ Semantics, error codes and the trust model for the client address: [`authenticat
 | `NEXT_PUBLIC_SENTRY_DSN` | unset | build argument, optional | Browser errors, loaded on demand (`instrumentation-client.ts`). Unset: nothing loads |
 | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` | unset, `https://eu.i.posthog.com` | build arguments, optional | Product analytics: the named conversion events only, no autocapture and no session recording. Cookieless (no cookie, no storage) until the visitor accepts the consent banner, then a cookie. The project must have cookieless mode switched on. Dashboard and filters: [analytics](analytics.md). Unset: nothing loads |
 | `NEXT_PUBLIC_META_PIXEL_ID` | unset | build argument, optional | The Meta Pixel for ad conversions, loaded **only after the visitor accepts** the consent banner. Unset: no banner, nothing loads |
-| `NEXT_PUBLIC_GEOAPIFY_API_KEY` | unset | build argument of the web image | A **public** Geoapify key for the board's map tiles (place search goes through the API since #75). It is written into the browser bundle **at build time** (so it is a Docker build argument, not a runtime setting) and Next.js reads it from `apps/web/.env.local`, never from the root `.env`. Restrict it to the site's domains in the Geoapify dashboard. Unset: the board still opens and place search says it is unavailable. Never a secret: do not reuse it for a server key |
-| `NODE_ENV` | — | `production` | Sets the `Secure` flag on the language cookie. `next dev` and `next start` set it themselves |
+| `NEXT_PUBLIC_GEOAPIFY_API_KEY` | unset | build argument of the web image | A **public** Geoapify key for the board's map tiles (place search goes through the API since #75). It is written into the browser bundle **at build time** (so it is a Docker build argument, not a runtime setting) and Next.js reads it from `apps/web/.env.local`, never from the root `.env`. Restrict it to the site's domains in the Geoapify dashboard. Unset: the map does not load and says so ("The map could not load…"), while the board's search and list still build the route. Never a secret: do not reuse it for a server key |
+| `NODE_ENV` | — | `production` | Sets the `Secure` flag on every cookie the web sets (language, current trip, events). Anything else registers no service worker and removes one left from before. `next dev` and `next start` set it themselves |
 | `PORT` | `3000` | set by the platform | HTTP port of the standalone server (images default to 3000). For `next dev`, `PORT=3001 pnpm --filter @globetrot/web dev` |
 | `HOSTNAME` | `0.0.0.0` in the image | — | Bind address of the standalone server |
 | `NEXT_TELEMETRY_DISABLED` | `1` in the image | — | Disables Next.js telemetry |

@@ -21,3 +21,6 @@ Travellers lose their connection exactly when they need the plan: on a plane, ab
 ## Consequences
 - A deployment changes the static files' names; old cached ones are left until the cache version (`globetrot-trip-v1`) is bumped, which deletes older caches on activation.
 - Offline editing and saved map tiles are possible follow-ups.
+
+## Later changes
+- #187 ([ADR-0035](0035-trip-workspace.md)): the five saved screens are `/app/today`, `/app/trip` (the trip's document, with the itinerary that replaced `/app/days`), `/app/board`, `/app/budget` and `/app/lists`, and the cache is `globetrot-trip-v2`.

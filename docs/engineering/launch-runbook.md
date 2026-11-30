@@ -2,14 +2,17 @@
 
 How to put Globetrot in production on Railway ([ADR-0034](../architecture/adr/0034-hosting-on-railway.md)), and what must be true before the first visitor arrives. Every setting is described in [`configuration.md`](configuration.md); secrets live only in Railway's service variables, never in the repository, a document or a chat.
 
+**Status (2026-11-30):** production is live on Railway at globetrot.com.br and deploys from `main` (release v0.5.0). The steps below set up an environment from scratch. Not confirmed in the repository: the database's daily backups and a restore test, and the client address check (step 5 of section 4; #194 scripts it). What is still open for the owner is tracked in [current-state](../agents/current-state.md#owner-dependent-items).
+
 ## 1. Decisions only the owner can make
 
-Nothing below can be done by an agent; each blocks the public launch.
+Nothing below can be done by an agent. Rows marked done are in place in production.
 
 | Item | What is needed |
 |---|---|
-| Hosting and domain | A Railway account (Hobby to start), the domain with its DNS on a provider that allows a CNAME at the root (Cloudflare), TLS (Railway issues it) |
-| Database | Railway PostgreSQL 17 with PostGIS on a volume, daily backups switched on and a restore tested |
+| Hosting and domain | Done: Railway, at globetrot.com.br (the domain's DNS on a provider that allows a CNAME at the root, such as Cloudflare; Railway issues TLS) |
+| Database | Railway PostgreSQL 17 with PostGIS on a volume (running); daily backups switched on and a restore tested (not confirmed) |
+| Google sign-in | Done: a Google OAuth client, with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the api; the owner confirmed it works in production on 2026-11-30 |
 | Email | Resend: a verified sending domain (SPF, DKIM, DMARC), an API key with sending access as `RESEND_API_KEY` (api and worker), and `EMAIL_FROM` |
 | Photo storage | A Railway Bucket, private, with its credentials in `S3_*` |
 | Pip | A new DeepSeek key (rotate the one shared in chat). Pip runs on DeepSeek only; `ANTHROPIC_API_KEY` stays unset ([ADR-0022](../architecture/adr/0022-backup-ai-provider.md)) |
@@ -26,17 +29,19 @@ One project, region US East. The three app services are created from the GitHub 
 | `Postgres` | none (PostGIS template or `postgis/postgis:17-3.7` with a volume) | 5432 | — | Others read `${{Postgres.DATABASE_URL}}`. Backups: the volume's Backups tab, daily |
 | Bucket | none (Railway Bucket) | — | — | Private. Its Credentials tab gives the `S3_*` values; `S3_FORCE_PATH_STYLE=false` (try `true` if uploads fail) |
 | `api` | `apps/api/Dockerfile` | 4000 | `/ready` (checks the database) | **Pre-deploy command: `node dist/migrate.js`** (applies migrations, safe to repeat). No public domain. `CLIENT_IP_HEADER=x-real-ip` |
-| `worker` | `apps/worker/Dockerfile` | — | none | Hourly housekeeping and the weekly reminders ([ADR-0017](../architecture/adr/0017-worker-housekeeping.md)); one instance |
+| `worker` | `apps/worker/Dockerfile` | — | none | Hourly housekeeping, the free-week emails and the weekly reminders ([ADR-0017](../architecture/adr/0017-worker-housekeeping.md)); one instance |
 | `web` | `apps/web/Dockerfile` | 3000 | `/` | The only public service, on the custom domain. `API_INTERNAL_URL=http://${{api.RAILWAY_PRIVATE_DOMAIN}}:4000`. `NEXT_PUBLIC_*` values are **build arguments**: change one, redeploy |
 
 The browser reaches `/api/auth/*` and `/v1/*` through the web service ([ADR-0010](../architecture/adr/0010-web-proxies-the-api.md)). The worker can reuse the API's values with references such as `${{api.RESEND_API_KEY}}`.
+
+There is no tile server to run: the map's tiles come from Geoapify's hosted service (its `osm-bright` style, keyed by the public `NEXT_PUBLIC_GEOAPIFY_API_KEY`, in `apps/web/app/app/board/map-canvas.tsx`), and place search goes through the api to Geoapify's API (`GEOAPIFY_API_KEY`). The self-hosted Protomaps tiles that [ADR-0003](../architecture/adr/0003-map-stack.md) planned were never built.
 
 ## 3. Settings that production refuses to start without
 
 - **API:** `DATABASE_URL`, `BETTER_AUTH_SECRET` (32+ characters, not the dev one), `BETTER_AUTH_URL` (https, the public web origin), `RESEND_API_KEY` (or `SMTP_HOST`), `EMAIL_FROM`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (not the dev pair), `CLIENT_IP_HEADER` (`x-real-ip` on Railway).
 - **Worker:** `DATABASE_URL`, the same `S3_*`, `RESEND_API_KEY` (or `SMTP_HOST`), `EMAIL_FROM` and an https `BETTER_AUTH_URL` (the trial emails and the weekly reminders).
-- **Web:** `API_INTERNAL_URL`.
-- Optional: `GEOAPIFY_API_KEY` (place search; without it search says it is unavailable) and `NEXT_PUBLIC_GEOAPIFY_API_KEY` (map tiles, restricted to the domain), `DEEPSEEK_API_KEY` with `DEEPSEEK_MODEL=deepseek-flash`, the `STRIPE_*` group, `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`, `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`, `NEXT_PUBLIC_META_PIXEL_ID`.
+- **Web:** `API_INTERNAL_URL`. Not enforced at start: without it the web looks for the API at `http://localhost:4000`, and every signed-in page fails.
+- Optional: `GEOAPIFY_API_KEY` (place search; without it search says it is unavailable) and `NEXT_PUBLIC_GEOAPIFY_API_KEY` (map tiles, restricted to the domain; without it the map does not load), `DEEPSEEK_API_KEY` with `DEEPSEEK_MODEL=deepseek-flash`, the `STRIPE_*` group, `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`, `WIKIMEDIA_USER_AGENT` (the app's name and a contact) and `PEXELS_API_KEY` (destination photos), `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`, `NEXT_PUBLIC_META_PIXEL_ID`, and the web's flags `FEATURE_PIP`, `FEATURE_COMMUNITY` and `FEATURE_INTEREST_LIST` (each off unless `true`).
 - Resend API: `RESEND_API_KEY=<the re_ key>` on the api, and `${{api.RESEND_API_KEY}}` on the worker. Railway's trial plan blocks outgoing SMTP, so email goes over Resend's HTTPS API; `SMTP_*` stays only as the development fallback. The free plan sends 100 emails a day; move to a paid plan before the weekly reminders reach about 80 people, since they go out on the same day.
 
 ## 4. First deploy, in order

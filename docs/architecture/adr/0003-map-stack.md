@@ -1,6 +1,6 @@
 # 0003. Map stack: MapLibre + OSM (Protomaps) + own places DB
 
-- Status: Accepted. Spike #2 validated the map visually and functionally, and spike #3 validated places search (2026-11-07). A real-device frame-rate check is still pending. See [`../spikes/maplibre.md`](../spikes/maplibre.md) and [`../spikes/places.md`](../spikes/places.md).
+- Status: Accepted; amended by #76 and #137: the basemap is Geoapify's hosted vector style, not a self-hosted Protomaps planet, and city search runs on a built-in GeoNames index, not a PostGIS places table (see [Later changes](#later-changes)). Spike #2 validated the map visually and functionally, and spike #3 validated places search (2026-11-07). A real-device frame-rate check is still pending. See [`../spikes/maplibre.md`](../spikes/maplibre.md) and [`../spikes/places.md`](../spikes/places.md).
 - Date: 2026-11-07
 
 ## Context
@@ -29,3 +29,12 @@ The map is the flagship feature. It needs a custom "poster" style in light and d
 
 ## Consequences
 We own the tile hosting: object storage, a small tile server and a CDN. We must maintain the style, refresh the planet build periodically, and keep a country-polygon layer for highlights. The map bundle must be code-split, so pages without the map don't pay for it.
+
+## Later changes
+- #76 (2026-11-10, the starter board of #75): the basemap is **Geoapify's hosted vector style** (`https://maps.geoapify.com/v1/styles/osm-bright/style.json`, OpenStreetMap data), loaded in `apps/web/app/app/board/map-canvas.tsx` with a public browser key (`NEXT_PUBLIC_GEOAPIFY_API_KEY`) that is written into the bundle at build time and restricted to the site's domains in Geoapify's dashboard. The Protomaps planet file, the z/x/y tile endpoint on Coolify, the CDN and the self-hosted glyphs and sprites were not built: Geoapify serves tiles, glyphs and sprites, so we run no tile hosting, and the map depends on Geoapify's availability and plan. Production runs on Railway ([ADR-0034](0034-hosting-on-railway.md)). `maplibre-gl` is imported only when a map mounts, and its worker is set with `setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url))` (Next.js, not the Vite `?worker&url` import).
+- #88: the poster look is that style recoloured at runtime by layer id, in three map styles (Atlas, Terrain, Slate; `apps/web/app/app/board/map-styles.ts`), with the basemap's labels in the reader's language. Trip-country fills and outlines come from Natural Earth 1:110m (public domain), served by the web app as `/geo/countries-110m.json`; that settles the country-polygon source. Countries too small for that scale (Singapore, say) cannot be highlighted or clicked.
+- The map is Mercator: no globe projection is set. At world zoom, pins that would overlap fold into one marker with their count instead of a single trip pin (#228, `pin-clusters.ts`). Pins are MapLibre `Marker`s (DOM buttons) with arithmetic label placement; routes are arcs in a MapLibre line layer.
+- #137: there is no `Place` table in PostGIS and no monthly refresh job. City search is a built-in index of GeoNames `cities15000` that the API loads in memory (`apps/api/src/cities.ts`, data in `apps/api/src/data/cities.json`, built by `apps/api/scripts/build-cities.mjs`; `GET /v1/places/cities`). Portuguese names for popular cities come from `POPULAR_PLACES` in the domain, not from an override table. Place search falls back to this index and to those popular cities when Geoapify is not configured or not answering. PostGIS stays enabled, but no table has a spatial column yet.
+- #115: the Days screen's ideas near each stop come from Geoapify's Places API through the same server key. #228: with Select and the map zoomed out, a click on a country adds it as a stop (`country:XX`).
+- Static art (the onboarding's world) is drawn from the same Natural Earth file with a small Mercator projection (`apps/web/lib/projection.ts`, `apps/web/lib/world-map.ts`); d3 is not installed.
+- Still open: the attribution of a geocoded place is not stored per stop, and the frame rate has not been measured on a real device.

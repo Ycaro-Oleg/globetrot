@@ -1,6 +1,6 @@
 # 0002. TypeScript monorepo and core stack
 
-- Status: Accepted. The hosting part (Hetzner + Coolify) is replaced by [ADR-0034](0034-hosting-on-railway.md)
+- Status: Accepted. The hosting part (Hetzner + Coolify) is replaced by [ADR-0034](0034-hosting-on-railway.md); the worker runs without pg-boss ([ADR-0017](0017-worker-housekeeping.md))
 - Date: 2026-11-07
 
 ## Context
@@ -29,3 +29,9 @@ Weighted decision matrix (weights: performance 15, UX 18, mobile 15, velocity 14
 
 ## Consequences
 Two UI layers later (web and RN), with shared logic. One language end to end. Three deployable containers (web, api, worker) plus Postgres, all Coolify-friendly.
+
+## Later changes
+- #103 ([ADR-0017](0017-worker-housekeeping.md)): `apps/worker` is a small scheduler behind a Postgres advisory lock. pg-boss is not installed and waits for real queued work.
+- Two shared packages joined the list: `storage` (the S3-compatible adapter, #103) and `mailer` (the email adapters, #111), both used by the API and the worker. `config` holds the shared TypeScript settings.
+- #177 ([ADR-0034](0034-hosting-on-railway.md)): production runs on Railway, not Hetzner + Coolify. The three images and PostgreSQL + PostGIS are unchanged.
+- The Expo app is still post-MVP: there is no `apps/mobile` yet.

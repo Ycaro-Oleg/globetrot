@@ -1,8 +1,10 @@
-# M3 app foundation: proposed work breakdown
+# M3 app foundation: work breakdown
 
-**Status: issues created on 2026-11-07 with the owner's authorization; 8 of the 13 are delivered (see "Issues").** This document keeps the slices and their reasoning. The **GitHub issues are now the contract**: the table in "Issues" maps each slice to its issue. M3 depends on M1 and M2; M1 still has open items that need the owner (the work that did not need them went ahead). The [roadmap](../product/roadmap.md) defines M3 as authentication, i18n, preferences, responsive shell, themes and trip CRUD.
+**Status: complete.** The issues were created on 2026-11-07 with the owner's authorization, and all 13 are closed: the last, #55, on 2026-11-30, when the owner confirmed that Google sign-in works in production. The GitHub milestone M3 closed the same day. This document keeps the slices and their reasoning as a model for breaking down a milestone; the table in "Issues" maps each slice to its issue and PR. M3 depended on M1 and M2; M1 still has open items that need the owner (the work that did not need them went ahead). The [roadmap](../product/roadmap.md) defines M3 as authentication, i18n, preferences, responsive shell, themes and trip CRUD.
 
 ## Boundaries and dependencies
+
+_As set when the work was planned (2026-11-07). What came of them is under "Decisions and risks", "Issues" and "Gaps found while reconciling"._
 
 - Use Better Auth with email/password and Google as decided in [ADR-0005](../architecture/adr/0005-authentication.md). Provider credentials and an agreed production email provider are external dependencies; local development can use Mailpit. Do not send real email or deploy.
 - Application commands and queries own validation, actor authorization, idempotency and audit; Hono is a thin OpenAPI adapter ([ADR-0006](../architecture/adr/0006-api-and-application-layer.md)). No client directly writes domain tables.
@@ -31,11 +33,11 @@ Each slice became one issue (see "Issues"), worked on its own branch and PR. Ord
 
 ## Decisions and risks to resolve before dependent work
 
-- **Email provider:** Resend vs Postmark is undecided; selection needs an owner decision before production integration. Mailpit is only a local test sink.
-- **Google OAuth:** credentials, authorized callback URLs and a test account must be provisioned before a real-provider smoke test. Do not commit secrets or require them for ordinary CI.
-- **Screen approval:** #7's studies need expanded states and owner review before they become final implementation direction. #6 still needs complete manual screen-reader and interaction review.
-- **M1 experiments:** real-device MapLibre FPS, the managed geocoder quality/terms comparison, and five moderated usability sessions have distinct completion criteria. An M3 skeleton can be prototyped independently, but these remain visible milestone gates.
-- **Trip lifecycle and deletion:** the existing explicit status rules are authoritative; retention and destructive deletion behavior must not be invented in a CRUD PR.
+- **Email provider:** Resend vs Postmark is undecided; selection needs an owner decision before production integration. Mailpit is only a local test sink. _Resolved: Resend, over its HTTPS API in production (#216); Mailpit stays the local sink._
+- **Google OAuth:** credentials, authorized callback URLs and a test account must be provisioned before a real-provider smoke test. Do not commit secrets or require them for ordinary CI. _Resolved: the owner confirmed Google sign-in in production on 2026-11-30 (#55)._
+- **Screen approval:** #7's studies need expanded states and owner review before they become final implementation direction. #6 still needs complete manual screen-reader and interaction review. _#7 was approved and closed on 2026-11-13; #6's manual review is still open (owner)._
+- **M1 experiments:** real-device MapLibre FPS, the managed geocoder quality/terms comparison, and five moderated usability sessions have distinct completion criteria. An M3 skeleton can be prototyped independently, but these remain visible milestone gates. _Still open (#4, #8 and the device test, all the owner's)._
+- **Trip lifecycle and deletion:** the existing explicit status rules are authoritative; retention and destructive deletion behavior must not be invented in a CRUD PR. _Deletion was specified separately afterwards (ADR-0015): a trip is deleted only after it is archived._
 
 ## Issues
 
@@ -46,7 +48,7 @@ All are in the milestone **M3 App Foundation**. "Depends on" lists issue numbers
 | 1. Database migrations | #52 | none (M2 done) | p0, **done** | PR #65 |
 | 2. Auth server and sessions | #53 | #52 | p0, **done** | PR #66 |
 | 3. Email verification and recovery | #54 | #53 | p1, **done** | PR #70 |
-| 4. Google sign-in | #55 | #53 | p1, agent-ready (the real-provider smoke test is the owner's) | open |
+| 4. Google sign-in | #55 | #53 | p1, **done** (the owner confirmed it in production on 2026-11-30) | PR #82 |
 | 5. Authenticated API, actor, typed client | #56 | #53 | p0, **done** | PR #67 |
 | 6. Locale integration | #50 | M2 i18n | **done** | PR #51 |
 | 6b. Sign-up, log-in and recovery screens (added) | #57 | #53, #54, #55 (optional), #6 | p1, **done** | PR #71 |
@@ -65,5 +67,5 @@ Suggested order: #52 → #53 → (#54, #55, #56 in parallel) → #57 → (#58, #
 - **How the browser and the API share the session cookie** was undecided. Decided inside #53: the web app proxies `/api/auth/*` to the API from `proxy.ts`, reading the target at request time, so the cookie is first-party and one image serves every environment. `/v1/*` joins the proxy in #56. See [`authentication.md`](../architecture/authentication.md) and [ADR-0010](../architecture/adr/0010-web-proxies-the-api.md).
 - **Typed API client generation** had no owner. It is part of #56.
 - **Integration tests had no CI job.** A `postgis` service job comes with #52.
-- **Terms and Privacy pages** are linked from the sign-up form. #57 uses pages marked as draft. The real legal text is an owner decision (open).
-- **Not in M3, to schedule before a public release:** the onboarding flow after the first login, and account data export and deletion (required by [business rules](../product/business-rules.md#privacy-applies-from-day-one) for LGPD/GDPR).
+- **Terms and Privacy pages** are linked from the sign-up form. #57 used pages marked as draft; the Terms and Privacy were published for the live product in #213.
+- **Not in M3, to schedule before a public release:** the onboarding flow after the first login, and account data export and deletion (required by [business rules](../product/business-rules.md#privacy-applies-from-day-one) for LGPD/GDPR). Both were built later: `/onboarding`, and export and deletion ([ADR-0015](../architecture/adr/0015-account-export-and-deletion.md)).

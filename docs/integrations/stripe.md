@@ -1,6 +1,6 @@
 # Stripe (commercial architecture)
 
-Status: **built** ([ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), [ADR-0023](../architecture/adr/0023-free-plan-trip-pass-and-prices-in-reais.md)): plans, credits, trip passes, prices in USD and BRL, Checkout, the Customer Portal and webhooks. It is off until the `STRIPE_*` settings are set. No live payments until the owner sets live keys.
+Status: **built** ([ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), [ADR-0023](../architecture/adr/0023-free-plan-trip-pass-and-prices-in-reais.md), [ADR-0033](../architecture/adr/0033-pricing-adjustments-before-launch.md)): plans, credits, trip passes, prices in USD and BRL, Checkout, the Customer Portal and webhooks. It is off until the `STRIPE_*` settings are set. No live payments until the owner sets live keys.
 
 ## Facts and decisions
 
@@ -16,13 +16,13 @@ Status: **built** ([ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credi
 
 ## Architecture
 
-- **Stripe Checkout** for subscriptions, plus the **Customer Portal** for upgrades, downgrades, cancellation and payment methods.
-- Plans and prices live in `PlanConfig` (data), mapped to Stripe Price IDs. Components never hardcode prices.
+- **Stripe Checkout** for subscriptions and one-time payments (the credit packs and the trip pass), plus the **Customer Portal** for upgrades, downgrades, cancellation and payment methods.
+- Plans and prices are data in the domain (see "Prices" below), mapped to Stripe Price IDs in the `STRIPE_PRICE_*` settings. Components never hardcode prices.
 - **Webhooks:**
   - Verified signatures.
-  - Idempotent processing (a processed-events table).
-  - Events handled: `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`.
-- **Entitlements** are derived from the subscription state and checked by the application layer: AI quota, trip limits, cosmetic perks.
+  - Idempotent processing: a subscription event re-reads the subscription from Stripe, and each one-time payment is applied once (its payment reference is unique on the credit ledger and on the trip pass). There is no processed-events table.
+  - Events handled: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`. Refunds and disputes (`charge.refunded` and the like) are not handled yet (#195).
+- **Entitlements** are derived from the subscription state, the free week and trip passes, and checked by the application layer: Pip credits, active-trip limits, people per trip and offline reading. Nothing cosmetic is paid.
 - **Failed payments:** Stripe Smart Retries, a grace period, then a downgrade to the free entitlements. User data is never deleted.
 - Test mode only until the commercial milestone is approved.
 

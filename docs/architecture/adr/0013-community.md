@@ -23,3 +23,8 @@ The owner asked to build the design handoff v2 "Community" now, in one slice, ah
 - The feed query carries the rule; any change to `canSeePost` must change the SQL and its tests in the same PR.
 - Before a public launch the community needs a staff review queue for `post_report`, blocking, and visa privacy settings. They are listed in `current-state.md`.
 - Community counts (followers, posts) are visible to signed-in people; visa counts are not shown outside the person's own profile.
+
+## Later changes
+- #99 ([ADR-0014](0014-photos-and-storage.md)): moments and tips take up to 4 photos.
+- #134: "Copy to my trips" makes one copy per person and route post: a second copy returns the existing one while it is not archived (`trip.copied_from_post_id`).
+- #161: the community is hidden behind `FEATURE_COMMUNITY` (off unless `true`): its pages answer 404 and it leaves the navigation. The API keeps its routes.
