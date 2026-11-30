@@ -2244,6 +2244,8 @@
     "tableDate": "Data",
     "tableCategory": "Categoria",
     "tableAmount": "Valor",
-    "tableShare": "Parte"
+    "tableShare": "Parte",
+    "noCostsShort": "Ainda sem custos",
+    "noCategories": "Seus custos por categoria aparecem aqui."
   }
 }

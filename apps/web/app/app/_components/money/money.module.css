@@ -11,6 +11,13 @@
   --chart-axis: var(--gt-semantic-color-text-secondary);
   --chart-bar: var(--gt-semantic-color-text);
   --chart-label: var(--gt-semantic-color-text);
+  /* The categorical palette (shadcn's chart-1…6), one colour per category, from the theme's own hues. */
+  --chart-1: var(--gt-semantic-color-airmail);
+  --chart-2: var(--gt-semantic-color-savings);
+  --chart-3: var(--gt-semantic-color-cta);
+  --chart-4: var(--gt-semantic-color-marigold);
+  --chart-5: var(--gt-semantic-color-sea);
+  --chart-6: var(--gt-semantic-color-mint);
   /* The figures go to four columns only when the panel itself is wide enough (beside the map it is not). */
   container-type: inline-size;
   display: flex;

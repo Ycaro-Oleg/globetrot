@@ -71,6 +71,8 @@ function addMonths(date: string, months: number): string {
 
 /** How many plan months to draw: up to the departure (or the month the plan is ready), never more than two years. */
 const MAX_PLAN_MONTHS = 24;
+/** How far ahead an empty savings chart reaches when the trip has no departure date. */
+const EMPTY_SPAN_MONTHS = 6;
 
 /**
  * The savings chart: the real balance week by week (from the check-ins, starting at what was typed in), joined at
@@ -108,6 +110,16 @@ export function savingsSeries(
       points.push({ date, saved: null, plan: balance });
       if (balance >= goal) break;
     }
+  }
+  // Nothing saved and no plan yet: still draw the axes, the grid and the goal, up to the departure (or six months
+  // ahead), so the chart reads as an empty chart waiting for a plan rather than a blank box.
+  if (points.length < 2) {
+    const end = budget.savings.departure;
+    points.push({
+      date: end && end > today ? end : addMonths(today, EMPTY_SPAN_MONTHS),
+      saved: null,
+      plan: null,
+    });
   }
   return { points, goal };
 }

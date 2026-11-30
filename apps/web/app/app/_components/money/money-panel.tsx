@@ -10,6 +10,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   LabelList,
   Line,
   ReferenceLine,
@@ -64,7 +65,9 @@ export function MoneyPanel({
     );
   const titleId = useId();
 
-  if (figures.status === 'no-costs') {
+  // On the overview a trip without costs is one line; the budget page still shows the charts, empty, so the person
+  // sees what they will get once costs are in.
+  if (figures.status === 'no-costs' && variant === 'summary') {
     return (
       <section className={styles.panel} aria-labelledby={titleId}>
         <h2 id={titleId} className={styles.title}>
@@ -80,8 +83,10 @@ export function MoneyPanel({
     );
   }
 
-  const ready =
-    figures.status === 'fully-saved'
+  const noCosts = figures.status === 'no-costs';
+  const ready = noCosts
+    ? t('noCostsShort')
+    : figures.status === 'fully-saved'
       ? t('readyDone')
       : figures.readyMonth
         ? t('ready', { month: month(figures.readyMonth) })
@@ -99,6 +104,7 @@ export function MoneyPanel({
           </Link>
         ) : null}
       </div>
+      {noCosts ? <p className={styles.muted}>{t('noCosts')}</p> : null}
 
       <dl className={styles.figures}>
         <div className={styles.figure}>
@@ -161,6 +167,9 @@ export function MoneyPanel({
 }
 
 type Format = (value: number) => string;
+
+/** How many colours the chart palette has (`--chart-1` … `--chart-6` in money.module.css). */
+const CHART_COLOURS = 6;
 
 function SavingsChart({
   series,
@@ -348,9 +357,10 @@ function CategoryChart({
           {t('byCategory')}
         </span>
       </figcaption>
+      {rows.length === 0 ? <p className={styles.muted}>{t('noCategories')}</p> : null}
       <div
         className={styles.chart}
-        style={{ height: Math.max(120, rows.length * 40) }}
+        style={{ height: rows.length === 0 ? 0 : Math.max(120, rows.length * 44) }}
         aria-hidden="true"
       >
         <ResponsiveContainer width="100%" height="100%">
@@ -370,7 +380,11 @@ function CategoryChart({
               stroke="var(--chart-axis)"
               fontSize={13}
             />
-            <Bar dataKey="amount" fill="var(--chart-bar)" radius={6} isAnimationActive={false}>
+            <Bar dataKey="amount" radius={6} barSize={22} isAnimationActive={false}>
+              {/* One colour per category, from the chart palette (shadcn's chart-1…6 on our tokens). */}
+              {rows.map((row, index) => (
+                <Cell key={row.category} fill={`var(--chart-${(index % CHART_COLOURS) + 1})`} />
+              ))}
               <LabelList
                 dataKey="amount"
                 position="right"
