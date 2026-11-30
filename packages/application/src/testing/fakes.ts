@@ -1,5 +1,7 @@
 import type {
+  NotablePlace,
   PlaceResult,
+  PlacePhoto,
   SightResult,
   ChecklistItemRecord,
   ChecklistWriter,
@@ -141,6 +143,15 @@ export function createFakePorts(options: FakeOptions = {}) {
     ] as PlaceResult[],
     /** What the fake provider answers for sights (none unless a test sets them). */
     sights: [] as SightResult[],
+  };
+  /**
+   * The photo providers: stock photos by query and notable places by point. `null` behaves like a provider that is
+   * not configured or down; the queries asked are kept to check what was looked up.
+   */
+  const photos = {
+    stock: null as ((query: string) => PlacePhoto[]) | null,
+    notable: null as ((point: { latitude: number; longitude: number }) => NotablePlace[]) | null,
+    queries: [] as string[],
   };
   const state: FakeState = {
     trips: new Map(),
@@ -1051,6 +1062,17 @@ export function createFakePorts(options: FakeOptions = {}) {
         return places.sights;
       },
     },
+    photos: {
+      async search(query, { limit }) {
+        photos.queries.push(query);
+        return photos.stock ? photos.stock(query).slice(0, limit) : null;
+      },
+    },
+    notablePlaces: {
+      async near(point, { limit }) {
+        return photos.notable ? photos.notable(point).slice(0, limit) : null;
+      },
+    },
     rateLimiter: {
       consume(key, limitPerMinute) {
         const used = (places.hits.get(key) ?? 0) + 1;
@@ -1067,6 +1089,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     faults,
     payments,
     places,
+    photos,
     ai,
     setNow(date: Date) {
       time = date;

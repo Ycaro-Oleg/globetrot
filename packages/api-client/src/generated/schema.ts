@@ -488,6 +488,26 @@ export interface paths {
         patch: operations["moveDayPlace"];
         trace?: never;
     };
+    "/v1/trips/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photos that bring a trip to life
+         * @description A cover and a gallery of the country with the most nights (stock photos, when the photo provider is configured), a photo per stop and up to 6 notable places near each of the first 6 stops, each with a photo of that very place (Wikipedia), without places already on the plan. Photos are hotlinked from their source: show each one’s `credit` (and `license`) linking to its `pageUrl`. Any part may be empty. `429` after 20 a minute (ADR-0038).
+         */
+        get: operations["tripPhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/places/search": {
         parameters: {
             query?: never;
@@ -5788,6 +5808,188 @@ export interface operations {
             };
             /** @description The ids or the body are not valid, or the day is not on the route. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    tripPhotos: {
+        parameters: {
+            query?: {
+                language?: "en" | "pt-BR";
+            };
+            header?: never;
+            path: {
+                /** @description Trip id (UUID). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cover, the gallery and each stop’s photo and places. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        cover: {
+                            /** @description About 1280-1920 px wide, for a cover. */
+                            url: string;
+                            /** @description About 500-940 px wide, for cards. */
+                            thumbUrl: string;
+                            width: number;
+                            height: number;
+                            alt: string;
+                            /** @description Average colour, shown while the photo loads. */
+                            color: string | null;
+                            /** @description The photographer or author, to show with it. */
+                            credit: string | null;
+                            /** @enum {string} */
+                            source: "pexels" | "wikimedia";
+                            /** @description The photo’s own page at its source (the credit links there). */
+                            pageUrl: string;
+                            /** @description Licence to name with the credit ("CC BY-SA 4.0"); null when none is needed. */
+                            license: string | null;
+                        } | null;
+                        /** @description The country the cover and the gallery show: the one with the most nights. */
+                        countryCode: string | null;
+                        gallery: {
+                            /** @description About 1280-1920 px wide, for a cover. */
+                            url: string;
+                            /** @description About 500-940 px wide, for cards. */
+                            thumbUrl: string;
+                            width: number;
+                            height: number;
+                            alt: string;
+                            /** @description Average colour, shown while the photo loads. */
+                            color: string | null;
+                            /** @description The photographer or author, to show with it. */
+                            credit: string | null;
+                            /** @enum {string} */
+                            source: "pexels" | "wikimedia";
+                            /** @description The photo’s own page at its source (the credit links there). */
+                            pageUrl: string;
+                            /** @description Licence to name with the credit ("CC BY-SA 4.0"); null when none is needed. */
+                            license: string | null;
+                        }[];
+                        stops: {
+                            stopId: string;
+                            photo: {
+                                /** @description About 1280-1920 px wide, for a cover. */
+                                url: string;
+                                /** @description About 500-940 px wide, for cards. */
+                                thumbUrl: string;
+                                width: number;
+                                height: number;
+                                alt: string;
+                                /** @description Average colour, shown while the photo loads. */
+                                color: string | null;
+                                /** @description The photographer or author, to show with it. */
+                                credit: string | null;
+                                /** @enum {string} */
+                                source: "pexels" | "wikimedia";
+                                /** @description The photo’s own page at its source (the credit links there). */
+                                pageUrl: string;
+                                /** @description Licence to name with the credit ("CC BY-SA 4.0"); null when none is needed. */
+                                license: string | null;
+                            } | null;
+                            places: {
+                                name: string;
+                                latitude: number;
+                                longitude: number;
+                                url: string;
+                                photo: {
+                                    /** @description About 1280-1920 px wide, for a cover. */
+                                    url: string;
+                                    /** @description About 500-940 px wide, for cards. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                    /** @description Average colour, shown while the photo loads. */
+                                    color: string | null;
+                                    /** @description The photographer or author, to show with it. */
+                                    credit: string | null;
+                                    /** @enum {string} */
+                                    source: "pexels" | "wikimedia";
+                                    /** @description The photo’s own page at its source (the credit links there). */
+                                    pageUrl: string;
+                                    /** @description Licence to name with the credit ("CC BY-SA 4.0"); null when none is needed. */
+                                    license: string | null;
+                                };
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such trip, or it belongs to someone else. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Too many requests. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

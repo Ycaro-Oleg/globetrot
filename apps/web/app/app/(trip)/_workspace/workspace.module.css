@@ -19,13 +19,16 @@
 }
 
 .content {
+  /* Read by what spans the whole column edge to edge (the trip's cover banner). */
+  --content-pad-inline: 14px;
+  --content-pad-top: 0px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
   /* Room under the page for the floating "Map" button (the shell's padding already clears the bottom bar). */
-  padding: 0 14px 72px;
+  padding: var(--content-pad-top) var(--content-pad-inline) 72px;
 }
 
 /* --- Sidebar drawer (from 720 px): folds to a rail, its edge drags between 200 and 360 px --- */
@@ -445,7 +448,8 @@
   }
 
   .content {
-    padding: 24px 28px 72px;
+    --content-pad-inline: 28px;
+    --content-pad-top: 24px;
   }
 
   .mapButton {

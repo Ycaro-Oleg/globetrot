@@ -151,3 +151,24 @@ export async function fetchSavingsHistory(
     return null;
   }
 }
+
+export type TripPhotos =
+  paths['/v1/trips/{id}/photos']['get']['responses'][200]['content']['application/json'];
+export type PlacePhoto = TripPhotos['gallery'][number];
+export type NotablePlaceView = TripPhotos['stops'][number]['places'][number];
+
+/** The photos that bring a trip to life (ADR-0038), or `null` when they cannot be read: the page shows without. */
+export async function fetchTripPhotos(
+  options: FetchOptions,
+  tripId: string,
+  language: 'en' | 'pt-BR',
+): Promise<TripPhotos | null> {
+  try {
+    const { data } = await createServerApiClient(options).GET('/v1/trips/{id}/photos', {
+      params: { path: { id: tripId }, query: { language } },
+    });
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}

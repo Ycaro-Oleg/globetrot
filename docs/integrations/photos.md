@@ -1,0 +1,28 @@
+# Destination photos (Pexels and Wikipedia)
+
+The trip's page shows a cover, an "Explore" gallery, a photo per stop and recommended places with photos ([ADR-0038](../architecture/adr/0038-destination-photos-pexels-and-wikipedia.md)). Two providers feed it, both free.
+
+## Pexels: stock photos (needs a key)
+
+1. Create a free account at [pexels.com](https://www.pexels.com/join/) and open [pexels.com/api](https://www.pexels.com/api/).
+2. Ask for an API key: name the app ("Globetrot"), describe it in one line ("trip planner showing destination photos") and give the site's address.
+3. Put the key in the API's settings as `PEXELS_API_KEY`: locally in the root `.env` (git-ignored), in production as a Railway secret. Never in a commit, an issue or a chat.
+4. Restart the API. The trip's page shows the cover and the gallery from the next visit.
+
+Limits: 200 requests an hour and 20 000 a month for free; Pexels raises them on request. The API keeps each answer for a day, so one new trip costs at most 7 requests.
+
+Terms followed by the page: the "Explore" gallery links to Pexels ("Photos from Pexels") and each photo names its photographer, linking to the photo's page.
+
+## Wikipedia: recommended places (no key)
+
+Nothing to set up. Wikimedia asks every API client for a name and a way to reach its owner, and limits unnamed clients more strictly, so in production set `WIKIMEDIA_USER_AGENT` to something like `Globetrot/1.0 (https://your-domain; contact@your-domain)`. Locally the default works.
+
+The API keeps at most two requests to Wikipedia in flight and, when Wikipedia answers "too many requests" (429), sends none until the wait it asks for is over; meanwhile the trip's page shows without recommended places. Answers are kept for a day, so a trip opened again costs nothing.
+
+Each recommended place's photo is credited with its author and licence (CC BY-SA and the like) under "Photo credits" on the trip's page.
+
+## Without a key or offline
+
+- No Pexels key: no gallery; the cover and the stops' photos come from Wikipedia's places.
+- Wikipedia not answering: no recommended places.
+- Neither: the page looks as it did before photos.

@@ -12,6 +12,8 @@ export const INSECURE_DEV_SECRET = 'insecure-local-development-secret-never-use-
 export const MIN_SECRET_LENGTH = 32;
 
 const DAY = 60 * 60 * 24;
+/** Wikimedia asks every API client for a name and a contact; production sets its own (docs/integrations/photos.md). */
+export const DEFAULT_WIKIMEDIA_USER_AGENT = 'trip-planner/1.0 (notable places near trip stops)';
 
 /** Thrown for any invalid or unsafe setting. Messages name the setting, never its value. */
 export class ApiConfigError extends Error {
@@ -51,6 +53,9 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GEOAPIFY_API_KEY: z.string().optional(),
+  PEXELS_API_KEY: z.string().optional(),
+  WIKIMEDIA_USER_AGENT: z.string().optional(),
+  WIKIPEDIA_PLACES: z.enum(['on', 'off']).default('on'),
   DEEPSEEK_API_KEY: z.string().optional(),
   DEEPSEEK_BASE_URL: z.url().default('https://api.deepseek.com'),
   DEEPSEEK_MODEL: z.string().default('deepseek-flash'),
@@ -168,6 +173,12 @@ export interface ApiConfig {
   readonly databaseUrl: string;
   /** Server-side Geoapify key for place search; `null` turns search off (it answers 503). */
   readonly geoapifyKey: string | null;
+  /** Pexels key for destination photos (ADR-0038); `null` leaves stock photos out (encyclopedia photos only). */
+  readonly pexelsKey: string | null;
+  /** How the API introduces itself to Wikimedia (its policy asks for a name and a contact). */
+  readonly wikimediaUserAgent: string;
+  /** Whether recommended places are looked up on Wikipedia (off in end-to-end runs: no calls out). */
+  readonly wikipediaPlaces: boolean;
   readonly auth: AuthConfig;
   readonly email: EmailConfig;
   /** Pip's model (DeepSeek); `null` turns Pip off (asking answers 503). */
@@ -364,6 +375,9 @@ export function loadApiConfig(
     port: values.PORT,
     databaseUrl,
     geoapifyKey: values.GEOAPIFY_API_KEY ?? null,
+    pexelsKey: values.PEXELS_API_KEY ?? null,
+    wikimediaUserAgent: values.WIKIMEDIA_USER_AGENT ?? DEFAULT_WIKIMEDIA_USER_AGENT,
+    wikipediaPlaces: values.WIKIPEDIA_PLACES === 'on',
     ai:
       values.DEEPSEEK_API_KEY === undefined
         ? null

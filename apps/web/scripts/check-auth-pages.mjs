@@ -239,6 +239,50 @@ const DESTINATIONS = {
   })),
 };
 
+/**
+ * The trip's photos (ADR-0038) from the landing's local demo images: a stock cover and gallery, a photo per stop
+ * and an encyclopedia place with its licence, so the cover, the gallery and "Recommended places" are checked.
+ */
+const demoPhoto = (file, alt, source = 'pexels') => ({
+  url: `/demo/${file}.webp`,
+  thumbUrl: `/demo/${file}.webp`,
+  width: 1200,
+  height: 800,
+  alt,
+  color: '#7a5c3e',
+  credit: 'Ana Lima',
+  source,
+  pageUrl:
+    source === 'pexels'
+      ? 'https://www.pexels.com/photo/1/'
+      : 'https://commons.wikimedia.org/wiki/File:A.jpg',
+  license: source === 'pexels' ? null : 'CC BY-SA 4.0',
+});
+const TRIP_PHOTOS = {
+  cover: demoPhoto('kyoto-fushimi', 'Red torii gates on a mountain path'),
+  countryCode: 'JP',
+  gallery: [
+    demoPhoto('tokyo-shibuya', 'A crossing in Tokyo at night'),
+    demoPhoto('osaka-dotonbori', 'Neon signs over a canal in Osaka'),
+  ],
+  stops: DESTINATIONS.destinations.map((stop, index) => ({
+    stopId: stop.id,
+    photo: index === 0 ? demoPhoto('tokyo-sensoji', 'Senso-ji') : null,
+    places:
+      index === 1
+        ? [
+            {
+              name: 'Kiyomizu-dera',
+              latitude: 34.9949,
+              longitude: 135.785,
+              url: 'https://en.wikipedia.org/wiki/Kiyomizu-dera',
+              photo: demoPhoto('kyoto-kiyomizu', 'Kiyomizu-dera', 'wikimedia'),
+            },
+          ]
+        : [],
+  })),
+};
+
 const LOOK = { hat: 'helmet', outfit: 'vest', bag: 'backpack', bagColor: 'cyan' };
 const ANA = { handle: 'ana.ribeiro', name: 'Ana Ribeiro', pipLook: LOOK };
 const ME_PERSON = { handle: 'qa.pip', name: USER.name, pipLook: PREFERENCES.pipLook };
@@ -566,6 +610,10 @@ const stub = createServer(async (request, response) => {
   if (/^\/v1\/trips\/[^/]+\/day-places$/.test(url.pathname) && request.method === 'GET') {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
     return reply(response, 200, DAY_PLACES);
+  }
+  if (/^\/v1\/trips\/[^/]+\/photos$/.test(url.pathname) && request.method === 'GET') {
+    if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
+    return reply(response, 200, TRIP_PHOTOS);
   }
   if (/^\/v1\/trips\/[^/]+\/checklist$/.test(url.pathname) && request.method === 'GET') {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
@@ -1116,7 +1164,8 @@ try {
       true,
       async (page) => {
         await go(page, `${base}/app/trip`);
-        await page.locator('main button', { hasText: '+' }).first().click();
+        // The days' own "+", not a recommended place's (those add at once, ADR-0038).
+        await page.locator('#itinerary button', { hasText: '+' }).first().click();
         await page.locator('#place-name').waitFor();
       },
       VIEWPORTS.desktop,
