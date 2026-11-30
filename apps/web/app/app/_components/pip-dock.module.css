@@ -34,12 +34,82 @@
   display: flex;
   flex-direction: column;
   width: min(420px, calc(100vw - 32px));
-  max-height: min(640px, calc(100vh - 140px));
+  height: min(600px, calc(100vh - 140px));
+  overflow: hidden;
   border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
-  border-radius: var(--gt-component-card-radius);
+  border-radius: 14px;
   background: var(--gt-semantic-color-surface-page);
-  box-shadow: var(--gt-primitive-shadow-modal);
+  box-shadow:
+    0 24px 60px -16px rgb(0 0 0 / 0.45),
+    0 0 0 0.5px rgb(0 0 0 / 0.08);
   outline: none;
+  /* Opens with a zoom out of Pip's button, like a Finder window. */
+  transform-origin: bottom right;
+  animation: pip-window-open 260ms cubic-bezier(0.2, 0.9, 0.25, 1.05) both;
+}
+
+/* On the full map the route panel is on the right: the window opens on the left. */
+.panel[data-side='left'] {
+  inset-inline: max(16px, env(safe-area-inset-left, 0px)) auto;
+  transform-origin: bottom left;
+}
+
+/* Moved or resized by the person: it keeps that place and size (set inline). */
+.panel[data-placed] {
+  max-height: none;
+  transform-origin: center;
+}
+
+.panel[data-state='closing'] {
+  animation: pip-window-close 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes pip-window-open {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.18);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pip-window-close {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(24px) scale(0.18);
+  }
+}
+
+/* The title bar: drag it to move the window (double-click puts it back in its corner). */
+.titlebar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border-block-end: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  background: var(--gt-semantic-color-surface-card);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.titlebar:active {
+  cursor: grabbing;
+}
+
+.grip {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--gt-semantic-color-input-border);
 }
 
 .body {
@@ -52,23 +122,46 @@
 
 .close {
   position: absolute;
-  inset-block-start: 10px;
-  inset-inline-end: 10px;
-  z-index: 1;
+  inset-block-start: 3px;
+  inset-inline-end: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 22px;
+  height: 22px;
   padding: 0;
-  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border: 0;
   border-radius: 999px;
-  background: var(--gt-semantic-color-surface-card);
-  color: var(--gt-semantic-color-text);
+  background: transparent;
+  color: var(--gt-semantic-color-text-secondary);
   font: inherit;
-  font-size: 20px;
+  font-size: 17px;
   line-height: 1;
   cursor: pointer;
+}
+
+.close:hover {
+  background: var(--gt-semantic-color-track);
+  color: var(--gt-semantic-color-text);
+}
+
+/* The corner that resizes the window. */
+.resize {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(
+    135deg,
+    transparent 0 50%,
+    var(--gt-semantic-color-input-border) 50% 56%,
+    transparent 56% 66%,
+    var(--gt-semantic-color-input-border) 66% 72%,
+    transparent 72%
+  );
 }
 
 .message {
@@ -95,9 +188,19 @@
   outline-offset: 2px;
 }
 
+.titlebar:focus-visible {
+  outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
+  outline-offset: -3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fab {
     transition: none;
+  }
+
+  .panel,
+  .panel[data-state='closing'] {
+    animation: none;
   }
 }
 

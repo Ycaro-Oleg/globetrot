@@ -386,7 +386,8 @@
       "close": "Close",
       "loading": "Opening your trip…",
       "failed": "Pip could not open.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "move": "Move the window: drag, or arrow keys (Shift resizes). Double-click puts it back."
     },
     "comingSoon": {
       "label": "Not available yet",
@@ -1593,7 +1594,8 @@
       "copied": "Address copied.",
       "copyFailed": "Could not copy: select the address and copy it.",
       "note": "Only the start of the email is read. Costs come in as estimates for you to mark as paid. It uses a Pip credit."
-    }
+    },
+    "ideasMenu": "Ideas…"
   },
   "tripHub": {
     "metaTitle": "Trip",

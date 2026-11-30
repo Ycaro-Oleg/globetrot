@@ -386,7 +386,8 @@
       "close": "Fechar",
       "loading": "Abrindo sua viagem…",
       "failed": "Não deu para abrir o Pip.",
-      "retry": "Tentar de novo"
+      "retry": "Tentar de novo",
+      "move": "Mover a janela: arraste ou use as setas (Shift redimensiona). Duplo clique volta ao lugar."
     },
     "comingSoon": {
       "label": "Ainda não disponível",
@@ -1593,7 +1594,8 @@
       "copied": "Endereço copiado.",
       "copyFailed": "Não deu para copiar: selecione o endereço e copie.",
       "note": "Só o começo do e-mail é lido. Os custos entram como estimativa para você marcar como pagos. Usa um crédito do Pip."
-    }
+    },
+    "ideasMenu": "Ideias…"
   },
   "tripHub": {
     "metaTitle": "Viagem",
