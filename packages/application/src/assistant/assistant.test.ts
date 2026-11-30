@@ -89,10 +89,24 @@ describe('asking Pip', () => {
     expect(route.destinations[1]!.nights).toBe(2);
   });
 
-  it('survives an answer that is not JSON', async () => {
-    const { ask, ai } = await setup();
+  it('treats an answer that is not JSON as not available, costing no credit', async () => {
+    const { ask, ai, state } = await setup();
     ai.next = 'Sorry, I cannot';
-    expect((await ask()).changes).toEqual([]);
+    await expect(ask()).rejects.toThrow(UnavailableError);
+    expect(state.aiUsage).toHaveLength(0);
+  });
+
+  it('keeps the whole changes of an answer cut off when the model ran out of tokens', async () => {
+    const { ask, ai } = await setup();
+    ai.next =
+      '{"summary":"A calmer pace.","changes":[' +
+      '{"kind":"addChecklistItem","group":"packing","label":"Snow boots","reason":"Snow."},' +
+      '{"kind":"addChecklistItem","group":"packing","label":"Glo';
+    const proposal = await ask();
+    expect(proposal.summary).toBe('A calmer pace.');
+    expect(proposal.changes).toEqual([
+      expect.objectContaining({ kind: 'addChecklistItem', label: 'Snow boots' }),
+    ]);
   });
 
   it('says when Pip is not available (costing no credit), and caps requests a day on any plan', async () => {
