@@ -381,7 +381,12 @@
     },
     "pip": {
       "ask": "Perguntar ao Pip",
-      "title": "Pip"
+      "title": "Pip",
+      "chat": "Pip, conversa sobre esta viagem",
+      "close": "Fechar",
+      "loading": "Abrindo sua viagem…",
+      "failed": "Não deu para abrir o Pip.",
+      "retry": "Tentar de novo"
     },
     "comingSoon": {
       "label": "Ainda não disponível",

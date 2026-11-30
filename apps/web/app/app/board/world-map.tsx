@@ -45,6 +45,7 @@ import {
 import { MAP_STYLES, SWATCHES, type MapStyleName } from './map-styles';
 import { kitCounts, PinCard } from './pin-card';
 import { AskPipLink } from '../_components/ask-pip-link';
+import { openPipDock } from '../_components/pip-dock';
 import { VisaOverlay, type StampedVisa } from './visa-overlay';
 import { LegIcon } from './leg-icon';
 import styles from './world-map.module.css';
@@ -1421,7 +1422,15 @@ export function WorldMapBoard({
                     <strong>{t('pip.suggestionsTitle', { count: pipSuggestion.count })}</strong>
                     <small>{t('pip.suggestionsBody', { count: pipSuggestion.stops.length })}</small>
                   </span>
-                  <Link href="/app/pip" className={styles.pipReview}>
+                  <Link
+                    href="/app/pip"
+                    className={styles.pipReview}
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                      // Review it in Pip's mini chat, on the map.
+                      if (openPipDock()) event.preventDefault();
+                    }}
+                  >
                     {t('pip.review')} <span aria-hidden="true">→</span>
                   </Link>
                 </div>
