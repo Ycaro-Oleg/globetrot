@@ -32,24 +32,27 @@ function srcSet(photo: PlacePhoto) {
 const tint = (photo: PlacePhoto): CSSProperties | undefined =>
   photo.color ? ({ '--photo-color': photo.color } as CSSProperties) : undefined;
 
-/** The trip's cover: the country with the most nights, or a famous place at its main stop. */
-export async function TripCover({ photos }: { photos: Photos }) {
+/**
+ * The banner behind the trip's name: a landscape of the country with the most nights, or its most beautiful
+ * place (nature first, then a historic monument). Without any photo, the brand's halftone world stands in.
+ */
+export async function TripBanner({ photos }: { photos: Photos }) {
   const [data, t] = await Promise.all([photos, getTranslations('workspace')]);
   const cover = data?.cover;
-  if (!cover) return null;
+  if (!cover) return <div className={styles.bannerPlain} aria-hidden="true" />;
   return (
-    <figure className={styles.cover} style={tint(cover)}>
+    <figure className={styles.banner} style={tint(cover)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- hotlinked from its source, which sizes it (ADR-0038) */}
       <img
-        className={styles.coverImage}
+        className={styles.bannerImage}
         src={cover.url}
         srcSet={srcSet(cover)}
-        sizes="(max-width: 46rem) 100vw, 46rem"
+        sizes="100vw"
         alt={cover.alt}
         decoding="async"
         fetchPriority="high"
       />
-      <figcaption className={styles.coverCredit}>
+      <figcaption className={styles.bannerCredit}>
         <a href={cover.pageUrl} target="_blank" rel="noopener noreferrer">
           {credit(t, cover)}
         </a>
@@ -58,9 +61,9 @@ export async function TripCover({ photos }: { photos: Photos }) {
   );
 }
 
-/** While the photos are on their way: the cover's room, so the title does not jump when it arrives. */
-export function TripCoverPending() {
-  return <div className={styles.coverPending} aria-hidden="true" />;
+/** While the photos are on their way: the banner's room, so the card does not move when it arrives. */
+export function TripBannerPending() {
+  return <div className={styles.bannerPending} aria-hidden="true" />;
 }
 
 /** "Explore Kyrgyzstan": more photos of the country, to make the trip feel close. */

@@ -809,6 +809,8 @@ export interface NotablePlace {
   readonly longitude: number;
   /** The article, for "read more". */
   readonly url: string;
+  /** What kind of sight it is, by its description: covers prefer nature, then historic monuments. */
+  readonly kind: 'nature' | 'monument' | 'other';
   readonly photo: PlacePhoto;
 }
 

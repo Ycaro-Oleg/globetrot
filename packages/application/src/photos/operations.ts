@@ -82,6 +82,25 @@ export function mainCountry(stops: readonly Pick<DestinationRecord, 'countryCode
   return best;
 }
 
+const KIND_ORDER: Record<NotablePlace['kind'], number> = { nature: 0, monument: 1, other: 2 };
+/** A cover-worthy photo: clearly wider than tall (the banner crops it wide), big enough not to blur. */
+const wide = (photo: PlacePhoto) => photo.width >= photo.height * 1.3;
+const big = (photo: PlacePhoto) => photo.width >= 1280;
+
+/**
+ * The place whose photo makes the best cover: nature first (mountains, lakes, coasts), then historic monuments,
+ * then any sight; among them a wide, big photo; then the most notable (the order the places came in).
+ */
+export function mostBeautiful(places: readonly NotablePlace[]): NotablePlace | null {
+  const score = (place: NotablePlace) =>
+    (wide(place.photo) ? 0 : 100) + KIND_ORDER[place.kind] * 10 + (big(place.photo) ? 0 : 1);
+  return (
+    places
+      .map((place, index) => ({ place, index, score: score(place) }))
+      .sort((a, b) => a.score - b.score || a.index - b.index)[0]?.place ?? null
+  );
+}
+
 /**
  * Photos that bring a trip to life (ADR-0038): a cover and a gallery of the country with the most nights, a photo
  * per stop, and notable places near each stop, each with a photo of that very place. Stock photos come from the
@@ -118,7 +137,8 @@ export function createTripPhotos(
         query ? ((await deps.photos.search(query, { language, limit })) ?? []) : [];
 
       const [countryPhotos, perStop] = await Promise.all([
-        stockFor(country, GALLERY_SIZE + 1),
+        // Landscapes first: mountains, coasts and old towns make the covers people stop at.
+        stockFor(country && `${country} landscape`, GALLERY_SIZE + 1),
         Promise.all(
           stops.map(async (stop) => {
             const name = countryNameEn(stop.countryCode);
@@ -154,7 +174,7 @@ export function createTripPhotos(
         }
         return {
           stopId: stop.id,
-          photo: stock[0] ?? notable[0]?.photo ?? null,
+          photo: stock[0] ?? mostBeautiful(notable)?.photo ?? null,
           places: places.map((place) => ({
             name: place.name,
             latitude: place.latitude,
@@ -165,11 +185,14 @@ export function createTripPhotos(
         };
       });
 
-      // Without stock photos the cover is the most notable place at the main stop (the most nights there).
-      const mainStop = [...perStop]
-        .filter(({ stop }) => countryCode === null || stop.countryCode === countryCode)
-        .sort((a, b) => b.stop.nights - a.stop.nights)[0];
-      const cover = countryPhotos[0] ?? mainStop?.notable[0]?.photo ?? null;
+      // Without stock photos the cover is the most beautiful place of the main country, at any of its stops.
+      const inCountry = perStop.filter(
+        ({ stop }) => countryCode === null || stop.countryCode === countryCode,
+      );
+      const cover =
+        countryPhotos[0] ??
+        mostBeautiful(inCountry.flatMap(({ notable }) => notable))?.photo ??
+        null;
       return {
         cover,
         countryCode,

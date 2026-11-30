@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createApplication, type Actor, type UserRecord } from '../index';
 import type { NotablePlace, PlacePhoto } from '../ports';
 import { createFakePorts } from '../testing';
-import { countryNameEn, mainCountry } from './operations';
+import { countryNameEn, mainCountry, mostBeautiful } from './operations';
 
 const ana: UserRecord = { id: 'u-ana', email: 'ana@example.com', name: 'Ana', emailVerified: true };
 const leo: UserRecord = { id: 'u-leo', email: 'leo@example.com', name: 'Leo', emailVerified: true };
@@ -20,12 +20,18 @@ const photo = (name: string, source: PlacePhoto['source'] = 'pexels'): PlacePhot
   pageUrl: `https://img.example/${name}`,
   license: source === 'wikimedia' ? 'CC BY-SA 4.0' : null,
 });
-const notable = (name: string, latitude = 38.7, longitude = -9.1): NotablePlace => ({
+const notable = (
+  name: string,
+  latitude = 38.7,
+  kind: NotablePlace['kind'] = 'monument',
+  size: { width: number; height: number } = { width: 1920, height: 1280 },
+): NotablePlace => ({
   name,
   latitude,
-  longitude,
+  longitude: -9.1,
   url: `https://en.wikipedia.org/wiki/${name}`,
-  photo: photo(name, 'wikimedia'),
+  kind,
+  photo: { ...photo(name, 'wikimedia'), ...size },
 });
 
 type Stop = {
@@ -86,7 +92,7 @@ describe('trip photos', () => {
   it('covers the trip with its main country, a photo per stop and notable places near each', async () => {
     const { app, trip, destinations, photos } = await setup([lisbon, sintra]);
     photos.stock = (query) =>
-      query === 'Portugal'
+      query === 'Portugal landscape'
         ? ['tram', 'porto', 'algarve'].map((name) => photo(name))
         : [photo(`city-${query}`)];
     photos.notable = (point) =>
@@ -99,7 +105,7 @@ describe('trip photos', () => {
     expect(result.cover?.alt).toBe('tram');
     expect(result.gallery.map((item) => item.alt)).toEqual(['porto', 'algarve']);
     expect(photos.queries).toEqual(
-      expect.arrayContaining(['Portugal', 'Lisbon Portugal', 'Sintra Portugal']),
+      expect.arrayContaining(['Portugal landscape', 'Lisbon Portugal', 'Sintra Portugal']),
     );
     expect(result.stops).toHaveLength(2);
     expect(result.stops[0]).toMatchObject({
@@ -125,11 +131,49 @@ describe('trip photos', () => {
     photos.notable = () => [notable('Belém Tower'), notable('Jerónimos Monastery')];
 
     const result = await app.tripPhotos.execute(as(ana), { tripId: trip.id, language: 'en' });
-    // No stock photos: the cover and the stop's photo are the most notable place there, planned or not.
+    // No stock photos: the cover and the stop's photo are the most beautiful place there, planned or not.
     expect(result.cover?.alt).toBe('Belém Tower');
     expect(result.gallery).toEqual([]);
     expect(result.stops[0]!.photo?.alt).toBe('Belém Tower');
     expect(result.stops[0]!.places.map((place) => place.name)).toEqual(['Jerónimos Monastery']);
+  });
+
+  it('covers the trip with nature first, then a historic monument, in a wide and big photo', () => {
+    const museum = notable('History museum', 42.87, 'other');
+    const castle = notable('Burana Tower', 42.75, 'monument');
+    const lake = notable('Song-Kul', 41.85, 'nature');
+    const tallLake = notable('Ala-Kul', 42.4, 'nature', { width: 900, height: 1400 });
+    const smallLake = notable('Kol-Ukok', 42.0, 'nature', { width: 800, height: 500 });
+    expect(mostBeautiful([museum, castle, lake])?.name).toBe('Song-Kul');
+    expect(mostBeautiful([museum, castle])?.name).toBe('Burana Tower');
+    // A portrait photo does not make a banner, and a big one beats a small one of the same kind.
+    expect(mostBeautiful([tallLake, castle])?.name).toBe('Burana Tower');
+    expect(mostBeautiful([smallLake, lake])?.name).toBe('Song-Kul');
+    expect(mostBeautiful([])).toBeNull();
+  });
+
+  it('picks the cover among every stop of the main country, not only the one with the most nights', async () => {
+    const bishkek: Stop = {
+      placeKey: 'geoapify:fr',
+      name: 'Bishkek',
+      countryCode: 'KG',
+      nights: 4,
+      latitude: 42.87,
+    };
+    const karakol: Stop = {
+      ...bishkek,
+      placeKey: 'geoapify:ka',
+      name: 'Karakol',
+      nights: 2,
+      latitude: 42.49,
+    };
+    const { app, trip, photos } = await setup([bishkek, karakol]);
+    photos.notable = (point) =>
+      point.latitude > 42.8
+        ? [notable('Historical Museum', 42.87, 'other'), notable('Ala-Too Square', 42.87, 'other')]
+        : [notable('Jeti-Oguz Rocks', 42.3, 'nature')];
+    const result = await app.tripPhotos.execute(as(ana), { tripId: trip.id, language: 'en' });
+    expect(result.cover?.alt).toBe('Jeti-Oguz Rocks');
   });
 
   it('answers with nothing to show when every provider is down', async () => {

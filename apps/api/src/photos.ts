@@ -110,11 +110,35 @@ export function createPexelsPhotos(
 // --- Wikipedia -----------------------------------------------------------------------------------------
 
 /**
- * How far from a stop to look: a city's own sights first; a small town often has none with a photo within 10 km,
- * so the search widens once to the mountains and lakes around it.
+ * How far from a stop to look: a city's own sights within 10 km first. The search widens once to 40 km when that
+ * finds fewer than three, or no nature: the mountains and lakes around a city make the most beautiful covers.
  */
-const RADII_KM = [10, 40] as const;
+const NEAR_KM = 10;
+const AROUND_KM = 40;
 const ENOUGH_PLACES = 3;
+/** The city's own sights kept when nature from around is added, and how much nature joins them. */
+const CITY_KEEP = 8;
+const NATURE_ADDED = 4;
+/** Requests to Wikipedia in flight at once from this process. */
+const WIKIPEDIA_AT_ONCE = 2;
+
+/** Runs tasks with at most `size` of them at a time; the others wait their turn. */
+function pool(size: number) {
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  return async function run<T>(task: () => Promise<T>): Promise<T> {
+    if (active >= size) await new Promise<void>((resolve) => waiting.push(resolve));
+    else active += 1;
+    try {
+      return await task();
+    } finally {
+      // The slot passes straight to the next task waiting, or is freed.
+      const next = waiting.shift();
+      if (next) next();
+      else active -= 1;
+    }
+  };
+}
 /** Cards are about 250 px wide (500 for sharp screens); a cover about 1280 px. Wikimedia's standard sizes. */
 const THUMB_PX = 500;
 const COVER_PX = 1280;
@@ -199,6 +223,15 @@ const SIGHT = new RegExp(
     'frigate',
     'rock formation',
     'hot springs?',
+    'protected area',
+    'forests?',
+    'desert',
+    'steppe',
+    'cliffs?',
+    'bay',
+    'coast',
+    'lagoon',
+    'fjord',
     'promenade',
     'boulevard',
     'street',
@@ -206,6 +239,23 @@ const SIGHT = new RegExp(
   ].join('|')})\\b`,
   'i',
 );
+
+/**
+ * Open, scenic nature, by its description: what makes the most beautiful cover. Caves, woods and passes are
+ * sights too, but rarely a sweeping view: they count as other sights.
+ */
+const NATURE =
+  /\b(lakes?|mountains?|mountain range|peaks?|volcano|waterfalls?|falls|glaciers?|gorge|canyon|valley|national park|nature park|natural park|nature reserve|game reserve|protected area|beach|islands?|rock formation|desert|steppe|cliffs?|bay|coast|lagoon|fjord)\b/i;
+/** Historic monuments, by their description: the next best cover. */
+const MONUMENT =
+  /\b(castles?|palaces?|fortress|forts?|fortified|citadel|monaster(y|ies)|abbey|convent|cathedral|basilica|temple|mosque|minaret|shrine|ruins?|archaeological|aqueduct|towers?|bridge|mausoleum|caravanserai|necropolis|historic|heritage|walls|gate|arch|monuments?)\b/i;
+
+/** Nature, a historic monument or another sight (a museum, a square), by the article's short description. */
+export function sightKind(description: string | undefined): NotablePlace['kind'] {
+  if (NATURE.test(description ?? '')) return 'nature';
+  if (MONUMENT.test(description ?? '')) return 'monument';
+  return 'other';
+}
 
 /** What a sight word can still describe without being one to visit: transport, schools, events, the past. */
 const NOT_A_SIGHT =
@@ -308,6 +358,7 @@ export function toNotablePlace(
     latitude: point.lat,
     longitude: point.lon,
     url,
+    kind: sightKind(page.description),
     photo: {
       url: big,
       thumbUrl: thumb,
@@ -331,9 +382,15 @@ export function toNotablePlace(
 export function createWikipediaPlaces(
   userAgent: string,
   fetcher: typeof fetch = fetch,
+  now: () => number = Date.now,
 ): NotablePlacesPort {
   const cache = memo<NotablePlace[]>();
+  // Wikimedia rate-limits its API: a few requests at a time from this process, and when it answers "too many"
+  // (429) no request at all until the wait it asks for is over, so a busy moment never turns into hammering.
+  const lane = pool(WIKIPEDIA_AT_ONCE);
+  let pausedUntil = 0;
   async function api(params: Record<string, string>) {
+    if (now() < pausedUntil) throw new Error('Wikipedia asked to wait');
     const url = new URL('https://en.wikipedia.org/w/api.php');
     for (const [name, value] of Object.entries({
       action: 'query',
@@ -343,10 +400,16 @@ export function createWikipediaPlaces(
     })) {
       url.searchParams.set(name, value);
     }
-    const response = await fetcher(url, {
-      headers: { 'User-Agent': userAgent },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    const response = await lane(() =>
+      fetcher(url, {
+        headers: { 'User-Agent': userAgent },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      }),
+    );
+    if (response.status === 429) {
+      const wait = Number(response.headers.get('retry-after'));
+      pausedUntil = now() + (Number.isFinite(wait) && wait > 0 ? wait : 60) * 1000;
+    }
     if (!response.ok) throw new Error(`Wikipedia answered ${response.status}`);
     return (await response.json()) as { query?: Record<string, unknown> };
   }
@@ -377,11 +440,21 @@ export function createWikipediaPlaces(
       const cached = cache.get(key);
       if (cached) return cached.slice(0, limit);
       try {
-        let pages: WikiPage[] = [];
-        for (const km of RADII_KM) {
-          const seen = new Set(pages.map((page) => page.title));
-          pages = [...pages, ...(await around(point, km)).filter((page) => !seen.has(page.title))];
-          if (pages.length >= ENOUGH_PLACES) break;
+        const near = await around(point, NEAR_KM);
+        let pages = near;
+        const fewer = near.length < ENOUGH_PLACES;
+        if (fewer || !near.some((page) => sightKind(page.description) === 'nature')) {
+          const seen = new Set(near.map((page) => page.title));
+          const wider = (await around(point, AROUND_KM)).filter((page) => !seen.has(page.title));
+          // A small town takes whatever is around; a city keeps its own sights and adds the nature around it.
+          pages = fewer
+            ? [...near, ...wider]
+            : [
+                ...near.slice(0, CITY_KEEP),
+                ...wider
+                  .filter((page) => sightKind(page.description) === 'nature')
+                  .slice(0, NATURE_ADDED),
+              ];
         }
         pages = pages.slice(0, 12);
         // Each photo's author and licence, in one call for all of them.

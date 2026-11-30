@@ -8,13 +8,6 @@
   margin: 0 auto;
 }
 
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-block-start: 8px;
-}
-
 /* One step down the scale (owner, November 2026): the trip's name, then its sections, then the numbers. */
 .title {
   margin: 0;
@@ -23,17 +16,6 @@
   letter-spacing: var(--gt-primitive-type-section-tracking);
   line-height: 1.1;
   text-wrap: balance;
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  align-items: center;
-  margin: 0;
-  color: var(--gt-semantic-color-text-secondary);
-  font-size: var(--gt-primitive-type-app-body);
-  font-weight: var(--gt-primitive-type-weight-600);
 }
 
 .muted {
@@ -177,23 +159,28 @@
 
 /* --- Photos (ADR-0038) ------------------------------------------------------------------------------------ */
 
-/* The cover: a photo of the trip's country above its name, which then sits on a card over the photo's edge. */
+/*
+ * The cover, as travel magazines open a story: a banner across the whole column, edge to edge and flush with the
+ * top, and the trip's name on a card in front of it, over the banner's lower edge.
+ */
 .hero {
   display: flex;
   flex-direction: column;
+  margin-inline: calc(-1 * var(--content-pad-inline, 0px));
+  margin-block-start: calc(-1 * var(--content-pad-top, 0px));
 }
 
-.cover,
-.coverPending {
+.banner,
+.bannerPending,
+.bannerPlain {
   position: relative;
-  height: clamp(180px, 36vw, 300px);
+  height: clamp(200px, 30vw, 300px);
   margin: 0;
   overflow: hidden;
-  border-radius: var(--gt-primitive-radius-16);
   background: var(--photo-color, var(--gt-semantic-color-track));
 }
 
-.coverPending {
+.bannerPending {
   animation: gt-photo-wait 1.6s ease-in-out infinite;
 }
 
@@ -203,12 +190,23 @@
   }
 }
 
-.coverImage {
+/* No photo of the place yet: the brand's halftone world on a soft tint, so the card always has a backdrop. */
+.bannerPlain {
+  background:
+    url('/world-halftone-sea.svg') center 40% / 120% auto no-repeat,
+    linear-gradient(
+      160deg,
+      var(--gt-semantic-color-primary-tint),
+      var(--gt-semantic-color-surface-page)
+    );
+}
+
+.bannerImage {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: gt-photo-in 420ms ease-out;
+  animation: gt-photo-in 500ms ease-out;
 }
 
 @keyframes gt-photo-in {
@@ -217,47 +215,97 @@
   }
 }
 
-/* The credit sits at the top: the name's card covers the bottom of the photo. */
-.coverCredit {
+/* A soft shade at the foot of the photo: the card reads as standing in front of it. */
+.banner::after {
   position: absolute;
-  inset-block-start: 10px;
-  inset-inline-end: 10px;
-  max-width: calc(100% - 20px);
+  inset: auto 0 0;
+  height: 50%;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.32), transparent);
+  content: '';
+  pointer-events: none;
 }
 
-.coverCredit a {
+/* The credit sits at the top corner: the card covers the photo's foot. */
+.bannerCredit {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  z-index: 1;
+  max-width: calc(100% - 24px);
+}
+
+.bannerCredit a {
   display: block;
-  padding: 3px 10px;
+  padding: 2px 9px;
   overflow: hidden;
   border-radius: var(--gt-primitive-radius-pill);
-  background: rgb(0 0 0 / 0.58);
+  background: rgb(0 0 0 / 0.5);
   color: #fff;
-  font-size: 0.75rem;
-  line-height: 1.5;
+  font-size: 0.6875rem;
+  line-height: 1.6;
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.coverCredit a:hover,
-.coverCredit a:focus-visible {
+.bannerCredit a:hover,
+.bannerCredit a:focus-visible {
   text-decoration: underline;
 }
 
-.hero:has(.cover, .coverPending) .header {
+/* The card in front of the banner, as wide as the document below it so the two line up. */
+.heroCard {
   position: relative;
-  margin: -56px 20px 0;
-  padding: 18px 22px;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: min(46rem, calc(100% - 2 * var(--content-pad-inline, 14px)));
+  margin: -104px auto 0;
+  padding: 28px 32px 22px;
   border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
   border-radius: var(--gt-primitive-radius-16);
   background: var(--gt-semantic-color-surface-card);
-  box-shadow: var(--gt-primitive-shadow-small);
+  box-shadow:
+    0 22px 48px rgb(0 0 0 / 0.16),
+    0 4px 10px rgb(0 0 0 / 0.08);
+}
+
+.heroTitle h1 {
+  font-size: clamp(1.75rem, 1.1rem + 2vw, 2.5rem);
+  line-height: 1.1;
+}
+
+.heroMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: var(--gt-primitive-type-app-body);
+  font-weight: var(--gt-primitive-type-weight-600);
+}
+
+.heroDates {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.heroDates svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 @media (max-width: 520px) {
-  .hero:has(.cover, .coverPending) .header {
-    margin-inline: 10px;
-    padding: 14px 16px;
+  .heroCard {
+    gap: 16px;
+    margin-block-start: -72px;
+    padding: 20px 18px 16px;
   }
 }
 
@@ -505,8 +553,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .coverPending,
-  .coverImage,
+  .bannerPending,
+  .bannerImage,
   .stopThumb img {
     animation: none;
   }

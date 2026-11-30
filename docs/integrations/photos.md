@@ -15,7 +15,9 @@ Terms followed by the page: the "Explore" gallery links to Pexels ("Photos from 
 
 ## Wikipedia: recommended places (no key)
 
-Nothing to set up. Wikimedia asks every API client for a name and a way to reach its owner, so in production set `WIKIMEDIA_USER_AGENT` to something like `Globetrot/1.0 (https://your-domain; contact@your-domain)`. Locally the default works.
+Nothing to set up. Wikimedia asks every API client for a name and a way to reach its owner, and limits unnamed clients more strictly, so in production set `WIKIMEDIA_USER_AGENT` to something like `Globetrot/1.0 (https://your-domain; contact@your-domain)`. Locally the default works.
+
+The API keeps at most two requests to Wikipedia in flight and, when Wikipedia answers "too many requests" (429), sends none until the wait it asks for is over; meanwhile the trip's page shows without recommended places. Answers are kept for a day, so a trip opened again costs nothing.
 
 Each recommended place's photo is credited with its author and licence (CC BY-SA and the like) under "Photo credits" on the trip's page.
 
