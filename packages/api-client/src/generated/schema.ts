@@ -5873,24 +5873,55 @@ export interface operations {
                         } | null;
                         /** @description The country the cover and the gallery show: the one with the most nights. */
                         countryCode: string | null;
+                        /** @description Stock photos of the country, or without them the trip’s most beautiful places (nature and historic monuments, wide photos), which then leave the stops’ places. */
                         gallery: {
-                            /** @description About 1280-1920 px wide, for a cover. */
-                            url: string;
-                            /** @description About 500-940 px wide, for cards. */
-                            thumbUrl: string;
-                            width: number;
-                            height: number;
-                            alt: string;
-                            /** @description Average colour, shown while the photo loads. */
-                            color: string | null;
-                            /** @description The photographer or author, to show with it. */
-                            credit: string | null;
-                            /** @enum {string} */
-                            source: "pexels" | "wikimedia";
-                            /** @description The photo’s own page at its source (the credit links there). */
-                            pageUrl: string;
-                            /** @description Licence to name with the credit ("CC BY-SA 4.0"); null when none is needed. */
-                            license: string | null;
+                            photo: {
+                                /** @description About 1280-1920 px wide, for a cover. */
+                                url: string;
+                                /** @description About 500-940 px wide, for cards. */
+                                thumbUrl: string;
+                                width: number;
+                                height: number;
+                                alt: string;
+                                /** @description Average colour, shown while the photo loads. */
+                                color: string | null;
+                                /** @description The photographer or author, to show with it. */
+                                credit: string | null;
+                                /** @enum {string} */
+                                source: "pexels" | "wikimedia";
+                                /** @description The photo’s own page at its source (the credit links there). */
+                                pageUrl: string;
+                                /** @description Licence to name with the credit ("CC BY-SA 4.0"); null when none is needed. */
+                                license: string | null;
+                            };
+                            /** @description The place a gallery photo shows, near which stop; null for stock photos. */
+                            place: {
+                                name: string;
+                                latitude: number;
+                                longitude: number;
+                                /** @description The place’s encyclopedia article. */
+                                url: string;
+                                photo: {
+                                    /** @description About 1280-1920 px wide, for a cover. */
+                                    url: string;
+                                    /** @description About 500-940 px wide, for cards. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                    /** @description Average colour, shown while the photo loads. */
+                                    color: string | null;
+                                    /** @description The photographer or author, to show with it. */
+                                    credit: string | null;
+                                    /** @enum {string} */
+                                    source: "pexels" | "wikimedia";
+                                    /** @description The photo’s own page at its source (the credit links there). */
+                                    pageUrl: string;
+                                    /** @description Licence to name with the credit ("CC BY-SA 4.0"); null when none is needed. */
+                                    license: string | null;
+                                };
+                                stopId: string;
+                            } | null;
                         }[];
                         stops: {
                             stopId: string;
@@ -5917,6 +5948,7 @@ export interface operations {
                                 name: string;
                                 latitude: number;
                                 longitude: number;
+                                /** @description The place’s encyclopedia article. */
                                 url: string;
                                 photo: {
                                     /** @description About 1280-1920 px wide, for a cover. */

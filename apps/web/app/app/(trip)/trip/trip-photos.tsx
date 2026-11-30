@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { CSSProperties } from 'react';
 import type { DestinationView, PlacePhoto, TripPhotos } from '../../../../lib/trips';
+import { AddPlaceButton } from './add-place-button';
 import { RecommendedPlaces, type RecommendedItem } from './recommended-places';
 import styles from './trip.module.css';
 
@@ -66,54 +67,93 @@ export function TripBannerPending() {
   return <div className={styles.bannerPending} aria-hidden="true" />;
 }
 
-/** "Explore Kyrgyzstan": more photos of the country, to make the trip feel close. */
-export async function ExploreGallery({ photos }: { photos: Photos }) {
+/**
+ * "Explore Kyrgyzstan": photos to make the trip feel close. Stock photos of the country when the photo provider
+ * is configured; otherwise the trip's most beautiful places (nature, historic monuments), each with its article
+ * and a plus to add it to the places to see.
+ */
+export async function ExploreGallery({
+  photos,
+  tripId,
+  stops,
+  canEdit,
+}: {
+  photos: Photos;
+  tripId: string;
+  stops: readonly DestinationView[];
+  canEdit: boolean;
+}) {
   const [data, t, locale] = await Promise.all([photos, getTranslations('workspace'), getLocale()]);
   if (!data || data.gallery.length === 0) return null;
-  let place = data.countryCode ?? '';
+  let country = data.countryCode ?? '';
   try {
-    place = new Intl.DisplayNames([locale], { type: 'region' }).of(place) ?? place;
+    country = new Intl.DisplayNames([locale], { type: 'region' }).of(country) ?? country;
   } catch {
     /* an unknown code reads as itself */
   }
+  const stock = data.gallery.some((item) => item.photo.source === 'pexels');
   return (
     <section className={styles.section} aria-labelledby="explore-title">
       <div className={styles.sectionHead}>
         <h2 id="explore-title" className={styles.sectionTitle}>
-          {t('exploreTitle', { place })}
+          {t('exploreTitle', { place: country })}
         </h2>
-        <a
-          className={styles.sourceLink}
-          href="https://www.pexels.com"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t('photosFromPexels')}
-        </a>
+        {stock ? (
+          <a
+            className={styles.sourceLink}
+            href="https://www.pexels.com"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t('photosFromPexels')}
+          </a>
+        ) : null}
       </div>
       <ul className={styles.gallery}>
-        {data.gallery.map((photo) => (
-          <li key={photo.pageUrl} className={styles.galleryCard}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- hotlinked from its source, which sizes it (ADR-0038) */}
-            <img
-              className={styles.galleryImage}
-              style={tint(photo)}
-              src={photo.thumbUrl}
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
-            <p className={styles.galleryCaption}>{photo.alt || place}</p>
-            <a
-              className={styles.galleryCredit}
-              href={photo.pageUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {credit(t, photo)}
-            </a>
-          </li>
-        ))}
+        {data.gallery.map(({ photo, place }) => {
+          const stopName = place ? stops.find((stop) => stop.id === place.stopId)?.name : null;
+          return (
+            <li key={photo.pageUrl} className={styles.galleryCard}>
+              <span className={styles.galleryFrame}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- hotlinked from its source, which sizes it (ADR-0038) */}
+                <img
+                  className={styles.galleryImage}
+                  style={tint(photo)}
+                  src={photo.thumbUrl}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                {place && canEdit ? (
+                  <AddPlaceButton tripId={tripId} stopId={place.stopId} name={place.name} overlay />
+                ) : null}
+              </span>
+              {place ? (
+                <a
+                  className={styles.galleryCaption}
+                  href={place.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {place.name}
+                </a>
+              ) : (
+                <p className={styles.galleryCaption}>{photo.alt || country}</p>
+              )}
+              {stopName ? (
+                <span className={styles.placeNear}>{t('recommendedNear', { stop: stopName })}</span>
+              ) : null}
+              <a
+                className={styles.galleryCredit}
+                href={photo.pageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {credit(t, photo)}
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -180,7 +220,9 @@ export async function RecommendedPlacesSection({
 export async function PhotoCredits({ photos }: { photos: Photos }) {
   const [data, t] = await Promise.all([photos, getTranslations('workspace')]);
   if (!data) return null;
-  const shown = new Set([data.cover, ...data.gallery].map((photo) => photo?.pageUrl));
+  const shown = new Set(
+    [data.cover, ...data.gallery.map((item) => item.photo)].map((photo) => photo?.pageUrl),
+  );
   const small = new Map<string, PlacePhoto>();
   for (const group of data.stops) {
     for (const photo of [group.photo, ...group.places.map((place) => place.photo)]) {

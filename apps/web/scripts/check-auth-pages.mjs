@@ -261,9 +261,20 @@ const demoPhoto = (file, alt, source = 'pexels') => ({
 const TRIP_PHOTOS = {
   cover: demoPhoto('kyoto-fushimi', 'Red torii gates on a mountain path'),
   countryCode: 'JP',
+  // A stock photo (no place) and an encyclopedia place with its plus, as the gallery shows without stock photos.
   gallery: [
-    demoPhoto('tokyo-shibuya', 'A crossing in Tokyo at night'),
-    demoPhoto('osaka-dotonbori', 'Neon signs over a canal in Osaka'),
+    { photo: demoPhoto('tokyo-shibuya', 'A crossing in Tokyo at night'), place: null },
+    {
+      photo: demoPhoto('hakone-torii', 'Hakone Shrine', 'wikimedia'),
+      place: {
+        name: 'Hakone Shrine',
+        latitude: 35.2048,
+        longitude: 139.0255,
+        url: 'https://en.wikipedia.org/wiki/Hakone_Shrine',
+        photo: demoPhoto('hakone-torii', 'Hakone Shrine', 'wikimedia'),
+        stopId: DESTINATIONS.destinations[0].id,
+      },
+    },
   ],
   stops: DESTINATIONS.destinations.map((stop, index) => ({
     stopId: stop.id,

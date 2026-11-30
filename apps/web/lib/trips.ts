@@ -154,7 +154,7 @@ export async function fetchSavingsHistory(
 
 export type TripPhotos =
   paths['/v1/trips/{id}/photos']['get']['responses'][200]['content']['application/json'];
-export type PlacePhoto = TripPhotos['gallery'][number];
+export type PlacePhoto = TripPhotos['gallery'][number]['photo'];
 export type NotablePlaceView = TripPhotos['stops'][number]['places'][number];
 
 /** The photos that bring a trip to life (ADR-0038), or `null` when they cannot be read: the page shows without. */

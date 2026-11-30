@@ -4,6 +4,8 @@ The trip's page shows a cover, an "Explore" gallery, a photo per stop and recomm
 
 ## Pexels: stock photos (needs a key)
 
+> **Paused:** Pexels stopped issuing new API keys (its [help center](https://help.pexels.com/hc/en-us/articles/900004904026-How-do-I-get-an-API-key), checked 2026-11-30, gives no date). Until then the trip runs on Wikipedia alone: the cover, the stops' photos, the "Explore" gallery (the trip's most beautiful places) and the recommended places. The steps below apply once keys are issued again.
+
 1. Create a free account at [pexels.com](https://www.pexels.com/join/) and open [pexels.com/api](https://www.pexels.com/api/).
 2. Ask for an API key: name the app ("Globetrot"), describe it in one line ("trip planner showing destination photos") and give the site's address.
 3. Put the key in the API's settings as `PEXELS_API_KEY`: locally in the root `.env` (git-ignored), in production as a Railway secret. Never in a commit, an issue or a chat.
