@@ -11,6 +11,7 @@ import { createAccountRepository, type AccountRepository } from './account-repos
 import { createAssistantRepository, type AssistantRepository } from './assistant-repository';
 import { createBillingRepository, type BillingRepository } from './billing-repository';
 import { createShareRepository, type ShareRepository } from './share-repository';
+import { createConnectionRepository, type ConnectionRepository } from './connection-repository';
 import { createMemberRepository, type MemberRepository } from './member-repository';
 import { createCommunityRepository, type CommunityRepository } from './community-repository';
 import type { Database } from './client';
@@ -945,6 +946,7 @@ export interface Transaction {
   readonly trips: TripRepository;
   readonly members: MemberRepository;
   readonly destinations: DestinationRepository;
+  readonly connections: ConnectionRepository;
   readonly expenses: ExpenseRepository;
   readonly checklist: ChecklistRepository;
   readonly dayPlaces: DayPlaceRepository;
@@ -970,6 +972,7 @@ export function createUnitOfWork(db: Database) {
           trips: createTripRepository(tx),
           members: createMemberRepository(tx),
           destinations: createDestinationRepository(tx),
+          connections: createConnectionRepository(tx),
           expenses: createExpenseRepository(tx),
           checklist: createChecklistRepository(tx),
           dayPlaces: createDayPlaceRepository(tx),

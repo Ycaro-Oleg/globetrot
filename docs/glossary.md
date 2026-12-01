@@ -11,7 +11,7 @@ The words this project uses, and what each one means here. Use them exactly: the
 | **Stage** (of a trip) | Derived, never stored: `dream → explore → connect → plan → save → prepare → ready`. The first unmet station. Not the same thing as status | [business rules](product/business-rules.md#trips) |
 | **Stop** (destination) | An ordered place on the route, with nights ≥ 0. `planned` or `draft` (a Pip proposal not yet applied) | [domain model](architecture/domain-model.md) |
 | **Pin** | Any other marker on the board (place, stay, transport hub, custom, note) | [domain model](architecture/domain-model.md) |
-| **Connection** | A first-class link between two pins (`sequence`, `alternate`, `custom`). Conceptual, not a real road route | [business rules](product/business-rules.md#trips) |
+| **Connection** | A first-class link between two stops: `sequence` (the route order, derived), `alternate` (a plan B) or `custom` (a free link with a label). Conceptual, not a real road route; it goes with its stop | [business rules](product/business-rules.md#trips), [ADR-0041](architecture/adr/0041-connections-between-pins.md) |
 | **Board** | The interactive map workspace. The flagship feature. Every action on it also has a non-map path | [vision](product/vision.md) |
 | **Airmail route** | The drawn route on the board: three strokes on an arc with moving stripes | [design audit](design/design-audit.md) |
 | **Answer sentence** | The one-line budget answer: "Yes, by April 2027, if you put aside X a month." | [business rules](product/business-rules.md#savings-plan) |
