@@ -47,6 +47,7 @@ export {
   type TripVisibility,
 } from './status';
 export * from './destinations';
+export * from './connections';
 export { shortestSpotOrder, spotLegs, type RoutableSpot } from './spot-route';
 export * from './group';
 export * from './habit';
