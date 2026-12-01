@@ -90,7 +90,8 @@ Where to look, so you can find things without searching. Behaviour is documented
 | `public/` | `fonts/` (self-hosted brand fonts with their OFL licences), `sw.js` (the service worker), `geo/` (the country shapes), `demo/` (example photos) and the halftone world illustrations |
 | `instrumentation.ts`, `instrumentation-client.ts` | Sentry on the server and in the browser, each only with its DSN |
 | `scripts/check-auth-pages.mjs` | The real-browser check against a stand-in API (`pnpm --filter @globetrot/web test:a11y`): the account screens, the shell, the trip screens, the landing |
-| `e2e/journey.mjs` | The end-to-end journey against the real API, PostgreSQL and Mailpit (`pnpm --filter @globetrot/web test:e2e`) |
+| `e2e/journey.mjs` | The end-to-end journey against the real API, PostgreSQL and Mailpit (`pnpm --filter @globetrot/web test:e2e`); it starts the servers and then runs `e2e/workspace.mjs` |
+| `e2e/workspace.mjs` | The non-map path, trip workspace and budget journeys (#197), run by `journey.mjs` |
 
 ### Packages
 
