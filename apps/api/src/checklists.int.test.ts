@@ -64,7 +64,19 @@ async function harness() {
 type Checklist = {
   items: { id: string; label: string; done: boolean }[];
   readiness: Record<string, boolean>;
+  earnedOn: Record<string, string | null>;
+  firstTime: string[];
 };
+
+const stop = (name: string, nights: number) => ({
+  placeKey: `t:${name}`,
+  name,
+  countryCode: 'JP',
+  latitude: 35,
+  longitude: 135,
+  nights,
+});
+const today = () => new Date().toISOString().slice(0, 10);
 
 describe('checklists against a real database', () => {
   it('adds, checks, renames and removes items, and the stamps follow', async () => {
@@ -115,11 +127,13 @@ describe('checklists against a real database', () => {
     });
     const itemId = (added.json as unknown as Checklist).items[0]!.id;
     const toggle = async (done: boolean) =>
-      (await call(ana.cookie, 'PATCH', `${base}/${itemId}`, { done })).json as unknown as {
-        firstTime: string[];
-      };
+      (await call(ana.cookie, 'PATCH', `${base}/${itemId}`, { done })).json as unknown as Checklist;
     expect((await toggle(true)).firstTime).toEqual(expect.arrayContaining(['docs', 'check']));
-    expect((await toggle(false)).firstTime).toEqual([]);
+    const unticked = await toggle(false);
+    expect(unticked.firstTime).toEqual([]);
+    // Never taken back: unticking keeps both stamps, with the day they were first earned.
+    expect(unticked.readiness).toMatchObject({ docs: true, check: true });
+    expect(unticked.earnedOn).toMatchObject({ docs: today(), check: today() });
     expect((await toggle(true)).firstTime).toEqual([]);
     const stored = await database.pool.query(
       'SELECT milestone FROM trip_stamp WHERE trip_id = $1 ORDER BY milestone',
@@ -128,6 +142,29 @@ describe('checklists against a real database', () => {
     expect(stored.rows.map((row: { milestone: string }) => row.milestone)).toEqual(
       expect.arrayContaining(['check', 'docs']),
     );
+  });
+
+  it('keeps the stamps the route earned after its stops are removed on the board', async () => {
+    const { signUp, call, tripFor, database } = await harness();
+    const ana = await signUp('Ana', 'ana@example.com');
+    const id = await tripFor(ana.cookie);
+    const route = `/v1/trips/${id}/destinations`;
+    await call(ana.cookie, 'PUT', route, { destinations: [stop('Tokyo', 3), stop('Kyoto', 2)] });
+    const stored = await database.pool.query(
+      'SELECT milestone FROM trip_stamp WHERE trip_id = $1 ORDER BY milestone',
+      [id],
+    );
+    // The board records what it earns in its own transaction, without a list being touched.
+    expect(stored.rows.map((row: { milestone: string }) => row.milestone)).toEqual([
+      'dest',
+      'route',
+    ]);
+
+    await call(ana.cookie, 'PUT', route, { destinations: [] });
+    const read = (await call(ana.cookie, 'GET', `/v1/trips/${id}/checklist`))
+      .json as unknown as Checklist;
+    expect(read.readiness).toMatchObject({ dest: true, route: true, budget: false });
+    expect(read.earnedOn).toMatchObject({ dest: today(), route: today(), budget: null });
   });
 
   it('refuses bad input with 422, and answers "not found" for another user’s trip or item', async () => {

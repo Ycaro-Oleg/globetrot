@@ -20,4 +20,5 @@ Two gaps from the review: revenue beyond subscriptions (people leave Globetrot t
 
 ## Later changes
 - #210 (#204): the dashboard also counts the confirmation and reset emails that were not sent, in the last 7 and 30 days (`emailFailures`, from the `email.failed` audit events).
+- #195: it also counts the full refunds, partial refunds and disputes Stripe reported in the last 30 days (`paymentIssues`, from the `payment_issue` table).
 - Still open: pre-sales metrics without internal and test accounts (#202).
