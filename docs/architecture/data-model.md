@@ -1,6 +1,6 @@
 # Data model and migrations
 
-Status: **built: 50 tables in 36 migrations (`0000_extensions` to `0035_account_origin`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
+Status: **built: 51 tables in 37 migrations (`0000_extensions` to `0036_account_origin`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
 
 ## Where things live
 
@@ -67,7 +67,8 @@ Every table, in the order it was introduced. `pnpm --filter @globetrot/db genera
 | `inbound_address` | `0031_inbound_address` | `schema/assistant.ts` | Each account's private address for forwarding bookings | `user_id` | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `interest_list_entry`, `interest_list_suppression`, `interest_email_day` | `0032_interest_list` | `schema/interest.ts` | The interest list: addresses, unsubscribed hashes and the daily email count | nobody's account | [below](#interest-list) |
 | `push_token` | `0033_push_token` | `schema/push.ts` | Devices that may receive the person's push notifications | `user_id` | [below](#notification-devices) |
-| `account_origin` | `0035_account_origin` | `schema/origin.ts` | Where an account's first visit came from, sent with the sign-up | `user_id` | [below](#account-origin) |
+| `payment_issue` | `0035_refunds_disputes` | `schema/billing.ts` | Refunds and disputes Stripe reported on one-off payments, for the owner | nobody's account | [below](#plans-and-credits) |
+| `account_origin` | `0036_account_origin` | `schema/origin.ts` | Where an account's first visit came from, sent with the sign-up | `user_id` | [below](#account-origin) |
 
 `0000_extensions` enables `postgis`, `pg_trgm` and `unaccent` and creates no table. Not built as tables: map pins and their connections (a stop's spots are jsonb on `destination`, a leg is the stop's `leg_mode`), a places table (search uses Geoapify and a built-in city index, [ADR-0003](adr/0003-map-stack.md)), exchange-rate records (a cost keeps its own provenance), XP and ranks.
 
@@ -182,7 +183,7 @@ Migration `0008_checklists`. `checklist_item` references `trip` with `ON DELETE 
 - `group` is CHECKed against the domain list (`CHECKLIST_GROUPS`: documents, money, bookings, packing). `label` is trimmed, 1 to 120 characters. `done` defaults to false.
 - Items keep the order they were added (`created_at`, then `id`). A batch add spaces its items one millisecond apart so they keep their order.
 - A trip keeps at most 100 items (enforced by the application, `CHECKLIST_MAX_ITEMS`).
-- **The readiness stamps are computed, and their first day is stored.** `getChecklist` evaluates the domain's `milestones` from the route, costs, savings and items every time, so a stamp can come back off. `trip_stamp` (migration `0022_stamps_and_route_copies`: `trip_id` → `trip` cascade, `milestone` CHECKed against `MILESTONES`, `earned_on date`, primary key `(trip_id, milestone)`) keeps the day each stamp was first earned. The checklist commands record new ones with `recordStamps` and return them as `firstTime`, so the celebration shows once; reads never write. The visa page history is still to do.
+- **The readiness stamps are stored the day they are first earned, and never taken back.** `trip_stamp` (migration `0022_stamps_and_route_copies`: `trip_id` → `trip` cascade, `milestone` CHECKed against `MILESTONES`, `earned_on date`, primary key `(trip_id, milestone)`) keeps the day each stamp was first earned; a row is never updated or deleted, except with its trip. Every command that can earn a stamp calls `recordNewStamps` (`packages/application/src/checklists/stamps.ts`) after writing, in its own transaction: the route (`replaceDestinations`), costs and savings, the weekly check-in, moving a place onto a day, the lists, applying or undoing a Pip proposal, and the commands that make a trip with stops. It evaluates the domain's `milestones` from the route, costs, savings, items and day plan, and inserts the ones not on record yet with `recordStamps` (`ON CONFLICT DO NOTHING`); the checklist commands also return them as `firstTime`, so the celebration shows once. Reads never write: `getChecklist` answers `readiness` as `earnedStamps` (on record, or met now) and `earnedOn` (the day on record, `null` when none). Those that change an existing trip (all but the ones that make a trip), and removing a place from a day, also call `recordStampsBefore` before writing, in the same transaction: the milestones the trip meets before the change are recorded with the change's day, so a milestone met but never recorded (a trip from before every change recorded its stamps) is kept even when that change breaks it, and is not announced in `firstTime`. Until such a trip changes, it reads as earned without a day.
 - Audit entries (`checklist.add`, `.update`, `.delete`) hold groups, the changed field names and a count, never a label (a label can be a passport number or a booking code).
 
 ## Day plan (places to see, on days)
@@ -256,13 +257,15 @@ Migration `0018_billing`. Rules: [business rules](../product/business-rules.md#p
 |---|---|---|
 | `subscription` | The paid plan, one per account at most | `user_id` (primary key, `user`, cascade), `plan` in `PAID_PLANS`, `interval` (`month`, `year`), `status` (`active`, `past_due`, `canceled`), `started_at` (monthly credits count from here), `current_period_end`, `provider_customer_id`, `provider_subscription_id` (unique) |
 | `account_notice` | One-time account emails already sent (migration `0019_account_notice`) | `user_id` (cascade) and `kind` (`trial-ending`, `trial-ended`) as the primary key, `sent_at`. Claimed before sending, removed if sending failed |
-| `credit_ledger` | Bought Pip credits in, credits spent from them out | `user_id` (cascade), `delta` (non-zero), `reason` (`top-up`, `pip`, `grant`), `ref` (unique, so a payment is applied once). The balance is the sum |
-| `trip_pass` | A trip pass bought for one trip (migration `0025_trip_pass`, [ADR-0023](adr/0023-free-plan-trip-pass-and-prices-in-reais.md)) | `trip_id` and `user_id` (both cascade), `purchased_at`, `valid_until`, `provider_ref` (unique: the payment, so a webhook delivered twice grants once). A pass holds while `valid_until` is in the future |
+| `credit_ledger` | Bought Pip credits in, credits spent from them out | `user_id` (cascade), `delta` (non-zero), `reason` (`top-up`, `pip`, `grant`, `refund`), `ref` (unique, so a payment is applied once). The balance is the sum |
+| `trip_pass` | A trip pass bought for one trip (migration `0025_trip_pass`, [ADR-0023](adr/0023-free-plan-trip-pass-and-prices-in-reais.md)) | `trip_id` and `user_id` (both cascade), `purchased_at`, `valid_until`, `provider_ref` (unique: the payment, so a webhook delivered twice grants once), `revoked_at` (a full refund, migration `0035_refunds_disputes`). A pass holds while `valid_until` is in the future and it is not revoked |
 | `referral_code` | Each account's referral code (migration `0029_referrals`, [ADR-0029](adr/0029-referrals.md)) | `user_id` (primary key, cascade), `code` (unique), `created_at` |
 | `referral` | Who came through whose link | `referred_user_id` (primary key, cascade), `referrer_user_id` (cascade), `created_at`, `rewarded_at` (set once, at the friend's first payment) |
 | `pass_credit` | Free trip passes earned by referring | `id`, `user_id` (cascade), `reason` (`referral`), `ref` (unique, `referral:{referred id}`), `created_at`, `used_trip_id` (set null), `used_at` |
+| `payment_issue` | Refunds and disputes Stripe reported (migration `0035_refunds_disputes`, #195) | `id`, `kind` (`refund`, `partial-refund`, `dispute`), `payment_ref` (the payment intent), `provider_event_id` (unique, so an event is recorded once), `created_at`. No account and no personal data; counted on the admin dashboard |
 
 - A trip pass adds 50 bought credits as a `grant` row with the reference `trip-pass:<payment id>` ([ADR-0033](adr/0033-pricing-adjustments-before-launch.md)).
+- A full refund takes the purchase's unspent credits off as one `refund` row with the reference `refund:<payment id>` (at most the balance), and sets the pass's `revoked_at` (#195).
 
 ## Members, shared money, the saving habit, miles and forwarding
 

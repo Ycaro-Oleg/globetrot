@@ -67,6 +67,8 @@ export const adminMetricsSchema = z.object({
   /** Accounts that signed up 8 to 16 weeks ago, and how many were active in weeks 1, 4 and 8. */
   retention: z.object({ cohort: count, week1: count, week4: count, week8: count }),
   money: z.object({ explorer: count, voyager: count, activePasses: count, referrals: count }),
+  /** Refunds and disputes Stripe reported on one-off payments in the last 30 days (#195). */
+  paymentIssues: z.object({ refunds: count, partialRefunds: count, disputes: count }),
   /** Confirmation and password-reset emails that could not be sent, in the last 7 and 30 days (#204). */
   emailFailures: z.object({
     verifyEmail: z.object({ last7: count, last30: count }),

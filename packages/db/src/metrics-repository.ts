@@ -322,8 +322,16 @@ export function createMetricsRepository(
         select
           (select count(*) from subscription where status = 'active' and plan = 'explorer' and current_period_end > ${now} and user_id not in ${internalUsers}) as explorer,
           (select count(*) from subscription where status = 'active' and plan = 'voyager' and current_period_end > ${now} and user_id not in ${internalUsers}) as voyager,
-          (select count(*) from trip_pass where valid_until > ${now} and user_id not in ${internalUsers}) as passes,
+          (select count(*) from trip_pass where valid_until > ${now} and revoked_at is null and user_id not in ${internalUsers}) as passes,
           (select count(*) from referral where referred_user_id not in ${internalUsers}) as referrals`);
+      // Refunds and disputes Stripe reported (#195): kinds only. A payment issue names no account, so the
+      // internal-account rule (#202) cannot apply to it.
+      const issues = await one(sql`
+        select
+          count(*) filter (where kind = 'refund') as refunds,
+          count(*) filter (where kind = 'partial-refund') as partial_refunds,
+          count(*) filter (where kind = 'dispute') as disputes
+        from payment_issue where created_at > ${since30}`);
       // Failed confirmation and reset emails (#204), counted from their audit events: type and code only.
       const failures = await one(sql`
         select
@@ -368,6 +376,11 @@ export function createMetricsRepository(
           voyager: num(money.voyager),
           activePasses: num(money.passes),
           referrals: num(money.referrals),
+        },
+        paymentIssues: {
+          refunds: num(issues.refunds),
+          partialRefunds: num(issues.partial_refunds),
+          disputes: num(issues.disputes),
         },
         emailFailures: {
           verifyEmail: { last7: num(failures.verify7), last30: num(failures.verify30) },

@@ -69,6 +69,8 @@ const envSchema = z.object({
   ADMIN_EMAILS: z.string().optional(),
   METRICS_EXCLUDED_EMAILS: z.string().optional(),
   INTEREST_LIST_DAILY_EMAILS: number(50, 0, 10_000),
+  // Read as the web reads it: on only for exactly `true`, so any other value (a typo included) keeps it off.
+  FEATURE_INTEREST_LIST: z.string().optional(),
   INBOUND_EMAIL_SECRET: z.string().min(24).optional(),
   INBOUND_EMAIL_DOMAIN: z
     .string()
@@ -211,8 +213,12 @@ export interface ApiConfig {
    * `METRICS_EXCLUDED_EMAILS`. The reserved test domains always apply on top.
    */
   readonly internalAccounts: InternalAddressRule;
-  /** The interest list (ADR-0037): confirmation emails it may send in one UTC day, for the whole list. */
-  readonly interestList: { readonly dailyEmails: number };
+  /**
+   * The interest list (ADR-0037). `open`: joining is accepted (`FEATURE_INTEREST_LIST=true`, set with the web's);
+   * while closed, `POST /v1/leads` answers 404, and confirm and unsubscribe keep working for emails already sent.
+   * `dailyEmails`: confirmation emails it may send in one UTC day, for the whole list.
+   */
+  readonly interestList: { readonly open: boolean; readonly dailyEmails: number };
   /** Booking emails forwarded to Pip (ADR-0032); `null` keeps the inbound route off. */
   readonly inboundEmail: {
     readonly secret: string;
@@ -424,7 +430,10 @@ export function loadApiConfig(
     stripe,
     sentryDsn: values.SENTRY_DSN ?? null,
     expoAccessToken: values.EXPO_ACCESS_TOKEN ?? null,
-    interestList: { dailyEmails: values.INTEREST_LIST_DAILY_EMAILS },
+    interestList: {
+      open: values.FEATURE_INTEREST_LIST === 'true',
+      dailyEmails: values.INTEREST_LIST_DAILY_EMAILS,
+    },
     inboundEmail:
       values.INBOUND_EMAIL_SECRET && values.INBOUND_EMAIL_DOMAIN
         ? {

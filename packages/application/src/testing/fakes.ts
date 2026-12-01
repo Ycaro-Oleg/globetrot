@@ -31,6 +31,7 @@ import type {
   AccountWriter,
   AssistantWriter,
   BillingWriter,
+  PaymentIssueKind,
   ProposalRecord,
   SubscriptionRecord,
   ShareWriter,
@@ -103,7 +104,10 @@ export interface FakeState {
     purchasedAt: Date;
     validUntil: Date;
     providerRef: string;
+    revokedAt?: Date | null;
   }[];
+  /** Refunds and disputes the provider reported (#195). */
+  paymentIssues: { kind: PaymentIssueKind; paymentRef: string; providerEventId: string }[];
   audit: AuditEventInput[];
   idempotency: Map<string, { fingerprint: string; response: unknown }>;
 }
@@ -192,6 +196,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     referrals: [],
     passCredits: [],
     passes: [],
+    paymentIssues: [],
     audit: [],
     idempotency: new Map(),
   };
@@ -663,7 +668,7 @@ export function createFakePorts(options: FakeOptions = {}) {
           .filter((line) => line.userId === userId)
           .reduce((sum, line) => sum + line.delta, 0),
         passes: state.passes
-          .filter((pass) => pass.userId === userId)
+          .filter((pass) => pass.userId === userId && !pass.revokedAt)
           .map(({ tripId, validUntil }) => ({ tripId, validUntil })),
         passCredits: state.passCredits.filter((c) => c.userId === userId && !c.usedTripId).length,
       };
@@ -733,6 +738,28 @@ export function createFakePorts(options: FakeOptions = {}) {
     async grantTripPass(row) {
       if (state.passes.some((pass) => pass.providerRef === row.providerRef)) return false;
       state.passes.push({ ...row });
+      return true;
+    },
+    async findCreditLine(ref) {
+      const line = state.credits.find((entry) => entry.ref === ref);
+      return line ? { userId: line.userId, delta: line.delta } : null;
+    },
+    async revokeTripPass(providerRef, at) {
+      const index = state.passes.findIndex((p) => p.providerRef === providerRef && !p.revokedAt);
+      const pass = state.passes[index];
+      if (!pass) return null;
+      state.passes[index] = { ...pass, revokedAt: at };
+      return { userId: pass.userId, tripId: pass.tripId };
+    },
+    async recordPaymentIssue(row) {
+      if (state.paymentIssues.some((issue) => issue.providerEventId === row.providerEventId)) {
+        return false;
+      }
+      state.paymentIssues.push({
+        kind: row.kind,
+        paymentRef: row.paymentRef,
+        providerEventId: row.providerEventId,
+      });
       return true;
     },
   };
@@ -892,6 +919,12 @@ export function createFakePorts(options: FakeOptions = {}) {
           sharing: { invites30: 0, joins30: 0, inviters30: 0 },
           retention: { cohort: 0, week1: 0, week4: 0, week8: 0 },
           money: { explorer: 0, voyager: 0, activePasses: 0, referrals: 0 },
+          paymentIssues: {
+            refunds: state.paymentIssues.filter((issue) => issue.kind === 'refund').length,
+            partialRefunds: state.paymentIssues.filter((issue) => issue.kind === 'partial-refund')
+              .length,
+            disputes: state.paymentIssues.filter((issue) => issue.kind === 'dispute').length,
+          },
           emailFailures: {
             verifyEmail: { last7: 0, last30: 0 },
             resetPassword: { last7: 0, last30: 0 },
@@ -1007,6 +1040,7 @@ export function createFakePorts(options: FakeOptions = {}) {
           tripMiles: [...state.tripMiles],
           invites: [...state.invites],
           passes: [...state.passes],
+          paymentIssues: [...state.paymentIssues],
           referralCodes: new Map(state.referralCodes),
           referrals: state.referrals.map((r) => ({ ...r })),
           passCredits: state.passCredits.map((c) => ({ ...c })),
@@ -1035,6 +1069,8 @@ export function createFakePorts(options: FakeOptions = {}) {
           state.subscriptions = before.subscriptions;
           state.shares = before.shares;
           state.credits = before.credits;
+          state.passes = before.passes;
+          state.paymentIssues = before.paymentIssues;
           state.audit = before.audit;
           state.idempotency = before.idempotency;
           throw error;

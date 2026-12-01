@@ -56,6 +56,18 @@ describe('environment parsing', () => {
     expect(loadApiConfig(env).nodeEnv).toBe(expected);
   });
 
+  it.each([
+    [undefined, false],
+    ['', false],
+    ['false', false],
+    ['TRUE', false],
+    ['1', false],
+    ['true', true],
+  ])('opens the interest list only for FEATURE_INTEREST_LIST=true (%s)', (value, open) => {
+    const env = { DATABASE_URL, ...(value === undefined ? {} : { FEATURE_INTEREST_LIST: value }) };
+    expect(loadApiConfig(env).interestList.open).toBe(open);
+  });
+
   it('prefers PORT (set by the platform) over API_PORT (local .env)', () => {
     expect(loadApiConfig({ DATABASE_URL, API_PORT: '4100' }).port).toBe(4100);
     expect(loadApiConfig({ DATABASE_URL, API_PORT: '4100', PORT: '8080' }).port).toBe(8080);

@@ -259,6 +259,8 @@ export function createServices(
     auth: toAuthService(auth),
     leads: {
       list: interestList,
+      // Off until the owner switches the list on (FEATURE_INTEREST_LIST, with the web's form): joining answers 404.
+      joinOpen: config.interestList.open,
       allow: (request, bucket, perMinute) =>
         leadLimiter.consume(
           `leads:${bucket}:${getIP(request, auth.options) ?? 'unknown'}`,
