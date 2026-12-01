@@ -18,13 +18,18 @@ export {
   type MessageValues,
 } from './format';
 export {
+  COUNTRY_HEADER,
   DEFAULT_LOCALE,
+  detectLocale,
   isSupportedLocale,
   LOCALE_COOKIE,
+  localeForCountry,
   localeFromCookieHeader,
+  matchLocale,
   negotiateLocale,
   parseAcceptLanguage,
   SUPPORTED_LOCALES,
+  type LocaleHints,
   type SupportedLocale,
 } from './locales';
 export { describeProblem, validateCatalogs, type CatalogProblem } from './validate';
