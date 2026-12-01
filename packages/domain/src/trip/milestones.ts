@@ -80,3 +80,14 @@ export function recordStamps(
   }
   return { stamps: next, newlyEarned };
 }
+
+/**
+ * The stamps a trip has earned for good: a recorded stamp stays earned even when its condition no longer holds
+ * (stamps are never taken back), and a milestone the trip meets now counts too. What the screens show; the
+ * derived `milestones` only decide when a new stamp is earned.
+ */
+export function earnedStamps(current: MilestoneState, stamps: StampRecord): MilestoneState {
+  const earned = {} as Record<MilestoneKey, boolean>;
+  for (const key of MILESTONES) earned[key] = current[key] || stamps[key] !== undefined;
+  return earned;
+}

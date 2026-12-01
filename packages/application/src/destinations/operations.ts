@@ -1,5 +1,6 @@
 import { ownedPhotos } from '../media/operations';
 import { z } from 'zod';
+import { recordNewStamps } from '../checklists/stamps';
 import { defineOperation } from '../operation';
 import type { Ports } from '../ports';
 import { loadTripFor } from '../trips/operations';
@@ -41,7 +42,7 @@ export function createReplaceDestinations(deps: Pick<Ports, 'unitOfWork' | 'cloc
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
-        await loadTripFor(tx.trips, actor, input.tripId, 'edit');
+        const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         const current = await tx.destinations.listByTrip(input.tripId);
         // Photos already on the trip stay, whoever added them; new ones must be the actor's own uploads.
         const placed = new Set(
@@ -115,6 +116,8 @@ export function createReplaceDestinations(deps: Pick<Ports, 'unitOfWork' | 'cloc
             metadata: { count: stamped.length },
           });
         }
+        // The route earns readiness stamps (a destination, a route); a stop removed later never takes one back.
+        await recordNewStamps(tx, trip, now);
         return {
           destinations: records.map(toDestinationView),
           stampedVisas: stamped.map(toVisaView),

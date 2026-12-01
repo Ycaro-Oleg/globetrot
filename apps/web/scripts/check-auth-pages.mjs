@@ -460,6 +460,19 @@ const CHECKLIST = {
     check: false,
     ready: false,
   },
+  // The day each stamp was first earned; the passport tab prints it on the stamp.
+  earnedOn: {
+    dest: '2026-11-07',
+    route: '2026-11-07',
+    budget: '2026-11-12',
+    saved: null,
+    docs: null,
+    stays: null,
+    itin: null,
+    check: null,
+    ready: null,
+  },
+  firstTime: [],
 };
 
 function reply(response, status, body, headers = {}) {

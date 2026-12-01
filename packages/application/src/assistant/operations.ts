@@ -17,6 +17,7 @@ import { z } from 'zod';
 import type { Actor } from '../actor';
 import { budgetOf } from '../budget/operations';
 import { CHECKLIST_MAX_ITEMS } from '../checklists/schemas';
+import { recordNewStamps } from '../checklists/stamps';
 import { DAY_PLACES_MAX } from '../days/schemas';
 import { loadRights } from '../billing/rules';
 import {
@@ -605,6 +606,7 @@ export function createApplyProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | '
           applied: chosen,
           undo,
         });
+        await recordNewStamps(tx, trip, now);
         await tx.audit.record({
           id: deps.ids.newId(),
           occurredAt: now,
@@ -690,6 +692,9 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
           await tx.savings.upsert(trip.id, { monthlyMinor: BigInt(undo.monthlyMinor) }, now);
         }
         await tx.assistant.updateProposal(proposal.id, { status: 'undone', decidedAt: now });
+        // Undo puts the plan back, never the stamps: one earned by applying stays, and the trip as it was may earn
+        // one (an unticked item Pip added is gone).
+        await recordNewStamps(tx, trip, now);
         await tx.audit.record({
           id: deps.ids.newId(),
           occurredAt: now,

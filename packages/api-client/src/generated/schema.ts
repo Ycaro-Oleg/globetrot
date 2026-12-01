@@ -390,7 +390,7 @@ export interface paths {
         };
         /**
          * The checklists of a trip and its readiness stamps
-         * @description Four groups (documents, money, bookings, packing) in the order the items were added, and the nine readiness stamps as they stand now. Stamps are computed, not stored: they come and go with what the trip has today.
+         * @description Four groups (documents, money, bookings, packing) in the order the items were added, and the nine readiness stamps. Each stamp is recorded the day the trip first earns it and is never taken back: it stays earned, with that day, even if its condition no longer holds. Reading records nothing.
          */
         get: operations["getChecklist"];
         put?: never;
@@ -4885,6 +4885,7 @@ export interface operations {
                             label: string;
                             done: boolean;
                         }[];
+                        /** @description The nine readiness stamps, true once earned. A stamp is never taken back: once recorded it stays true even when its condition no longer holds (an item unticked, a cost or a stop removed). */
                         readiness: {
                             dest?: boolean;
                             route?: boolean;
@@ -4895,6 +4896,27 @@ export interface operations {
                             itin?: boolean;
                             check?: boolean;
                             ready?: boolean;
+                        };
+                        /** @description The day each stamp was first earned (YYYY-MM-DD), or null while it is not on record (not earned yet, or met before stamps were recorded and not changed since). */
+                        earnedOn: {
+                            /** Format: date */
+                            dest?: string | null;
+                            /** Format: date */
+                            route?: string | null;
+                            /** Format: date */
+                            budget?: string | null;
+                            /** Format: date */
+                            saved?: string | null;
+                            /** Format: date */
+                            docs?: string | null;
+                            /** Format: date */
+                            stays?: string | null;
+                            /** Format: date */
+                            itin?: string | null;
+                            /** Format: date */
+                            check?: string | null;
+                            /** Format: date */
+                            ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
@@ -5010,6 +5032,7 @@ export interface operations {
                             label: string;
                             done: boolean;
                         }[];
+                        /** @description The nine readiness stamps, true once earned. A stamp is never taken back: once recorded it stays true even when its condition no longer holds (an item unticked, a cost or a stop removed). */
                         readiness: {
                             dest?: boolean;
                             route?: boolean;
@@ -5020,6 +5043,27 @@ export interface operations {
                             itin?: boolean;
                             check?: boolean;
                             ready?: boolean;
+                        };
+                        /** @description The day each stamp was first earned (YYYY-MM-DD), or null while it is not on record (not earned yet, or met before stamps were recorded and not changed since). */
+                        earnedOn: {
+                            /** Format: date */
+                            dest?: string | null;
+                            /** Format: date */
+                            route?: string | null;
+                            /** Format: date */
+                            budget?: string | null;
+                            /** Format: date */
+                            saved?: string | null;
+                            /** Format: date */
+                            docs?: string | null;
+                            /** Format: date */
+                            stays?: string | null;
+                            /** Format: date */
+                            itin?: string | null;
+                            /** Format: date */
+                            check?: string | null;
+                            /** Format: date */
+                            ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
@@ -5124,6 +5168,7 @@ export interface operations {
                             label: string;
                             done: boolean;
                         }[];
+                        /** @description The nine readiness stamps, true once earned. A stamp is never taken back: once recorded it stays true even when its condition no longer holds (an item unticked, a cost or a stop removed). */
                         readiness: {
                             dest?: boolean;
                             route?: boolean;
@@ -5134,6 +5179,27 @@ export interface operations {
                             itin?: boolean;
                             check?: boolean;
                             ready?: boolean;
+                        };
+                        /** @description The day each stamp was first earned (YYYY-MM-DD), or null while it is not on record (not earned yet, or met before stamps were recorded and not changed since). */
+                        earnedOn: {
+                            /** Format: date */
+                            dest?: string | null;
+                            /** Format: date */
+                            route?: string | null;
+                            /** Format: date */
+                            budget?: string | null;
+                            /** Format: date */
+                            saved?: string | null;
+                            /** Format: date */
+                            docs?: string | null;
+                            /** Format: date */
+                            stays?: string | null;
+                            /** Format: date */
+                            itin?: string | null;
+                            /** Format: date */
+                            check?: string | null;
+                            /** Format: date */
+                            ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
@@ -5246,6 +5312,7 @@ export interface operations {
                             label: string;
                             done: boolean;
                         }[];
+                        /** @description The nine readiness stamps, true once earned. A stamp is never taken back: once recorded it stays true even when its condition no longer holds (an item unticked, a cost or a stop removed). */
                         readiness: {
                             dest?: boolean;
                             route?: boolean;
@@ -5256,6 +5323,27 @@ export interface operations {
                             itin?: boolean;
                             check?: boolean;
                             ready?: boolean;
+                        };
+                        /** @description The day each stamp was first earned (YYYY-MM-DD), or null while it is not on record (not earned yet, or met before stamps were recorded and not changed since). */
+                        earnedOn: {
+                            /** Format: date */
+                            dest?: string | null;
+                            /** Format: date */
+                            route?: string | null;
+                            /** Format: date */
+                            budget?: string | null;
+                            /** Format: date */
+                            saved?: string | null;
+                            /** Format: date */
+                            docs?: string | null;
+                            /** Format: date */
+                            stays?: string | null;
+                            /** Format: date */
+                            itin?: string | null;
+                            /** Format: date */
+                            check?: string | null;
+                            /** Format: date */
+                            ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };

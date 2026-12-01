@@ -1,6 +1,7 @@
 import { tripDays } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
+import { recordNewStamps } from '../checklists/stamps';
 import { NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type {
@@ -179,6 +180,9 @@ export function createMoveDayPlace(deps: WritePorts) {
           now,
         );
         await record(tx, deps, actor, now, 'day_place.move', trip.id, { day: input.day ?? 'none' });
+        // Only a move can earn "every day has a plan" (a new place waits in "No day"), and emptying a day later
+        // never takes it back.
+        await recordNewStamps(tx, trip, now);
         return planOf(await tx.dayPlaces.listByTrip(trip.id), destinations);
       });
     },

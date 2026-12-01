@@ -300,35 +300,7 @@ function Lists({
           className={styles.passport}
         >
           <VisaPages visas={visas} routeCountries={routeCountries} />
-          <section className={styles.stampsCard} aria-labelledby="stamps-title">
-            <div className={styles.listHead}>
-              <h2 id="stamps-title">{t('stampsTitle')}</h2>
-              <span>{t('stampsCount', { earned: earnedCount, total: MILESTONES.length })}</span>
-            </div>
-            <ul className={styles.stamps}>
-              {MILESTONES.map((key, index) => {
-                const on = checklist.readiness[key];
-                return (
-                  <li
-                    key={key}
-                    className={styles.stamp}
-                    data-earned={on || undefined}
-                    style={{ ['--ink' as string]: STAMP_INK[key] }}
-                    aria-label={
-                      on
-                        ? t('stampEarnedLabel', { name: names(key) })
-                        : t('stampLockedLabel', { name: names(key) })
-                    }
-                  >
-                    <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                    <strong aria-hidden="true">{names(key)}</strong>
-                    <span aria-hidden="true">{on ? '✓' : t('stampLocked')}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className={styles.help}>{t('stampHelp')}</p>
-          </section>
+          <TripStamps checklist={checklist} earnedCount={earnedCount} />
         </div>
       )}
 
@@ -345,6 +317,62 @@ function Lists({
           }}
         />
       ) : null}
+    </section>
+  );
+}
+
+/**
+ * The trip's nine stamps. The server answers a stamp as earned for good once it is on record (stamps are never
+ * taken back), with the day it was first earned; that day is printed on the stamp and read out with its name.
+ */
+function TripStamps({ checklist, earnedCount }: { checklist: ChecklistData; earnedCount: number }) {
+  const t = useTranslations('listsPage');
+  const names = useTranslations('milestones');
+  const locale = useLocale();
+  const at = (day: string) => new Date(`${day}T00:00:00Z`);
+  const printed = new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const spoken = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+
+  return (
+    <section className={styles.stampsCard} aria-labelledby="stamps-title">
+      <div className={styles.listHead}>
+        <h2 id="stamps-title">{t('stampsTitle')}</h2>
+        <span>{t('stampsCount', { earned: earnedCount, total: MILESTONES.length })}</span>
+      </div>
+      <ul className={styles.stamps}>
+        {MILESTONES.map((key, index) => {
+          const on = checklist.readiness[key] === true;
+          // An older API (mid-deploy) sends no days: the stamp still shows as earned.
+          const day = on ? (checklist.earnedOn?.[key] ?? null) : null;
+          return (
+            <li
+              key={key}
+              className={styles.stamp}
+              data-earned={on || undefined}
+              style={{ ['--ink' as string]: STAMP_INK[key] }}
+              aria-label={
+                !on
+                  ? t('stampLockedLabel', { name: names(key) })
+                  : day
+                    ? t('stampEarnedOnLabel', { name: names(key), date: spoken.format(at(day)) })
+                    : t('stampEarnedLabel', { name: names(key) })
+              }
+            >
+              <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <strong aria-hidden="true">{names(key)}</strong>
+              <span aria-hidden="true">
+                {!on ? t('stampLocked') : day ? printed.format(at(day)).replace(/\./g, '') : '✓'}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={styles.help}>{t('stampHelp')}</p>
     </section>
   );
 }

@@ -16,7 +16,7 @@ import {
   type Money,
 } from '@globetrot/domain';
 import { z } from 'zod';
-import { planOf } from '../budget/operations';
+import { planOf } from '../budget/plan';
 import { moneySchema } from '../budget/schemas';
 import { ValidationError } from '../errors';
 import { defineOperation } from '../operation';

@@ -68,7 +68,7 @@ Implemented in #53, #54, #55, #57 and #58. Mechanics: [`../architecture/authenti
   4. the first unchecked document;
   5. the monthly saving needed. This one appears only when not on time, a departure date exists and departure is still ahead.
 
-  The domain returns structured steps for the UI to localize (the `nextSteps` catalog). No screen shows them yet: the trip's page lists the next three stamps to earn instead.
+  The domain returns structured steps for the UI to localize (the `nextSteps` catalog). No screen shows them yet: the trip's page lists the next three stamps to earn instead (stamps never earned, since a stamp is never taken back).
 - **Connections** between pins are first-class (`sequence`, `alternate`, `custom`). The route order is the sequence of stops. A drawn connection is conceptual, not a geographically accurate route.
 
 ## Budget
@@ -108,11 +108,18 @@ Nine per trip, each recorded once with a date when it first becomes true:
 8. `check`: the checklist is not empty, and every item is done.
 9. `ready`: all of the above, and `left = 0`.
 
-Stamps are recorded once, with the date they were first earned, and are **never taken back** if a condition later becomes false. Newly earned stamps, in display order, drive the celebration queue. A stamp is celebrated **only the first time** the trip earns it: unticking and ticking an item again shows no second celebration.
+Stamps are recorded once, with the date they were first earned, and are **never taken back** if a condition later becomes false. This holds since 2026-11-30 (the owner confirmed the rule that day):
+
+- **Every change that can earn a stamp records it**, in the same transaction, whichever screen made it: the route, a cost, the savings or a weekly check-in, moving a place onto a day, the lists, applying or undoing a Pip proposal, and a trip made with stops (from a suggested plan, an example or a copied route). The conditions above only decide when a stamp is newly earned.
+- **Every screen that shows a trip's stamps** (the visa page on Lists and its passport tab, the trip's page) shows a recorded stamp as earned for good, with its date, even after an item is unticked or removed, or a cost or a stop is removed. The trip's page offers as next steps only stamps never earned.
+- **Undoing a Pip proposal** puts the plan back, not the stamps: one that applying earned stays.
+- A trip that met a condition before stamps were recorded this way shows that stamp as earned while the condition holds, without a date, and records it at the trip's next change.
+
+Newly earned stamps, in display order, drive the celebration queue. A stamp is celebrated **only the first time** the trip earns it: unticking and ticking an item again shows no second celebration.
 
 Financial readiness never implies travel readiness. Documents, reservations and entry rules are separate items.
 
-Implementation: `packages/domain/src/trip/` (`tripDays`, `emptyDays`, `tripTotals`, `savingsPlan`, `milestones`, `recordStamps`, `journeyStage`, `nextSteps`). It is tested against the prototype's Japan demo board in `__fixtures__/japan-demo.ts`.
+Implementation: `packages/domain/src/trip/` (`tripDays`, `emptyDays`, `tripTotals`, `savingsPlan`, `milestones`, `recordStamps`, `earnedStamps`, `journeyStage`, `nextSteps`). It is tested against the prototype's Japan demo board in `__fixtures__/japan-demo.ts`. The application records and reads stamps in `packages/application/src/checklists/stamps.ts` (`recordNewStamps`, `readinessOf`).
 
 ## Passport
 

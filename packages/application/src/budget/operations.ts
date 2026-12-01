@@ -1,31 +1,29 @@
 import {
-  add,
   convert,
   EXPENSE_CATEGORIES,
   EXPENSE_STATUSES,
   exchangeRate,
   fromDecimal,
-  guessRemainder,
   money,
   MoneyError,
   savingsPlan,
   subtract,
   toDecimalString,
   tripTotals,
-  zero,
   toLocalDate,
   type ExpenseCategory,
   type ExpenseStatus,
   type Money,
-  type TripPlan,
 } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
+import { recordNewStamps } from '../checklists/stamps';
 import { NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type { ExpenseRecord, Ports, SavingsRecord, TripRecord } from '../ports';
 import { loadTripFor } from '../trips/operations';
 import { tripIdSchema } from '../trips/schemas';
+import { guessOf, planOf } from './plan';
 import {
   budgetSchema,
   expenseCreateFields,
@@ -82,20 +80,6 @@ async function checkedPayer(
 }
 
 /**
- * The trip's rough guess and what it still counts for: the guess minus every other cost, never below zero
- * (business rules, "the first trip"). Null without a guess.
- */
-function guessOf(expenses: readonly ExpenseRecord[], currency: string) {
-  const record = expenses.find((expense) => expense.guess);
-  if (!record) return null;
-  const others = expenses
-    .filter((expense) => !expense.guess)
-    .reduce((sum, expense) => add(sum, money(expense.tripAmountMinor, currency)), zero(currency));
-  const amount = money(record.tripAmountMinor, currency);
-  return { record, amount, counted: guessRemainder(amount, others) };
-}
-
-/**
  * What an expense stores from what was typed: the amount as typed, and the same cost in the trip's currency with the
  * provenance of the rate. The converted amount is always computed here, never taken from the client.
  */
@@ -140,43 +124,6 @@ function priceExpense(fields: z.output<typeof expenseFields>, tripCurrency: stri
     fxAsOf: asOf,
   };
 }
-
-/** The domain's view of a trip. The budget needs only costs and savings; readiness also reads stops and lists. */
-export function planOf(
-  trip: TripRecord,
-  expenses: readonly ExpenseRecord[],
-  savings: SavingsRecord | null,
-  extra: { stops?: TripPlan['stops']; checklist?: TripPlan['checklist'] } = {},
-): TripPlan {
-  const guess = guessOf(expenses, trip.currency);
-  return {
-    currency: toCurrency(trip.currency),
-    startDate: trip.startDate === null ? null : toLocalDate(trip.startDate),
-    stops: extra.stops ?? [],
-    // Totals count the rough guess only for what the real costs have not covered yet.
-    expenses: expenses.flatMap((record) => {
-      const amount = record.guess
-        ? (guess?.counted ?? zero(trip.currency))
-        : money(record.tripAmountMinor, trip.currency);
-      if (amount.amountMinor === 0n) return [];
-      return [
-        {
-          id: record.id,
-          category: record.category as ExpenseCategory,
-          stopId: null,
-          status: record.status as ExpenseStatus,
-          amount,
-        },
-      ];
-    }),
-    checklist: extra.checklist ?? [],
-    savings: {
-      saved: money(savings?.savedMinor ?? 0n, trip.currency),
-      monthly: money(savings?.monthlyMinor ?? 0n, trip.currency),
-    },
-  };
-}
-const toCurrency = (code: string) => zero(code).currency;
 
 /** The budget of a trip: totals, and "can I afford it, and when?" from the savings plan rule. */
 export function budgetOf(
@@ -294,6 +241,7 @@ export function createCreateExpense(deps: Writes) {
           // The category and the status are fixed words; amounts and descriptions are personal and stay out.
           metadata: { category: input.category, status: input.status },
         });
+        await recordNewStamps(tx, trip, now);
         return toExpenseView(record, trip.currency);
       });
     },
@@ -345,6 +293,7 @@ export function createUpdateExpense(deps: Writes) {
           entityId: trip.id,
           metadata: { category: input.category, status: input.status },
         });
+        await recordNewStamps(tx, trip, now);
         return toExpenseView(record, trip.currency);
       });
     },
@@ -372,6 +321,8 @@ export function createDeleteExpense(deps: Writes) {
           entityId: trip.id,
           metadata: {},
         });
+        // A smaller total can still earn a stamp (10% saved, or all of it); removing a cost never takes one back.
+        await recordNewStamps(tx, trip, now);
         return {};
       });
     },
@@ -431,6 +382,7 @@ export function createUpdateSavings(deps: Writes) {
             ].filter(Boolean),
           },
         });
+        await recordNewStamps(tx, trip, now);
         const expenses = await tx.expenses.listByTrip(trip.id);
         return budgetOf(trip, expenses, savings, now);
       });
