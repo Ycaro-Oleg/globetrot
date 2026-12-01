@@ -60,3 +60,24 @@ export async function forgetPushToken(api: ApiClient): Promise<void> {
   await api.DELETE('/v1/me/push-tokens/{token}', { params: { path: { token } } });
   await removeKey(TOKEN_KEY);
 }
+
+/** Screens a notification may open (`data.path` from the server); anything else opens the trip home. */
+const PATHS = new Set(['/(tabs)', '/trips', '/offer', '/settings']);
+
+export function pathOf(data: unknown): string {
+  const path =
+    typeof data === 'object' && data !== null ? (data as { path?: unknown }).path : undefined;
+  return typeof path === 'string' && PATHS.has(path) ? path : '/(tabs)';
+}
+
+/** Shown while the app is open too (a banner, no sound), so a countdown on the day is not missed. */
+export function configureForeground() {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+}

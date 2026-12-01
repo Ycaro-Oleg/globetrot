@@ -49,3 +49,4 @@ ADRs 0010 to 0012 were written after the work they describe (#53 to #61), which 
 | [0037](0037-interest-list.md) | An interest list with double opt-in: email, language and visit origin only, 7 days unconfirmed, a keyed hash after unsubscribing | Accepted |
 | [0038](0038-destination-photos-pexels-and-wikipedia.md) | Destination photos: Pexels for the cover, the Explore gallery and the stops; Wikipedia for notable places near each stop with their own photo; hotlinked, credited, a day in memory | Accepted |
 | [0039](0039-native-clients-bearer-sessions.md) | Native apps call the API through the web origin with a signed bearer session token, a language header, a public client config and registered push tokens | Accepted |
+| [0040](0040-push-notifications.md) | Push notifications through Expo Push: the weekly nudge, the free week ending, the trip countdown and someone joining, in the account's language, under the account's settings | Accepted |

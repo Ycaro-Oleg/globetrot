@@ -20,6 +20,7 @@
     "@globetrot/domain": "workspace:*",
     "@globetrot/i18n": "workspace:*",
     "@globetrot/mailer": "workspace:*",
+    "@globetrot/push": "workspace:*",
     "@globetrot/storage": "workspace:*",
     "@hono/node-server": "2.1.6",
     "@hono/zod-openapi": "1.6.3",
