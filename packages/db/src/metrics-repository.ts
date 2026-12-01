@@ -67,8 +67,15 @@ export function createMetricsRepository(executor: Executor) {
         select
           (select count(*) from subscription where status = 'active' and plan = 'explorer' and current_period_end > ${now}) as explorer,
           (select count(*) from subscription where status = 'active' and plan = 'voyager' and current_period_end > ${now}) as voyager,
-          (select count(*) from trip_pass where valid_until > ${now}) as passes,
+          (select count(*) from trip_pass where valid_until > ${now} and revoked_at is null) as passes,
           (select count(*) from referral) as referrals`);
+      // Refunds and disputes Stripe reported (#195): kinds only.
+      const issues = await one(sql`
+        select
+          count(*) filter (where kind = 'refund') as refunds,
+          count(*) filter (where kind = 'partial-refund') as partial_refunds,
+          count(*) filter (where kind = 'dispute') as disputes
+        from payment_issue where created_at > ${since30}`);
       // Failed confirmation and reset emails (#204), counted from their audit events: type and code only.
       const failures = await one(sql`
         select
@@ -112,6 +119,11 @@ export function createMetricsRepository(executor: Executor) {
           voyager: num(money.voyager),
           activePasses: num(money.passes),
           referrals: num(money.referrals),
+        },
+        paymentIssues: {
+          refunds: num(issues.refunds),
+          partialRefunds: num(issues.partial_refunds),
+          disputes: num(issues.disputes),
         },
         emailFailures: {
           verifyEmail: { last7: num(failures.verify7), last30: num(failures.verify30) },

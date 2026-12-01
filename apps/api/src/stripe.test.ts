@@ -442,6 +442,99 @@ describe('the webhook', () => {
     ]);
   });
 
+  describe('refunds and disputes (#195)', () => {
+    async function paidPass() {
+      const ctx = setup();
+      const trip = await ctx.app.createTrip.execute(
+        { kind: 'user', userId: 'u-ana' },
+        { title: 'Lisbon', startDate: null },
+      );
+      await ctx.send({
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_9',
+            mode: 'payment',
+            payment_status: 'paid',
+            payment_intent: 'pi_9',
+            client_reference_id: 'u-ana',
+            metadata: { item: 'trip-pass', userId: 'u-ana', tripId: trip.id },
+          },
+        },
+      });
+      return ctx;
+    }
+    const charge = (patch: Record<string, unknown>) => ({
+      id: 'ch_9',
+      object: 'charge',
+      payment_intent: 'pi_9',
+      amount: 4900,
+      ...patch,
+    });
+
+    it('a full refund revokes the pass and its credits, once per event', async () => {
+      const { send, state } = await paidPass();
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+      const refunded = {
+        id: 'evt_r1',
+        type: 'charge.refunded',
+        data: { object: charge({ refunded: true, amount_refunded: 4900 }) },
+      };
+      expect(await send(refunded)).toBe(200);
+      expect(await send(refunded)).toBe(200);
+      expect(state.passes.map((pass) => Boolean(pass.revokedAt))).toEqual([true]);
+      expect(state.credits.map((line) => line.delta)).toEqual([50, -50]);
+      expect(info.mock.calls.map(([line]) => line)).toEqual([
+        'stripe charge.refunded: applied',
+        'stripe charge.refunded: duplicate',
+      ]);
+      info.mockRestore();
+    });
+
+    it('a partial refund and a dispute are recorded and the owner warned; nothing changes', async () => {
+      const { send, state } = await paidPass();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      expect(
+        await send({
+          id: 'evt_r2',
+          type: 'charge.refunded',
+          data: { object: charge({ refunded: false, amount_refunded: 1000 }) },
+        }),
+      ).toBe(200);
+      const dispute = {
+        id: 'evt_d1',
+        type: 'charge.dispute.created',
+        data: {
+          object: { id: 'dp_1', object: 'dispute', charge: 'ch_9', payment_intent: 'pi_9' },
+        },
+      };
+      expect(await send(dispute)).toBe(200);
+      expect(await send(dispute)).toBe(200);
+      expect(state.passes.map((pass) => Boolean(pass.revokedAt))).toEqual([false]);
+      expect(state.credits.map((line) => line.delta)).toEqual([50]);
+      expect(state.paymentIssues).toEqual([
+        { kind: 'partial-refund', paymentRef: 'pi_9', providerEventId: 'evt_r2' },
+        { kind: 'dispute', paymentRef: 'pi_9', providerEventId: 'evt_d1' },
+      ]);
+      // Kinds only: never the payment id, an email or an amount.
+      expect(warn.mock.calls.map(([line]) => line)).toEqual([
+        'stripe charge.refunded: recorded for the owner, no entitlement changed',
+        'stripe charge.dispute.created: recorded for the owner, no entitlement changed',
+      ]);
+      warn.mockRestore();
+    });
+
+    it('partial refunds that add up to the whole amount count as a full refund', async () => {
+      const { send, state } = await paidPass();
+      await send({
+        id: 'evt_r3',
+        type: 'charge.refunded',
+        data: { object: charge({ amount_refunded: 4900 }) },
+      });
+      expect(state.passes.map((pass) => Boolean(pass.revokedAt))).toEqual([true]);
+    });
+  });
+
   it('refuses a bad signature, ignores other events, and asks Stripe to retry when it cannot read', async () => {
     const { webhook, send } = setup();
     expect(await webhook.handle('{"type":"x"}', 't=1,v1=00')).toBe(400);
