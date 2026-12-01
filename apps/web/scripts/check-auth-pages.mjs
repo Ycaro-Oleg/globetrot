@@ -1729,6 +1729,135 @@ try {
     await context.close();
   }
 
+  {
+    // The language of someone who has not chosen one (business rules: Locale and currency): the browser's language,
+    // then the edge's country (Cloudflare's `cf-ipcountry`), then English. It is never stored, and an explicit
+    // choice (a click on the switch, a `?lang=` link, a signed-in user's stored language) always wins.
+    const visitor = async ({ locale, country, cookie, signedIn = false } = {}) => {
+      const context = await browser.newContext({
+        viewport: VIEWPORTS.laptop,
+        ...(locale ? { locale } : {}),
+        ...(country ? { extraHTTPHeaders: { 'cf-ipcountry': country } } : {}),
+      });
+      await context.addCookies([
+        ...(cookie ? [{ name: 'globetrot_locale', value: cookie, url: base }] : []),
+        ...(signedIn ? [{ name: 'globetrot.session_token', value: 'ok', url: base }] : []),
+      ]);
+      return { context, page: await context.newPage() };
+    };
+    const langOf = (page) => page.locator('html').getAttribute('lang');
+    const storedChoice = async (context) =>
+      (await context.cookies(base)).find((stored) => stored.name === 'globetrot_locale')?.value;
+
+    {
+      // A Portuguese browser, no cookie: the landing and the sign-in are in Portuguese at once, with nothing to
+      // confirm and nothing stored. The page is rendered for this request and never cached for other visitors.
+      const { context, page } = await visitor({ locale: 'pt-BR' });
+      const response = await page.goto(`${base}/`);
+      await page.waitForLoadState('networkidle');
+      check(
+        (await langOf(page)) === 'pt-BR',
+        'detection: a Portuguese browser got the landing in English',
+      );
+      check(
+        (await page
+          .getByRole('link', { name: CATALOGS['pt-BR'].landing.navLogin, exact: true })
+          .count()) >= 1,
+        'detection: the landing for a Portuguese browser is not written in Portuguese',
+      );
+      const cacheControl = (await response?.headerValue('cache-control')) ?? '';
+      check(
+        /private/.test(cacheControl) && /no-store/.test(cacheControl),
+        `detection: the landing may be cached for other visitors (${cacheControl})`,
+      );
+      // The landing's social image follows the language too, and Next marks it public: it must say so.
+      const image = await page.request.get(`${base}/opengraph-image`);
+      const imageVary = image
+        .headersArray()
+        .filter((header) => header.name.toLowerCase() === 'vary')
+        .map((header) => header.value)
+        .join(', ');
+      check(
+        image.ok() && /accept-language/i.test(imageVary),
+        `detection: the landing's social image does not answer "Vary: Accept-Language" (${imageVary})`,
+      );
+      await go(page, `${base}/login`);
+      await page
+        .getByRole('heading', { name: CATALOGS['pt-BR'].auth.login.title })
+        .waitFor({ timeout: 10_000 })
+        .catch(() => {});
+      check(
+        (await langOf(page)) === 'pt-BR',
+        'detection: the sign-in is not in the browser’s language',
+      );
+      check(
+        (await storedChoice(context)) === undefined,
+        'detection: the detected language was stored as a choice',
+      );
+
+      // The switch still changes it, and that choice is kept over the browser's language.
+      await page.getByRole('button', { name: 'English', exact: true }).click();
+      await page.getByRole('heading', { name: CATALOGS.en.auth.login.title }).waitFor();
+      await page.reload();
+      await page.waitForLoadState('networkidle');
+      check(
+        (await langOf(page)) === 'en' && (await storedChoice(context)) === 'en',
+        'detection: switching to English on a Portuguese browser did not stick',
+      );
+      await context.close();
+    }
+
+    // [browser language, country header, language cookie, expected page language, what it shows]
+    for (const [locale, country, cookie, expected, why] of [
+      ['en-US', 'BR', undefined, 'en', 'the browser wins over the country'],
+      [
+        'fr-FR',
+        'BR',
+        undefined,
+        'pt-BR',
+        'the country decides for a browser Globetrot does not speak',
+      ],
+      ['fr-FR', 'AO', undefined, 'pt-BR', 'every Portuguese-speaking country counts'],
+      ['fr-FR', undefined, undefined, 'en', 'English when nothing points anywhere'],
+      ['fr-FR', 'XX', undefined, 'en', 'an unknown country changes nothing'],
+      ['pt-BR', 'BR', 'en', 'en', 'the cookie (an explicit choice) wins over the browser'],
+      ['en-US', 'US', 'pt-BR', 'pt-BR', 'the cookie wins the other way too'],
+    ]) {
+      const { context, page } = await visitor({ locale, country, cookie });
+      await go(page, `${base}/`);
+      check(
+        (await langOf(page)) === expected,
+        `detection (${locale}, ${country ?? 'no country'}, cookie ${cookie ?? 'none'}): <html lang> is ${await langOf(page)}, not ${expected}: ${why}`,
+      );
+      await context.close();
+    }
+
+    {
+      // A `?lang=` link is a choice: kept over a Portuguese browser, stored, and the address loses `lang`.
+      const { context, page } = await visitor({ locale: 'pt-BR' });
+      await go(page, `${base}/signup?lang=en`);
+      check(
+        (await langOf(page)) === 'en' &&
+          (await storedChoice(context)) === 'en' &&
+          !new URL(page.url()).searchParams.has('lang'),
+        `detection: ?lang=en on a Portuguese browser did not win (lang ${await langOf(page)}, at ${page.url()})`,
+      );
+      await context.close();
+    }
+
+    {
+      // Signed in, no cookie on this device: the account's language wins over the browser's.
+      PREFERENCES.locale = 'en';
+      const { context, page } = await visitor({ locale: 'pt-BR', country: 'BR', signedIn: true });
+      await go(page, `${base}/settings`);
+      check(
+        (await langOf(page)) === 'en',
+        'detection: a signed-in user’s stored English lost to a Portuguese browser',
+      );
+      await context.close();
+    }
+  }
+
   // -------------------------------------------------------------------------------------------------------
   // The app shell (design handoff v2, the TopBar): layout per screen size, navigation, keyboard, account menu,
   // Pip flag.
