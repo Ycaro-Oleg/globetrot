@@ -717,7 +717,9 @@ async function journey(browser, { width, height, locale }) {
     const refuse = (route) =>
       route.request().method() === 'POST' ? route.abort() : route.continue();
     await page.route('**/settings', refuse);
-    await radio(s.theme, s.themeDay).check({ force: true });
+    // A click, not `check()`: the control shows Day, then goes back to Red-eye as soon as the refused save
+    // answers. When that comes back first, `check()` reads "not checked" and fails although the page did right.
+    await radio(s.theme, s.themeDay).click({ force: true });
     await page
       .getByRole('status')
       .filter({ hasText: s.themeSaveFailed })
