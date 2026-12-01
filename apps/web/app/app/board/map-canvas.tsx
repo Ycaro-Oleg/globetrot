@@ -16,6 +16,7 @@ import {
   type RouteStop,
   type SpotKind,
 } from './board-route';
+import type { DrawnConnectionKind } from './board-connections';
 import { PIN, relabel, restyle, styleCountries, type MapStyleName } from './map-styles';
 import styles from './world-map.module.css';
 import { fitPadding } from './fit-padding';
@@ -47,6 +48,17 @@ export type BoardMapController = {
 /** A stop as the map draws it: its name already in the reader's language, and the counts on its petals. */
 export type MapStop = RouteStop & { label: string; counts: Record<KitTab, string> };
 
+/** A line the person drew between two stops (by their ids), and how much it bows so lines stay apart. */
+export type MapConnection = {
+  kind: DrawnConnectionKind;
+  from: string;
+  to: string;
+  mode: RouteStop['legMode'];
+  label: string;
+  bow: number;
+};
+const NO_CONNECTIONS: readonly MapConnection[] = [];
+
 type Props = {
   stops: MapStop[];
   /** Spots Pip offers for a stop's card, drawn dashed and see-through until the person keeps them. */
@@ -55,6 +67,11 @@ type Props = {
   pencilled: readonly { name: string; latitude: number; longitude: number; nights: number }[];
   /** Where the person's trips start (their home city from the city list), drawn as a house and a dashed leg. */
   home: { name: string; latitude: number; longitude: number } | null;
+  /**
+   * Connections the person drew (ADR-0041): a plan B dashed, a free link dotted, each with a small badge. The route
+   * panel lists them in words, so the lines and badges are decoration.
+   */
+  connections?: readonly MapConnection[];
   selectedId: string | null;
   styleName: MapStyleName;
   locale: string;
@@ -87,6 +104,8 @@ type Props = {
     home: (name: string) => string;
     /** A cluster of pins that overlap, for its button: "4 stops here: A, B, C and D. Zoom in to tell them apart." */
     cluster: (names: readonly string[]) => string;
+    /** A connection's kind, on its badge when it has no label: "Plan B", "Link". */
+    connection?: (kind: DrawnConnectionKind) => string;
   };
   controllerRef: MutableRefObject<BoardMapController | null>;
   onSelect: (id: string) => void;
@@ -187,6 +206,9 @@ export function MapCanvas(props: Props) {
   const legBadges = useRef<MapLibreMarker[]>([]);
   /** The stops at each end of each leg badge, in the same order, so a badge inside a cluster can hide. */
   const legBadgeEnds = useRef<[string, string][]>([]);
+  /** The badges of the connections the person drew, and the stops at their ends (hidden like leg badges). */
+  const connectionBadges = useRef<MapLibreMarker[]>([]);
+  const connectionBadgeEnds = useRef<[string, string][]>([]);
   const spotMarks = useRef<MapLibreMarker[]>([]);
   /** Room a docked card takes on the left, for the next fit only. */
   const extraLeft = useRef(0);
@@ -306,15 +328,19 @@ export function MapCanvas(props: Props) {
     // A leg badge is decoration (the route list says the same in words): it hides when both its stops are in one
     // cluster, or when it would sit on a pin or a cluster, which far out is where it lands.
     const markers = markerBoxes();
-    legBadges.current.forEach((badge, index) => {
-      const el = badge.getElement();
-      const [from, to] = legBadgeEnds.current[index] ?? [];
-      const inside = from !== undefined && owner.has(from) && owner.get(from) === owner.get(to!);
-      el.style.display = inside ? 'none' : '';
-      if (inside) return;
-      const box = el.getBoundingClientRect();
-      if (markers.some((marker) => overlaps(box, marker.box, 2, 2))) el.style.display = 'none';
-    });
+    const hideBadges = (badges: MapLibreMarker[], ends: [string, string][]) =>
+      badges.forEach((badge, index) => {
+        const el = badge.getElement();
+        const [from, to] = ends[index] ?? [];
+        const inside = from !== undefined && owner.has(from) && owner.get(from) === owner.get(to!);
+        el.style.display = inside ? 'none' : '';
+        if (inside) return;
+        const box = el.getBoundingClientRect();
+        if (markers.some((marker) => overlaps(box, marker.box, 2, 2))) el.style.display = 'none';
+      });
+    hideBadges(legBadges.current, legBadgeEnds.current);
+    // A connection's badge too: the route panel lists every connection in words.
+    hideBadges(connectionBadges.current, connectionBadgeEnds.current);
   };
 
   /** Where each pin and folded cluster on show sits on screen: labels and leg badges keep off them. */
@@ -649,6 +675,101 @@ export function MapCanvas(props: Props) {
       );
       legBadgeEnds.current.push([stop.id, stops[i + 1]!.id]);
     });
+  };
+
+  /**
+   * The connections the person drew, under the route: a plan B as a violet dash, a free link as an ink dotted line,
+   * each bowing its own way, with a badge (the way of travel and the label, or the kind) at its middle.
+   */
+  const updateConnections = () => {
+    const map = mapRef.current;
+    const Marker = markerClass.current;
+    connectionBadges.current.forEach((marker) => marker.remove());
+    connectionBadges.current = [];
+    connectionBadgeEnds.current = [];
+    if (!map || !Marker) return;
+    const { stops, connections = NO_CONNECTIONS, text } = latest.current;
+    const byId = new Map(stops.map((stop) => [stop.id, stop]));
+    const features: {
+      type: 'Feature';
+      properties: { kind: string };
+      geometry: { type: 'LineString'; coordinates: [number, number][] };
+    }[] = [];
+    for (const connection of connections) {
+      const a = byId.get(connection.from);
+      const b = byId.get(connection.to);
+      if (!a || !b || a === b) continue;
+      const coordinates = arcBetween(a, b, 96, connection.bow);
+      features.push({
+        type: 'Feature',
+        properties: { kind: connection.kind },
+        geometry: { type: 'LineString', coordinates },
+      });
+      const badge = document.createElement('span');
+      badge.className = styles.connectionBadge ?? '';
+      badge.dataset.kind = connection.kind;
+      badge.setAttribute('aria-hidden', 'true');
+      if (connection.mode) {
+        const icon = document.createElement('span');
+        icon.className = styles.legIcon ?? '';
+        icon.innerHTML = legIconMarkup(connection.mode);
+        badge.append(icon);
+      }
+      const words = document.createElement('span');
+      words.textContent = connection.label || text.connection?.(connection.kind) || '';
+      badge.append(words);
+      connectionBadges.current.push(
+        new Marker({ element: badge })
+          .setLngLat(coordinates[Math.floor(coordinates.length / 2)]!)
+          .addTo(map),
+      );
+      connectionBadgeEnds.current.push([connection.from, connection.to]);
+    }
+    const data = { type: 'FeatureCollection' as const, features };
+    const source = map.getSource('gt-connections') as GeoJSONSource | undefined;
+    if (source) {
+      source.setData(data);
+      return;
+    }
+    map.addSource('gt-connections', { type: 'geojson', data });
+    const below = map.getLayer('gt-route-casing') ? 'gt-route-casing' : undefined;
+    const width = ['interpolate', ['linear'], ['zoom'], 1, 1.6, 6, 2.6, 13, 3.6] as never;
+    map.addLayer(
+      {
+        id: 'gt-connections-casing',
+        type: 'line',
+        source: 'gt-connections',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#F8F9FA',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 1, 3.6, 6, 5, 13, 7] as never,
+          'line-opacity': 0.85,
+        },
+      },
+      below,
+    );
+    map.addLayer(
+      {
+        id: 'gt-connections-alternate',
+        type: 'line',
+        source: 'gt-connections',
+        filter: ['==', ['get', 'kind'], 'alternate'],
+        layout: { 'line-join': 'round' },
+        paint: { 'line-color': PIN.alternate, 'line-width': width, 'line-dasharray': [2.6, 1.6] },
+      },
+      below,
+    );
+    map.addLayer(
+      {
+        id: 'gt-connections-custom',
+        type: 'line',
+        source: 'gt-connections',
+        filter: ['==', ['get', 'kind'], 'custom'],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': PIN.ink, 'line-width': width, 'line-dasharray': [0.1, 2] },
+      },
+      below,
+    );
   };
 
   /**
@@ -990,6 +1111,7 @@ export function MapCanvas(props: Props) {
           setReady(true);
           syncPins();
           rebuildRoute(true);
+          updateConnections();
           // The leg badges are new: one between two clustered stops hides at once.
           updateClusters();
           updateSpots();
@@ -1258,6 +1380,9 @@ export function MapCanvas(props: Props) {
       legBadges.current.forEach((marker) => marker.remove());
       legBadges.current = [];
       legBadgeEnds.current = [];
+      connectionBadges.current.forEach((marker) => marker.remove());
+      connectionBadges.current = [];
+      connectionBadgeEnds.current = [];
       latest.current.controllerRef.current = null;
       map?.remove();
       mapRef.current = null;
@@ -1379,17 +1504,19 @@ export function MapCanvas(props: Props) {
     };
   }, [ready, home, firstStop]);
 
+  const { connections } = props;
   useEffect(() => {
     if (!ready) return;
     syncPins();
     rebuildRoute(false);
+    updateConnections();
     updateClusters();
     updateSpots();
     if (mapRef.current) {
       styleCountries(mapRef.current, latest.current.styleName, tripCountries(), visitedCountries);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, stops, visitedCountries]);
+  }, [ready, stops, visitedCountries, connections]);
 
   useEffect(() => {
     if (!ready) return;

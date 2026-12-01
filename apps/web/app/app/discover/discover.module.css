@@ -189,3 +189,24 @@
   align-self: flex-start;
   font-weight: 700;
 }
+
+/* The destination's photo (issue #198) at the top of its card, with its credit underneath. */
+.photo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+
+.photo img {
+  border-radius: 14px;
+}
+
+.photo figcaption {
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: 12px;
+}
+
+.photo figcaption a {
+  color: inherit;
+}

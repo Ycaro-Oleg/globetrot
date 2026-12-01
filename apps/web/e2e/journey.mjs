@@ -339,6 +339,26 @@ async function journey(browser, { width, height, locale }) {
       'the to-do on the stop is not saved',
     );
     await page.keyboard.press('Escape');
+    // ---- a connection between two stops (ADR-0041): a link from the first stop to the last, saved with the
+    // route, still there after a reload and listed in words under the stops
+    const linkCopy = board.connections;
+    const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+    await page.getByRole('button', { name: linkCopy.add, exact: true }).click();
+    await page.getByLabel(linkCopy.to, { exact: true }).selectOption({ label: board.places.osaka });
+    await page.getByRole('radio', { name: linkCopy.kinds.custom, exact: true }).check();
+    await page.getByLabel(linkCopy.label, { exact: true }).fill('Fly home');
+    await axe('board (drawing a connection)');
+    await page.getByRole('button', { name: linkCopy.save, exact: true }).click();
+    await page.getByText(board.saved, { exact: true }).waitFor({ timeout: 15_000 });
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    const link = { kind: linkCopy.kinds.custom, from: board.places.tokyo, to: board.places.osaka };
+    expect(
+      (await page
+        .getByRole('button', { name: fill(linkCopy.openAria, link), exact: true })
+        .count()) === 1,
+      'the connection drawn on the board is not saved',
+    );
     const daysCopy = CATALOGS[locale].daysPage;
     // The days live in the trip's document now (the trip workspace), with a sidebar link into each one.
     const workspaceCopy = CATALOGS[locale].workspace;
