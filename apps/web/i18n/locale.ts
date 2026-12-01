@@ -1,30 +1,28 @@
 import {
-  DEFAULT_LOCALE,
+  detectLocale,
   isSupportedLocale,
   LOCALE_COOKIE,
-  negotiateLocale,
-  parseAcceptLanguage,
+  type LocaleHints,
   type SupportedLocale,
 } from '@globetrot/i18n';
 
 export { LOCALE_COOKIE };
 
-/** Resolve a stored choice; unsupported or absent values fall back to the product default. */
-export function resolveWebLocale(value: string | undefined): SupportedLocale {
-  return value && isSupportedLocale(value) ? value : DEFAULT_LOCALE;
-}
-
 /**
- * The language of a request. A signed-in user's stored language wins; the cookie is what an anonymous visitor
- * (or a signed-in one whose settings cannot be read) has. `Accept-Language` is never consulted: a detected
- * language is only a suggestion the user confirms.
+ * The language of a request (business rules: Locale and currency). An explicit choice always wins: a signed-in
+ * user's stored language, then the language cookie, which the language switch and `?lang=` links write (it is also
+ * the fallback when a signed-in user's settings cannot be read). Someone who has chosen nothing gets the language
+ * detected from the request: the browser's languages, then the edge's country, then English (`detectLocale`). The
+ * detected language is never stored, so a later change of the browser's language still applies.
  */
 export function chooseLocale(
   cookieValue: string | undefined,
   stored: { readonly locale: string } | null,
+  hints: LocaleHints,
 ): SupportedLocale {
   if (stored && isSupportedLocale(stored.locale)) return stored.locale;
-  return resolveWebLocale(cookieValue);
+  if (isSupportedLocale(cookieValue)) return cookieValue;
+  return detectLocale(hints);
 }
 
 /** How the language cookie is stored, wherever it is set: a year, this site only, never readable by scripts. */
@@ -36,18 +34,4 @@ export function localeCookieOptions() {
     path: '/',
     maxAge: 60 * 60 * 24 * 365,
   } as const;
-}
-
-/**
- * The language to offer a visitor who has not chosen one, from the browser's `Accept-Language`, or null when it
- * is the language already shown. It is only an offer: nothing changes until the visitor picks it.
- */
-export function suggestedLocale(
-  acceptLanguage: string | null,
-  current: SupportedLocale,
-): SupportedLocale | null {
-  const tags = parseAcceptLanguage(acceptLanguage);
-  if (tags.length === 0) return null;
-  const best = negotiateLocale(tags);
-  return best === current ? null : best;
 }

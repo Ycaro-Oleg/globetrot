@@ -4,9 +4,10 @@
 //
 //   desktop (1440x900) and phone (390x844)  x  English and Portuguese
 //
-// sign up -> confirm through the Mailpit API -> log in -> change currency and language in the settings -> create a
-// trip -> reload and see it persisted -> switch language back without losing the trip -> theme on the first paint
-// with JavaScript off. Axe checks every page visited, and a keyboard-only pass signs in and creates a trip.
+// sign up in the language detected from the browser -> confirm through the Mailpit API -> log in -> change currency
+// and language in the settings -> create a trip -> reload and see it persisted -> switch language back without
+// losing the trip -> theme on the first paint with JavaScript off. Axe checks every page visited, and a
+// keyboard-only pass signs in and creates a trip.
 //
 // Needs: PostgreSQL migrated and Mailpit up (`pnpm services:up`, `pnpm --filter @globetrot/db migrate`) and the
 // built apps (`pnpm turbo run build --filter=@globetrot/web --filter=@globetrot/api`). Then:
@@ -132,8 +133,9 @@ async function journey(browser, { width, height, locale }) {
   const tag = `${width}px/${locale}`;
   const copy = CATALOGS[locale];
   const email = `e2e-${RUN}-${width}-${locale.toLowerCase()}@example.com`;
+  // No language cookie: like a first visit, the pages follow the browser's language (`locale` sets its
+  // Accept-Language), and the account made from them must get that language too.
   const context = await browser.newContext({ viewport: { width, height }, locale });
-  await context.addCookies([{ name: 'globetrot_locale', value: locale, url: WEB }]);
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
@@ -178,8 +180,16 @@ async function journey(browser, { width, height, locale }) {
   };
 
   try {
-    // ---- sign up and confirm the email
+    // ---- sign up and confirm the email, in the language detected from the browser (nothing chosen, nothing stored)
     await go('/signup');
+    expect(
+      (await page.locator('html').getAttribute('lang')) === locale,
+      `the sign-up page does not follow a ${locale} browser`,
+    );
+    expect(
+      !(await context.cookies(WEB)).some((cookie) => cookie.name === 'globetrot_locale'),
+      'the detected language was stored as a choice',
+    );
     await axe('sign-up');
     await page.getByLabel(copy.auth.firstName, { exact: true }).fill('Ana');
     await page.getByLabel(copy.auth.email, { exact: true }).fill(email);
@@ -192,7 +202,7 @@ async function journey(browser, { width, height, locale }) {
     await page.goto(await mailLink(email));
     await page.waitForLoadState('networkidle');
 
-    // ---- the account was made in this language
+    // ---- the account was made in this language (the API detected it from the same browser at sign-up)
     await go('/settings');
     await axe('settings');
     expect(
