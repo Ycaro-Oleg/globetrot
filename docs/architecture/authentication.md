@@ -24,6 +24,7 @@ Browser / app ─► apps/web (Next.js, public origin) ──proxy.ts──► a
 - The app sends no `Cookie` and no `Origin`, so Better Auth's cookie-origin rule and the `INVALID_ORIGIN` check do not apply to it; a request that does name an untrusted `Origin` is refused whatever it carries.
 - The app sends `X-Globetrot-Locale` (see [The sign-up language](#the-sign-up-language)).
 - Tests: `apps/api/src/native.int.test.ts`.
+- **Google on Android** (#237): the app uses the native account picker (`@react-native-google-signin/google-signin`) configured with the **web** client id, so the ID token's audience is the API's `GOOGLE_CLIENT_ID`; it sends `POST /api/auth/sign-in/social` with `{ provider: 'google', idToken: { token } }` and gets the bearer token back. Better Auth verifies the token against Google's keys. Linking rules are the browser's (a verified, equal address). Shown only when `GET /v1/auth/providers` lists Google. Not on iOS until Sign in with Apple ships beside it (store rule). The Google Cloud project needs an **Android** OAuth client with the package `br.com.globetrot.app` and the SHA-1 of both the EAS upload key and the Play app signing key.
 
 ## Configuration
 

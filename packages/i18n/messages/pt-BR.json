@@ -2386,7 +2386,9 @@
         "weak": "Escolha uma senha mais longa.",
         "email": "Digite um e-mail válido.",
         "name": "Diga seu primeiro nome."
-      }
+      },
+      "google": "Continuar com o Google",
+      "or": "ou com e-mail"
     },
     "notifications": {
       "title": "Mantenha a viagem nos trilhos",

@@ -2386,7 +2386,9 @@
         "weak": "Choose a longer password.",
         "email": "Type a valid email.",
         "name": "Tell us your first name."
-      }
+      },
+      "google": "Continue with Google",
+      "or": "or with email"
     },
     "notifications": {
       "title": "Keep your trip on track",

@@ -52,3 +52,27 @@ describe('auth api', () => {
     expect(await offline.signIn('a@b.c', 'x')).toEqual({ ok: false, error: 'network' });
   });
 });
+
+describe('Google on Android', () => {
+  it('sends the ID token to the social sign-in and reads the bearer token', async () => {
+    let body: unknown;
+    const api = createAuthApi(
+      'https://example.test',
+      () => 'en',
+      async (url, init) => {
+        expect(url).toBe('https://example.test/api/auth/sign-in/social');
+        body = JSON.parse(String(init.body));
+        return respond(
+          200,
+          { redirect: false, token: 'raw' },
+          { 'set-auth-token': 'signed.google' },
+        );
+      },
+    );
+    expect(await api.signInWithGoogle('id.token.jwt')).toEqual({
+      ok: true,
+      value: 'signed.google',
+    });
+    expect(body).toEqual({ provider: 'google', idToken: { token: 'id.token.jwt' } });
+  });
+});

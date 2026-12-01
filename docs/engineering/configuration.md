@@ -105,6 +105,7 @@ Read by `app.config.ts` at build time; set as EAS environment variables. All pub
 | `EXPO_PUBLIC_API_ORIGIN` | `https://globetrot.com.br` | set in `eas.json` | The public web origin the app calls |
 | `EAS_PROJECT_ID` | unset | **required** for push and updates | The EAS project id (`eas init`) |
 | `EXPO_OWNER` | unset | optional | The Expo account that owns the project |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | unset | to offer Google on Android | The Google **web** client id (the API's `GOOGLE_CLIENT_ID`, public): the audience of the app's ID tokens ([authentication](../architecture/authentication.md#native-apps-bearer-token)) |
 
 ## Database tooling (`packages/db`)
 

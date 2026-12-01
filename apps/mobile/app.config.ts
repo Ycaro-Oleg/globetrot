@@ -55,11 +55,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     ['expo-notifications', { color: '#D63F24' }],
+    '@react-native-google-signin/google-signin',
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
   extra: {
     /** The public web origin: the app calls `/api/auth/*` and `/v1/*` there, like the browser (ADR-0039). */
     apiOrigin: process.env.EXPO_PUBLIC_API_ORIGIN || 'https://globetrot.com.br',
+    /** The Google web client id (the same as the API's GOOGLE_CLIENT_ID): the audience of the app's ID tokens. */
+    googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || undefined,
     eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined,
   },
 });
