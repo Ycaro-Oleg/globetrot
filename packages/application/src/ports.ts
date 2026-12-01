@@ -236,6 +236,50 @@ export interface DestinationWriter extends DestinationReader {
   ): Promise<DestinationRecord[]>;
 }
 
+// --- Connections between pins (a trip's stops) ---------------------------------------------------------
+
+/** A connection the person drew between two stops (`alternate` or `custom`). The sequence is never stored. */
+export interface ConnectionRecord {
+  readonly id: string;
+  readonly tripId: string;
+  /** A stop's id. Not a foreign key: the route is replaced as a whole, so the operations prune the rest. */
+  readonly fromStopId: string;
+  readonly toStopId: string;
+  readonly kind: string;
+  /** How they would travel, or null. */
+  readonly mode: string | null;
+  readonly label: string | null;
+  /** 0-based order of the trip's connections. */
+  readonly position: number;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export interface NewConnection {
+  readonly id: string;
+  readonly fromStopId: string;
+  readonly toStopId: string;
+  readonly kind: string;
+  readonly mode: string | null;
+  readonly label: string | null;
+  /** When the connection was first drawn (kept across saves while it stays the same). */
+  readonly createdAt: Date;
+}
+
+export interface ConnectionReader {
+  /** In their order. */
+  listByTrip(tripId: string): Promise<ConnectionRecord[]>;
+}
+
+export interface ConnectionWriter extends ConnectionReader {
+  /** Replaces the trip's connections with `items` (position = index) and returns what is stored. */
+  replaceForTrip(
+    tripId: string,
+    items: readonly NewConnection[],
+    now: Date,
+  ): Promise<ConnectionRecord[]>;
+}
+
 // --- Visas (commemorative passport stamps) -------------------------------------------------------------
 
 export interface VisaRecord {
@@ -1154,6 +1198,7 @@ export interface Transaction {
   readonly trips: TripWriter;
   readonly members: MemberWriter;
   readonly destinations: DestinationWriter;
+  readonly connections: ConnectionWriter;
   readonly expenses: ExpenseWriter;
   readonly checklist: ChecklistWriter;
   readonly dayPlaces: DayPlaceWriter;
@@ -1191,6 +1236,7 @@ export interface Ports {
   readonly trips: TripReader;
   readonly members: MemberReader;
   readonly destinations: DestinationReader;
+  readonly connections: ConnectionReader;
   readonly expenses: ExpenseReader;
   readonly checklist: ChecklistReader;
   readonly dayPlaces: DayPlaceReader;

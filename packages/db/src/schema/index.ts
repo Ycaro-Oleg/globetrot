@@ -4,6 +4,7 @@ export * from './auth';
 export * from './trip';
 export * from './preference';
 export * from './destination';
+export * from './connection';
 export * from './budget';
 export * from './checklist';
 export * from './visa';

@@ -169,6 +169,19 @@ async function seed() {
   await db
     .insert(schema.tripStamp)
     .values({ tripId: anaTrip, milestone: 'dest', earnedOn: '2027-01-02' });
+  // A plan B drawn between two of Ana's stops (ADR-0041).
+  await db.insert(schema.pinConnection).values({
+    id: id(),
+    tripId: anaTrip,
+    fromDestinationId: id(),
+    toDestinationId: id(),
+    kind: 'alternate',
+    mode: 'train',
+    label: 'Night train',
+    position: 0,
+    createdAt: at(4),
+    updatedAt: at(4),
+  });
   await db.insert(schema.tripShare).values([
     {
       slug: 'AnaShareSlugSecret_123',
@@ -361,6 +374,9 @@ describe('account export (PostgreSQL)', () => {
           { description: 'Hotel deposit', amountMinor: '30000', paidBy: 'someone-else' },
         ],
         stamps: [{ milestone: 'dest', earnedOn: '2027-01-02' }],
+        connections: [
+          { kind: 'alternate', mode: 'train', label: 'Night train', createdAt: iso(4) },
+        ],
         share: { showAmounts: true, createdAt: iso(5) },
         invites: [{ role: 'viewer', createdAt: iso(2), expiresAt: iso(9), revokedAt: null }],
       },

@@ -55,6 +55,12 @@ export {
   type NoticeRepository,
 } from './notice-repository';
 export { createShareRepository, type ShareRepository } from './share-repository';
+export {
+  createConnectionRepository,
+  type ConnectionRepository,
+  type ConnectionRow,
+  type NewConnectionRow,
+} from './connection-repository';
 export { createMemberRepository, type MemberRepository } from './member-repository';
 export {
   createAssistantRepository,

@@ -1,5 +1,5 @@
 {
-  "id": "763e31dc-53b9-4405-91d5-ec2e14aa12ec",
+  "id": "a2700094-ed93-4e14-be79-34ecaea9ecdd",
   "prevId": "0ce54865-1119-4dad-8b8b-0a7ab20145d1",
   "version": "7",
   "dialect": "postgresql",
@@ -1189,6 +1189,138 @@
         "destination_nights_range": {
           "name": "destination_nights_range",
           "value": "\"destination\".\"nights\" between 0 and 365"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pin_connection": {
+      "name": "pin_connection",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "trip_id": {
+          "name": "trip_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_destination_id": {
+          "name": "from_destination_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_destination_id": {
+          "name": "to_destination_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mode": {
+          "name": "mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "pin_connection_trip_id_position_idx": {
+          "name": "pin_connection_trip_id_position_idx",
+          "columns": [
+            {
+              "expression": "trip_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "position",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pin_connection_trip_id_trip_id_fk": {
+          "name": "pin_connection_trip_id_trip_id_fk",
+          "tableFrom": "pin_connection",
+          "tableTo": "trip",
+          "columnsFrom": [
+            "trip_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "pin_connection_kind_valid": {
+          "name": "pin_connection_kind_valid",
+          "value": "\"pin_connection\".\"kind\" in ('alternate', 'custom')"
+        },
+        "pin_connection_mode_valid": {
+          "name": "pin_connection_mode_valid",
+          "value": "\"pin_connection\".\"mode\" is null or \"pin_connection\".\"mode\" in ('flight', 'train', 'bus', 'car', 'boat', 'walk', 'other')"
+        },
+        "pin_connection_label_length": {
+          "name": "pin_connection_label_length",
+          "value": "\"pin_connection\".\"label\" is null or (\"pin_connection\".\"label\" = btrim(\"pin_connection\".\"label\") and char_length(\"pin_connection\".\"label\") between 1 and 60)"
+        },
+        "pin_connection_two_stops": {
+          "name": "pin_connection_two_stops",
+          "value": "\"pin_connection\".\"from_destination_id\" <> \"pin_connection\".\"to_destination_id\""
+        },
+        "pin_connection_position_not_negative": {
+          "name": "pin_connection_position_not_negative",
+          "value": "\"pin_connection\".\"position\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -4799,76 +4931,6 @@
           "value": "char_length(\"push_token\".\"token\") between 10 and 255"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.account_origin": {
-      "name": "account_origin",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "utm_source": {
-          "name": "utm_source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "utm_medium": {
-          "name": "utm_medium",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "utm_campaign": {
-          "name": "utm_campaign",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "referrer_domain": {
-          "name": "referrer_domain",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "landing_path": {
-          "name": "landing_path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "account_origin_user_id_user_id_fk": {
-          "name": "account_origin_user_id_user_id_fk",
-          "tableFrom": "account_origin",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },
