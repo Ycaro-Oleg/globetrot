@@ -141,6 +141,14 @@ async function journey(browser, { width, height, locale }) {
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+  // A change that earns a readiness stamp (the first stops on the board, say) celebrates it over the screen, as a
+  // person would see it; like a person, the journey continues past it.
+  await page.addLocatorHandler(
+    page.getByRole('dialog', { name: copy.listsPage.celebrationTitle }),
+    async (dialog) => {
+      await dialog.getByRole('button', { name: copy.listsPage.continue }).click();
+    },
+  );
 
   /** Opens a page and waits until it has hydrated (a click before that would submit a form natively). */
   async function go(path) {

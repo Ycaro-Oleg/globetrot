@@ -50,6 +50,11 @@ export async function workspaceJourney(
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+  // A stamp earned on the way is celebrated over the screen; like a person, the journey continues past it.
+  const celebration = page.getByRole('dialog', { name: copy.listsPage.celebrationTitle });
+  await page.addLocatorHandler(celebration, async (dialog) => {
+    await dialog.getByRole('button', { name: copy.listsPage.continue }).click();
+  });
 
   const expect = (condition, message) => {
     if (!condition) note(`${tag}: ${message}`);
@@ -273,6 +278,12 @@ export async function workspaceJourney(
         .getByRole('status')
         .filter({ hasText: format(days.moved, { name, target }) })
         .waitFor({ timeout: 15_000 });
+      // A move that gives every day a plan earns that stamp: Escape closes the celebration and gives the focus
+      // back to the place's control.
+      if (await celebration.isVisible()) {
+        await page.keyboard.press('Escape');
+        await celebration.waitFor({ state: 'detached', timeout: 5_000 });
+      }
       expect(await focused(name), `focus left ${name}'s "Move to" after moving it to ${target}`);
     };
     const day = (index) => format(days.dayLabel, { index });

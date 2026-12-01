@@ -57,12 +57,14 @@ type Queued = { readonly key: MilestoneKey; readonly trip: StampTrip };
 export function useStampQueue() {
   const [queue, setQueue] = useState<readonly Queued[]>([]);
   const opener = useRef<HTMLElement | null>(null);
+  const open = useRef(false);
   const push = useCallback((keys: readonly MilestoneKey[], trip: StampTrip) => {
     if (keys.length === 0) return;
+    // Where the focus was before the first celebration: it goes back there once the last one closes.
+    if (!open.current && opener.current === null && document.activeElement instanceof HTMLElement) {
+      opener.current = document.activeElement;
+    }
     setQueue((current) => {
-      if (current.length === 0 && document.activeElement instanceof HTMLElement) {
-        opener.current = document.activeElement;
-      }
       const known = new Set(current.map((item) => `${item.trip.id}:${item.key}`));
       return [
         ...current,
@@ -70,26 +72,27 @@ export function useStampQueue() {
       ];
     });
   }, []);
-  const restoreFocus = () => {
+  const current = queue[0] ?? null;
+  // Once the last celebration has left the page, the focus goes back (or to the page when that element is gone).
+  useEffect(() => {
+    if (current) {
+      open.current = true;
+      return;
+    }
+    if (!open.current) return;
+    open.current = false;
     const back = opener.current;
     opener.current = null;
-    // After the dialog leaves the page.
-    window.setTimeout(() => {
-      if (back && back.isConnected) back.focus();
-      else document.getElementById('main')?.focus();
-    }, 0);
-  };
-  const next = useCallback(() => {
-    setQueue((current) => {
-      if (current.length <= 1) restoreFocus();
-      return current.slice(1);
-    });
-  }, []);
+    if (back?.isConnected) back.focus();
+    else document.getElementById('main')?.focus();
+  }, [current]);
+  const next = useCallback(() => setQueue((list) => list.slice(1)), []);
   const clear = useCallback(() => {
+    // "See passport" moves on to the stamps: the focus does not go back.
     opener.current = null;
     setQueue([]);
   }, []);
-  return { current: queue[0] ?? null, left: Math.max(0, queue.length - 1), push, next, clear };
+  return { current, left: Math.max(0, queue.length - 1), push, next, clear };
 }
 
 /**

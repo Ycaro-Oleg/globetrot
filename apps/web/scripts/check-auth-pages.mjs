@@ -2427,10 +2427,20 @@ try {
           await page.keyboard.press('Escape');
           await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => {});
           check(!(await dialog.isVisible()), 'Escape did not close the celebration');
-          check(
-            await add.evaluate((el) => el === document.activeElement),
-            'closing the celebration did not give the focus back to "Add expense"',
-          );
+          const back = await add
+            .evaluate(
+              (el) =>
+                new Promise((done) => {
+                  const started = Date.now();
+                  const poll = () =>
+                    el === document.activeElement || Date.now() - started > 2000
+                      ? done(el === document.activeElement)
+                      : setTimeout(poll, 16);
+                  poll();
+                }),
+            )
+            .catch(() => false);
+          check(back, 'closing the celebration did not give the focus back to "Add expense"');
         }
         await context.close();
       }
