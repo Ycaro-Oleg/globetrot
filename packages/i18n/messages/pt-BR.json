@@ -2152,6 +2152,23 @@
     "metaDescription": "Roteiro de {days} dias por {destination} com {stops} paradas, experiências fora do óbvio, o custo típico por pessoa e quanto guardar por mês.",
     "imageCost": "Custo típico por pessoa: {cost}"
   },
+  "imagery": {
+    "credit": "Foto: <author>{name}</author> · <licence>{license}</licence> · Wikimedia Commons",
+    "credits": "Fotos do Wikimedia Commons:",
+    "alt": {
+      "destination-japan": "O monte Fuji com neve visto do lago Ashi, em Hakone, com um barco de passeio e um torii vermelho na margem",
+      "destination-portugal": "A Torre de Belém, fortaleza de pedra do século XVI no rio Tejo, em Lisboa, com sua passarela de madeira",
+      "destination-rio-de-la-plata": "O farol branco de Colônia do Sacramento sobre as ruínas de pedra de um convento e as árvores do bairro histórico",
+      "destination-italy": "O Coliseu de Roma ao entardecer, com os arcos iluminados por dentro, árvores e a cidade ao fundo",
+      "destination-chile": "Cristas de sal e argila erodidas no Valle de la Luna, no deserto do Atacama, perto de San Pedro de Atacama",
+      "destination-mexico": "El Castillo, o templo maia de Tulum, no alto, entre palmeiras e gramados",
+      "destination-paris": "A catedral de Notre-Dame de Paris vista do sudeste, com as torres e a flecha acima das árvores e do cais de pedra do Sena",
+      "destination-new-york": "A ponte do Brooklyn cruzando o East River até os arranha-céus de Lower Manhattan",
+      "example-japan": "O grande torii vermelho do santuário de Itsukushima, dentro do mar em Miyajima, com montanhas ao fundo",
+      "example-portugal": "O arco de ferro da ponte Dom Luís I sobre o rio Douro, no Porto, com barcos rabelos atracados embaixo",
+      "example-rio-de-la-plata": "O Palácio Legislativo de Montevidéu, em mármore, sede do parlamento uruguaio"
+    }
+  },
   "referral": {
     "title": "Traga um amigo, ganhe um passe",
     "body": "Mande seu link. Quando um amigo que entrar por ele comprar um plano ou um passe pela primeira vez, você ganha um passe da viagem grátis.",

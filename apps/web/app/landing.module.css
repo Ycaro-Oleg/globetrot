@@ -1116,10 +1116,26 @@
   color: var(--blue);
 }
 
-.example > span:nth-child(3) {
+.example > span:nth-of-type(2) {
   color: var(--ink-2);
   font-size: 14px;
   line-height: 1.5;
+}
+
+/* The example's destination photo (issue #198), lazy: the section is below the fold. */
+.examplePhoto {
+  margin-bottom: 4px;
+  border-radius: 16px;
+}
+
+.examplesCredits {
+  margin: 16px 0 0;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.examplesCredits a {
+  color: inherit;
 }
 
 .example b {
