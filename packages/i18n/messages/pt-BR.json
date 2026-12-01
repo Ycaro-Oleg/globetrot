@@ -1116,7 +1116,10 @@
     "chartGap": "faltam {amount}",
     "paidBy": "Quem pagou",
     "paidByNobody": "Ninguém ainda",
-    "paidByName": "pago por {name}"
+    "paidByName": "pago por {name}",
+    "stop": "Parada",
+    "stopNone": "A viagem toda",
+    "stopHelp": "Uma hospedagem numa parada é a cama dela para o carimbo “Toda noite tem cama”."
   },
   "passportPage": {
     "title": "Passaporte",
@@ -1208,7 +1211,9 @@
       "money": "Por exemplo: App do banco",
       "bookings": "Por exemplo: Ingressos de museu",
       "packing": "Por exemplo: Óculos de sol"
-    }
+    },
+    "celebrationLive": "Carimbo conquistado: {name}",
+    "celebrationMore": "{count, plural, one {Mais um carimbo te espera.} other {Mais # carimbos te esperam.}}"
   },
   "onboarding": {
     "title": "Planeje sua primeira viagem",
@@ -1691,8 +1696,9 @@
       },
       "stays": {
         "title": "Garanta uma cama para cada noite",
-        "body": "Adicione as hospedagens ao orçamento.",
-        "action": "Abrir o orçamento"
+        "body": "Adicione uma hospedagem em cada parada com noites, ou um spot de hospedagem no mapa.",
+        "action": "Abrir o orçamento",
+        "bodyAt": "Adicione onde você dorme em {place}: uma hospedagem nessa parada, ou um spot de hospedagem no mapa."
       },
       "docs": {
         "title": "Confira seus documentos",

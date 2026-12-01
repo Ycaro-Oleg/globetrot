@@ -64,6 +64,7 @@ import { MAP_STYLES, SWATCHES, type MapStyleName } from './map-styles';
 import { kitCounts, PinCard } from './pin-card';
 import { AskPipLink } from '../_components/ask-pip-link';
 import { openPipDock } from '../_components/pip-dock';
+import { celebrateStamps } from '../_components/stamp-celebration';
 import { VisaOverlay, type StampedVisa } from './visa-overlay';
 import { LegIcon } from './leg-icon';
 import styles from './world-map.module.css';
@@ -540,6 +541,7 @@ export function WorldMapBoard({
           const saved = (await response.json()) as {
             destinations?: { id: string; placeKey: string }[];
             stampedVisas?: StampedVisa[];
+            stampsEarned?: string[];
           };
           stopIds.current = new Map(
             (saved.destinations ?? []).map((stop) => [stop.placeKey, stop.id] as const),
@@ -552,6 +554,8 @@ export function WorldMapBoard({
             ]);
             setVisa(stamped[0]!);
           }
+          // A readiness stamp the route earned (a destination, a route, a bed for every night) gets its moment too.
+          celebrateStamps(saved.stampsEarned, { id: tripId, title: tripTitle ?? '' });
         }
         if (connectionsJson !== savedConnections) {
           const response = await fetch(`/v1/trips/${tripId}/connections`, {
@@ -574,7 +578,7 @@ export function WorldMapBoard({
       }
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [body, savedBody, connectionsJson, savedConnections, tripId, retry]);
+  }, [body, savedBody, connectionsJson, savedConnections, tripId, tripTitle, retry]);
 
   // Place search through the API: the provider key stays on the server.
   useEffect(() => {

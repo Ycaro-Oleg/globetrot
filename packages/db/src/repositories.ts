@@ -6,7 +6,20 @@ import type {
   TripVisibility,
   UnitSystem,
 } from '@globetrot/domain';
-import { and, asc, count, desc, eq, gte, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  ne,
+  notInArray,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { createAccountRepository, type AccountRepository } from './account-repository';
 import { createAssistantRepository, type AssistantRepository } from './assistant-repository';
 import { createBillingRepository, type BillingRepository } from './billing-repository';
@@ -473,6 +486,19 @@ export function createDestinationRepository(executor: Executor) {
       now: Date,
     ): Promise<DestinationRow[]> {
       await executor.delete(destination).where(eq(destination.tripId, tripId));
+      // A cost on a stop that left the route becomes a cost of the whole trip (the column is not a foreign key,
+      // since the route's rows are replaced on every save).
+      const kept = items.map((item) => item.id);
+      await executor
+        .update(expense)
+        .set({ destinationId: null })
+        .where(
+          and(
+            eq(expense.tripId, tripId),
+            isNotNull(expense.destinationId),
+            kept.length > 0 ? notInArray(expense.destinationId, kept) : undefined,
+          ),
+        );
       if (items.length === 0) return [];
       const rows = await executor
         .insert(destination)
@@ -545,10 +571,13 @@ export interface ExpenseRow {
   readonly updatedAt: Date;
   /** Who paid it on a trip planned together; null when nobody said. */
   readonly paidBy: string | null;
+  /** The stop it belongs to, or null for the whole trip. */
+  readonly destinationId: string | null;
 }
 
-export type NewExpenseRow = Omit<ExpenseRow, 'updatedAt' | 'paidBy'> & {
+export type NewExpenseRow = Omit<ExpenseRow, 'updatedAt' | 'paidBy' | 'destinationId'> & {
   readonly paidBy?: string | null;
+  readonly destinationId?: string | null;
 };
 
 export type ExpensePatchRow = Partial<

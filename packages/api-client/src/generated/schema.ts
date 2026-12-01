@@ -3806,6 +3806,8 @@ export interface operations {
                             /** Format: date-time */
                             stampedAt: string;
                         }[];
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -4488,6 +4490,7 @@ export interface operations {
                             } | null;
                             guess: boolean;
                             paidBy: string | null;
+                            destinationId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                         }[];
@@ -4610,13 +4613,18 @@ export interface operations {
                     fxAsOf?: string | null;
                     /** @description On a trip planned together, who paid it: the owner’s or a member’s user id (ADR-0025). Null clears it. */
                     paidBy?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description The stop the cost belongs to (one of the trip’s stops), or null for the whole trip. Left out on a replace, the cost keeps its stop. A `stay` cost on a stop gives that stop a bed for the `stays` stamp.
+                     */
+                    destinationId?: string | null;
                     /** @description True for the rough guess of the whole trip (at most one per trip). It counts minus every other cost, never below zero, so real costs replace it instead of adding on top. */
                     guess?: boolean;
                 };
             };
         };
         responses: {
-            /** @description The cost. */
+            /** @description The cost, with the readiness stamps adding it earned for the first time. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -4653,8 +4661,11 @@ export interface operations {
                         } | null;
                         guess: boolean;
                         paidBy: string | null;
+                        destinationId: string | null;
                         /** Format: date-time */
                         createdAt: string;
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -4775,11 +4786,16 @@ export interface operations {
                     fxAsOf?: string | null;
                     /** @description On a trip planned together, who paid it: the owner’s or a member’s user id (ADR-0025). Null clears it. */
                     paidBy?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description The stop the cost belongs to (one of the trip’s stops), or null for the whole trip. Left out on a replace, the cost keeps its stop. A `stay` cost on a stop gives that stop a bed for the `stays` stamp.
+                     */
+                    destinationId?: string | null;
                 };
             };
         };
         responses: {
-            /** @description The cost. */
+            /** @description The cost, with the readiness stamps the change earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4816,8 +4832,11 @@ export interface operations {
                         } | null;
                         guess: boolean;
                         paidBy: string | null;
+                        destinationId: string | null;
                         /** Format: date-time */
                         createdAt: string;
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -4905,13 +4924,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Removed. */
+            /** @description Removed, with the readiness stamps the removal earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
+                    };
                 };
             };
             /** @description No valid session. */
@@ -5017,7 +5039,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The budget. */
+            /** @description The budget, with the readiness stamps the change earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5134,6 +5156,8 @@ export interface operations {
                                 currency: string;
                             } | null;
                         };
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -5269,6 +5293,8 @@ export interface operations {
                             ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
+                        /** @description The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear. */
+                        bedsMissing: string[];
                     };
                 };
             };
@@ -5416,6 +5442,8 @@ export interface operations {
                             ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
+                        /** @description The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear. */
+                        bedsMissing: string[];
                     };
                 };
             };
@@ -5552,6 +5580,8 @@ export interface operations {
                             ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
+                        /** @description The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear. */
+                        bedsMissing: string[];
                     };
                 };
             };
@@ -5696,6 +5726,8 @@ export interface operations {
                             ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
+                        /** @description The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear. */
+                        bedsMissing: string[];
                     };
                 };
             };
@@ -6219,7 +6251,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The trip’s places to see, in trip order, each on a day or on "No day". */
+            /** @description The trip’s places to see, in trip order, each on a day or on "No day". With the readiness stamps the move earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -6235,6 +6267,8 @@ export interface operations {
                             minutes: number;
                             day: number | null;
                         }[];
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -11288,7 +11322,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The proposal as the person sees it. */
+            /** @description The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11387,6 +11421,8 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         decidedAt: string | null;
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -11472,7 +11508,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The proposal as the person sees it. */
+            /** @description The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11571,6 +11607,8 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         decidedAt: string | null;
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -11656,7 +11694,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The proposal as the person sees it. */
+            /** @description The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11755,6 +11793,8 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         decidedAt: string | null;
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };

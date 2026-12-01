@@ -48,6 +48,7 @@ import {
   PIP_SPOT_CANDIDATE_RADIUS_KM,
   pipChangeSchema,
   proposalListSchema,
+  proposalDecisionSchema,
   proposalSchema,
   type PipChange,
   type ProposalView,
@@ -597,7 +598,7 @@ export function createApplyProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | '
     name: 'applyProposal',
     kind: 'command',
     input: applyProposalFields.extend({ proposalId: z.uuid() }),
-    output: proposalSchema,
+    output: proposalDecisionSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -623,7 +624,7 @@ export function createApplyProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | '
           applied: chosen,
           undo,
         });
-        await recordNewStamps(tx, trip, now);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         await tx.audit.record({
           id: deps.ids.newId(),
           occurredAt: now,
@@ -633,7 +634,10 @@ export function createApplyProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | '
           entityId: trip.id,
           metadata: { applied: chosen.length, offered: all.length },
         });
-        return toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now);
+        return {
+          ...toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now),
+          stampsEarned: newlyEarned,
+        };
       });
     },
   });
@@ -644,7 +648,7 @@ export function createDiscardProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' |
     name: 'discardProposal',
     kind: 'command',
     input: z.object({ proposalId: z.uuid() }),
-    output: proposalSchema,
+    output: proposalDecisionSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -664,7 +668,10 @@ export function createDiscardProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' |
           entityId: trip.id,
           metadata: {},
         });
-        return toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now);
+        return {
+          ...toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now),
+          stampsEarned: [],
+        };
       });
     },
   });
@@ -679,7 +686,7 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
     name: 'undoProposal',
     kind: 'command',
     input: z.object({ proposalId: z.uuid() }),
-    output: proposalSchema,
+    output: proposalDecisionSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -714,7 +721,7 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
         await tx.assistant.updateProposal(proposal.id, { status: 'undone', decidedAt: now });
         // Undo puts the plan back, never the stamps: one earned by applying stays, and the trip as it was may earn
         // one (an unticked item Pip added is gone).
-        await recordNewStamps(tx, trip, now);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         await tx.audit.record({
           id: deps.ids.newId(),
           occurredAt: now,
@@ -724,7 +731,10 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
           entityId: trip.id,
           metadata: {},
         });
-        return toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now);
+        return {
+          ...toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now),
+          stampsEarned: newlyEarned,
+        };
       });
     },
   });

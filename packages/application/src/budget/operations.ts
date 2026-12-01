@@ -17,6 +17,7 @@ import {
 } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
+import { stampsEarnedSchema } from '../checklists/schemas';
 import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
@@ -25,11 +26,12 @@ import { loadTripFor } from '../trips/operations';
 import { tripIdSchema } from '../trips/schemas';
 import { guessOf, planOf } from './plan';
 import {
+  budgetChangeSchema,
   budgetSchema,
+  expenseChangeSchema,
   expenseCreateFields,
   expenseFields,
   expenseListSchema,
-  expenseSchema,
   savingsFields,
   type ExpenseView,
 } from './schemas';
@@ -64,6 +66,7 @@ export function toExpenseView(record: ExpenseRecord, tripCurrency: string): Expe
         : { rate: record.fxRate, source: record.fxSource, asOf: record.fxAsOf },
     guess: record.guess,
     paidBy: record.paidBy,
+    destinationId: record.destinationId,
     createdAt: record.createdAt.toISOString(),
   };
 }
@@ -77,6 +80,19 @@ async function checkedPayer(
   if (paidBy === undefined || paidBy === null) return paidBy;
   if (paidBy === trip.ownerId || (await trips.roleOf(trip.id, paidBy))) return paidBy;
   invalid('paidBy', 'Choose someone on this trip');
+}
+
+/** A cost's stop must be one of the trip's stops; null puts it on the whole trip, undefined keeps it. */
+async function checkedStop(
+  destinations: Pick<Ports['destinations'], 'listByTrip'>,
+  trip: TripRecord,
+  destinationId: string | null | undefined,
+): Promise<string | null | undefined> {
+  if (destinationId === undefined || destinationId === null) return destinationId;
+  if ((await destinations.listByTrip(trip.id)).some((stop) => stop.id === destinationId)) {
+    return destinationId;
+  }
+  invalid('destinationId', 'Choose one of this trip’s stops');
 }
 
 /**
@@ -208,7 +224,7 @@ export function createCreateExpense(deps: Writes) {
     name: 'createExpense',
     kind: 'command',
     input: expenseCreateFields.extend({ tripId: tripIdSchema }),
-    output: expenseSchema,
+    output: expenseChangeSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -216,6 +232,7 @@ export function createCreateExpense(deps: Writes) {
         await recordStampsBefore(tx, trip, now);
         const priced = priceExpense(input, trip.currency, now);
         const paidBy = await checkedPayer(tx.trips, trip, input.paidBy);
+        const destinationId = await checkedStop(tx.destinations, trip, input.destinationId);
         const guess = input.guess === true;
         if (guess && (await tx.expenses.listByTrip(trip.id)).some((expense) => expense.guess)) {
           invalid('guess', 'This trip already has a rough guess');
@@ -229,6 +246,7 @@ export function createCreateExpense(deps: Writes) {
           currency: input.currency,
           guess,
           paidBy: paidBy ?? null,
+          destinationId: destinationId ?? null,
           createdAt: now,
           ...priced,
         });
@@ -242,8 +260,8 @@ export function createCreateExpense(deps: Writes) {
           // The category and the status are fixed words; amounts and descriptions are personal and stay out.
           metadata: { category: input.category, status: input.status },
         });
-        await recordNewStamps(tx, trip, now);
-        return toExpenseView(record, trip.currency);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
+        return { ...toExpenseView(record, trip.currency), stampsEarned: newlyEarned };
       });
     },
   });
@@ -265,7 +283,7 @@ export function createUpdateExpense(deps: Writes) {
     name: 'updateExpense',
     kind: 'command',
     input: expenseFields.extend({ tripId: tripIdSchema, expenseId: z.uuid() }),
-    output: expenseSchema,
+    output: expenseChangeSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -274,6 +292,7 @@ export function createUpdateExpense(deps: Writes) {
         await recordStampsBefore(tx, trip, now);
         const priced = priceExpense(input, trip.currency, now);
         const paidBy = await checkedPayer(tx.trips, trip, input.paidBy);
+        const destinationId = await checkedStop(tx.destinations, trip, input.destinationId);
         const record = await tx.expenses.update(
           input.expenseId,
           {
@@ -282,6 +301,8 @@ export function createUpdateExpense(deps: Writes) {
             description: input.description,
             currency: input.currency,
             ...(paidBy === undefined ? {} : { paidBy }),
+            // Left out, the cost keeps its stop.
+            ...(destinationId === undefined ? {} : { destinationId }),
             ...priced,
           },
           now,
@@ -295,8 +316,8 @@ export function createUpdateExpense(deps: Writes) {
           entityId: trip.id,
           metadata: { category: input.category, status: input.status },
         });
-        await recordNewStamps(tx, trip, now);
-        return toExpenseView(record, trip.currency);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
+        return { ...toExpenseView(record, trip.currency), stampsEarned: newlyEarned };
       });
     },
   });
@@ -307,7 +328,7 @@ export function createDeleteExpense(deps: Writes) {
     name: 'deleteExpense',
     kind: 'command',
     input: z.object({ tripId: tripIdSchema, expenseId: z.uuid() }),
-    output: z.object({}),
+    output: z.object({ stampsEarned: stampsEarnedSchema }),
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -325,8 +346,8 @@ export function createDeleteExpense(deps: Writes) {
           metadata: {},
         });
         // A smaller total can still earn a stamp (10% saved, or all of it); removing a cost never takes one back.
-        await recordNewStamps(tx, trip, now);
-        return {};
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
+        return { stampsEarned: newlyEarned };
       });
     },
   });
@@ -345,7 +366,7 @@ export function createUpdateSavings(deps: Writes) {
           error: 'Provide at least one field to change',
         },
       ),
-    output: budgetSchema,
+    output: budgetChangeSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -386,9 +407,9 @@ export function createUpdateSavings(deps: Writes) {
             ].filter(Boolean),
           },
         });
-        await recordNewStamps(tx, trip, now);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         const expenses = await tx.expenses.listByTrip(trip.id);
-        return budgetOf(trip, expenses, savings, now);
+        return { ...budgetOf(trip, expenses, savings, now), stampsEarned: newlyEarned };
       });
     },
   });

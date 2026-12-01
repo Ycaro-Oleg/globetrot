@@ -1116,7 +1116,10 @@
     "chartGap": "{amount} to go",
     "paidBy": "Who paid",
     "paidByNobody": "Nobody yet",
-    "paidByName": "paid by {name}"
+    "paidByName": "paid by {name}",
+    "stop": "Stop",
+    "stopNone": "The whole trip",
+    "stopHelp": "A stay on a stop is that stop’s bed for the “Every night has a bed” stamp."
   },
   "passportPage": {
     "title": "Passport",
@@ -1208,7 +1211,9 @@
       "money": "For example: Bank app",
       "bookings": "For example: Museum tickets",
       "packing": "For example: Sunglasses"
-    }
+    },
+    "celebrationLive": "Stamp earned: {name}",
+    "celebrationMore": "{count, plural, one {One more stamp is waiting.} other {# more stamps are waiting.}}"
   },
   "onboarding": {
     "title": "Plan your first trip",
@@ -1691,8 +1696,9 @@
       },
       "stays": {
         "title": "Find a bed for every night",
-        "body": "Add the stays to the budget.",
-        "action": "Open the budget"
+        "body": "Add a stay cost on each stop with nights, or a stay spot on the map.",
+        "action": "Open the budget",
+        "bodyAt": "Add where you sleep in {place}: a stay cost on that stop, or a stay spot on the map."
       },
       "docs": {
         "title": "Check your documents",

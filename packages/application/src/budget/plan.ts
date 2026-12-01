@@ -46,7 +46,7 @@ export function planOf(
         {
           id: record.id,
           category: record.category as ExpenseCategory,
-          stopId: null,
+          stopId: record.destinationId,
           status: record.status as ExpenseStatus,
           amount,
         },
