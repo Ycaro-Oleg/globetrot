@@ -75,7 +75,7 @@ export const EXPORT_COVERAGE = {
     trip: 'trips: the trips the person owns',
     destination: 'trips[].stops',
     expense:
-      'trips[].expenses (a payer other than the person reads "someone-else"), and paidCosts: costs the person paid on other people’s trips',
+      'trips[].expenses (each with its stop, `destinationId`, or null for the whole trip; a payer other than the person reads "someone-else"), and paidCosts: costs the person paid on other people’s trips',
     trip_savings: 'trips[].savings',
     checklist_item: 'trips[].checklist',
     trip_place: 'trips[].dayPlaces',

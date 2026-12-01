@@ -17,6 +17,7 @@ import {
 import { flushSync } from 'react-dom';
 import { PipAvatar } from '../_components/pip-avatar';
 import { StartDateForm } from '../_components/start-date-form';
+import { celebrateStamps } from '../_components/stamp-celebration';
 import { addPlace, movePlace, removePlace, type DayIdea, type DayIdeas } from './actions';
 import { DAY_PLAN_EVENT } from './day-plan-event';
 import {
@@ -323,6 +324,9 @@ function Board({
         return;
       }
       showPlaces(plan.places, focusOn);
+      // "Every day has a plan" earned by this move gets the same moment as on the lists (after the focus settled,
+      // so closing the celebration gives it back to the moved place).
+      celebrateStamps(plan.stampsEarned, { id: tripId, title: tripTitle });
       if (!quiet) {
         setToast({
           text: t('moved', { name: moving.name, target: dayName(day) }),

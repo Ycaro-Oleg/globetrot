@@ -1,7 +1,7 @@
 import type { Money } from '../money';
 import type { LocalDate } from '../time';
 import { emptyDays, plannedStops } from './days';
-import { milestones, type MilestoneState } from './milestones';
+import { milestones, stopsWithoutBed, type MilestoneState } from './milestones';
 import { savingsPlan, type SavingsPlan } from './savings';
 import type { TripPlan } from './types';
 
@@ -73,9 +73,8 @@ export function nextSteps(
 
   if (stops.length === 0) steps.push({ kind: 'place-first-pin' });
 
-  const withoutBed = stops.find(
-    (s) => s.nights > 0 && !trip.expenses.some((e) => e.category === 'stay' && e.stopId === s.id),
-  );
+  // A bed is a `stay` cost on the stop or a `stay` spot there.
+  const withoutBed = stopsWithoutBed(trip)[0];
   if (withoutBed) steps.push({ kind: 'find-stay', stopId: withoutBed.id });
 
   const empty = emptyDays(trip).length;

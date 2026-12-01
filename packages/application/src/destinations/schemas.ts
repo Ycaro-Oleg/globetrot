@@ -3,6 +3,7 @@ import {
   DESTINATION_PLACE_KEY_MAX_LENGTH,
   DESTINATION_REGION_MAX_LENGTH,
 } from '@globetrot/domain';
+import { stampsEarnedSchema } from '../checklists/schemas';
 import { photoFields, photoSchema } from '../media/schemas';
 import {
   DEFAULT_SPOT_KIND,
@@ -157,9 +158,13 @@ export const visaListSchema = z.object({
   }),
 });
 
-/** The stored route, plus the visas this change stamped (empty when it stamped none). */
+/**
+ * The stored route, plus the visas this change stamped and the readiness stamps it earned for the very first time
+ * (each empty when there are none).
+ */
 export const replaceDestinationsResult = destinationListSchema.extend({
   stampedVisas: z.array(visaSchema),
+  stampsEarned: stampsEarnedSchema,
 });
 
 export const toVisaView = (record: VisaRecord): VisaView => ({

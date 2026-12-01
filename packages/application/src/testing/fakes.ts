@@ -331,6 +331,17 @@ export function createFakePorts(options: FakeOptions = {}) {
         updatedAt: now,
       }));
       state.destinations.set(tripId, records);
+      // Like the database: a cost on a stop that left the route becomes a cost of the whole trip.
+      const kept = new Set(items.map((item) => item.id));
+      for (const [id, expense] of state.expenses) {
+        if (
+          expense.tripId === tripId &&
+          expense.destinationId &&
+          !kept.has(expense.destinationId)
+        ) {
+          state.expenses.set(id, { ...expense, destinationId: null });
+        }
+      }
       return [...records];
     },
   };
@@ -364,6 +375,7 @@ export function createFakePorts(options: FakeOptions = {}) {
       const record: ExpenseRecord = {
         ...expense,
         paidBy: expense.paidBy ?? null,
+        destinationId: expense.destinationId ?? null,
         updatedAt: expense.createdAt,
       };
       state.expenses.set(record.id, record);

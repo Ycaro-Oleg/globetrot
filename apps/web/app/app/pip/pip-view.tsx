@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import { PipAvatar } from '../_components/pip-avatar';
+import { celebrateStamps } from '../_components/stamp-celebration';
 import { askPip, decide, type ProposalData } from './actions';
 import styles from './pip.module.css';
 
@@ -131,6 +132,8 @@ export function PipView({
       );
       if (!next) return setError(t('errors.UNKNOWN'));
       remember(next);
+      // A stamp that applying (or undoing) earned for the first time gets the same moment as on the lists.
+      if (trip) celebrateStamps(next.stampsEarned, { id: trip.id, title: trip.title });
       // The map, the itinerary and the budget behind show what was applied or undone.
       if (action !== 'discard') router.refresh();
       setCurrent(next.status === 'proposed' ? next : action === 'apply' ? next : null);

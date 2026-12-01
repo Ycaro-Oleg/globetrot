@@ -4,6 +4,7 @@ import {
   DAY_PLACE_NAME_MAX_LENGTH,
 } from '@globetrot/domain';
 import { z } from 'zod';
+import { stampsEarnedSchema } from '../checklists/schemas';
 
 /** A trip keeps at most this many places to see, so the day plan stays readable. */
 export const DAY_PLACES_MAX = 200;
@@ -25,6 +26,9 @@ export const dayPlanSchema = z.object({
   places: z.array(dayPlaceSchema),
 });
 export type DayPlanView = z.infer<typeof dayPlanSchema>;
+
+/** The day plan after a move, with the readiness stamps the move earned for the very first time. */
+export const dayPlanChangeSchema = dayPlanSchema.extend({ stampsEarned: stampsEarnedSchema });
 
 export const addDayPlaceFields = z.object({
   name: z.string().trim().min(1).max(DAY_PLACE_NAME_MAX_LENGTH).meta({ example: 'Fushimi Inari' }),

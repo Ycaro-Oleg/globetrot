@@ -26,6 +26,11 @@ export interface TripStop {
   /** `draft` = proposed by Pip and not yet applied; drafts don't count towards days or milestones. */
   readonly state: StopState;
   readonly places: readonly PlannedPlace[];
+  /**
+   * The stop has a spot of kind `stay` (where the person sleeps). Such a spot is a bed for the `stays` stamp, like a
+   * `stay` cost on the stop. Missing means no.
+   */
+  readonly staySpot?: boolean;
 }
 
 export interface PlannedPlace {

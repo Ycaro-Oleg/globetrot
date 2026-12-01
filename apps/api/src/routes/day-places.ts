@@ -1,6 +1,7 @@
 import {
   addDayPlaceFields,
   dayIdeasSchema,
+  dayPlanChangeSchema,
   dayPlanSchema,
   moveDayPlaceFields,
   tripIdSchema,
@@ -74,7 +75,10 @@ const moveRoute = createRoute({
     body: { required: true, content: { 'application/json': { schema: moveDayPlaceFields } } },
   },
   responses: {
-    200: planResponse,
+    200: {
+      description: `${planResponse.description} With the readiness stamps the move earned for the first time.`,
+      content: { 'application/json': { schema: dayPlanChangeSchema } },
+    },
     401: problemResponse('No valid session.'),
     404: notFound,
     422: problemResponse('The ids or the body are not valid, or the day is not on the route.'),

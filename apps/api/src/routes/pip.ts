@@ -1,6 +1,7 @@
 import {
   applyProposalFields,
   askPipFields,
+  proposalDecisionSchema,
   proposalListSchema,
   proposalSchema,
   tripIdSchema,
@@ -14,6 +15,11 @@ const tags = ['Pip'];
 const proposal = {
   description: 'The proposal as the person sees it.',
   content: { 'application/json': { schema: proposalSchema } },
+};
+const decided = {
+  description:
+    'The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time.',
+  content: { 'application/json': { schema: proposalDecisionSchema } },
 };
 const proposalParams = z.object({ proposalId: z.uuid() });
 const notFound = problemResponse('No such trip or proposal, or it belongs to someone else.');
@@ -84,7 +90,7 @@ const decide = (action: 'apply' | 'discard' | 'undo', summary: string, descripti
           }
         : { params: proposalParams },
     responses: {
-      200: proposal,
+      200: decided,
       401: problemResponse('No valid session.'),
       404: notFound,
       422: problemResponse(
