@@ -59,6 +59,11 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
   },
   isSuccessResponse: (r) => r?.type === 'success',
 }));
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const { View } = require('react-native');
+  const Pass = ({ children }) => children ?? null;
+  return { Map: View, Camera: () => null, GeoJSONSource: Pass, Layer: () => null, Marker: Pass };
+});
 jest.mock('react-native-purchases', () => ({
   __esModule: true,
   default: {

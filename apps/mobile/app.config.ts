@@ -56,6 +56,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     ['expo-notifications', { color: '#D63F24' }],
     '@react-native-google-signin/google-signin',
+    '@maplibre/maplibre-react-native',
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
   extra: {
@@ -66,6 +67,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     revenueCatIosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || undefined,
     /** The Google web client id (the same as the API's GOOGLE_CLIENT_ID): the audience of the app's ID tokens. */
     googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || undefined,
+    /** The Geoapify key for the map tiles in the app (a key of its own: the site's is held to its domain). */
+    geoapifyKey: process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY || undefined,
     eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined,
   },
 });

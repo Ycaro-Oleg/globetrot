@@ -33,6 +33,15 @@ Until store billing lands (#237) the offer's trial button says purchases come in
 - `src/lib/google.ts` and `src/components/google-button.tsx`: on sign-in and sign-up, when the server offers Google and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set. The ID token goes to `/api/auth/sign-in/social`; Google counts as a confirmed email, so the funnel goes on at once.
 - Needs a development or store build (the native module is not in Expo Go) and the Android OAuth client in Google Cloud ([authentication](../architecture/authentication.md#native-apps-bearer-token)).
 
+## The trip and the map board (#238)
+
+- `src/app/board.tsx`: a native map (MapLibre, `src/components/board/map-view.tsx`) with the board's Atlas style recoloured by `restyleSpec` from `@globetrot/client-core` (the same palettes as the web), airmail arcs (`arcBetween`) as a line layer and a pin per stop. Below it the route as a list, which is the non-map path: nights, move up/down (instead of dragging), visited, notes, remove, **undo** (the last 50 edits) and saving by itself when you pause (`PUT /v1/trips/{id}/destinations`). Search adds a stop (`/v1/places/search`); "Pin here" uses the crosshair at the map's centre (`/v1/places/reverse`). A newly stamped visa opens a celebration.
+- The web preview has no native map (`map-view.web.tsx`): it shows the list alone.
+- Tiles come from Geoapify with a key of its own, `EXPO_PUBLIC_GEOAPIFY_API_KEY` (the site's key is held to its domain). Without it the map falls back to MapLibre's demo tiles, only fit for development.
+- The trip home shows "This week": days left, the amount to put aside, the streak and a one-tap check-in (`/v1/trips/{id}/habit`).
+- Shared view logic lives in `packages/client-core`: the web board and the app import `arcBetween` and the map palettes from it.
+- Still to come in later phases: the stop card's photos, spots and to-dos, the itinerary by day, Discover's example trips.
+
 ## Notifications (#237, [ADR-0040](../architecture/adr/0040-push-notifications.md))
 
 - The prompt comes after the onboarding; a granted permission registers the device (`PUT /v1/me/push-tokens`), sign-out removes it.

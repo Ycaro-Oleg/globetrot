@@ -9,113 +9,15 @@ const setLayout = (map: MapLibreMap): Loose => map.setLayoutProperty.bind(map) a
  * The board's map styles (design handoff v2, "Map styles"). The base vector style is recoloured at runtime by
  * layer id, so one tile source serves every style. Atlas is the default.
  */
-export const MAP_STYLES = ['atlas', 'terrain', 'slate'] as const;
-export type MapStyleName = (typeof MAP_STYLES)[number];
-
-type Palette = {
-  sea: string;
-  seaLine: string;
-  land: string;
-  landuse: string;
-  park: string;
-  building: string;
-  road: string;
-  roadMajor: string;
-  casing: string;
-  border: string;
-  stateBorder: string;
-  ink: string;
-  countryInk: string;
-  stateInk: string;
-  waterLabel: string;
-  ice: string;
-};
-
-export const PALETTES: Record<MapStyleName, Palette> = {
-  atlas: {
-    sea: '#9BD4EE',
-    seaLine: '#79C2E2',
-    land: '#FAF6EE',
-    landuse: '#F4EEE2',
-    park: '#CDEBC5',
-    building: '#ECE4D6',
-    road: '#FFFFFF',
-    roadMajor: '#FFFFFF',
-    casing: '#E3D9C6',
-    border: '#FFFFFF',
-    stateBorder: '#C9BFAE',
-    ink: '#1E293B',
-    countryInk: '#334155',
-    stateInk: '#64748B',
-    waterLabel: '#1E6A8C',
-    ice: '#FFFFFF',
-  },
-  terrain: {
-    sea: '#5BBCE4',
-    seaLine: '#3FA3CF',
-    land: '#F1E7D3',
-    landuse: '#ECE0C8',
-    park: '#9ED39A',
-    building: '#E6D9C1',
-    road: '#FFFDF8',
-    roadMajor: '#FFF4D6',
-    casing: '#D8C8A8',
-    border: '#8B6F4E',
-    stateBorder: '#BFA886',
-    ink: '#3B2F24',
-    countryInk: '#5B4632',
-    stateInk: '#8B6F4E',
-    waterLabel: '#0B5A7A',
-    ice: '#FFFFFF',
-  },
-  slate: {
-    sea: '#1E293B',
-    seaLine: '#4C5768',
-    land: '#F1F3F5',
-    landuse: '#E8EBEE',
-    park: '#D7DCE1',
-    building: '#DADEE3',
-    road: '#F8F9FA',
-    roadMajor: '#FFFFFF',
-    casing: '#C9CED5',
-    border: '#253041',
-    stateBorder: '#8A94A3',
-    ink: '#0F172A',
-    countryInk: '#1E293B',
-    stateInk: '#5A6678',
-    waterLabel: '#AEB8C6',
-    ice: '#F8F9FA',
-  },
-};
-
-/** Four swatches per style, for the legend's style picker. */
-export const SWATCHES: Record<MapStyleName, [string, string, string, string]> = {
-  atlas: ['#9BD4EE', '#FDE3C4', '#D3F0DE', '#D6E4FB'],
-  terrain: ['#5BBCE4', '#F1E7D3', '#9ED39A', '#8B6F4E'],
-  slate: ['#1E293B', '#F1F3F5', '#3B82F6', '#F59E0B'],
-};
-
-/** Natural Earth MAPCOLOR7 groups, filled with seven pastels on Atlas. */
-export const ATLAS_FILLS = [
-  '#FDE3C4',
-  '#D3F0DE',
-  '#D6E4FB',
-  '#F7D9E8',
-  '#E4DDFA',
-  '#FFF0B8',
-  '#CFEFF2',
-];
-
-export const PIN = {
-  planned: '#F59E0B',
-  selected: '#EF4444',
-  visited: '#10B981',
-  ink: '#0F172A',
-  route: '#3B82F6',
-  /** A connection drawn as a plan B (ADR-0041): a violet dash beside the route's blue. */
-  alternate: '#7C3AED',
-  comet: [6, 182, 212] as const,
-};
+export {
+  ATLAS_FILLS,
+  MAP_STYLES,
+  PALETTES,
+  PIN,
+  SWATCHES,
+  type MapStyleName,
+} from '@globetrot/client-core';
+import { ATLAS_FILLS, PALETTES, type MapStyleName } from '@globetrot/client-core';
 
 /** A wider line in the land's colour under a country border, so the border stays crisp over any fill. */
 function haloUnder(

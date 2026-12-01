@@ -4,6 +4,7 @@ import { useTranslations } from 'use-intl';
 import { Button } from '../../components/button';
 import { Screen } from '../../components/screen';
 import { Card, Failed, Loading } from '../../components/states';
+import { TodayCard } from '../../components/today-card';
 import { Text } from '../../components/text';
 import { useCurrentTrip, useDestinations } from '../../lib/queries';
 import { useTheme } from '../../lib/theme';
@@ -18,6 +19,7 @@ function daysUntil(date: string): number {
 /** The trip home: the current trip, its stops in order and the way to the others. The map board lands in #238. */
 export default function TripHome() {
   const t = useTranslations('mobile.trip');
+  const tb = useTranslations('mobile.board');
   const theme = useTheme();
   const { trip, loading, error, refetch } = useCurrentTrip();
   const stops = useDestinations(trip?.id ?? null);
@@ -76,11 +78,8 @@ export default function TripHome() {
               </View>
             ))}
           </Card>
-          <Card>
-            <Text variant="body" tone="secondary">
-              {t('mapSoon')}
-            </Text>
-          </Card>
+          <TodayCard tripId={trip.id} />
+          <Button label={tb('openMap')} onPress={() => router.push('/board')} />
           <Button label={t('allTrips')} variant="secondary" onPress={() => router.push('/trips')} />
         </>
       ) : null}
