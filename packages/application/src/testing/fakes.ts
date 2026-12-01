@@ -9,6 +9,8 @@ import type {
   VisaRecord,
   VisaWriter,
   AuditEventInput,
+  ConnectionRecord,
+  ConnectionWriter,
   DestinationRecord,
   DestinationWriter,
   ExpenseRecord,
@@ -52,6 +54,8 @@ export interface FakeState {
   trips: Map<string, TripRecord>;
   /** Routes by trip id. */
   destinations: Map<string, DestinationRecord[]>;
+  /** Drawn connections between stops, by trip id. */
+  connections: Map<string, ConnectionRecord[]>;
   expenses: Map<string, ExpenseRecord>;
   checklist: Map<string, ChecklistItemRecord>;
   /** First-earned stamps, keyed by `${tripId}\u0000${milestone}`. */
@@ -158,6 +162,7 @@ export function createFakePorts(options: FakeOptions = {}) {
   const state: FakeState = {
     trips: new Map(),
     destinations: new Map(),
+    connections: new Map(),
     expenses: new Map(),
     checklist: new Map(),
     stamps: new Map(),
@@ -315,6 +320,22 @@ export function createFakePorts(options: FakeOptions = {}) {
         updatedAt: now,
       }));
       state.destinations.set(tripId, records);
+      return [...records];
+    },
+  };
+
+  const connectionWriter: ConnectionWriter = {
+    async listByTrip(tripId) {
+      return [...(state.connections.get(tripId) ?? [])];
+    },
+    async replaceForTrip(tripId, items, now) {
+      const records = items.map((item, position): ConnectionRecord => ({
+        ...item,
+        tripId,
+        position,
+        updatedAt: now,
+      }));
+      state.connections.set(tripId, records);
       return [...records];
     },
   };
@@ -532,6 +553,7 @@ export function createFakePorts(options: FakeOptions = {}) {
   const removeTrip = (tripId: string) => {
     state.trips.delete(tripId);
     state.destinations.delete(tripId);
+    state.connections.delete(tripId);
     state.savings.delete(tripId);
     for (const map of [state.expenses, state.checklist, state.dayPlaces] as Map<
       string,
@@ -833,6 +855,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     visas: visaWriter,
     savings: savingsWriter,
     destinations: destinationWriter,
+    connections: connectionWriter,
     preferences: preferencesWriter,
     community,
     media: mediaWriter,
@@ -901,6 +924,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     trips: tripWriter,
     members: memberWriter,
     destinations: destinationWriter,
+    connections: connectionWriter,
     expenses: expenseWriter,
     checklist: checklistWriter,
     dayPlaces: dayPlaceWriter,
@@ -968,6 +992,7 @@ export function createFakePorts(options: FakeOptions = {}) {
         const before: FakeState = {
           trips: new Map(state.trips),
           destinations: new Map(state.destinations),
+          connections: new Map(state.connections),
           expenses: new Map(state.expenses),
           checklist: new Map(state.checklist),
           stamps: new Map(state.stamps),
@@ -1006,6 +1031,7 @@ export function createFakePorts(options: FakeOptions = {}) {
         } catch (error) {
           state.trips = before.trips;
           state.destinations = before.destinations;
+          state.connections = before.connections;
           state.expenses = before.expenses;
           state.checklist = before.checklist;
           state.stamps = before.stamps;

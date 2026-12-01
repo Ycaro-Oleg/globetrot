@@ -240,6 +240,31 @@ const DESTINATIONS = {
 };
 
 /**
+ * The connections between the stops (ADR-0041): the route's sequence and one link drawn from Osaka back to Tokyo.
+ * A `PUT` replaces the drawn ones and is kept in `CONNECTION_PUTS`, so the board's save can be checked.
+ */
+const [TOKYO_ID, KYOTO_ID, OSAKA_ID] = DESTINATIONS.destinations.map((stop) => stop.id);
+const SEQUENCE = DESTINATIONS.destinations.slice(1).map((to, index) => ({
+  id: null,
+  kind: 'sequence',
+  fromStopId: DESTINATIONS.destinations[index].id,
+  toStopId: to.id,
+  mode: DESTINATIONS.destinations[index].legMode,
+  label: null,
+}));
+let DRAWN_CONNECTIONS = [
+  {
+    id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8c01',
+    kind: 'custom',
+    fromStopId: OSAKA_ID,
+    toStopId: TOKYO_ID,
+    mode: 'flight',
+    label: 'Fly home',
+  },
+];
+const CONNECTION_PUTS = [];
+
+/**
  * The trip's photos (ADR-0038) from the landing's local demo images: a stock cover and gallery, a photo per stop
  * and an encyclopedia place with its licence, so the cover, the gallery and "Recommended places" are checked.
  */
@@ -498,7 +523,9 @@ let listConfirmCalls = 0;
 const stub = createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', 'http://stub');
   const signedIn = (request.headers.cookie ?? '').includes(SESSION);
-  const body = ['POST', 'PATCH'].includes(request.method ?? '') ? await readBody(request) : {};
+  const body = ['POST', 'PATCH', 'PUT'].includes(request.method ?? '')
+    ? await readBody(request)
+    : {};
   const route = `${request.method} ${url.pathname}`;
 
   if (route === 'GET /v1/auth/providers') return reply(response, 200, { providers: ['google'] });
@@ -630,6 +657,31 @@ const stub = createServer(async (request, response) => {
   if (/^\/v1\/trips\/[^/]+\/destinations$/.test(url.pathname) && request.method === 'GET') {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
     return reply(response, 200, DESTINATIONS);
+  }
+  if (/^\/v1\/trips\/[^/]+\/connections$/.test(url.pathname)) {
+    if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
+    if (request.method === 'PUT') {
+      // As strict as the real route: stops of the trip, two different ones, a drawn kind, a short label.
+      const stopIds = new Set(DESTINATIONS.destinations.map((stop) => stop.id));
+      const list = Array.isArray(body.connections) ? body.connections : null;
+      const valid =
+        list !== null &&
+        list.every(
+          (item) =>
+            stopIds.has(item.fromStopId) &&
+            stopIds.has(item.toStopId) &&
+            item.fromStopId !== item.toStopId &&
+            ['alternate', 'custom'].includes(item.kind) &&
+            (item.label === null || (typeof item.label === 'string' && item.label.length <= 60)),
+        );
+      if (!valid) return reply(response, 422, { code: 'VALIDATION_FAILED' });
+      CONNECTION_PUTS.push(list);
+      DRAWN_CONNECTIONS = list.map((item, index) => ({
+        id: `0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8c${String(10 + index)}`,
+        ...item,
+      }));
+    }
+    return reply(response, 200, { connections: [...SEQUENCE, ...DRAWN_CONNECTIONS] });
   }
   if (/^\/v1\/trips\/[^/]+\/day-places$/.test(url.pathname) && request.method === 'GET') {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
@@ -1227,6 +1279,21 @@ try {
       },
       VIEWPORTS.desktop,
     ]);
+    // A stop's connections (ADR-0041) with the form to draw one open, on a computer and in the phone's sheet.
+    const boardCopy = CATALOGS[copy === CATALOGS.en.auth ? 'en' : 'pt-BR'].mapBoard;
+    for (const layout of ['desktop', 'phone']) {
+      entries.push([
+        `board-connection-form-${layout}`,
+        true,
+        async (page) => {
+          await go(page, `${base}/app/board`);
+          await page.locator('ol li').first().locator('button').first().click();
+          await page.getByRole('button', { name: boardCopy.connections.add }).click();
+          await page.getByLabel(boardCopy.connections.to, { exact: true }).waitFor();
+        },
+        VIEWPORTS[layout],
+      ]);
+    }
     for (const section of ['trip', 'board', 'budget', 'lists', 'trips', 'passport']) {
       entries.push([`shell-${section}-phone`, true, ...at(`/app/${section}`, VIEWPORTS.phone)]);
     }
@@ -1869,6 +1936,86 @@ try {
       );
       await context.close();
     }
+  }
+
+  {
+    // Connections between stops (ADR-0041), by the keyboard alone: the form opens on "Connect to", Escape closes it
+    // and gives focus back, a new one is saved by the server's stop ids, Remove and Undo work, and the route's
+    // summary lists every connection in words.
+    const board = CATALOGS.en.mapBoard;
+    const words = board.connections;
+    const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+    const focused = (locator) => locator.evaluate((element) => element === document.activeElement);
+    const { context, page } = await open('en', { signedIn: true, viewport: VIEWPORTS.desktop });
+    await go(page, `${base}/app/board`);
+    const link = { kind: words.kinds.custom, from: 'Osaka', to: 'Tokyo' };
+    check(
+      await page.getByRole('button', { name: fill(words.openAria, link) }).isVisible(),
+      'connections: the route summary does not list the drawn link in words',
+    );
+    await page.locator('ol li').first().locator('button').first().click();
+    const add = page.getByRole('button', { name: words.add });
+    await add.focus();
+    await page.keyboard.press('Enter');
+    const to = page.getByLabel(words.to, { exact: true });
+    await to.waitFor();
+    check(await focused(to), 'connections: opening the form did not move focus to "Connect to"');
+    await page.keyboard.press('Escape');
+    await add.waitFor();
+    check(await focused(add), 'connections: Escape did not give focus back to the add button');
+    check(
+      await page.getByRole('heading', { name: 'Tokyo', level: 2 }).isVisible(),
+      'connections: Escape in the form closed the stop as well',
+    );
+    // A plan B to Kyoto (the first other stop) by train, with a label: Tab reaches the checked kind, then "How".
+    await page.keyboard.press('Enter');
+    await to.waitFor();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type(board.legModes.train);
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('Bullet train');
+    await page.keyboard.press('Enter');
+    await page.getByText(fill(words.added, { from: 'Tokyo', to: 'Kyoto' })).waitFor();
+    check(
+      await focused(add),
+      'connections: focus did not come back to the add button after saving',
+    );
+    // Saved a moment later by the server's stop ids, after the link that was already there.
+    for (let wait = 0; wait < 50 && CONNECTION_PUTS.length === 0; wait++) {
+      await page.waitForTimeout(100);
+    }
+    const saved = JSON.stringify(CONNECTION_PUTS.at(-1));
+    check(
+      saved ===
+        JSON.stringify([
+          {
+            fromStopId: OSAKA_ID,
+            toStopId: TOKYO_ID,
+            kind: 'custom',
+            mode: 'flight',
+            label: 'Fly home',
+          },
+          {
+            fromStopId: TOKYO_ID,
+            toStopId: KYOTO_ID,
+            kind: 'alternate',
+            mode: 'train',
+            label: 'Bullet train',
+          },
+        ]),
+      `connections: the board saved ${saved}`,
+    );
+    // Removed from its row, then the toast's Undo brings it back.
+    const plan = { kind: words.kinds.alternate, from: 'Tokyo', to: 'Kyoto' };
+    await page.getByRole('button', { name: fill(words.removeAria, plan) }).click();
+    await page
+      .getByRole('status')
+      .filter({ hasText: words.removed })
+      .getByRole('button', { name: board.undo })
+      .click();
+    await page.getByRole('button', { name: fill(words.editAria, plan) }).waitFor();
+    await context.close();
   }
 
   // -------------------------------------------------------------------------------------------------------

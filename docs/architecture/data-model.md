@@ -1,6 +1,6 @@
 # Data model and migrations
 
-Status: **built: 56 tables in 33 migrations (`0000_extensions` to `0032_interest_list`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
+Status: **built: 49 tables in 35 migrations (`0000_extensions` to `0035_pin_connection`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
 
 ## Where things live
 
@@ -66,8 +66,9 @@ Every table, in the order it was introduced. `pnpm --filter @globetrot/db genera
 | `miles_balance`, `trip_miles` | `0030_miles` | `schema/budget.ts` | Miles per programme, and miles put towards a trip | the person | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `inbound_address` | `0031_inbound_address` | `schema/assistant.ts` | Each account's private address for forwarding bookings | `user_id` | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `interest_list_entry`, `interest_list_suppression`, `interest_email_day` | `0032_interest_list` | `schema/interest.ts` | The interest list: addresses, unsubscribed hashes and the daily email count | nobody's account | [below](#interest-list) |
+| `pin_connection` | `0035_pin_connection` | `schema/connection.ts` | The connections a person drew between two stops of a trip (a plan B or a free link) | the trip (through `trip_id`) | [below](#connections-between-stops) |
 
-`0000_extensions` enables `postgis`, `pg_trgm` and `unaccent` and creates no table. Not built as tables: map pins and their connections (a stop's spots are jsonb on `destination`, a leg is the stop's `leg_mode`), a places table (search uses Geoapify and a built-in city index, [ADR-0003](adr/0003-map-stack.md)), exchange-rate records (a cost keeps its own provenance), XP and ranks.
+`0000_extensions` enables `postgis`, `pg_trgm` and `unaccent` and creates no table. Not built as tables: free map pins (a stop's spots are jsonb on `destination`; the route's own sequence of legs is the stops' order and each stop's `leg_mode`, never stored), a places table (search uses Geoapify and a built-in city index, [ADR-0003](adr/0003-map-stack.md)), exchange-rate records (a cost keeps its own provenance), XP and ranks.
 
 ## Authentication tables
 
@@ -139,7 +140,25 @@ Migration `0006_trip_destinations` (and `0009`, `0010`, `0016`, `0024` for the c
 - **Replace, don't patch.** `replaceDestinations` deletes the trip's rows and inserts the list in order inside one transaction (with the audit entry), so a failed save leaves the old route intact and sending the same route twice changes nothing. At most 100 stops (`MAX_DESTINATIONS`).
 - **Stable ids.** A stop keeps its `id` across saves: the application reuses the id of the existing stop with the same `place_key`. What points at a stop (the day plan's places) survives the route being saved as a whole.
 - **No draft state.** Stops Pip proposes are not stored on the route: they stay in `ai_proposal` until the person applies them, and the board draws them pencilled in ([ADR-0016](adr/0016-pip-on-deepseek.md)).
-- The audit entry (`destination.replace`) holds the **number** of stops, never which places: where someone plans to go is personal.
+- The audit entry (`destination.replace`) holds the **number** of stops, never which places: where someone plans to go is personal. When the save took connections away with their stops, it adds their number (`connectionsRemoved`).
+
+## Connections between stops
+
+Migration `0035_pin_connection` ([ADR-0041](adr/0041-connections-between-pins.md)). One row per connection a person drew in `pin_connection`; `trip_id` references `trip` with `ON DELETE CASCADE`. The route's own `sequence` is never stored: it is the stops' order and their `leg_mode`.
+
+| Column | Rule |
+|---|---|
+| `id` | UUIDv7 made by the application. A connection that stays the same (same stops, kind, way and label) keeps its id across saves |
+| `from_destination_id`, `to_destination_id` | The two stops it joins, never the same one (CHECK). **Not** foreign keys: the route's rows are replaced on every save, so the operation that changes the route removes the connections whose stop left it, in the same transaction |
+| `kind` | `alternate` (a plan B) or `custom` (a free link), CHECKed from `DRAWN_CONNECTION_KINDS` |
+| `mode` | How they would travel (`LEG_MODES`), or null |
+| `label` | Trimmed, 1 to 60 characters, or null. Personal: never in logs or audit |
+| `position` | 0-based order of the trip's connections, always `0..n-1`; indexed with `trip_id` |
+| `created_at`, `updated_at` | When it was first drawn (kept while it stays the same) and last written |
+
+- **Replace, don't patch**, like the route: `replaceConnections` deletes the trip's rows and writes the list in order inside one transaction; sending the same list writes nothing. At most 100 per trip (`MAX_CONNECTIONS`).
+- **Gone with its stop:** `replaceDestinations` and applying a Pip proposal remove the connections whose stop left the route, in their transaction; undoing the proposal puts them back (they are kept in the proposal's undo data).
+- The audit entry (`connection.replace`) holds the counts by kind (`count`, `alternate`, `custom`), never which stops or labels.
 
 ## Visas (commemorative passport stamps)
 
