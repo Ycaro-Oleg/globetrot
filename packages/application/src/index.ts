@@ -176,6 +176,7 @@ import {
   createListVisas,
   createReplaceDestinations,
 } from './destinations/operations';
+import { createListConnections, createReplaceConnections } from './connections/operations';
 import {
   createAddComment,
   createCopyRoute,
@@ -264,9 +265,13 @@ export type {
   AuditLog,
   AuditMetadata,
   Clock,
+  ConnectionReader,
+  ConnectionRecord,
+  ConnectionWriter,
   DestinationReader,
   DestinationRecord,
   DestinationWriter,
+  NewConnection,
   ExpensePatch,
   ExpenseReader,
   ExpenseRecord,
@@ -386,6 +391,14 @@ export {
 } from './destinations/schemas';
 
 export {
+  connectionFields,
+  connectionListSchema,
+  connectionSchema,
+  replaceConnectionsBody,
+  type ConnectionView,
+} from './connections/schemas';
+
+export {
   countrySchema,
   DEFAULT_PREFERENCES,
   localeSchema,
@@ -489,6 +502,8 @@ export function createApplication(ports: Ports) {
     deleteExpense: createDeleteExpense(ports),
     updateSavings: createUpdateSavings(ports),
     replaceDestinations: createReplaceDestinations(ports),
+    listConnections: createListConnections(ports),
+    replaceConnections: createReplaceConnections(ports),
     listVisas: createListVisas(ports),
     getPreferences: createGetPreferences(ports),
     updatePreferences: createUpdatePreferences(ports),

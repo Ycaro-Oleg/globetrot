@@ -253,6 +253,20 @@
       "when": 1796095952684,
       "tag": "0035_refunds_disputes",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796121285060,
+      "tag": "0036_pin_connection",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796122612130,
+      "tag": "0037_expense_stop",
+      "breakpoints": true
     }
   ]
 }

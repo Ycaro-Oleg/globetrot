@@ -302,6 +302,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/trips/{id}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The connections between a trip’s stops
+         * @description Conceptual lines between two stops, never a route on the ground (ADR-0041). The `sequence` connections come first: each stop to the next, with the leg’s way of travel, derived from the route (their `id` is null). Then the ones the person drew: `alternate` (another possible way between two stops, a plan B) and `custom` (a free link with their own label). Anyone on the trip may read them.
+         */
+        get: operations["listConnections"];
+        /**
+         * Replace the connections drawn on a trip
+         * @description Sends every `alternate` and `custom` connection as it should be, in order (at most 100), each between two different stops of the trip. Sending the same list twice changes nothing; an empty list removes them all. A connection goes with its stop: saving a route without a stop removes its connections. The owner and editors only.
+         */
+        put: operations["replaceConnections"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/trips/{id}/budget": {
         parameters: {
             query?: never;
@@ -3891,6 +3915,305 @@ export interface operations {
             };
             /** @description No valid session. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    listConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Trip id (UUID). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connections. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The route’s own `sequence` connections first (each stop to the next), then the ones the person drew, in their order. Conceptual lines, never a route on the ground. */
+                        connections: {
+                            /**
+                             * Format: uuid
+                             * @description Null for `sequence`: derived from the stops’ order and each leg’s way of travel, never stored.
+                             */
+                            id: string | null;
+                            /** @enum {string} */
+                            kind: "sequence" | "alternate" | "custom";
+                            /** Format: uuid */
+                            fromStopId: string;
+                            /** Format: uuid */
+                            toStopId: string;
+                            /** @enum {string|null} */
+                            mode: "flight" | "train" | "bus" | "car" | "boat" | "walk" | "other" | null;
+                            label: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such trip, or it belongs to someone else. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The id is not valid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    replaceConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Trip id (UUID). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Every connection the person drew on the trip, in order (at most 100). An empty list removes them all. */
+                    connections: {
+                        /**
+                         * Format: uuid
+                         * @description The stop it starts from: a stop id from `GET /v1/trips/{id}/destinations`.
+                         */
+                        fromStopId: string;
+                        /**
+                         * Format: uuid
+                         * @description The stop it leads to: another stop of the same trip.
+                         */
+                        toStopId: string;
+                        /**
+                         * @description `alternate`: another possible way between the two stops (a plan B). `custom`: a free link with your own label. The `sequence` is the route itself and is never sent.
+                         * @enum {string}
+                         */
+                        kind: "alternate" | "custom";
+                        /**
+                         * @description How they would travel, if known.
+                         * @enum {string|null}
+                         */
+                        mode?: "flight" | "train" | "bus" | "car" | "boat" | "walk" | "other" | null;
+                        /**
+                         * @description A short label (at most 60 characters). Blank is no label.
+                         * @example Night train
+                         */
+                        label?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description The connections as stored, with the route’s own sequence first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The route’s own `sequence` connections first (each stop to the next), then the ones the person drew, in their order. Conceptual lines, never a route on the ground. */
+                        connections: {
+                            /**
+                             * Format: uuid
+                             * @description Null for `sequence`: derived from the stops’ order and each leg’s way of travel, never stored.
+                             */
+                            id: string | null;
+                            /** @enum {string} */
+                            kind: "sequence" | "alternate" | "custom";
+                            /** Format: uuid */
+                            fromStopId: string;
+                            /** Format: uuid */
+                            toStopId: string;
+                            /** @enum {string|null} */
+                            mode: "flight" | "train" | "bus" | "car" | "boat" | "walk" | "other" | null;
+                            label: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description More trips are active than the plan keeps (`PLAN_REQUIRED`): archive one, add a pass or choose a plan. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description A viewer of the trip: only the owner and editors change it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such trip, or it belongs to someone else. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The id or the body is not valid: a stop that is not on the trip (`unknown_stop`), a connection from a stop to itself (`same_stop`) or the same connection twice (`duplicate_connection`). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

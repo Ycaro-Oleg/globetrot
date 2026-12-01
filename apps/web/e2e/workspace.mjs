@@ -255,31 +255,49 @@ export async function workspaceJourney(
     }
     expect(await order(null, PLACES), `the new places are not in "No day" (${await onDay(null)})`);
 
+    const focused = (name) =>
+      moveSelect(name).evaluate((element) => element === document.activeElement);
     /**
-     * "Move to" from the keyboard: focus the control and step to the next day with the arrow key. The card is drawn
-     * again in its new day and focus falls to the page (#255), so each step focuses the control again.
+     * "Move to" from the keyboard (#255): the arrow key only picks the next day, Enter moves the place there, and
+     * focus stays on the place's control in its new day, where the move is announced.
      */
-    const step = async (name, target) => {
-      await moveSelect(name).focus();
+    const step = async (name, from, target) => {
       await page.keyboard.press('ArrowDown');
+      // React applies a key's change before the press returns: had it moved, it would be gone from its day now.
+      expect(
+        (await onDay(from)).includes(format(days.moveLabel, { name })),
+        `an arrow key alone moved ${name}`,
+      );
+      await page.keyboard.press('Enter');
       await page
         .getByRole('status')
         .filter({ hasText: format(days.moved, { name, target }) })
         .waitFor({ timeout: 15_000 });
+      expect(await focused(name), `focus left ${name}'s "Move to" after moving it to ${target}`);
     };
     const day = (index) => format(days.dayLabel, { index });
-    // Both places onto day 1, in the order they were put there.
-    await step(PLACES[0], day(1));
-    await step(PLACES[1], day(1));
+    // Both places onto day 1, in the order they were put there (Tab would reach each control; focus stands in).
+    await moveSelect(PLACES[0]).focus();
+    await step(PLACES[0], null, day(1));
+    await moveSelect(PLACES[1]).focus();
+    await step(PLACES[1], null, day(1));
     expect(await order(1, PLACES), `day 1 is not ${PLACES.join(', ')} (${await onDay(1)})`);
     // The first one on to day 2 by keyboard: day 1 is left with the second.
-    await step(PLACES[0], day(2));
+    await moveSelect(PLACES[0]).focus();
+    await step(PLACES[0], 1, day(2));
     expect(
       (await order(1, [PLACES[1]])) && (await order(2, [PLACES[0]])),
       `moving ${PLACES[0]} to day 2 left day 1 as ${await onDay(1)} and day 2 as ${await onDay(2)}`,
     );
+    // Still on its control: an arrow then Escape picks nothing and moves nothing.
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    expect(
+      (await moveSelect(PLACES[0]).inputValue()) === '2' && (await order(2, [PLACES[0]])),
+      `Escape did not put ${PLACES[0]}'s "Move to" back on day 2`,
+    );
     // Undo from the keyboard (the toast offers it for five seconds): back to day 1, before the place that
-    // followed it there.
+    // followed it there, with focus on the place.
     const saved = nextSave();
     await page.getByRole('button', { name: days.undo, exact: true }).focus();
     await page.keyboard.press('Enter');
@@ -288,6 +306,7 @@ export async function workspaceJourney(
       (await order(1, PLACES)) && (await order(2, [])),
       `undo did not put day 1 back to ${PLACES.join(', ')} (${await onDay(1)} / ${await onDay(2)})`,
     );
+    expect(await focused(PLACES[0]), `focus is not on ${PLACES[0]} after Undo`);
     await reload();
     expect(
       (await order(1, PLACES)) && (await order(2, [])) && (await order(null, [])),

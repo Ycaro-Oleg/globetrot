@@ -1,3 +1,4 @@
+import { pruneConnections } from '../connections/operations';
 import { ownedPhotos } from '../media/operations';
 import { z } from 'zod';
 import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
@@ -83,6 +84,8 @@ export function createReplaceDestinations(deps: Pick<Ports, 'unitOfWork' | 'cloc
           })),
           now,
         );
+        // A connection goes with its stop, in this same save (owner decision, 2026-11-30).
+        const unlinked = await pruneConnections(tx, input.tripId, records, now);
         // The first visited stop in a country stamps that country's visa. A visa is never taken back.
         const firsts = new Map<string, string>();
         for (const record of records) {
@@ -102,8 +105,11 @@ export function createReplaceDestinations(deps: Pick<Ports, 'unitOfWork' | 'cloc
           action: 'destination.replace',
           entityType: 'trip',
           entityId: input.tripId,
-          // How many stops, never which places (where someone plans to go is personal).
-          metadata: { count: records.length },
+          // How many stops (and connections that went with removed ones), never which places: where someone
+          // plans to go is personal.
+          metadata: unlinked.length
+            ? { count: records.length, connectionsRemoved: unlinked.length }
+            : { count: records.length },
         });
         if (stamped.length) {
           await tx.audit.record({

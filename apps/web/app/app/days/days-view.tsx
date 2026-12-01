@@ -5,7 +5,16 @@ import { formatLocalDate, type SupportedLocale } from '@globetrot/i18n';
 import { Banner } from '@globetrot/ui';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type DragEvent,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import { flushSync } from 'react-dom';
 import { PipAvatar } from '../_components/pip-avatar';
 import { StartDateForm } from '../_components/start-date-form';
 import { celebrateStamps } from '../_components/stamp-celebration';
@@ -19,6 +28,7 @@ import {
   type BoardStop,
 } from './day-board';
 import { AskPipLink } from '../_components/ask-pip-link';
+import { isApplePlatform, moveKeyIntent } from './move-to';
 import styles from './days.module.css';
 
 const LEGS = ['flight', 'train', 'bus', 'car', 'boat', 'walk', 'other'] as const;
@@ -164,6 +174,7 @@ function Board({
   const [toast, setToast] = useState<Toast | null>(null);
   const [adding, setAdding] = useState(false);
   const [ideas, setIdeas] = useState(initialIdeas);
+  const moveHintId = useId();
 
   /** Downloads the trip as a calendar file: one all-day event per day, with that day's places. */
   const exportCalendar = () => {
@@ -258,11 +269,39 @@ function Board({
     return () => window.clearTimeout(id);
   }, [toast]);
 
-  /** Moves optimistically, then takes the server's plan (or puts things back). */
-  const move = (placeId: string, day: number | null, beforeId?: string, quiet = false) => {
+  /**
+   * Draws the places and, when `focusOn` names one, keeps focus on its "Move to" control (#255). The card is drawn
+   * again in its new day's column, so without this focus would fall to the page. Each control carries its place's id.
+   */
+  const showPlaces = (next: readonly BoardPlace[], focusOn: string | null) => {
+    if (!focusOn) {
+      setPlaces(next);
+      return;
+    }
+    flushSync(() => setPlaces(next));
+    const control = document.querySelector<HTMLSelectElement>(
+      `select[data-move-place="${CSS.escape(focusOn)}"]`,
+    );
+    // Only when focus was lost with the old card: someone who moved on keeps their place.
+    const lost = document.activeElement === null || document.activeElement === document.body;
+    if (control && lost) control.focus();
+  };
+
+  /**
+   * Moves optimistically, then takes the server's plan (or puts things back). `focus` keeps focus on the place's "Move
+   * to" control (the keyboard path and Undo); a drag leaves focus alone.
+   */
+  const move = (
+    placeId: string,
+    day: number | null,
+    beforeId?: string,
+    quiet = false,
+    focus = false,
+  ) => {
     const before = places;
     const moving = places.find((place) => place.id === placeId);
     if (!moving) return;
+    const focusOn = focus ? placeId : null;
     const rest = places.filter((place) => place.id !== placeId);
     let at = beforeId ? rest.findIndex((place) => place.id === beforeId) : -1;
     if (at < 0) {
@@ -274,23 +313,25 @@ function Board({
         }
       }
     }
-    setPlaces([...rest.slice(0, at), { ...moving, day }, ...rest.slice(at)]);
+    showPlaces([...rest.slice(0, at), { ...moving, day }, ...rest.slice(at)], focusOn);
     // To undo: back to its old day, before the place that followed it there.
     const oldIndex = before.findIndex((place) => place.id === placeId);
     const nextThere = before.slice(oldIndex + 1).find((place) => place.day === moving.day);
     void movePlace(tripId, placeId, day, beforeId).then((plan) => {
       if (!plan) {
-        setPlaces(before);
+        showPlaces(before, focusOn);
         setToast({ text: t('actionError') });
         return;
       }
-      setPlaces(plan.places);
-      // "Every day has a plan" earned by this move gets the same moment as on the lists.
+      showPlaces(plan.places, focusOn);
+      // "Every day has a plan" earned by this move gets the same moment as on the lists (after the focus settled,
+      // so closing the celebration gives it back to the moved place).
       celebrateStamps(plan.stampsEarned, { id: tripId, title: tripTitle });
       if (!quiet) {
         setToast({
           text: t('moved', { name: moving.name, target: dayName(day) }),
-          undo: () => move(placeId, moving.day, nextThere?.id, true),
+          // The Undo button goes away with the toast: focus goes to the place, back where it was.
+          undo: () => move(placeId, moving.day, nextThere?.id, true, true),
         });
       }
     });
@@ -393,11 +434,13 @@ function Board({
         ) : null}
         <label className={styles.moveTo}>
           <span aria-hidden="true">{t('moveTo')}</span>
-          <select
-            aria-label={t('moveLabel', { name: place.name })}
+          <MoveToSelect
+            placeId={place.id}
+            label={t('moveLabel', { name: place.name })}
+            hintId={moveHintId}
             value={place.day === null || place.day > days.length ? '' : String(place.day)}
-            onChange={(event) =>
-              move(place.id, event.target.value === '' ? null : Number(event.target.value))
+            onMove={(value, keepFocus) =>
+              move(place.id, value === '' ? null : Number(value), undefined, false, keepFocus)
             }
           >
             <option value="">{t('tray')}</option>
@@ -408,7 +451,7 @@ function Board({
                 {day.departure ? ` · ${t('departureShort')}` : ''}
               </option>
             ))}
-          </select>
+          </MoveToSelect>
         </label>
       </article>
     );
@@ -662,9 +705,18 @@ function Board({
         />
       ) : null}
 
+      {/* How the "Move to" controls work from the keyboard, read with each of them. */}
+      <p id={moveHintId} hidden>
+        {t('moveHint')}
+      </p>
+      {/* Always on the page, so a screen reader hears each message (a live region added with its text is often
+          missed); the toast below shows it and holds Undo. */}
+      <p className="sr-only" role="status">
+        {toast?.text ?? ''}
+      </p>
       {toast ? (
-        <div className={styles.toast} role="status">
-          <span>{toast.text}</span>
+        <div className={styles.toast}>
+          <span aria-hidden="true">{toast.text}</span>
           {toast.undo ? (
             <button
               type="button"
@@ -680,6 +732,76 @@ function Board({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * A card's "Move to" select (#255). A pointer or touch choice moves the place at once. From the keyboard the arrow
+ * keys (and type-ahead) only pick a day, and Enter moves the place there; leaving the control does too, and Escape
+ * puts it back. A choice made in the opened options list (Alt+arrow, Space, or the arrows on Apple systems) is
+ * explicit, so it moves at once.
+ */
+function MoveToSelect({
+  placeId,
+  label,
+  hintId,
+  value,
+  onMove,
+  children,
+}: {
+  placeId: string;
+  label: string;
+  hintId: string;
+  value: string;
+  /** `keepFocus` is false when the person left the control: focus then stays where they went. */
+  onMove: (value: string, keepFocus: boolean) => void;
+  children: ReactNode;
+}) {
+  const [picked, setPicked] = useState<string | null>(null);
+  // Whether the next `change` comes from browsing a closed select with the keyboard.
+  const browsing = useRef(false);
+  const commit = (next: string, keepFocus = true) => {
+    browsing.current = false;
+    setPicked(null);
+    if (next !== value) onMove(next, keepFocus);
+  };
+
+  return (
+    <select
+      aria-label={label}
+      aria-describedby={hintId}
+      data-move-place={placeId}
+      value={picked ?? value}
+      onPointerDown={() => {
+        browsing.current = false;
+      }}
+      onKeyDown={(event) => {
+        const intent = moveKeyIntent(
+          event,
+          isApplePlatform(navigator.platform || navigator.userAgent),
+        );
+        if (intent === 'browse') browsing.current = true;
+        else if (intent === 'open') browsing.current = false;
+        else if (intent === 'choose' && picked !== null) {
+          event.preventDefault();
+          commit(picked);
+        } else if (intent === 'cancel' && picked !== null) {
+          event.preventDefault();
+          event.stopPropagation();
+          browsing.current = false;
+          setPicked(null);
+        }
+      }}
+      onChange={(event) => {
+        if (browsing.current) setPicked(event.target.value);
+        else commit(event.target.value);
+      }}
+      onBlur={() => {
+        if (picked !== null) commit(picked, false);
+      }}
+    >
+      {children}
+    </select>
   );
 }
 

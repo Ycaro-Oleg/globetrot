@@ -86,6 +86,18 @@ describe.each(SUPPORTED_LOCALES)('days (%s)', (locale) => {
     expect(html).toContain(copy.remove.replace('{name}', 'Golden Gai'));
   });
 
+  it('tells the keyboard how "Move to" works, and keeps a live region for what happened (#255)', () => {
+    const html = render(locale);
+    const described = [...html.matchAll(/<select[^>]*aria-describedby="([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(described).toHaveLength(3);
+    expect(new Set(described).size).toBe(1);
+    expect(html).toContain(`id="${described[0]}" hidden="">${copy.moveHint}</p>`);
+    // The status region is on the page before any message, so the first move is heard.
+    expect(html).toMatch(/<p class="sr-only" role="status"><\/p>/);
+  });
+
   it('warns about a place on a day in another city, and shows the train between cities', () => {
     const plain = text(render(locale));
     expect(plain).toContain('▲');

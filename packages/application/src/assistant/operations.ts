@@ -20,6 +20,7 @@ import { CHECKLIST_MAX_ITEMS } from '../checklists/schemas';
 import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { DAY_PLACES_MAX } from '../days/schemas';
 import { loadRights } from '../billing/rules';
+import { pruneConnections, restoreConnections } from '../connections/operations';
 import {
   NotFoundError,
   PlanLimitError,
@@ -29,6 +30,7 @@ import {
 } from '../errors';
 import { defineOperation } from '../operation';
 import type {
+  ConnectionRecord,
   DestinationRecord,
   NewDestination,
   Ports,
@@ -63,6 +65,8 @@ const MAX_OUTPUT_TOKENS = 6000;
 /** What applying created and what it replaced, so "Undo" can put the trip back. */
 interface UndoData {
   readonly route: DestinationRecord[] | null;
+  /** Connections that went with the stops applying removed (missing on proposals applied before connections). */
+  readonly connections?: ConnectionRecord[];
   readonly monthlyMinor: string | null;
   readonly placeIds: string[];
   readonly checklistIds: string[];
@@ -499,7 +503,12 @@ async function apply(
       routeChanged = true;
     }
   }
-  if (routeChanged) await tx.destinations.replaceForTrip(trip.id, route, now);
+  let connections: ConnectionRecord[] = [];
+  if (routeChanged) {
+    await tx.destinations.replaceForTrip(trip.id, route, now);
+    // A connection goes with its stop; Undo puts both back.
+    connections = await pruneConnections(tx, trip.id, route, now);
+  }
 
   const placeIds: string[] = [];
   const checklistIds: string[] = [];
@@ -574,7 +583,14 @@ async function apply(
     }
   }
 
-  return { route: routeChanged ? before : null, monthlyMinor, placeIds, checklistIds, expenseIds };
+  return {
+    route: routeChanged ? before : null,
+    connections,
+    monthlyMinor,
+    placeIds,
+    checklistIds,
+    expenseIds,
+  };
 }
 
 export function createApplyProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids'>) {
@@ -687,6 +703,8 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
             asNew({ ...stop, photos: stop.photos ?? [] } as DestinationRecord),
           );
           await tx.destinations.replaceForTrip(trip.id, restored, now);
+          // The stops come back with their ids, and the connections that went with them come back too.
+          await restoreConnections(tx, trip.id, undo.connections ?? [], restored, now);
         }
         for (const id of undo?.placeIds ?? []) {
           if (await tx.dayPlaces.findById(id)) await tx.dayPlaces.delete(id);
