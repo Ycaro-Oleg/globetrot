@@ -911,6 +911,7 @@
     "noDate": "Sem data ainda",
     "moveTo": "Mover para",
     "moveLabel": "Mover {name} para",
+    "moveHint": "Escolha um dia com as setas e pressione Enter.",
     "full": "dia cheio",
     "light": "leve",
     "ok": "ok",

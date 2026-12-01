@@ -22,7 +22,7 @@ The domain is pure, so most confidence comes from fast unit and property tests. 
 Since #197 the same run goes on to `apps/web/e2e/workspace.mjs`, on a fresh account per width and language, with axe on every state in **both themes** (day and red-eye, through the device's colour scheme):
 
 - **The non-map path:** on the board, two stops are added through the place search and the route panel's "Add a stop", by keyboard only and without touching the map (countries, so no place provider is needed); they are saved in order and listed in the trip's document.
-- **The trip workspace** (`/app/trip`): two places are added, put on day 1 and one moved to day 2 with the keyboard ("Move to"), the move is undone from the keyboard, and the order survives a reload.
+- **The trip workspace** (`/app/trip`): two places are added, put on day 1 and one moved to day 2 with the keyboard ("Move to": an arrow key alone moves nothing, Enter moves, Escape cancels, focus stays on the place, #255), the move is undone from the keyboard with focus back on the place, and the order survives a reload.
 - **The budget:** a cost is added and the savings answer changes with it: no costs, then "set how much you can save", then "yes, by …" after one keyboard step of the monthly slider, then "you already have enough" once the whole cost is saved, kept after a reload.
 
 The whole run takes about three minutes locally. Like any build, run it one at a time on a machine (`E2E_WEB_PORT` and `E2E_API_PORT` move it off ports a dev server uses; `E2E_ONLY=workspace` runs only the second file's journeys). Not covered: the board's map interactions themselves (out of scope, the non-map path is the point) and billing (#196).
