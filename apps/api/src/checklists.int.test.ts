@@ -167,6 +167,54 @@ describe('checklists against a real database', () => {
     expect(read.earnedOn).toMatchObject({ dest: today(), route: today(), budget: null });
   });
 
+  it('earns "every night has a bed" with a stay cost on a stop or a stay spot, and keeps costs on their stop', async () => {
+    const { signUp, call, tripFor } = await harness();
+    const ana = await signUp('Ana', 'ana@example.com');
+    const id = await tripFor(ana.cookie, { currency: 'USD' });
+    const route = `/v1/trips/${id}/destinations`;
+    const saved = await call(ana.cookie, 'PUT', route, {
+      destinations: [stop('Tokyo', 3), stop('Nara', 0), stop('Kyoto', 2)],
+    });
+    const [tokyo, , kyoto] = saved.json.destinations as { id: string }[];
+    const stay = (destinationId: string | null) => ({
+      description: 'Hotel',
+      category: 'stay',
+      status: 'estimate',
+      amount: '300.00',
+      currency: 'USD',
+      destinationId,
+    });
+    const cost = await call(ana.cookie, 'POST', `/v1/trips/${id}/expenses`, stay(tokyo!.id));
+    expect(cost.response.status).toBe(201);
+    expect(cost.json).toMatchObject({ destinationId: tokyo!.id, stampsEarned: ['budget'] });
+    const checklist = async () =>
+      (await call(ana.cookie, 'GET', `/v1/trips/${id}/checklist`)).json as unknown as Checklist & {
+        bedsMissing: string[];
+      };
+    expect((await checklist()).bedsMissing).toEqual([kyoto!.id]);
+
+    // Kyoto gets its bed from a stay spot; the route keeps Tokyo's cost on Tokyo.
+    const withSpot = await call(ana.cookie, 'PUT', route, {
+      destinations: [
+        stop('Tokyo', 3),
+        stop('Nara', 0),
+        { ...stop('Kyoto', 2), spots: [{ name: 'Ryokan', kind: 'stay' }] },
+      ],
+    });
+    expect(withSpot.json.stampsEarned).toEqual(['stays']);
+    expect((await checklist()).readiness.stays).toBe(true);
+
+    // Tokyo leaves the route: its cost becomes a cost of the whole trip.
+    await call(ana.cookie, 'PUT', route, { destinations: [stop('Kyoto', 2)] });
+    const costs = (await call(ana.cookie, 'GET', `/v1/trips/${id}/expenses`)).json.expenses as {
+      destinationId: string | null;
+    }[];
+    expect(costs.map((c) => c.destinationId)).toEqual([null]);
+    // A stop of no trip is refused.
+    const bad = await call(ana.cookie, 'POST', `/v1/trips/${id}/expenses`, stay(tokyo!.id));
+    expect(bad.response.status).toBe(422);
+  });
+
   it('refuses bad input with 422, and answers "not found" for another user’s trip or item', async () => {
     const { signUp, call, tripFor } = await harness();
     const ana = await signUp('Ana', 'ana@example.com');

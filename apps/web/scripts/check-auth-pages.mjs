@@ -647,6 +647,17 @@ const stub = createServer(async (request, response) => {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
     return reply(response, 200, budgetRoute[2] === 'budget' ? BUDGET : { expenses: EXPENSES });
   }
+  if (budgetRoute?.[2] === 'expenses' && request.method === 'POST') {
+    if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
+    // A stay on the last stop without a bed: the change earns "Every night has a bed" for the first time.
+    return reply(response, 201, {
+      ...EXPENSES[1],
+      id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8d0f',
+      description: body.description ?? 'Hotel',
+      destinationId: body.destinationId ?? null,
+      stampsEarned: ['stays'],
+    });
+  }
   if (route === 'GET /v1/me/preferences') {
     return signedIn
       ? reply(response, 200, PREFERENCES)
@@ -1319,6 +1330,27 @@ try {
         try {
           await reach(page);
           await page.waitForLoadState('networkidle');
+          // Let entrance animations finish before measuring contrast: CSS ones (`getAnimations`) and the
+          // onboarding's GSAP slide-in, which fades opacity through an inline style and clears it at the end.
+          // Under load (several pages at once) axe otherwise read text halfway through its fade.
+          await page
+            .waitForFunction(
+              () =>
+                document
+                  .getAnimations()
+                  .every(
+                    (a) =>
+                      a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity,
+                  ) &&
+                [...document.querySelectorAll('[style*="opacity"]')].every(
+                  (el) =>
+                    Number(getComputedStyle(el).opacity) >= 1 ||
+                    getComputedStyle(el).opacity === '0',
+                ),
+              null,
+              { timeout: 5_000 },
+            )
+            .catch(() => undefined);
           // Debugging aid: DUMP_SCENARIO=<name> prints the page's HTML for that state.
           if (process.env.DUMP_SCENARIO === name && locale === 'en') {
             console.log(await page.evaluate(() => document.body.innerHTML));
@@ -2204,6 +2236,57 @@ try {
         'Discover is not the marked place on /app/discover',
       );
       await context.close();
+    }
+
+    {
+      // A stamp earned on the budget is celebrated there, like on the lists: a modal dialog that axe passes in
+      // both themes, with the focus on Continue, Tab kept inside, and Escape giving the focus back.
+      for (const theme of ['day', 'red-eye']) {
+        const { context, page } = await open('en', { signedIn: true, viewport: VIEWPORTS.desktop });
+        await go(page, `${base}/app/budget`);
+        await page.evaluate(
+          (value) => document.documentElement.setAttribute('data-theme', value),
+          theme,
+        );
+        const add = page.getByRole('button', { name: CATALOGS.en.budgetPage.addExpense });
+        await add.click();
+        await page.locator('#expense-description').fill('Hotel in Kyoto');
+        await page.locator('#expense-amount').fill('300');
+        await page.getByRole('button', { name: CATALOGS.en.budgetPage.submit }).click();
+        const dialog = page.getByRole('dialog', { name: CATALOGS.en.listsPage.celebrationTitle });
+        await dialog.waitFor({ timeout: 10_000 }).catch(() => {});
+        check(await dialog.isVisible(), `no stamp celebration on the budget (${theme})`);
+        if (await dialog.isVisible()) {
+          const results = await new AxeBuilder({ page })
+            .include('[role="dialog"]')
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+            .analyze();
+          check(
+            results.violations.length === 0,
+            `axe on the budget's celebration (${theme}): ${results.violations.map((v) => v.id).join(', ')}`,
+          );
+          const continueButton = dialog.getByRole('button', {
+            name: CATALOGS.en.listsPage.continue,
+          });
+          check(
+            await continueButton.evaluate((el) => el === document.activeElement),
+            'the celebration does not start on Continue',
+          );
+          for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+          check(
+            await dialog.evaluate((el) => el.contains(document.activeElement)),
+            'Tab left the celebration',
+          );
+          await page.keyboard.press('Escape');
+          await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => {});
+          check(!(await dialog.isVisible()), 'Escape did not close the celebration');
+          check(
+            await add.evaluate((el) => el === document.activeElement),
+            'closing the celebration did not give the focus back to "Add expense"',
+          );
+        }
+        await context.close();
+      }
     }
 
     {
