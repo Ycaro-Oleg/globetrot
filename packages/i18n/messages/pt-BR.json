@@ -284,7 +284,7 @@
       },
       "s5": {
         "h": "Quem mais trata os dados",
-        "p": "A Railway hospeda o app, o banco de dados e o armazenamento de fotos (um Railway Bucket), nos Estados Unidos (US East), pelo tempo em que guardamos os dados. A Resend envia os e-mails da conta e da lista de interesse: recebe seu e-mail e o conteúdo da mensagem. A Geoapify, na busca de lugares, recebe o texto que você pesquisa e as coordenadas do mapa envolvidas. A DeepSeek, quando você pergunta ao Pip (opcional): o plano daquela viagem (título, datas, paradas, noites, lugares, itens da checklist, totais de custos e valores de poupança) vai para rascunhar sugestões; nunca seu nome, e-mail ou outras viagens. A Stripe, quando os pagamentos forem ligados, recebe seu e-mail e cuida do seu cartão; nunca vemos o número do cartão. O Sentry recebe relatórios técnicos de erro: o erro e a pilha de execução, sem guardar endereço IP, com o filtro padrão de dados sensíveis ligado e sem dados do usuário. Alguns desses provedores ficam fora do Brasil, então seus dados podem ser tratados no exterior, sob os termos de proteção de dados deles."
+        "p": "A Railway hospeda o app, o banco de dados e o armazenamento de fotos (um Railway Bucket), nos Estados Unidos (US East), pelo tempo em que guardamos os dados. A Resend envia os e-mails da conta e da lista de interesse: recebe seu e-mail e o conteúdo da mensagem. A Geoapify, na busca de lugares, recebe o texto que você pesquisa e as coordenadas do mapa envolvidas. A DeepSeek, quando você pergunta ao Pip (opcional): o plano daquela viagem (título, datas, paradas, noites, lugares, itens da checklist, totais de custos e valores de poupança) vai para rascunhar sugestões; nunca seu nome, e-mail ou outras viagens. A Stripe, quando os pagamentos forem ligados, recebe seu e-mail e cuida do seu cartão; nunca vemos o número do cartão. O Sentry recebe relatórios técnicos de erro: o erro e a pilha de execução, sem guardar endereço IP, com o filtro padrão de dados sensíveis ligado e sem dados do usuário. Alguns desses provedores ficam fora do Brasil, então seus dados podem ser tratados no exterior, sob os termos de proteção de dados deles. No app de celular, o Expo entrega as notificações (por meio do Google ou da Apple): recebe um identificador do aparelho e o texto da notificação, nunca seu nome ou e-mail. As compras feitas no app passam pela Google Play ou pela App Store e pela RevenueCat, que recebem o identificador aleatório da sua conta, suas compras e dados da sua conta na loja; nunca vemos seu cartão. O mapa do app carrega os mapas da Geoapify."
       },
       "s6": {
         "h": "Medição e cookies",
@@ -304,11 +304,11 @@
       },
       "s10": {
         "h": "Por quanto tempo",
-        "p": "Até você apagar, ou até apagar sua conta. Ao apagar a conta, somem suas viagens, fotos, posts, comentários, curtidas, seguidores, configurações, sessões e a origem da sua visita. As linhas do registro de alterações ficam, sem valores pessoais. As inscrições na lista de interesse seguem as regras acima."
+        "p": "Até você apagar, ou até apagar sua conta. Ao apagar a conta, somem suas viagens, fotos, posts, comentários, curtidas, seguidores, configurações, sessões e a origem da sua visita. As linhas do registro de alterações ficam, sem valores pessoais. As inscrições na lista de interesse seguem as regras acima. Os identificadores de notificação do aparelho são apagados quando você sai do app ou desliga as notificações. Uma assinatura feita em uma loja de apps não é cancelada ao apagar a conta: cancele também na loja."
       },
       "s11": {
         "h": "Seus direitos",
-        "p": "Você pode baixar tudo em Configurações → Seus dados (em JSON, nunca senhas ou tokens) e apagar sua conta por lá. Para qualquer outra coisa (correção, portabilidade, oposição, retirada de consentimento, dúvidas), escreva para ycaro.oleg@gmail.com. Você também pode reclamar à ANPD, a autoridade brasileira de proteção de dados."
+        "p": "Você pode baixar tudo em Configurações → Seus dados (em JSON, nunca senhas ou tokens) e apagar sua conta por lá. Para qualquer outra coisa (correção, portabilidade, oposição, retirada de consentimento, dúvidas), escreva para ycaro.oleg@gmail.com. Você também pode reclamar à ANPD, a autoridade brasileira de proteção de dados. No app, os Ajustes têm o mesmo download e a exclusão da conta; você também pode escrever para ycaro.oleg@gmail.com para pedir a exclusão da sua conta."
       },
       "s12": {
         "h": "Crianças",

@@ -43,6 +43,7 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 
 ### Engineering
 - [`engineering/mobile.md`](engineering/mobile.md): the Android and iOS app: stack, screens, running it, settings, EAS builds, store releases.
+- [`engineering/store-release.md`](engineering/store-release.md): the store listings (en, pt-BR), the Data safety and App Privacy answers, assets and the order of a first release.
 - [`engineering/git-workflow.md`](engineering/git-workflow.md): branches, issues, PRs, commits, required checks, merge rules, releases.
 - [`engineering/project-structure.md`](engineering/project-structure.md): monorepo layout, what is in each app and package, commands, Docker images.
 - [`engineering/configuration.md`](engineering/configuration.md): every environment variable, who reads it, what production requires.
