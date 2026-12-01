@@ -1,6 +1,6 @@
 'use client';
 
-import { DEFAULT_PIP_LOOK } from '@globetrot/domain';
+import { COMMENT_BODY_MAX, DEFAULT_PIP_LOOK, POST_BODY_MAX } from '@globetrot/domain';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
@@ -334,7 +334,7 @@ export function PostCard({
             <textarea
               id={`${menuId}-edit`}
               value={draft}
-              maxLength={500}
+              maxLength={POST_BODY_MAX}
               rows={3}
               onChange={(event) => setDraft(event.target.value)}
             />
@@ -663,7 +663,7 @@ function Comments({
           ref={input}
           id={`${id}-input`}
           value={draft}
-          maxLength={500}
+          maxLength={COMMENT_BODY_MAX}
           placeholder={t('comments.placeholder')}
           onChange={(event) => setDraft(event.target.value)}
         />

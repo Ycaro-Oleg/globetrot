@@ -1,8 +1,10 @@
 import {
   DEFAULT_SPOT_KIND,
+  DESTINATION_NOTE_MAX_LENGTH,
   distanceKm,
   spotKindOf,
   LEG_MODES,
+  MAX_NIGHTS_PER_DESTINATION,
   MEDIA_ALT_MAX,
   STOP_PHOTOS_MAX,
   STOP_ITEM_TEXT_MAX_LENGTH,
@@ -58,8 +60,8 @@ export type RouteStop = MapPlace & {
 export const KIT_TABS = ['photos', 'spots', 'notes', 'todos'] as const;
 export type KitTab = (typeof KIT_TABS)[number];
 
-export const MAX_NIGHTS = 365;
-export const NOTE_MAX = 500;
+export const MAX_NIGHTS = MAX_NIGHTS_PER_DESTINATION;
+export const NOTE_MAX = DESTINATION_NOTE_MAX_LENGTH;
 export const ITEM_MAX = STOP_ITEM_TEXT_MAX_LENGTH;
 export const SPOTS_MAX = STOP_SPOTS_MAX;
 export const TODOS_MAX = STOP_TODOS_MAX;

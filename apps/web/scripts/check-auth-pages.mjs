@@ -30,9 +30,23 @@ const CATALOGS = { en, 'pt-BR': ptBR };
 const VIEWPORTS = {
   narrow: { width: 320, height: 640 },
   phone: { width: 375, height: 812 },
+  // The width QA checks the map pins at (#206).
+  phoneMap: { width: 390, height: 844 },
   tablet: { width: 768, height: 1024 },
   laptop: { width: 1100, height: 800 },
   desktop: { width: 1440, height: 900 },
+};
+// axe's WCAG 2.1 A/AA rules, the default for every state.
+const WCAG21 = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+// Plus WCAG 2.2 AA (target size, 2.5.8): the map's pins on a phone (#206).
+const WCAG22 = [...WCAG21, 'wcag22aa'];
+// The map's base style without tiles (the board adds its own route, country and label layers on top). The
+// build needs NEXT_PUBLIC_GEOAPIFY_API_KEY set to any value for the map to start; requests never leave.
+const MAP_STYLE = {
+  version: 8,
+  glyphs: 'https://maps.geoapify.com/v1/glyphs/{fontstack}/{range}.pbf',
+  sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dfe9ee' } }],
 };
 const PASSWORD = 'correct horse battery';
 // What the landing's "Save this plan" leaves (lib/plan-draft.ts): Portugal, 12 days, USD 300 a month.
@@ -500,6 +514,58 @@ const CHECKLIST = {
   firstTime: [],
 };
 
+/** The session of an admin: it still contains the ordinary session (`ok`), so every signed-in route answers. */
+const ADMIN_SESSION_TOKEN = 'ok-admin';
+/** The owner's dashboard (ADR-0031), with the pre-sales counts (#202): numbers only, as the API sends them. */
+const twoWeeks = (en, ptBR, before = en) => ({
+  last7: { en, 'pt-BR': ptBR },
+  previous7: { en: before, 'pt-BR': ptBR },
+});
+const ADMIN_METRICS = {
+  accounts: { total: 42, last7: 9, last30: 30, verified: 35 },
+  trips: {
+    active: 20,
+    created30: 18,
+    fromPlan30: 6,
+    fromExample30: 4,
+    byHand30: 8,
+    savingMonthly: 5,
+  },
+  checkinsByWeek: [{ week: '2026-W48', count: 3 }],
+  sharing: { invites30: 4, joins30: 3, inviters30: 2 },
+  retention: { cohort: 0, week1: 0, week4: 0, week8: 0 },
+  money: { explorer: 1, voyager: 0, activePasses: 2, referrals: 1 },
+  paymentIssues: { refunds: 0, partialRefunds: 0, disputes: 0 },
+  emailFailures: {
+    verifyEmail: { last7: 0, last30: 1 },
+    resetPassword: { last7: 0, last30: 0 },
+  },
+  presales: {
+    leads: twoWeeks(
+      { confirmed: 5, pending: 2, unsubscribed: 1 },
+      { confirmed: 12, pending: 3, unsubscribed: 0 },
+    ),
+    signups: twoWeeks({ total: 4, confirmed: 3 }, { total: 7, confirmed: 5 }),
+    activation: twoWeeks(
+      { measurable: 0, activated: 0, notYetMeasurable: 3 },
+      { measurable: 0, activated: 0, notYetMeasurable: 5 },
+      { measurable: 4, activated: 2, notYetMeasurable: 0 },
+    ),
+    planningIntent: twoWeeks({ trips: 6, withPlan: 2 }, { trips: 9, withPlan: 4 }),
+    weekOneReturn: twoWeeks({ cohort: 4, returned: 1 }, { cohort: 0, returned: 0 }),
+    byOrigin: {
+      utmSource: [
+        {
+          value: 'instagram',
+          ...twoWeeks({ leads: 3, signups: 1 }, { leads: 6, signups: 2 }),
+        },
+        { value: null, ...twoWeeks({ leads: 2, signups: 3 }, { leads: 6, signups: 5 }) },
+      ],
+      referrerDomain: [],
+    },
+  },
+};
+
 function reply(response, status, body, headers = {}) {
   response.writeHead(status, { 'content-type': 'application/json', ...headers });
   response.end(JSON.stringify(body));
@@ -570,6 +636,13 @@ const stub = createServer(async (request, response) => {
   }
   if (route === 'POST /v1/leads/unsubscribe')
     return reply(response, 200, { result: 'unsubscribed' });
+  // Only the admin session (`ADMIN_SESSION_TOKEN`) sees the dashboard; anyone else gets "not found", as from the
+  // real route, so the other checks keep an ordinary visitor whose analytics are not switched off.
+  if (route === 'GET /v1/admin/metrics') {
+    return (request.headers.cookie ?? '').includes(`globetrot.session_token=${ADMIN_SESSION_TOKEN}`)
+      ? reply(response, 200, ADMIN_METRICS)
+      : reply(response, 404, { code: 'NOT_FOUND' });
+  }
   if (route === 'GET /v1/me') {
     return signedIn
       ? reply(response, 200, USER)
@@ -830,6 +903,12 @@ try {
   async function open(locale, { signedIn = false, viewport = VIEWPORTS.laptop } = {}) {
     PREFERENCES.locale = locale;
     const context = await browser.newContext({ viewport, locale });
+    // The map's tiles come from Geoapify; here a blank style stands in, so the map and its pins draw offline.
+    await context.route('https://maps.geoapify.com/**', (route) =>
+      new URL(route.request().url()).pathname.endsWith('/style.json')
+        ? route.fulfill({ json: MAP_STYLE })
+        : route.fulfill({ status: 404, body: '' }),
+    );
     await context.addCookies([
       { name: 'globetrot_locale', value: locale, url: base },
       ...(signedIn ? [{ name: 'globetrot.session_token', value: 'ok', url: base }] : []),
@@ -851,6 +930,26 @@ try {
       await page.waitForURL((next) => next.pathname !== from);
     }
     await page.waitForLoadState('networkidle');
+  }
+
+  /** Waits until the map has drawn every pin and they have landed (they drop in one after another). */
+  async function mapPinsLanded(page) {
+    const pins = page.locator('[role=group][aria-label] > button[aria-pressed]');
+    try {
+      await pins.first().waitFor({ state: 'visible', timeout: 20_000 });
+    } catch {
+      throw new Error(
+        'the map drew no pins (build with NEXT_PUBLIC_GEOAPIFY_API_KEY set to any value)',
+      );
+    }
+    await page.waitForFunction(
+      () =>
+        document
+          .getAnimations()
+          .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+      null,
+      { timeout: 10_000 },
+    );
   }
 
   const field = (page, label) => page.getByLabel(label, { exact: true });
@@ -1054,18 +1153,64 @@ try {
       async (page) => go(page, `${base}/app/lists?tab=passport`),
       VIEWPORTS[layout],
     ]),
+    // The owner's dashboard with the pre-sales tables (#202), as an admin, on a phone and a desktop.
+    ...['phone', 'desktop'].map((layout) => [
+      `admin-metrics-${layout}`,
+      true,
+      async (page) => {
+        const metrics = (copy === CATALOGS.en.auth ? CATALOGS.en : CATALOGS['pt-BR']).adminMetrics;
+        await page
+          .context()
+          .addCookies([{ name: 'globetrot.session_token', value: ADMIN_SESSION_TOKEN, url: base }]);
+        await go(page, `${base}/app/admin/metrics`);
+        await page.getByRole('heading', { name: metrics.presales.title }).waitFor();
+        // Confirmed leads, last 7 days, both languages: 5 + 12.
+        await page
+          .getByRole('table', { name: metrics.presales.leadsTitle })
+          .getByRole('cell', { name: '17', exact: true })
+          .first()
+          .waitFor();
+        check(
+          (await page.getByRole('cell', { name: '3 (75%)', exact: true }).count()) >= 1,
+          `admin metrics: the share of sign-ups with a confirmed email is missing (${layout})`,
+        );
+        check(
+          (await page.getByRole('table').count()) === 6 &&
+            (await page.getByText(metrics.presales.originEmpty).count()) === 1,
+          `admin metrics: expected six pre-sales tables and one empty origin group (${layout})`,
+        );
+      },
+      VIEWPORTS[layout],
+    ]),
     ...publicScenarios(),
     ...tripScenarios(copy),
   ];
 
-  /** The public landing page, at the three layouts. */
+  /** The public landing page, at the three layouts, and its demo map once it has drawn its pins. */
   function publicScenarios() {
-    return ['phone', 'tablet', 'desktop'].map((layout) => [
-      `landing-${layout}`,
-      false,
-      async (page) => go(page, `${base}/`),
-      VIEWPORTS[layout],
-    ]);
+    return [
+      ...['phone', 'tablet', 'desktop'].map((layout) => [
+        `landing-${layout}`,
+        false,
+        async (page) => go(page, `${base}/`),
+        VIEWPORTS[layout],
+      ]),
+      [
+        'landing-map-phone',
+        false,
+        async (page) => {
+          await go(page, `${base}/`);
+          await page
+            .getByRole('region', {
+              name: new RegExp(`^(${en.landing.liveDemo.map}|${ptBR.landing.liveDemo.map})$`),
+            })
+            .scrollIntoViewIfNeeded();
+          await mapPinsLanded(page);
+        },
+        VIEWPORTS.phoneMap,
+        WCAG22,
+      ],
+    ];
   }
 
   /** The trip screens: list, filters, create form, overview, unknown trip, and the switcher open. */
@@ -1268,6 +1413,17 @@ try {
       await page.locator('[data-pin-card]').waitFor();
     };
     entries.push(['board-pin-card-desktop', true, openPinCard, VIEWPORTS.desktop]);
+    // The map on a phone with its pins landed: each pin's tap target passes WCAG 2.2's target size (#206).
+    entries.push([
+      'board-map-phone',
+      true,
+      async (page) => {
+        await go(page, `${base}/app/board`);
+        await mapPinsLanded(page);
+      },
+      VIEWPORTS.phoneMap,
+      WCAG22,
+    ]);
     // With Pip on, the Spots tab also offers "Pip, suggest places in …".
     entries.push([
       'board-pin-card-pip-desktop',
@@ -1388,73 +1544,75 @@ try {
       // Debugging aid: AXE_ONLY=<regex> runs only the matching scenarios (and skips the behavior checks).
       ([name]) => !process.env.AXE_ONLY || new RegExp(process.env.AXE_ONLY).test(name),
     );
-    await inParallel(chosen, concurrency, async ([name, signedIn, reach, viewport]) => {
-      // A page that redirects while the machine is busy can swap its document under a running check ("Execution
-      // context was destroyed"). That is the harness racing the page, not a finding: try the state once more.
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const { context, page } = await open(locale, { signedIn, viewport });
-        const found = [];
-        try {
-          await reach(page);
-          await page.waitForLoadState('networkidle');
-          // Let entrance animations finish before measuring contrast: CSS ones (`getAnimations`) and the
-          // onboarding's GSAP slide-in, which fades opacity through an inline style and clears it at the end.
-          // Under load (several pages at once) axe otherwise read text halfway through its fade.
-          await page
-            .waitForFunction(
-              () =>
-                document
-                  .getAnimations()
-                  .every(
-                    (a) =>
-                      a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity,
-                  ) &&
-                [...document.querySelectorAll('[style*="opacity"]')].every(
-                  (el) =>
-                    Number(getComputedStyle(el).opacity) >= 1 ||
-                    getComputedStyle(el).opacity === '0',
-                ),
-              null,
-              { timeout: 5_000 },
-            )
-            .catch(() => undefined);
-          // Debugging aid: DUMP_SCENARIO=<name> prints the page's HTML for that state.
-          if (process.env.DUMP_SCENARIO === name && locale === 'en') {
-            console.log(await page.evaluate(() => document.body.innerHTML));
-          }
-          for (const theme of ['day', 'red-eye']) {
-            await page.evaluate(
-              (value) => document.documentElement.setAttribute('data-theme', value),
-              theme,
-            );
-            const results = await new AxeBuilder({ page })
-              .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-              .analyze();
-            for (const violation of results.violations) {
-              const where = violation.nodes
-                .map(
-                  (node) =>
-                    `${node.target.join(' ')} ${node.html.slice(0, 140)} [${(node.any[0]?.message ?? '').slice(0, 170)}]`,
-                )
-                .join(' | ');
-              found.push(`axe ${theme}/${locale}/${name}: ${violation.id} (${where})`);
+    await inParallel(
+      chosen,
+      concurrency,
+      async ([name, signedIn, reach, viewport, tags = WCAG21]) => {
+        // A page that redirects while the machine is busy can swap its document under a running check ("Execution
+        // context was destroyed"). That is the harness racing the page, not a finding: try the state once more.
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const { context, page } = await open(locale, { signedIn, viewport });
+          const found = [];
+          try {
+            await reach(page);
+            await page.waitForLoadState('networkidle');
+            // Let entrance animations finish before measuring contrast: CSS ones (`getAnimations`) and the
+            // onboarding's GSAP slide-in, which fades opacity through an inline style and clears it at the end.
+            // Under load (several pages at once) axe otherwise read text halfway through its fade.
+            await page
+              .waitForFunction(
+                () =>
+                  document
+                    .getAnimations()
+                    .every(
+                      (a) =>
+                        a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity,
+                    ) &&
+                  [...document.querySelectorAll('[style*="opacity"]')].every(
+                    (el) =>
+                      Number(getComputedStyle(el).opacity) >= 1 ||
+                      getComputedStyle(el).opacity === '0',
+                  ),
+                null,
+                { timeout: 5_000 },
+              )
+              .catch(() => undefined);
+            // Debugging aid: DUMP_SCENARIO=<name> prints the page's HTML for that state.
+            if (process.env.DUMP_SCENARIO === name && locale === 'en') {
+              console.log(await page.evaluate(() => document.body.innerHTML));
             }
+            for (const theme of ['day', 'red-eye']) {
+              await page.evaluate(
+                (value) => document.documentElement.setAttribute('data-theme', value),
+                theme,
+              );
+              const results = await new AxeBuilder({ page }).withTags(tags).analyze();
+              for (const violation of results.violations) {
+                const where = violation.nodes
+                  .map(
+                    (node) =>
+                      `${node.target.join(' ')} ${node.html.slice(0, 140)} [${(node.any[0]?.message ?? '').slice(0, 170)}]${(node.any[0]?.relatedNodes ?? []).map((other) => ` near ${other.target.join(' ')}`).join('')}`,
+                  )
+                  .join(' | ');
+                found.push(`axe ${theme}/${locale}/${name}: ${violation.id} (${where})`);
+              }
+            }
+            if ((await page.locator('html').getAttribute('lang')) !== locale) {
+              found.push(`${locale}/${name}: <html lang> is not ${locale}`);
+            }
+            failures.push(...found);
+            break;
+          } catch (error) {
+            const message = error.message.split('\n')[0];
+            if (attempt === 0 && /context was destroyed|navigation/i.test(message)) continue;
+            failures.push(`${locale}/${name}: could not reach the state (${message})`);
+            break;
+          } finally {
+            await context.close();
           }
-          if ((await page.locator('html').getAttribute('lang')) !== locale) {
-            found.push(`${locale}/${name}: <html lang> is not ${locale}`);
-          }
-          failures.push(...found);
-          break;
-        } catch (error) {
-          const message = error.message.split('\n')[0];
-          if (attempt === 0 && /context was destroyed|navigation/i.test(message)) continue;
-          failures.push(`${locale}/${name}: could not reach the state (${message})`);
-          break;
-        } finally {
-          await context.close();
         }
-      }
-    });
+      },
+    );
   }
 
   // -------------------------------------------------------------------------------------------------------
@@ -1776,9 +1934,10 @@ try {
   }
 
   {
-    // Sign-up: the strength meter, the required terms, the duplicate email with a way to log in, the success state.
+    // Sign-up: the strength meter, the required terms, the duplicate email with a way to log in, the success state,
+    // and the visit's first page and campaign sent along as the account's origin (#202).
     const { context, page } = await open('en');
-    await go(page, `${base}/signup`);
+    await go(page, `${base}/signup?utm_source=launch`);
     await field(page, copy.password).fill('abcdefgh');
     await page.getByText(`${copy.strength.label}: ${copy.strength.weak}`).waitFor();
     await field(page, copy.password).fill('correct horse battery staple');
@@ -1798,8 +1957,20 @@ try {
     );
 
     await fillEmail(page, copy, 'new@example.com');
+    const signUpSent = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' &&
+        new URL(request.url()).pathname === '/api/auth/sign-up/email',
+    );
     await button(page, copy.signup.submit).click();
     await page.getByRole('heading', { name: copy.signup.sentTitle }).waitFor();
+    const signUpOrigin = (await signUpSent).postDataJSON().origin;
+    check(
+      signUpOrigin?.utm_source === 'launch' &&
+        signUpOrigin.landing_path === '/signup' &&
+        signUpOrigin.referrer_domain === undefined,
+      `sign up: the visit's origin is not sent with the sign-up (${JSON.stringify(signUpOrigin)})`,
+    );
     check(
       await page.getByRole('button', { name: /Send again in \d+s/ }).isDisabled(),
       'sign up: the resend button does not start disabled with a countdown',

@@ -1,6 +1,7 @@
 import {
   CHECKLIST_GROUPS,
   EXPENSE_CATEGORIES,
+  MAX_NIGHTS_PER_DESTINATION,
   PIP_CHANGES_MAX,
   PIP_REQUEST_MAX,
   PROPOSAL_STATUSES,
@@ -42,7 +43,7 @@ export const pipChangeSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('setNights'),
     stopId: z.string(),
-    nights: z.number().int().min(0).max(365),
+    nights: z.number().int().min(0).max(MAX_NIGHTS_PER_DESTINATION),
     reason,
   }),
   z.object({ kind: z.literal('reorder'), order: z.array(z.string()).min(2).max(100), reason }),

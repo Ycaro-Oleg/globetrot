@@ -10,7 +10,8 @@ The brand mark: a blue globe with mint continents, an airmail route (coral, blue
 | `globetrot-wordmark.svg` | The name alone |
 | `globetrot-icon.svg` / `-dark.svg` | App icon tile; compact mark without the globe's grid lines |
 | `preview.png` | Every variant side by side |
-| `png/` | PNG exports of each variant. They still show the earlier navy ink and cobalt globe, not the colours above: export them again from the SVGs before use |
 | `preview.html` | A test page for the SVGs, on the earlier cream and navy backgrounds |
+
+There are no PNG exports in the repository: the old ones showed the earlier navy ink and cobalt globe and were removed. Export a PNG from the SVGs when a channel needs one. The mobile app's icons (`apps/mobile/assets/*.png`) are still in the earlier palette and need a new export before the app ships.
 
 In the web app the compact mark lives in `apps/web/app/brand-mark-svg.ts` (plus a white-halo variant for dark backgrounds), rendered by `Logomark` in pages and by `BrandMark` / `BrandLockup` in generated images.

@@ -23,4 +23,4 @@ Two gaps from the review: revenue beyond subscriptions (people leave Globetrot t
 ## Later changes
 - #210 (#204): the dashboard also counts the confirmation and reset emails that were not sent, in the last 7 and 30 days (`emailFailures`, from the `email.failed` audit events).
 - #195: it also counts the full refunds, partial refunds and disputes Stripe reported in the last 30 days (`paymentIssues`, from the `payment_issue` table). A payment issue names no account, so the internal-account rule of #202 cannot apply to it.
-- #202: the internal-account rule and the pre-sales counts (`presales`), above. The screen that shows them, and sending `origin` from the sign-up form, are web work still to do.
+- #202: the internal-account rule and the pre-sales counts (`presales`), above. `/app/admin/metrics` shows them as tables (a column per week and language), and the web sends the visit’s origin with the sign-up and through Google sign-up.

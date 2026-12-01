@@ -256,7 +256,7 @@ export function loadApiConfig(
   const present = Object.fromEntries(
     Object.entries(env).filter(([, value]) => value !== undefined && value !== ''),
   );
-  // PORT is set by the container platform (Coolify); API_PORT comes from the local .env.
+  // PORT is set by the container platform (Railway); API_PORT comes from the local .env.
   const parsed = envSchema.safeParse({ ...present, PORT: present.PORT ?? present.API_PORT });
   if (!parsed.success) {
     throw new ApiConfigError(
