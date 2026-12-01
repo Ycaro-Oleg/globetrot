@@ -92,3 +92,17 @@ export async function recordNewStamps(
   );
   return { ...readiness, stamps, newlyEarned };
 }
+
+/**
+ * Records the stamps the trip meets before a change, with the change's day, in the same transaction. Every command
+ * that records stamps calls it before writing: a milestone met but not on record yet (a trip from before every
+ * change recorded its stamps) is then kept even when the change breaks its condition, and it does not count as
+ * newly earned by the change, so it is not celebrated.
+ */
+export async function recordStampsBefore(
+  tx: Pick<Transaction, 'checklist' | 'destinations' | 'expenses' | 'savings' | 'dayPlaces'>,
+  trip: TripRecord,
+  now: Date,
+): Promise<void> {
+  await recordNewStamps(tx, trip, now);
+}

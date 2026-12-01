@@ -17,7 +17,7 @@ import {
 } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
-import { recordNewStamps } from '../checklists/stamps';
+import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type { ExpenseRecord, Ports, SavingsRecord, TripRecord } from '../ports';
@@ -213,6 +213,7 @@ export function createCreateExpense(deps: Writes) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
+        await recordStampsBefore(tx, trip, now);
         const priced = priceExpense(input, trip.currency, now);
         const paidBy = await checkedPayer(tx.trips, trip, input.paidBy);
         const guess = input.guess === true;
@@ -270,6 +271,7 @@ export function createUpdateExpense(deps: Writes) {
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         await loadOwnedExpense(tx, trip.id, input.expenseId);
+        await recordStampsBefore(tx, trip, now);
         const priced = priceExpense(input, trip.currency, now);
         const paidBy = await checkedPayer(tx.trips, trip, input.paidBy);
         const record = await tx.expenses.update(
@@ -311,6 +313,7 @@ export function createDeleteExpense(deps: Writes) {
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         await loadOwnedExpense(tx, trip.id, input.expenseId);
+        await recordStampsBefore(tx, trip, now);
         await tx.expenses.delete(input.expenseId);
         await tx.audit.record({
           id: deps.ids.newId(),
@@ -347,6 +350,7 @@ export function createUpdateSavings(deps: Writes) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
+        await recordStampsBefore(tx, trip, now);
         const savings = await tx.savings.upsert(
           trip.id,
           {

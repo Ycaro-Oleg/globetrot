@@ -178,27 +178,7 @@ describe('readiness stamps are never taken back', () => {
 
   it('shows a milestone met before it was on record as earned, and only a change records it', async () => {
     const { app, trip, read, ports, state, setNow } = await setup();
-    // A stop saved before every change recorded its stamps (straight into storage, past the commands).
-    await ports.unitOfWork.run((tx) =>
-      tx.destinations.replaceForTrip(
-        trip.id,
-        [
-          {
-            id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8d01',
-            ...stop('Lisbon', 2),
-            region: null,
-            note: null,
-            legMode: null,
-            visited: false,
-            spotRoute: false,
-            spots: [],
-            todos: [],
-            photos: [],
-          },
-        ],
-        DAY_ONE,
-      ),
-    );
+    await storeRouteDirectly(ports, trip.id, ['Lisbon']);
     const before = await read();
     expect(before.readiness.dest).toBe(true);
     expect(before.earnedOn.dest).toBeNull();
@@ -209,4 +189,68 @@ describe('readiness stamps are never taken back', () => {
     await app.createExpense.execute(as(ana), { tripId: trip.id, ...FLIGHTS });
     expect((await read()).earnedOn).toMatchObject({ dest: '2026-11-30', budget: '2026-11-30' });
   });
+
+  it('keeps a milestone met but never recorded when the change that breaks it is the first change', async () => {
+    const { app, trip, read, ports, state, setNow } = await setup();
+    await storeRouteDirectly(ports, trip.id, ['Lisbon', 'Porto']);
+    expect(state.stamps.size).toBe(0);
+
+    setNow(LATER);
+    // The very first change removes every stop: the stamps the trip met before it are recorded with its day.
+    await app.replaceDestinations.execute(as(ana), { tripId: trip.id, destinations: [] });
+    const now = await read();
+    expect(now.readiness).toMatchObject({ dest: true, route: true });
+    expect(now.earnedOn).toMatchObject({ dest: '2026-11-30', route: '2026-11-30' });
+  });
+
+  it('keeps a list stamp met but never recorded, without celebrating it, when an item is unticked', async () => {
+    const { app, trip, read, ports } = await setup();
+    const [item] = await ports.unitOfWork.run((tx) =>
+      tx.checklist.insertMany([
+        {
+          id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8e01',
+          tripId: trip.id,
+          group: 'documents',
+          label: 'Passport',
+          done: true,
+          createdAt: DAY_ONE,
+        },
+      ]),
+    );
+    const unticked = await app.updateChecklistItem.execute(as(ana), {
+      tripId: trip.id,
+      itemId: item!.id,
+      done: false,
+    });
+    expect(unticked.readiness).toMatchObject({ docs: true, check: true });
+    // Met before the change, so not earned by it: nothing to celebrate.
+    expect(unticked.firstTime).toEqual([]);
+    expect((await read()).earnedOn).toMatchObject({ docs: '2026-11-07', check: '2026-11-07' });
+  });
 });
+
+/** Stores stops straight into storage, past the commands: a trip from before every change recorded its stamps. */
+async function storeRouteDirectly(
+  ports: Awaited<ReturnType<typeof setup>>['ports'],
+  tripId: string,
+  names: readonly string[],
+) {
+  await ports.unitOfWork.run((tx) =>
+    tx.destinations.replaceForTrip(
+      tripId,
+      names.map((name, index) => ({
+        id: `0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8d0${index + 1}`,
+        ...stop(name, 2),
+        region: null,
+        note: null,
+        legMode: null,
+        visited: false,
+        spotRoute: false,
+        spots: [],
+        todos: [],
+        photos: [],
+      })),
+      DAY_ONE,
+    ),
+  );
+}

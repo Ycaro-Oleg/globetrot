@@ -1,6 +1,6 @@
 import { ownedPhotos } from '../media/operations';
 import { z } from 'zod';
-import { recordNewStamps } from '../checklists/stamps';
+import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { defineOperation } from '../operation';
 import type { Ports } from '../ports';
 import { loadTripFor } from '../trips/operations';
@@ -43,6 +43,7 @@ export function createReplaceDestinations(deps: Pick<Ports, 'unitOfWork' | 'cloc
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
+        await recordStampsBefore(tx, trip, now);
         const current = await tx.destinations.listByTrip(input.tripId);
         // Photos already on the trip stay, whoever added them; new ones must be the actor's own uploads.
         const placed = new Set(

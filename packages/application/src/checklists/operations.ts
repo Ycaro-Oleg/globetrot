@@ -17,7 +17,7 @@ import {
   updateChecklistItemFields,
   type ChecklistView,
 } from './schemas';
-import { readinessOf, recordNewStamps, type TripReadiness } from './stamps';
+import { readinessOf, recordNewStamps, recordStampsBefore, type TripReadiness } from './stamps';
 
 type ReadPorts = Pick<
   Ports,
@@ -95,6 +95,7 @@ export function createAddChecklistItems(deps: WritePorts) {
             },
           ]);
         }
+        await recordStampsBefore(tx, trip, now);
         await tx.checklist.insertMany(
           input.items.map((item, index) => ({
             id: deps.ids.newId(),
@@ -147,6 +148,7 @@ export function createUpdateChecklistItem(deps: WritePorts) {
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         await loadOwnedItem(tx, trip.id, input.itemId);
+        await recordStampsBefore(tx, trip, now);
         await tx.checklist.update(
           input.itemId,
           {
@@ -186,6 +188,7 @@ export function createDeleteChecklistItem(deps: WritePorts) {
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         await loadOwnedItem(tx, trip.id, input.itemId);
+        await recordStampsBefore(tx, trip, now);
         await tx.checklist.delete(input.itemId);
         await tx.audit.record({
           id: deps.ids.newId(),

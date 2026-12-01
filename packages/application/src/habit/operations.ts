@@ -13,7 +13,7 @@ import {
   type Money,
 } from '@globetrot/domain';
 import { z } from 'zod';
-import { recordNewStamps } from '../checklists/stamps';
+import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type { Ports, TripRecord, Transaction } from '../ports';
@@ -156,10 +156,11 @@ export function createCheckIn(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids' |
             now,
           );
         } else {
+          // The trip's savings earn the "10% saved" and "ready" stamps; a lower amount never takes one back.
+          await recordStampsBefore(tx, trip, now);
           const current = (await tx.savings.find(trip.id))?.savedMinor ?? 0n;
           const saved = current + delta;
           await tx.savings.upsert(trip.id, { savedMinor: saved < 0n ? 0n : saved }, now);
-          // The trip's savings earn the "10% saved" and "ready" stamps.
           await recordNewStamps(tx, trip, now);
         }
         await tx.audit.record({

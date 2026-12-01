@@ -113,7 +113,7 @@ Stamps are recorded once, with the date they were first earned, and are **never 
 - **Every change that can earn a stamp records it**, in the same transaction, whichever screen made it: the route, a cost, the savings or a weekly check-in, moving a place onto a day, the lists, applying or undoing a Pip proposal, and a trip made with stops (from a suggested plan, an example or a copied route). The conditions above only decide when a stamp is newly earned.
 - **Every screen that shows a trip's stamps** (the visa page on Lists and its passport tab, the trip's page) shows a recorded stamp as earned for good, with its date, even after an item is unticked or removed, or a cost or a stop is removed. The trip's page offers as next steps only stamps never earned.
 - **Undoing a Pip proposal** puts the plan back, not the stamps: one that applying earned stays.
-- A trip that met a condition before stamps were recorded this way shows that stamp as earned while the condition holds, without a date, and records it at the trip's next change.
+- **A change also records what the trip met just before it**, with the change's day. So a trip that met a condition before stamps were recorded this way keeps that stamp even when its first change breaks the condition; such a stamp is not celebrated, since the change did not earn it. Until that first change it shows as earned while the condition holds, without a date.
 
 Newly earned stamps, in display order, drive the celebration queue. A stamp is celebrated **only the first time** the trip earns it: unticking and ticking an item again shows no second celebration.
 

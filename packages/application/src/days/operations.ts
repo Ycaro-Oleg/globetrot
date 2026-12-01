@@ -1,7 +1,7 @@
 import { tripDays } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
-import { recordNewStamps } from '../checklists/stamps';
+import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type {
@@ -137,6 +137,7 @@ export function createMoveDayPlace(deps: WritePorts) {
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         const moving = await loadOwnedPlace(tx, trip.id, input.placeId);
+        await recordStampsBefore(tx, trip, now);
         const [places, destinations] = await Promise.all([
           tx.dayPlaces.listByTrip(trip.id),
           tx.destinations.listByTrip(trip.id),
@@ -200,6 +201,7 @@ export function createRemoveDayPlace(deps: WritePorts) {
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         await loadOwnedPlace(tx, trip.id, input.placeId);
+        await recordStampsBefore(tx, trip, now);
         await tx.dayPlaces.delete(input.placeId);
         await record(tx, deps, actor, now, 'day_place.remove', trip.id, {});
         const destinations = await tx.destinations.listByTrip(trip.id);

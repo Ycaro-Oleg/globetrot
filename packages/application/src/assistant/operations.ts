@@ -17,7 +17,7 @@ import { z } from 'zod';
 import type { Actor } from '../actor';
 import { budgetOf } from '../budget/operations';
 import { CHECKLIST_MAX_ITEMS } from '../checklists/schemas';
-import { recordNewStamps } from '../checklists/stamps';
+import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { DAY_PLACES_MAX } from '../days/schemas';
 import { loadRights } from '../billing/rules';
 import {
@@ -593,6 +593,7 @@ export function createApplyProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | '
         }
         const all = toView(proposal, trip.currency, now).changes;
         const chosen = [...new Set(input.include)].filter((index) => index < all.length).sort();
+        await recordStampsBefore(tx, trip, now);
         const undo = await apply(
           tx,
           deps,
@@ -673,6 +674,7 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
           refuse('not_undoable', 'This proposal cannot be undone any more');
         }
         const undo = proposal.undo as UndoData | null;
+        await recordStampsBefore(tx, trip, now);
         if (undo?.route) {
           const restored = undo.route.map((stop) =>
             asNew({ ...stop, photos: stop.photos ?? [] } as DestinationRecord),
