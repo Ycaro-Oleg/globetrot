@@ -5,7 +5,7 @@ Decisions: [ADR-0005](adr/0005-authentication.md) (Better Auth), [ADR-0010](adr/
 ## Shape
 
 ```text
-Browser ──► apps/web (Next.js, public origin) ──proxy.ts──► apps/api (Hono + Better Auth, private)
+Browser / app ─► apps/web (Next.js, public origin) ──proxy.ts──► apps/api (Hono + Better Auth, private)
    cookie: globetrot.session_token (first-party)      /api/auth/*, /v1/*      └──► PostgreSQL (user, session, account, verification, rate_limit, …)
                                                                          └──► Email: Resend's HTTPS API in production, SMTP (Mailpit) locally
 ```
@@ -14,6 +14,16 @@ Browser ──► apps/web (Next.js, public origin) ──proxy.ts──► apps
 - **The browser only talks to the web origin.** `apps/web/proxy.ts` rewrites `/api/auth/*` and `/v1/*` ([`api-contracts.md`](api-contracts.md)) to the API, so the session cookie is a first-party cookie of the web app: no CORS and no third-party cookie rules. Nothing else is forwarded (other paths get 404, and `..` / `%2e%2e` cannot walk out of the prefixes; see `lib/api-proxy.ts`).
 - **The proxy target is read per request** from `API_INTERNAL_URL`, not at build time. A `rewrites()` entry in `next.config` is evaluated during `next build` and baked into the image, which would force one image per environment. `proxy.ts` keeps one image for every environment.
 - Sessions are database rows. The cookie holds only the opaque session token (`httpOnly`, `SameSite=Lax`, `Path=/`, no `Domain`, `Secure` in production). Cookie name: `globetrot.session_token` (`__Secure-globetrot.session_token` in production).
+
+## Native apps (bearer token)
+
+[ADR-0039](adr/0039-native-clients-bearer-sessions.md). The Expo apps call the same web origin (`/api/auth/*`, `/v1/*`), without cookies and without `Origin`.
+
+- Better Auth's `bearer` plugin (`requireSignature: true`, `apps/api/src/auth.ts`). A sign-in answers with the signed session token in the `set-auth-token` response header. The app stores it in secure storage and sends `Authorization: Bearer <token>` on every call; the plugin turns it into the session cookie inside Better Auth, so the session middleware (`auth.api.getSession`) treats it exactly like the browser's cookie. Same session row, lifetime, renewal, sign-out (`POST /api/auth/sign-out` with the header) and revocation.
+- An unsigned token, a tampered one or anything else in the header authenticates nobody (`401`). Identity headers (`x-user-id` and the like) are still ignored.
+- The app sends no `Cookie` and no `Origin`, so Better Auth's cookie-origin rule and the `INVALID_ORIGIN` check do not apply to it; a request that does name an untrusted `Origin` is refused whatever it carries.
+- The app sends `X-Globetrot-Locale` (see [The sign-up language](#the-sign-up-language)).
+- Tests: `apps/api/src/native.int.test.ts`.
 
 ## Configuration
 
@@ -106,7 +116,7 @@ Responses use Better Auth's stable `code` values; the UI (#57) maps each to a tr
 
 ## The sign-up language
 
-When an account is created, a Better Auth database hook (`databaseHooks.user.create.after` in `apps/api/src/auth.ts`) stores the person's language. It reads the `globetrot_locale` cookie that the browser sent along (the web proxy forwards it), keeps it only if it is a supported language, and falls back to `en`. It records nothing else: the currency, country, nationality and time zone stay at their defaults, because none of them follows from the language. The hook never fails a sign-up: if the write fails, the account exists and `getPreferences` answers with the defaults (a line without personal data is logged). See [`data-model.md`](data-model.md#user-preferences).
+When an account is created, a Better Auth database hook (`databaseHooks.user.create.after` in `apps/api/src/auth.ts`) stores the person's language. It reads the `globetrot_locale` cookie that the browser sent along (the web proxy forwards it), or, without that cookie, the `X-Globetrot-Locale` header the native apps send ([ADR-0039](adr/0039-native-clients-bearer-sessions.md)); it keeps the value only if it is a supported language, and falls back to `en`. Verification and reset emails pick their language the same way when the account has no stored preference yet. It records nothing else: the currency, country, nationality and time zone stay at their defaults, because none of them follows from the language. The hook never fails a sign-up: if the write fails, the account exists and `getPreferences` answers with the defaults (a line without personal data is logged). See [`data-model.md`](data-model.md#user-preferences).
 
 ## Tables
 

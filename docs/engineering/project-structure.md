@@ -15,6 +15,7 @@ apps/
   web/      @globetrot/web      Next.js 16 App Router (the landing and public pages, account screens, settings, the app). Standalone output for Docker
   api/      @globetrot/api      Hono + OpenAPI HTTP adapter and Better Auth. Bundled with tsup into dist/
   worker/   @globetrot/worker   Background work (ADR-0017): an hourly round behind an advisory lock (housekeeping, the trial emails, the weekly reminders). Bundled with tsup into dist/
+  mobile/   @globetrot/mobile   Expo app for Android and iOS (Expo Router, React Native). Built on EAS (mobile.md)
 packages/
   config/       @globetrot/config       Shared tsconfig presets (base, library, nextjs)
   domain/       @globetrot/domain       Pure domain rules. Relative imports only (lint-enforced)
@@ -43,7 +44,7 @@ Where to look, so you can find things without searching. Behaviour is documented
 | `src/index.ts` | Entry point: loads config, connects the database, serves, shuts down cleanly |
 | `src/migrate.ts` | The release step (`node dist/migrate.js`): applies the migrations the image ships, then exits |
 | `src/config.ts` | The API's reader of the environment ([`configuration.md`](configuration.md)) |
-| `src/auth.ts` | Better Auth: email and password, Google, sessions, verification and reset emails, the sign-up language hook, the email cooldown |
+| `src/auth.ts` | Better Auth: email and password, Google, sessions (cookie, or bearer for the native apps, ADR-0039), verification and reset emails, the sign-up language hook (cookie or `X-Globetrot-Locale`), the email cooldown |
 | `src/app.ts` | The Hono app: Origin check, `/health` and `/ready`, public routes, the session middleware that creates the actor, error handling, the OpenAPI document |
 | `src/routes/*.ts` | One file per area (`trips`, `destinations`, `day-places`, `budget`, `checklists`, `members`, `shares`, `photos`, `places`, `pip`, `billing`, `miles`, `habit`, `community`, `media`, `account`, `leads`, `preferences`, `providers`). Handlers only call one operation |
 | `src/wire.ts` | Composition root: database, repositories, clock, ids, the mailer, storage, the adapters below, Better Auth |
@@ -54,11 +55,21 @@ Where to look, so you can find things without searching. Behaviour is documented
 | `src/testing/mailpit.ts` | Test helper that reads the mail the API sent, over Mailpit's HTTP API |
 | `*.test.ts`, `*.int.test.ts` | Unit tests; integration tests (real Postgres and Mailpit) |
 
+### `apps/mobile`
+
+| Path | Role |
+|---|---|
+| `src/app/` | Expo Router screens: `welcome`, `onboarding`, `offer`, `sign-up`, `verify`, `sign-in`, `recover`, `notifications`, `(tabs)/` (Trip, Discover, Profile), `trips`, `settings`. Only routes live here (tests go in `src/tests/`) |
+| `src/lib/` | Session and bearer token, the API client, auth calls, theme, language, onboarding answers and plan, the funnel after sign-up, notifications, client config |
+| `src/components/` | Text, buttons, option cards, screens and the onboarding's feature illustrations |
+| `app.config.ts`, `eas.json` | App identity (`br.com.globetrot.app`), plugins, EAS build profiles ([`mobile.md`](mobile.md)) |
+
 ### `apps/web`
 
 | Path | Role |
 |---|---|
 | `proxy.ts` | Forwards `/api/auth/*` and `/v1/*` to the API ([ADR-0010](../architecture/adr/0010-web-proxies-the-api.md)), sends anonymous visitors of `/app` to `/login?next=…`, answers 404 for pages whose feature flag is off, and stores a `?lang=` from a link in the language cookie |
+| `app/client-config/route.ts` | Public `GET /client-config` for the native apps: feature flags and partner ids from this environment (`lib/client-config.ts`, [ADR-0039](../architecture/adr/0039-native-clients-bearer-sessions.md)) |
 | `app/(auth)/` | Account screens: `login`, `signup`, `recover`, `reset-password`, `email-verified`, with `_components/` (forms, password field, resend control, language switcher, the Google button) and `auth.module.css` |
 | `app/(legal)/` | `/terms` and `/privacy`, published for the live product (#213) |
 | `app/_interest-list/`, `app/list/`, `lib/leads.ts` | The interest list (#192): the form on the landing and the public itineraries, `/list/confirm` and `/list/unsubscribe` (the pages the list emails link to, in the email's `lang`), and the client for the public `/v1/leads` routes |

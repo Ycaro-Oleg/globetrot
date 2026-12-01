@@ -647,6 +647,10 @@ export interface AccountWriter extends AccountReader {
   deleteAccount(userId: string): Promise<void>;
   /** Deletes an archived trip of `ownerId` and everything in it; `false` when there is no such trip. */
   deleteArchivedTrip(tripId: string, ownerId: string): Promise<boolean>;
+  /** Stores a device's push token for the user; a token another account held moves to this one (ADR-0038). */
+  savePushToken(userId: string, token: string, platform: string, at: Date): Promise<void>;
+  /** Forgets one of the user's push tokens; `false` when the user holds no such token. */
+  removePushToken(userId: string, token: string): Promise<boolean>;
 }
 
 // --- Pip (AI proposals) --------------------------------------------------------------------------------

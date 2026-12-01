@@ -179,7 +179,13 @@ import {
   createUpdatePost,
 } from './community/operations';
 import { createGetMedia, createUploadMedia } from './media/operations';
-import { createDeleteAccount, createDeleteTrip, createExportAccount } from './account/operations';
+import {
+  createDeleteAccount,
+  createDeleteTrip,
+  createExportAccount,
+  createRegisterPushToken,
+  createRemovePushToken,
+} from './account/operations';
 import {
   createApplyProposal,
   createAskPip,
@@ -425,6 +431,8 @@ export {
   ACCOUNT_EXPORT_VERSION,
   accountExportSchema,
   deleteAccountFields,
+  pushTokenSchema,
+  registerPushTokenFields,
 } from './account/operations';
 
 /** Composition root: every operation, wired to the given ports. */
@@ -484,6 +492,8 @@ export function createApplication(ports: Ports) {
     getMedia: createGetMedia(ports),
     exportAccount: createExportAccount(ports),
     deleteAccount: createDeleteAccount(ports),
+    registerPushToken: createRegisterPushToken(ports),
+    removePushToken: createRemovePushToken(ports),
     deleteTrip: createDeleteTrip(ports),
     askPip: createAskPip(ports),
     listProposals: createListProposals(ports),

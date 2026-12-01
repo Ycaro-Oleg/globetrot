@@ -86,6 +86,9 @@ export const OPEN_WHEN_READ_ONLY: ReadonlySet<string> = new Set([
   'updatePreferences',
   'exportAccount',
   'deleteAccount',
+  // Notifications on a device (ADR-0038) are part of managing the account.
+  'registerPushToken',
+  'removePushToken',
   'deleteTrip',
   'archiveTrip',
   'deletePost',

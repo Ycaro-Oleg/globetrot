@@ -2266,5 +2266,222 @@
     "tableShare": "Share",
     "noCostsShort": "No costs yet",
     "noCategories": "Your costs by category show here."
+  },
+  "mobile": {
+    "common": {
+      "continue": "Continue",
+      "skip": "Skip",
+      "back": "Back",
+      "close": "Close",
+      "retry": "Try again",
+      "cancel": "Cancel",
+      "loading": "Loading…",
+      "save": "Save",
+      "saved": "Saved",
+      "error": "Something went wrong. Try again.",
+      "offline": "No connection. Check your internet and try again.",
+      "estimate": "≈ estimate"
+    },
+    "welcome": {
+      "title": "Your next trip starts on the map.",
+      "body": "Plan the route, see what it costs and how much to save each month to get there.",
+      "start": "Get started",
+      "haveAccount": "I already have an account"
+    },
+    "onboarding": {
+      "progress": "Step {current, number} of {total, number}",
+      "planning": {
+        "title": "How do you plan your trips today?",
+        "spreadsheet": "Spreadsheets and a dozen open tabs",
+        "notes": "Notes on my phone",
+        "someone": "Someone else plans it for me",
+        "notYet": "I want to start planning"
+      },
+      "map": {
+        "title": "See the whole trip on one map",
+        "body": "Pin every stop, follow the route from city to city and keep each place’s notes and photos on its card."
+      },
+      "where": {
+        "title": "Where do you want to go?",
+        "notSure": "Not sure yet"
+      },
+      "when": {
+        "title": "When would you like to go?",
+        "notSure": "Not sure yet"
+      },
+      "savings": {
+        "title": "Save {monthly} a month and you are there in {month}",
+        "titleNoPlan": "Know how much to save each month",
+        "body": "{destination} for {days, number} days costs {cost}. Globetrot keeps that number up to date as your plan changes.",
+        "bodyNoPlan": "Add the trip’s costs and Globetrot works out what to set aside each month to make it.",
+        "currency": "Currency",
+        "perMonth": "/month"
+      },
+      "who": {
+        "title": "Who is coming with you?",
+        "solo": "Just me",
+        "couple": "My partner",
+        "friends": "Friends",
+        "family": "Family"
+      },
+      "together": {
+        "title": "Plan it together",
+        "body": "Invite who is going: everyone edits the same plan, sees their share of the costs and how much each one has saved."
+      },
+      "pip": {
+        "title": "Ideas from Pip, decisions from you",
+        "body": "Pip suggests places and a day-by-day plan. Nothing changes until you approve it, and every step earns a stamp in your passport."
+      },
+      "stamps": {
+        "title": "Every step earns a stamp",
+        "body": "Booked the flight, sorted the money, packed the bag: your passport fills up as the trip takes shape."
+      }
+    },
+    "offer": {
+      "title": "Globetrot is free. Explorer takes you further.",
+      "free": "Free",
+      "explorer": "Explorer",
+      "voyager": "Voyager",
+      "freeLine1": "1 active trip with every tool",
+      "freeLine2": "5 Pip ideas a month",
+      "freeLine3": "1 person to plan with",
+      "explorerLine1": "10 active trips",
+      "explorerLine2": "100 Pip credits every month",
+      "explorerLine3": "Offline access to your trips",
+      "voyagerLine": "Unlimited trips and 400 Pip credits a month",
+      "yearly": "Yearly",
+      "monthly": "Monthly",
+      "bestValue": "Best value",
+      "trial": "Try 7 days free",
+      "continueFree": "Continue with the free plan",
+      "otherPlans": "See Voyager",
+      "terms": "Free for 7 days, then {price} per {period, select, year {year} other {month}}. Renews automatically until you cancel in {store}, at least 24 hours before it renews.",
+      "storeSoon": "Purchases in the app arrive in the next update. Your first week has everything unlocked.",
+      "restore": "Restore purchases",
+      "termsLink": "Terms",
+      "privacyLink": "Privacy"
+    },
+    "auth": {
+      "signUpTitle": "Create your account",
+      "signInTitle": "Welcome back",
+      "name": "First name",
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "At least {min, number} characters.",
+      "createAccount": "Create account",
+      "signIn": "Sign in",
+      "forgot": "Forgot your password?",
+      "noAccount": "New here? Create an account",
+      "haveAccount": "Already have an account? Sign in",
+      "verifyTitle": "Check your inbox",
+      "verifyBody": "We sent a link to {email}. Open it on this phone, then come back: we will carry on from here.",
+      "verifyCheck": "I have confirmed my email",
+      "verifyResend": "Send the link again",
+      "verifySent": "Sent. Check your inbox.",
+      "verifyWaiting": "Waiting for your confirmation…",
+      "recoverTitle": "Reset your password",
+      "recoverBody": "We will email you a link to choose a new password.",
+      "recoverSubmit": "Send the link",
+      "recoverSent": "If there is an account for {email}, the link is on its way.",
+      "errors": {
+        "invalid": "Email or password is not right.",
+        "exists": "There is already an account with this email. Sign in instead.",
+        "notVerified": "Confirm your email first. We can send the link again.",
+        "tooMany": "Too many tries. Wait a minute and try again.",
+        "weak": "Choose a longer password.",
+        "email": "Type a valid email.",
+        "name": "Tell us your first name."
+      }
+    },
+    "notifications": {
+      "title": "Keep your trip on track",
+      "body": "Turn on notifications and Globetrot reminds you of what matters, at the right time.",
+      "weekly": "A weekly nudge to put money aside",
+      "countdown": "The countdown to your departure",
+      "trial": "A heads-up before your free week ends",
+      "together": "When someone joins your trip",
+      "allow": "Turn on notifications",
+      "later": "Not now",
+      "denied": "Notifications are off. You can turn them on in your phone’s settings."
+    },
+    "tabs": {
+      "trip": "Trip",
+      "discover": "Discover",
+      "profile": "Profile"
+    },
+    "trip": {
+      "empty": "No trip yet",
+      "emptyBody": "Start one from a destination or from scratch.",
+      "create": "New trip",
+      "allTrips": "All trips",
+      "stops": "{count, plural, =0 {No stops yet} one {# stop} other {# stops}}",
+      "noDate": "No date yet",
+      "startsIn": "{days, plural, =0 {Today} one {In # day} other {In # days}}",
+      "mapSoon": "The map board arrives in the next update."
+    },
+    "trips": {
+      "title": "Your trips",
+      "titleLabel": "Trip name",
+      "create": "Create trip",
+      "archive": "Archive",
+      "archived": "Archived",
+      "open": "Open",
+      "filters": {
+        "all": "All",
+        "active": "Active",
+        "archived": "Archived"
+      }
+    },
+    "discover": {
+      "title": "Discover",
+      "body": "Ready plans that become your trip in one tap.",
+      "use": "Plan this trip",
+      "days": "{days, number} days"
+    },
+    "profile": {
+      "title": "You",
+      "trips": "Trips",
+      "settings": "Settings",
+      "plan": "Plan",
+      "signOut": "Sign out",
+      "trialDays": "{days, plural, =0 {Free week ends today} one {# day left of your free week} other {# days left of your free week}}"
+    },
+    "settings": {
+      "title": "Settings",
+      "language": "Language",
+      "currency": "Currency",
+      "theme": "Theme",
+      "themes": {
+        "system": "Follow the phone",
+        "day": "Day",
+        "red-eye": "Red-eye"
+      },
+      "notifications": "Notifications",
+      "notificationsOn": "On",
+      "notificationsOff": "Off",
+      "data": "Your data",
+      "export": "Export my data",
+      "deleteAccount": "Delete my account",
+      "deleteBody": "This deletes your account and every trip in it for good. Type {email} to confirm.",
+      "deleteConfirm": "Delete for good",
+      "legal": "Legal",
+      "terms": "Terms of use",
+      "privacy": "Privacy policy",
+      "version": "Version {version}"
+    },
+    "illustrations": {
+      "nights": "{count, plural, one {# night} other {# nights}}",
+      "saved": "saved",
+      "share": "Your share",
+      "you": "You",
+      "approve": "Apply",
+      "pipAdd": "Add a day trip to {place}",
+      "pipMove": "Spend one more night in {place}",
+      "pipAsk": "What should we see near {place}?",
+      "stampFlight": "Flight",
+      "stampMoney": "Money",
+      "stampBag": "Bag",
+      "passport": "Passport"
+    }
   }
 }

@@ -38,10 +38,11 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 - [`architecture/i18n.md`](architecture/i18n.md): languages, locales, formatting, message catalogs, the web integration, emails.
 - [`architecture/api-contracts.md`](architecture/api-contracts.md): the `/v1` API: actor, problem+json errors, every operation, idempotency, audit, how to add an operation, the typed client.
 - [`architecture/authentication.md`](architecture/authentication.md): sessions, the web proxy and first-party cookie, email verification and recovery, the account screens, redirect rules, rate limits, error codes.
-- [`architecture/adr/`](architecture/adr/README.md): Architecture Decision Records (0001 to 0038).
+- [`architecture/adr/`](architecture/adr/README.md): Architecture Decision Records (0001 to 0039).
 - [`architecture/spikes/maplibre.md`](architecture/spikes/maplibre.md): the map stack spike (#2). [`places.md`](architecture/spikes/places.md): places search on GeoNames + PostGIS (#3). [`geocoding.md`](architecture/spikes/geocoding.md): managed geocoding evaluation (#4, open).
 
 ### Engineering
+- [`engineering/mobile.md`](engineering/mobile.md): the Android and iOS app: stack, screens, running it, settings, EAS builds, store releases.
 - [`engineering/git-workflow.md`](engineering/git-workflow.md): branches, issues, PRs, commits, required checks, merge rules, releases.
 - [`engineering/project-structure.md`](engineering/project-structure.md): monorepo layout, what is in each app and package, commands, Docker images.
 - [`engineering/configuration.md`](engineering/configuration.md): every environment variable, who reads it, what production requires.

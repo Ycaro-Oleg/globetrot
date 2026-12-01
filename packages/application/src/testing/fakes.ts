@@ -79,6 +79,8 @@ export interface FakeState {
   admins: string[];
   /** Forwarding tokens by account (ADR-0032). */
   inbound: Map<string, string>;
+  /** Devices that receive notifications, by push token (ADR-0038). */
+  pushTokens: Map<string, { userId: string; platform: string; createdAt: Date; seenAt: Date }>;
   /** Miles balances and the miles put towards trips (ADR-0030). */
   miles: { userId: string; program: MilesProgram; balance: number }[];
   tripMiles: { tripId: string; userId: string; program: MilesProgram; miles: number }[];
@@ -176,6 +178,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     checkins: [],
     admins: [],
     inbound: new Map(),
+    pushTokens: new Map(),
     miles: [],
     tripMiles: [],
     invites: [],
@@ -562,6 +565,8 @@ export function createFakePorts(options: FakeOptions = {}) {
       state.preferences.delete(userId);
       for (const [key, v] of state.visas) if (v.userId === userId) state.visas.delete(key);
       for (const [id, m] of state.media) if (m.ownerId === userId) state.media.delete(id);
+      for (const [token, d] of state.pushTokens)
+        if (d.userId === userId) state.pushTokens.delete(token);
       const c = state.community;
       c.profiles.delete(userId);
       for (const [id, p] of c.posts) if (p.authorId === userId) c.posts.delete(id);
@@ -575,6 +580,20 @@ export function createFakePorts(options: FakeOptions = {}) {
       const t = state.trips.get(tripId);
       if (!t || t.ownerId !== ownerId || t.status !== 'archived') return false;
       removeTrip(tripId);
+      return true;
+    },
+    async savePushToken(userId, token, platform, at) {
+      const known = state.pushTokens.get(token);
+      state.pushTokens.set(token, {
+        userId,
+        platform,
+        createdAt: known?.createdAt ?? at,
+        seenAt: at,
+      });
+    },
+    async removePushToken(userId, token) {
+      if (state.pushTokens.get(token)?.userId !== userId) return false;
+      state.pushTokens.delete(token);
       return true;
     },
   };
@@ -967,6 +986,7 @@ export function createFakePorts(options: FakeOptions = {}) {
           checkins: [...state.checkins],
           admins: [...state.admins],
           inbound: new Map(state.inbound),
+          pushTokens: new Map(state.pushTokens),
           miles: [...state.miles],
           tripMiles: [...state.tripMiles],
           invites: [...state.invites],
