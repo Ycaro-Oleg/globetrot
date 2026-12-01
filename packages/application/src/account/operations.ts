@@ -13,7 +13,11 @@ export const accountExportSchema = z.object({
   format: z.literal('globetrot-account-export'),
   version: z.number().int(),
   exportedAt: z.iso.datetime(),
-  /** Account, preferences, trips with everything in them, visas, community, uploads (ids) and the person's own history. */
+  /**
+   * Account, preferences, the trips the person owns with everything in them, their own place, money, check-ins,
+   * miles and paid costs on other people's trips, visas, community, uploads (ids), Pip, plan and credits,
+   * referrals, notices and their own history. Never another person's data or a secret.
+   */
   data: z.record(z.string(), z.unknown()),
 });
 
