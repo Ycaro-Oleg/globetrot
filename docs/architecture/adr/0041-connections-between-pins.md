@@ -35,6 +35,6 @@ How it is built:
 
 ## Consequences
 - A plan B or a link is one form away on the board and readable in words in the panel; the route itself is unchanged.
-- The account export must include `pin_connection` rows (a parallel change rewrites the export; whichever lands second adds the table).
+- The account export lists them per trip (`trips[].connections`, [ADR-0015](0015-account-export-and-deletion.md)).
 - The board has no viewer mode yet: a viewer sees the editing controls and gets the save error, as for every other change on the board (the API refuses with `403`).
 - Follow-ups: the connections on the trip workspace's map and the public itinerary if the owner wants them; spots as ends; Pip proposing connections.

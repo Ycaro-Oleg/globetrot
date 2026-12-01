@@ -1,6 +1,6 @@
 # Data model and migrations
 
-Status: **built: 49 tables in 35 migrations (`0000_extensions` to `0035_pin_connection`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
+Status: **built: 50 tables in 36 migrations (`0000_extensions` to `0035_pin_connection`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
 
 ## Where things live
 
@@ -158,7 +158,7 @@ Migration `0035_pin_connection` ([ADR-0041](adr/0041-connections-between-pins.md
 
 - **Replace, don't patch**, like the route: `replaceConnections` deletes the trip's rows and writes the list in order inside one transaction; sending the same list writes nothing. At most 100 per trip (`MAX_CONNECTIONS`).
 - **Gone with its stop:** `replaceDestinations` and applying a Pip proposal remove the connections whose stop left the route, in their transaction; undoing the proposal puts them back (they are kept in the proposal's undo data).
-- The audit entry (`connection.replace`) holds the counts by kind (`count`, `alternate`, `custom`), never which stops or labels.
+- The audit entry (`connection.replace`) holds the counts by kind (`count`, `alternate`, `custom`), never which stops or labels. The account export lists them per trip (`trips[].connections`).
 
 ## Visas (commemorative passport stamps)
 

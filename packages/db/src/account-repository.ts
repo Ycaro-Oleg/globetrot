@@ -20,6 +20,7 @@ import {
   milesBalance,
   mute,
   passCredit,
+  pinConnection,
   post,
   postComment,
   postLike,
@@ -76,6 +77,7 @@ export const EXPORT_COVERAGE = {
     trip_savings: 'trips[].savings',
     checklist_item: 'trips[].checklist',
     trip_place: 'trips[].dayPlaces',
+    pin_connection: 'trips[].connections: the plans B and links drawn between the trip’s stops',
     trip_stamp: 'trips[].stamps',
     trip_share: 'trips[].share: whether it shows amounts; never the slug, the link’s secret',
     trip_invite: 'trips[].invites: role and dates; never the token’s hash',
@@ -258,6 +260,22 @@ export function createAccountRepository(executor: Executor) {
               .from(tripPlace)
               .where(inArray(tripPlace.tripId, tripIds))
               .orderBy(asc(tripPlace.tripId), asc(tripPlace.position))
+          : [],
+        connections: byTrip
+          ? executor
+              .select({
+                tripId: pinConnection.tripId,
+                kind: pinConnection.kind,
+                fromStopId: pinConnection.fromDestinationId,
+                toStopId: pinConnection.toDestinationId,
+                mode: pinConnection.mode,
+                label: pinConnection.label,
+                createdAt: pinConnection.createdAt,
+                updatedAt: pinConnection.updatedAt,
+              })
+              .from(pinConnection)
+              .where(inArray(pinConnection.tripId, tripIds))
+              .orderBy(asc(pinConnection.tripId), asc(pinConnection.position))
           : [],
         stamps: byTrip
           ? executor
@@ -558,6 +576,7 @@ export function createAccountRepository(executor: Executor) {
           savings: ofTrip(rows.savings, row.id)[0] ?? null,
           checklist: ofTrip(rows.checklist, row.id),
           dayPlaces: ofTrip(rows.places, row.id),
+          connections: ofTrip(rows.connections, row.id),
           stamps: ofTrip(rows.stamps, row.id),
           share: ofTrip(rows.shares, row.id)[0] ?? null,
           invites: ofTrip(rows.invites, row.id),
