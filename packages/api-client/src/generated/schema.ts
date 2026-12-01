@@ -11936,6 +11936,174 @@ export interface operations {
                                 last30: number;
                             };
                         };
+                        presales: {
+                            leads: {
+                                last7: {
+                                    en: {
+                                        confirmed: number;
+                                        pending: number;
+                                        unsubscribed: number;
+                                    };
+                                    "pt-BR": {
+                                        confirmed: number;
+                                        pending: number;
+                                        unsubscribed: number;
+                                    };
+                                };
+                                previous7: {
+                                    en: {
+                                        confirmed: number;
+                                        pending: number;
+                                        unsubscribed: number;
+                                    };
+                                    "pt-BR": {
+                                        confirmed: number;
+                                        pending: number;
+                                        unsubscribed: number;
+                                    };
+                                };
+                            };
+                            signups: {
+                                last7: {
+                                    en: {
+                                        total: number;
+                                        confirmed: number;
+                                    };
+                                    "pt-BR": {
+                                        total: number;
+                                        confirmed: number;
+                                    };
+                                };
+                                previous7: {
+                                    en: {
+                                        total: number;
+                                        confirmed: number;
+                                    };
+                                    "pt-BR": {
+                                        total: number;
+                                        confirmed: number;
+                                    };
+                                };
+                            };
+                            activation: {
+                                last7: {
+                                    en: {
+                                        measurable: number;
+                                        activated: number;
+                                        notYetMeasurable: number;
+                                    };
+                                    "pt-BR": {
+                                        measurable: number;
+                                        activated: number;
+                                        notYetMeasurable: number;
+                                    };
+                                };
+                                previous7: {
+                                    en: {
+                                        measurable: number;
+                                        activated: number;
+                                        notYetMeasurable: number;
+                                    };
+                                    "pt-BR": {
+                                        measurable: number;
+                                        activated: number;
+                                        notYetMeasurable: number;
+                                    };
+                                };
+                            };
+                            planningIntent: {
+                                last7: {
+                                    en: {
+                                        trips: number;
+                                        withPlan: number;
+                                    };
+                                    "pt-BR": {
+                                        trips: number;
+                                        withPlan: number;
+                                    };
+                                };
+                                previous7: {
+                                    en: {
+                                        trips: number;
+                                        withPlan: number;
+                                    };
+                                    "pt-BR": {
+                                        trips: number;
+                                        withPlan: number;
+                                    };
+                                };
+                            };
+                            weekOneReturn: {
+                                last7: {
+                                    en: {
+                                        cohort: number;
+                                        returned: number;
+                                    };
+                                    "pt-BR": {
+                                        cohort: number;
+                                        returned: number;
+                                    };
+                                };
+                                previous7: {
+                                    en: {
+                                        cohort: number;
+                                        returned: number;
+                                    };
+                                    "pt-BR": {
+                                        cohort: number;
+                                        returned: number;
+                                    };
+                                };
+                            };
+                            byOrigin: {
+                                utmSource: {
+                                    value: string | null;
+                                    last7: {
+                                        en: {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                        "pt-BR": {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                    };
+                                    previous7: {
+                                        en: {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                        "pt-BR": {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                    };
+                                }[];
+                                referrerDomain: {
+                                    value: string | null;
+                                    last7: {
+                                        en: {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                        "pt-BR": {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                    };
+                                    previous7: {
+                                        en: {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                        "pt-BR": {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                    };
+                                }[];
+                            };
+                        };
                     };
                 };
             };

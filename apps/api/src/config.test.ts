@@ -438,6 +438,26 @@ describe('the internal dashboard', () => {
         .adminEmails,
     ).toEqual(['owner@example.com', 'b@example.com']);
   });
+
+  it('leaves out the admins and METRICS_EXCLUDED_EMAILS from the counts', () => {
+    expect(loadApiConfig({ DATABASE_URL }).internalAccounts).toEqual({
+      addresses: [],
+      domains: [],
+    });
+    expect(
+      loadApiConfig({
+        DATABASE_URL,
+        ADMIN_EMAILS: 'owner@team.dev',
+        METRICS_EXCLUDED_EMAILS: ' QA@Mail.dev, *@Agency.dev ',
+      }).internalAccounts,
+    ).toEqual({ addresses: ['owner@team.dev', 'qa@mail.dev'], domains: ['agency.dev'] });
+  });
+
+  it('refuses an excluded entry that is neither an address nor *@domain, without quoting it', () => {
+    expect(() =>
+      loadApiConfig({ DATABASE_URL, METRICS_EXCLUDED_EMAILS: 'qa@mail.dev, agency.dev' }),
+    ).toThrow(/^METRICS_EXCLUDED_EMAILS must be comma-separated exact addresses or \*@domain$/);
+  });
 });
 
 describe('bookings by email', () => {

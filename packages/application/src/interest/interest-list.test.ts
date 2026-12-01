@@ -316,6 +316,22 @@ describe('leave', () => {
     expect(t.entries.size).toBe(0);
   });
 
+  it('audits the language and whether it was internal, for the counts, and never the address', async () => {
+    const t = setup({ admins: ['team@mail.dev'] });
+    await t.list.join(join('bye@mail.dev'));
+    await t.list.join({ ...join('team@mail.dev'), locale: 'en' });
+    await t.settle();
+    for (const sent of t.email.sent) {
+      await t.list.leave({ token: tokenIn(sent.data.unsubscribeUrl!) });
+    }
+    const left = t.audit.filter((event) => event.action === 'interest.unsubscribe');
+    expect(left.map((event) => event.metadata)).toEqual([
+      { locale: 'pt-BR', internal: false },
+      { locale: 'en', internal: true },
+    ]);
+    expect(JSON.stringify(t.audit)).not.toContain('mail.dev');
+  });
+
   it('works from the one-click address too', async () => {
     const t = setup();
     await t.list.join(join('click@mail.dev'));

@@ -35,4 +35,4 @@ The site is live, but a visitor who is not ready to sign up has no way to leave 
 
 ## Later changes
 - #217 (#192): the form (on the landing and the public itineraries) and the `/list/confirm` and `/list/unsubscribe` pages are built. The form shows only with `FEATURE_INTEREST_LIST=true`; the two pages stay on either way, so links already sent keep working.
-- Still open: the counts for the owner (#202).
+- #202: the counts for the owner (confirmed, pending and unsubscribed, by language and origin) are in the internal dashboard ([ADR-0031](0031-partner-links-and-metrics.md)). `METRICS_EXCLUDED_EMAILS` joins the internal-address rule. The `interest.unsubscribe` audit event now records the entry's language and whether it was internal (a language and a boolean, never the address), because the entry is deleted and the dashboard still counts unsubscribes by language.

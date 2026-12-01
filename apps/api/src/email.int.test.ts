@@ -432,10 +432,15 @@ describe('password reset', () => {
 });
 
 describe('when the mail server is down', () => {
+  // The dashboard leaves accounts on reserved test domains out of every count (#202), so the accounts whose
+  // failures are counted here use a made-up address elsewhere. Nothing is ever sent to it.
+  const countedAddress = (prefix: string) =>
+    randomAddress(prefix).replace(/@example\.test$/, '@mail.dev');
+
   it('still creates the account, and logs only an error code', async () => {
     // Nothing listens on port 1.
     const h = await harness({ SMTP_PORT: '1' });
-    const email = randomAddress('ana');
+    const email = countedAddress('ana');
 
     const response = await h.signUp(email);
     expect(response.status).toBe(200);
@@ -479,7 +484,7 @@ describe('when the mail server is down', () => {
       reportError: (error) => reports.push(error),
     });
     const origin = config.auth.baseURL;
-    const email = randomAddress('down');
+    const email = countedAddress('down');
     const response = await app.request(`${origin}/api/auth/sign-up/email`, {
       method: 'POST',
       headers: { origin, 'content-type': 'application/json', 'x-forwarded-for': nextIp() },

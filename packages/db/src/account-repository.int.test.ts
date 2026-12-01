@@ -70,6 +70,10 @@ async function seed() {
     expiresAt: at(2),
   });
   await db.insert(schema.userPreference).values({ userId: 'u-ana', homeCity: 'Recife' });
+  await db.insert(schema.accountOrigin).values([
+    { userId: 'u-ana', utmSource: 'x', referrerDomain: 't.co', landingPath: '/', createdAt: at(1) },
+    { userId: 'u-leo', utmSource: 'leo-campaign' },
+  ]);
   await db.insert(schema.pushToken).values({
     token: 'ExponentPushToken[ana-device-secret]',
     userId: 'u-ana',
@@ -338,6 +342,14 @@ describe('account export (PostgreSQL)', () => {
         },
       ],
       notificationDevices: [{ platform: 'android', createdAt: iso(5) }],
+      origin: {
+        utmSource: 'x',
+        utmMedium: null,
+        utmCampaign: null,
+        referrerDomain: 't.co',
+        landingPath: '/',
+        createdAt: iso(1),
+      },
     });
     expect(data.preferences).toMatchObject({ homeCity: 'Recife' });
     expect(data.trips).toMatchObject([
@@ -486,6 +498,7 @@ describe('account export (PostgreSQL)', () => {
       'Leo secret Tokyo plan',
       '198.51.100.9',
       'session-token-of-leo',
+      'leo-campaign',
       'invite-hash-of-leo',
       'LeoShareSlugSecret_456',
       '9876543210',
@@ -546,7 +559,13 @@ describe('account export (PostgreSQL)', () => {
     const { accounts } = await seed();
     expect(await accounts.exportFor('u-nobody')).toBeNull();
     expect(await accounts.exportFor('u-new')).toMatchObject({
-      account: { email: 'new@example.test', image: null, sessions: [], notificationDevices: [] },
+      account: {
+        email: 'new@example.test',
+        image: null,
+        sessions: [],
+        notificationDevices: [],
+        origin: null,
+      },
       trips: [],
       memberships: [],
       tripMoney: [],

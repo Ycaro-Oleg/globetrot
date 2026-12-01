@@ -113,6 +113,12 @@ export interface FakeOptions {
   readonly now?: Date;
 }
 
+/** The same value for both weeks and both languages (the fake dashboard's pre-sales counts). */
+const twoWeeks = <T>(value: T) => ({
+  last7: { en: value, 'pt-BR': value },
+  previous7: { en: value, 'pt-BR': value },
+});
+
 export function createFakePorts(options: FakeOptions = {}) {
   const users = [...(options.users ?? [])];
   let time = options.now ?? new Date('2026-11-07T12:00:00.000Z');
@@ -887,6 +893,14 @@ export function createFakePorts(options: FakeOptions = {}) {
           emailFailures: {
             verifyEmail: { last7: 0, last30: 0 },
             resetPassword: { last7: 0, last30: 0 },
+          },
+          presales: {
+            leads: twoWeeks({ confirmed: 0, pending: 0, unsubscribed: 0 }),
+            signups: twoWeeks({ total: 0, confirmed: 0 }),
+            activation: twoWeeks({ measurable: 0, activated: 0, notYetMeasurable: 0 }),
+            planningIntent: twoWeeks({ trips: 0, withPlan: 0 }),
+            weekOneReturn: twoWeeks({ cohort: 0, returned: 0 }),
+            byOrigin: { utmSource: [], referrerDomain: [] },
           },
         };
       },

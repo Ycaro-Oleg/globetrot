@@ -1079,6 +1079,42 @@ export interface AdminMetricsView {
     readonly verifyEmail: { last7: number; last30: number };
     readonly resetPassword: { last7: number; last30: number };
   };
+  /** The pre-sales counts (#202), without internal and test accounts or entries. */
+  readonly presales: PresalesMetricsView;
+}
+
+/** One value per language (#202): the account's language, or the interest-list entry's. */
+export interface ByLanguage<T> {
+  readonly en: T;
+  readonly 'pt-BR': T;
+}
+
+/** The last 7 days and the 7 days before (#202), each split by language. */
+export interface LastTwoWeeks<T> {
+  readonly last7: ByLanguage<T>;
+  readonly previous7: ByLanguage<T>;
+}
+
+/** Confirmed leads and sign-ups for one `utm_source` or `referrer_domain` (`null`: none sent). */
+export interface PresalesOriginRow extends LastTwoWeeks<{ leads: number; signups: number }> {
+  readonly value: string | null;
+}
+
+/** See `presalesMetricsSchema` for what each count means. */
+export interface PresalesMetricsView {
+  readonly leads: LastTwoWeeks<{ confirmed: number; pending: number; unsubscribed: number }>;
+  readonly signups: LastTwoWeeks<{ total: number; confirmed: number }>;
+  readonly activation: LastTwoWeeks<{
+    measurable: number;
+    activated: number;
+    notYetMeasurable: number;
+  }>;
+  readonly planningIntent: LastTwoWeeks<{ trips: number; withPlan: number }>;
+  readonly weekOneReturn: LastTwoWeeks<{ cohort: number; returned: number }>;
+  readonly byOrigin: {
+    readonly utmSource: PresalesOriginRow[];
+    readonly referrerDomain: PresalesOriginRow[];
+  };
 }
 
 // --- Transactions, time and ids ------------------------------------------------------------------------

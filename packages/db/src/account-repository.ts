@@ -4,6 +4,7 @@ import type { Database } from './client';
 import {
   account,
   accountNotice,
+  accountOrigin,
   aiProposal,
   aiUsage,
   auditEvent,
@@ -67,6 +68,7 @@ export const EXPORT_COVERAGE = {
     account:
       'account.signIn: the provider of each sign-in method, never a password hash or OAuth token',
     session: 'account.sessions: when, from which address and browser; never the token',
+    account_origin: 'account.origin: the campaign tags, referring site and first page at sign-up',
     push_token: 'account.notificationDevices: platform and date; never the token',
     user_preference: 'preferences',
     trip: 'trips: the trips the person owns',
@@ -207,6 +209,18 @@ export function createAccountRepository(executor: Executor) {
           .select()
           .from(userPreference)
           .where(eq(userPreference.userId, userId)),
+        // Where the first visit came from (#202): campaign tags, a host name and a path, no IP address.
+        origin: executor
+          .select({
+            utmSource: accountOrigin.utmSource,
+            utmMedium: accountOrigin.utmMedium,
+            utmCampaign: accountOrigin.utmCampaign,
+            referrerDomain: accountOrigin.referrerDomain,
+            landingPath: accountOrigin.landingPath,
+            createdAt: accountOrigin.createdAt,
+          })
+          .from(accountOrigin)
+          .where(eq(accountOrigin.userId, userId)),
         interest: listAddress
           ? executor
               .select({
@@ -544,6 +558,7 @@ export function createAccountRepository(executor: Executor) {
           signIn: rows.signIn,
           sessions: rows.sessions,
           notificationDevices: rows.devices,
+          origin: rows.origin[0] ?? null,
         },
         preferences: pref ? strip(pref, 'userId') : null,
         trips: trips.map((row) => ({

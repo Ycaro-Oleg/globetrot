@@ -1,6 +1,12 @@
 import { createHash } from 'node:crypto';
-import type { EmailPort, EmailTemplate } from '@globetrot/application';
-import { createCooldown, createPreferencesRepository, schema, type Database } from '@globetrot/db';
+import { interestOriginSchema, type EmailPort, type EmailTemplate } from '@globetrot/application';
+import {
+  createAccountOriginRepository,
+  createCooldown,
+  createPreferencesRepository,
+  schema,
+  type Database,
+} from '@globetrot/db';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@globetrot/domain';
 import {
   DEFAULT_LOCALE,
@@ -92,6 +98,7 @@ export function createAuth(
   { email, onEmailFailure }: AuthDependencies,
 ) {
   const preferences = createPreferencesRepository(db);
+  const origins = createAccountOriginRepository(db);
   const cooldown = createCooldown(db);
 
   /**
@@ -247,6 +254,18 @@ export function createAuth(
               await preferences.createDefaults(created.id, locale, new Date());
             } catch (error) {
               console.error(`could not record the sign-up language (${errorCode(error)})`);
+            }
+            // Where the first visit came from (#202): the sign-up's optional `origin`, with the same rules as the
+            // interest list's. One that breaks them is dropped, never a reason to refuse the sign-up.
+            const origin = interestOriginSchema.safeParse(
+              (context?.body as { origin?: unknown } | undefined)?.origin,
+            );
+            if (origin.success) {
+              try {
+                await origins.record(created.id, origin.data, new Date());
+              } catch (error) {
+                console.error(`could not record the sign-up origin (${errorCode(error)})`);
+              }
             }
           },
         },

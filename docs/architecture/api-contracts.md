@@ -96,7 +96,7 @@ Today:
 | `getReferral` | `POST /v1/me/referral` | The caller's `code` (made the first time), how many friends `joined` and `passCredits` left ([ADR-0029](adr/0029-referrals.md)) |
 | `claimReferral` | `POST /v1/me/referral/claim` | `code`; within 7 days of signing up, never one's own, once. `claimed: false` otherwise |
 | `redeemPassCredit` | `POST /v1/trips/{id}/pass/redeem` | Uses a free pass on one of the caller's trips; `404` without one |
-| `getAdminMetrics` | `GET /v1/admin/metrics` | Counts only (accounts, trips by source, saving, check-ins per week, retention, sharing, paying, and `emailFailures`: confirmation and reset emails not sent, `last7` and `last30` each, from the `email.failed` audit events). Verified accounts in `ADMIN_EMAILS`; everyone else `404` ([ADR-0031](adr/0031-partner-links-and-metrics.md)) |
+| `getAdminMetrics` | `GET /v1/admin/metrics` | Counts only (accounts, trips by source, saving, check-ins per week, retention, sharing, paying, `emailFailures`: confirmation and reset emails not sent, `last7` and `last30` each, from the `email.failed` audit events, and `presales`: [below](#the-pre-sales-counts-presales)). No count includes an internal or test account or entry. Verified accounts in `ADMIN_EMAILS`; everyone else `404` ([ADR-0031](adr/0031-partner-links-and-metrics.md)) |
 | `getInboundAddress` | `POST /v1/me/inbound` | The caller's forwarding `address` (made the first time), or null while forwarding is off ([ADR-0032](adr/0032-bookings-by-email.md)) |
 | (webhook) | `POST /v1/inbound/email` | No session; the `x-inbound-secret` header must match (`401` otherwise). Postmark-compatible body. Answers `{ outcome }`: `proposed`, `unknown-address`, `no-trip`, `not-answered`. `404` while off. Not in the OpenAPI contract: no client calls it |
 | `getTripShare` / `shareTrip` / `unshareTrip` | `GET`/`PUT`/`DELETE /v1/trips/{id}/share` | The trip's public link: `{ slug, showAmounts }`. `PUT` keeps the address when it is on and sets `showAmounts`; `DELETE` ends it for good and works when the account is read-only ([business rules](../product/business-rules.md#sharing-a-trip)) |
@@ -190,7 +190,7 @@ Public routes, registered before the session middleware, for visitors without an
 - `consent`: required and must be `true` (the unchecked box was ticked). Anything else is `422 VALIDATION_FAILED`, field `consent`.
 - `source`: required, `landing` or `itinerary`.
 - `origin`: optional, the first visit's origin. Each field optional, trimmed, 1 to 100 characters (`landing_path` up to 200). `referrer_domain` is a host name only (no scheme, path or query); `landing_path` starts with `/` and has no `?` or `#`. Anything else is `422`.
-- `internal`: optional boolean, `true` from a device marked with `?interno=1`. An entry is also internal when the address is in `ADMIN_EMAILS` or on a reserved test domain (`example.com`, `example.org`, `example.net`, `*.test`, `*.example`, `*.invalid`). Internal entries go through the whole flow and never count.
+- `internal`: optional boolean, `true` from a device marked with `?interno=1`. An entry is also internal when the address is in `ADMIN_EMAILS` or `METRICS_EXCLUDED_EMAILS`, or on a reserved test domain (`example.com`, `example.org`, `example.net`, `*.test`, `*.example`, `*.invalid`). Internal entries go through the whole flow and never count.
 - The text version agreed to is set by the server (the current consent version), not sent by the client.
 
 | Status | Body | When |
@@ -214,6 +214,21 @@ Always `200 { "result": …, "internal": boolean }`; `internal` is `false` unles
 **`POST /v1/leads/unsubscribe`** with `{ "token": "…" }`, or `?token=…` with the form body `List-Unsubscribe=One-Click` (what mail clients send for the `List-Unsubscribe-Post` header). Deletes the entry and keeps only a keyed hash of the address, so the list never emails it again. Always `200 { "result": "unsubscribed" }` for a well-formed token, also when it was already used or is unknown. `422` for a malformed token.
 
 **The links in the emails** point at web pages (#192), never at the API: `{web origin}/list/confirm?token=…` and `{web origin}/list/unsubscribe?token=…`, plus `lang=en|pt-BR`. Each page shows a button: the confirm page's calls `POST /v1/leads/confirm`, the unsubscribe page's calls `POST /v1/leads/unsubscribe`, so a link scanner opening a page confirms or unsubscribes nobody. The `List-Unsubscribe` header points at `{web origin}/v1/leads/unsubscribe?token=…` (proxied to the API) for one-click unsubscribing from the mail client.
+
+### The pre-sales counts (`presales`)
+
+Part of `GET /v1/admin/metrics` (#202, [ADR-0031](adr/0031-partner-links-and-metrics.md)). Numbers only: no email, name or trip content. Each count except `byOrigin` has the shape `{ last7: { en, "pt-BR" }, previous7: { en, "pt-BR" } }`: the last 7 days and the 7 days before, split by the account's language (its preference, else `en`) or the entry's. Percentages are the client's to work out from the numerator and denominator given.
+
+| Field | What |
+|---|---|
+| `leads` | `confirmed`: interest-list entries confirmed in the period (metric 3). `pending`: entries made in the period and not confirmed (unconfirmed entries are deleted after 7 days, so `previous7` shows only what the sweep has not reached). `unsubscribed`: unsubscribes in the period, from the `interest.unsubscribe` audit events, which carry the language and `internal` since #202 (older ones are not counted) |
+| `signups` | `total`: accounts made in the period; `confirmed`: of those, the ones with a confirmed email (metric 5) |
+| `activation` | Confirmed accounts made in the period (metric 6). `measurable`: at least 7 days old; `activated`: of those, the ones that created a trip within 7 days of signing up (the trip's row or its `trip.create` audit event); `notYetMeasurable`: younger than 7 days, so `last7` is always "not yet measurable" |
+| `planningIntent` | `trips`: trips created in the period, by the owner's language; `withPlan`: of those, the ones with at least one cost or a savings goal: an amount set aside or a monthly amount, on the trip or for anyone on a trip planned together (metric 7) |
+| `weekOneReturn` | `cohort`: accounts that signed up 7 to 14 days ago (`last7`) or 14 to 21 days ago (`previous7`); `returned`: of those, the ones that came back between day 2 and day 7 (metric 8). Day 1 is the UTC calendar day of sign-up. "Came back" is a session started, or a change of theirs in the audit log (`actor_kind` `user`), on another day than the sign-up day: from the start of day 2 to the end of day 7. Signing out deletes a session row, so the audit log is what keeps most returns |
+| `byOrigin` | `utmSource` and `referrerDomain`: the 20 largest groups of each, largest first, as `{ value, last7, previous7 }` with `{ leads, signups }` per language. `leads` are confirmed entries (their own origin), `signups` are accounts made (the `origin` sent with the sign-up, [authentication](authentication.md#the-sign-up-origin)). `value` is `null` for "none sent" (metric 2) |
+
+**Internal and test accounts never count**, here or anywhere else in the endpoint: an address in `ADMIN_EMAILS`, one listed in `METRICS_EXCLUDED_EMAILS` (an exact address or `*@domain`, [configuration](../engineering/configuration.md)), or one on a reserved test domain (`example.com`, `example.org`, `example.net`, `*.test`, `*.example`, `*.invalid`). Interest-list entries sent with `internal: true` never count either. The rule runs inside the SQL (`internalAddressSql` in `packages/db/src/metrics-repository.ts`, the twin of `isInternalAddress` in `packages/domain`), so no address leaves the database. Counts that start from a trip, a payment or an audit event leave out the internal accounts' ids. An unsubscribed entry is gone, so its `internal` is decided when it unsubscribes.
 
 ### Idempotency (mutations)
 

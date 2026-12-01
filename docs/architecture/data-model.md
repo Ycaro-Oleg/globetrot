@@ -1,6 +1,6 @@
 # Data model and migrations
 
-Status: **built: 56 tables in 33 migrations (`0000_extensions` to `0032_interest_list`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
+Status: **built: 49 tables in 35 migrations (`0000_extensions` to `0034_account_origin`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
 
 ## Where things live
 
@@ -66,6 +66,8 @@ Every table, in the order it was introduced. `pnpm --filter @globetrot/db genera
 | `miles_balance`, `trip_miles` | `0030_miles` | `schema/budget.ts` | Miles per programme, and miles put towards a trip | the person | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `inbound_address` | `0031_inbound_address` | `schema/assistant.ts` | Each account's private address for forwarding bookings | `user_id` | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `interest_list_entry`, `interest_list_suppression`, `interest_email_day` | `0032_interest_list` | `schema/interest.ts` | The interest list: addresses, unsubscribed hashes and the daily email count | nobody's account | [below](#interest-list) |
+| `push_token` | `0033_push_token` | `schema/push.ts` | Devices that may receive the person's push notifications | `user_id` | [below](#notification-devices) |
+| `account_origin` | `0034_account_origin` | `schema/origin.ts` | Where an account's first visit came from, sent with the sign-up | `user_id` | [below](#account-origin) |
 
 `0000_extensions` enables `postgis`, `pg_trgm` and `unaccent` and creates no table. Not built as tables: map pins and their connections (a stop's spots are jsonb on `destination`, a leg is the stop's `leg_mode`), a places table (search uses Geoapify and a built-in city index, [ADR-0003](adr/0003-map-stack.md)), exchange-rate records (a cost keeps its own provenance), XP and ranks.
 
@@ -284,7 +286,7 @@ Migration `0032_interest_list`. Rules: [business rules](../product/business-rule
 | `interest_list_suppression` | Addresses that unsubscribed | `email_hash` (primary key: HMAC-SHA256 of the address with a key derived from `BETTER_AUTH_SECRET`, not reversible), `unsubscribed_at`. A join whose hash is here sends nothing |
 | `interest_email_day` | Confirmation emails per UTC day, for the daily ceiling (`INTEREST_LIST_DAILY_EMAILS`) | `day` (primary key), `sent` |
 
-- Audit (`audit_event`, `actor_kind` `visitor`, `entity_type` `interest_list_entry`): `interest.join` and `interest.rejoin` (`source`, whether an email went out), `interest.confirm`, `interest.unsubscribe`. Never the address.
+- Audit (`audit_event`, `actor_kind` `visitor`, `entity_type` `interest_list_entry`): `interest.join` and `interest.rejoin` (`source`, whether an email went out), `interest.confirm`, `interest.unsubscribe` (the entry's `locale` and whether it was `internal`, since #202, because the entry is gone and the dashboard still counts unsubscribes by language). Never the address.
 
 ## Notification devices
 
@@ -293,6 +295,14 @@ Migration `0033_push_token`. [ADR-0039](adr/0039-native-clients-bearer-sessions.
 | Table | What | Rules |
 |---|---|---|
 | `push_token` | Devices that may receive the person's push notifications | `token` (primary key, the Expo push token, 10 to 255 characters; a device identifier, never logged, audited or exported), `user_id` (cascade, indexed), `platform` (`android`, `ios`), `created_at`, `seen_at` (refreshed on each registration). A token registered by another account moves to it. The export lists the devices (platform, date) without the token |
+
+## Account origin
+
+Migration `0034_account_origin` (#202). Rules: [business rules](../product/business-rules.md#privacy-applies-from-day-one), [authentication](authentication.md#the-sign-up-origin).
+
+| Table | What | Rules |
+|---|---|---|
+| `account_origin` | Where an account's first visit came from | `user_id` (primary key, cascade), `utm_source`, `utm_medium`, `utm_campaign`, `referrer_domain` (host name only, lower case), `landing_path` (no query string), `created_at`. Written once, at sign-up, from the optional `origin` the sign-up sends (the same rules as an interest-list entry's); never changed afterwards. No row when nothing was sent. **No IP address and no full URL.** Exported with the account (`account.origin`) and deleted with it. The dashboard groups sign-ups by `utm_source` and `referrer_domain` ([ADR-0031](adr/0031-partner-links-and-metrics.md)) |
 
 ## Extensions
 
