@@ -101,7 +101,7 @@ Today:
 | (webhook) | `POST /v1/inbound/email` | No session; the `x-inbound-secret` header must match (`401` otherwise). Postmark-compatible body. Answers `{ outcome }`: `proposed`, `unknown-address`, `no-trip`, `not-answered`. `404` while off. Not in the OpenAPI contract: no client calls it |
 | `getTripShare` / `shareTrip` / `unshareTrip` | `GET`/`PUT`/`DELETE /v1/trips/{id}/share` | The trip's public link: `{ slug, showAmounts }`. `PUT` keeps the address when it is on and sets `showAmounts`; `DELETE` ends it for good and works when the account is read-only ([business rules](../product/business-rules.md#sharing-a-trip)) |
 | `getSharedTrip` | `GET /v1/shared/{slug}` | **No session.** Title, the owner's interface language (`locale`, for the social card), start month, nights, stops (name, country, nights, coordinates), the savings status, progress and ready month, and amounts only when shared. Unknown, malformed, stopped or archived all answer `404` |
-| `joinInterestList` | `POST /v1/leads` | **No session.** The interest list ([ADR-0037](adr/0037-interest-list.md), [contract below](#the-interest-list-v1leads)). Always `202 { accepted: true }` for a valid request, whatever the address's state; `422` without `consent: true`; `429` per client address |
+| `joinInterestList` | `POST /v1/leads` | **No session.** The interest list ([ADR-0037](adr/0037-interest-list.md), [contract below](#the-interest-list-v1leads)). Always `202 { accepted: true }` for a valid request, whatever the address's state; `404` while `FEATURE_INTEREST_LIST` is not `true`; `422` without `consent: true`; `429` per client address |
 | `confirmInterest` | `POST /v1/leads/confirm` | **No session.** `token` from the confirmation link. `{ result, internal }`, `result` one of `confirmed`, `already_confirmed`, `expired`, `not_found` |
 | `leaveInterestList` | `POST /v1/leads/unsubscribe` | **No session.** `token` from any list email, in the JSON body or the `token` query parameter (RFC 8058 one-click: a form body `List-Unsubscribe=One-Click`). Always `{ result: "unsubscribed" }` for a well-formed token, also the second time |
 | (webhook) | `POST /v1/webhooks/stripe` | Stripe's events, trusted only by the `Stripe-Signature` over the raw body (no session). `400` for a bad or old signature, `500` so Stripe retries, `200` otherwise, `404` while Stripe is off. Not in the OpenAPI contract: no client calls it ([stripe](../integrations/stripe.md#how-it-is-built)) |
@@ -164,7 +164,7 @@ Preference rules: `locale` is a supported language (`en`, `pt-BR`, exact case); 
 
 ### The interest list (`/v1/leads`)
 
-Public routes, registered before the session middleware, for visitors without an account ([ADR-0037](adr/0037-interest-list.md), [business rules](../product/business-rules.md#interest-list)). The `Origin` check applies as for every state-changing request.
+Public routes, registered before the session middleware, for visitors without an account ([ADR-0037](adr/0037-interest-list.md), [business rules](../product/business-rules.md#interest-list)). The `Origin` check applies as for every state-changing request. Joining is open only while the API's `FEATURE_INTEREST_LIST` is exactly `true` ([configuration](../engineering/configuration.md#api-appsapi), #221); confirm and unsubscribe answer either way, so emails already sent keep working.
 
 **`POST /v1/leads`**
 
@@ -196,6 +196,7 @@ Public routes, registered before the session middleware, for visitors without an
 | Status | Body | When |
 |---|---|---|
 | `202` | `{ "accepted": true }` | Every valid request: a new address, a repeat, an address already confirmed, one that unsubscribed, or one whose confirmation emails are capped. The answer and its timing never say which. The email, when one is due, is sent in the background |
+| `404` | problem `NOT_FOUND` | The list is closed (`FEATURE_INTEREST_LIST` is not `true`): answered before the body is read, nothing is stored or sent |
 | `422` | problem `VALIDATION_FAILED` | A field above is missing or invalid; `errors` names the field |
 | `429` | problem `RATE_LIMITED`, `Retry-After` | Too many requests from the client address (the address is only counted in memory, never stored) |
 | `403` | problem `INVALID_ORIGIN` | An untrusted `Origin` |
