@@ -17,11 +17,11 @@ ADRs 0010 to 0012 were written after the work they describe (#53 to #61), which 
 | [0005](0005-authentication.md) | Authentication with Better Auth | Accepted |
 | [0006](0006-api-and-application-layer.md) | REST/OpenAPI API over a shared application layer | Accepted |
 | [0007](0007-ai-provider-abstraction.md) | Provider-agnostic AI with structured, approvable proposals | Accepted; provider and library superseded by 0016 |
-| [0008](0008-internationalization.md) | ICU-based internationalization | Accepted |
+| [0008](0008-internationalization.md) | ICU-based internationalization; since 2026-11-30 the language is detected (browser, then country) instead of locale-prefixed marketing URLs | Accepted (later change by the owner, 2026-11-30) |
 | [0009](0009-git-workflow.md) | GitFlow-lite with convention-based protection | Accepted (the repository is public since 2026-11-26; rulesets not enabled yet) |
 | [0010](0010-web-proxies-the-api.md) | The web app proxies the API so the session cookie is first-party | Accepted |
 | [0011](0011-idempotency-audit-and-units-of-work.md) | Mutations are one transaction with their audit event and idempotency record | Accepted |
-| [0012](0012-email-delivery-and-verified-sign-in.md) | Email through a port and SMTP, and a verified address for password sign-in | Accepted (verified-email policy confirmed by the owner) |
+| [0012](0012-email-delivery-and-verified-sign-in.md) | Email through a port and SMTP, and a verified address for password sign-in | Accepted (verified-email policy confirmed by the owner; without a stored or chosen language, an email follows the detected one since 2026-11-30) |
 | [0013](0013-community.md) | The community: snapshots, a visibility rule shared by domain and SQL, and moderation by reports | Accepted |
 | [0014](0014-photos-and-storage.md) | Photos: S3-compatible storage, metadata cut out without decoding, served behind the API | Accepted |
 | [0015](0015-account-export-and-deletion.md) | Account export and deletion, and deleting archived trips | Accepted |
@@ -49,3 +49,4 @@ ADRs 0010 to 0012 were written after the work they describe (#53 to #61), which 
 | [0037](0037-interest-list.md) | An interest list with double opt-in: email, language and visit origin only, 7 days unconfirmed, a keyed hash after unsubscribing | Accepted |
 | [0038](0038-destination-photos-pexels-and-wikipedia.md) | Destination photos: Pexels for the cover, the Explore gallery and the stops; Wikipedia for notable places near each stop with their own photo; hotlinked, credited, a day in memory | Accepted |
 | [0039](0039-native-clients-bearer-sessions.md) | Native apps call the API through the web origin with a signed bearer session token, a language header, a public client config and registered push tokens | Accepted |
+| [0040](0040-push-notifications.md) | Push notifications through Expo Push: the weekly nudge, the free week ending, the trip countdown and someone joining, in the account's language, under the account's settings | Accepted |

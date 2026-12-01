@@ -11,17 +11,20 @@ import {
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LocaleProvider } from '../lib/i18n';
+import { configureForeground, pathOf } from '../lib/notifications';
 import { SessionProvider, useSession } from '../lib/session';
 import { ThemeProvider, useTheme } from '../lib/theme';
 
 void SplashScreen.preventAutoHideAsync();
+configureForeground();
 
 function Navigation() {
   const theme = useTheme();
@@ -38,6 +41,12 @@ function Navigation() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
+  // A tap on a notification opens the screen it names, once signed in.
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!ready || status !== 'signedIn' || !response) return;
+    router.push(pathOf(response.notification.request.content.data) as '/(tabs)');
+  }, [ready, status, response]);
   if (!ready) return null;
   return (
     <>
