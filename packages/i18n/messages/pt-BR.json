@@ -92,7 +92,7 @@
     "data": {
       "title": "Seus dados",
       "exportTitle": "Baixar seus dados",
-      "exportBody": "Um arquivo JSON com sua conta, configurações, viagens (paradas, custos, poupança, listas, roteiros por dia), vistos, posts e comentários da comunidade, a lista das suas fotos e o seu próprio histórico. Nunca inclui sua senha.",
+      "exportBody": "Um arquivo JSON com sua conta e seus acessos, configurações, as viagens que você criou (paradas, custos, poupança, listas, roteiros por dia, selos, links), sua parte, poupança e milhas nas viagens que você divide, vistos, posts e comentários da comunidade, a lista das suas fotos, o Pip, seu plano e créditos e o seu próprio histórico. Nunca inclui sua senha nem dados de outras pessoas.",
       "exportAction": "Baixar (JSON)",
       "deleteTitle": "Excluir sua conta",
       "deleteBody": "Exclui sua conta e tudo o que há nela, para sempre. Não dá para desfazer.",
