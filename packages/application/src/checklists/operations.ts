@@ -1,16 +1,13 @@
 import {
-  milestones,
-  recordStamps,
-  toLocalDate,
-  tripDays,
+  earnedStamps,
+  MILESTONES,
   type ChecklistGroup,
-  type TripStop,
+  type MilestoneKey,
 } from '@globetrot/domain';
 import { z } from 'zod';
-import { planOf } from '../budget/operations';
 import { NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
-import type { ChecklistItemRecord, Ports, Transaction } from '../ports';
+import type { ChecklistItemRecord, Ports, Transaction, TripRecord } from '../ports';
 import { loadTripFor } from '../trips/operations';
 import { tripIdSchema } from '../trips/schemas';
 import {
@@ -20,81 +17,47 @@ import {
   updateChecklistItemFields,
   type ChecklistView,
 } from './schemas';
+import { readinessOf, recordNewStamps, recordStampsBefore, type TripReadiness } from './stamps';
 
 type ReadPorts = Pick<
   Ports,
   'trips' | 'checklist' | 'destinations' | 'expenses' | 'savings' | 'dayPlaces' | 'clock'
 >;
 
-/** The lists of a trip and the readiness stamps, derived by the same domain rules the tests cover. */
-async function checklistOf(
-  deps: Pick<ReadPorts, 'checklist' | 'destinations' | 'expenses' | 'savings' | 'dayPlaces'>,
-  trip: Parameters<typeof planOf>[0],
-  now: Date,
-): Promise<ChecklistView> {
-  const [items, destinations, expenses, savings, dayPlaces] = await Promise.all([
-    deps.checklist.listByTrip(trip.id),
-    deps.destinations.listByTrip(trip.id),
-    deps.expenses.listByTrip(trip.id),
-    deps.savings.find(trip.id),
-    deps.dayPlaces.listByTrip(trip.id),
-  ]);
-  // Each scheduled place sits on the stop of its day, so "every day has a plan" reads the day plan.
-  const route = destinations.map((d) => ({
-    id: d.id,
-    nights: d.nights,
-    state: 'planned' as const,
-  }));
-  const days = tripDays({ startDate: null, stops: route.map((stop) => ({ ...stop, places: [] })) });
-  const stops: TripStop[] = route.map((stop) => ({
-    ...stop,
-    places: dayPlaces
-      .filter((place) => place.day !== null && days[place.day - 1]?.stopId === stop.id)
-      .map((place) => ({ id: place.id, day: place.day, done: false })),
-  }));
-  const plan = planOf(trip, expenses, savings, {
-    stops,
-    checklist: items.map((item) => ({
-      id: item.id,
-      group: item.group as ChecklistGroup,
-      done: item.done,
-    })),
-  });
+/**
+ * The lists and the stamps as the screens show them: a stamp on record stays earned for good, with the day it was
+ * first earned, even when its condition no longer holds; one the trip meets now is earned too.
+ */
+function toChecklistView(
+  readiness: TripReadiness,
+  firstTime: readonly MilestoneKey[] = [],
+): ChecklistView {
   return {
-    items: items.map((item) => ({
+    items: readiness.items.map((item) => ({
       id: item.id,
       group: item.group as ChecklistGroup,
       label: item.label,
       done: item.done,
     })),
-    readiness: milestones(plan, toLocalDate(now.toISOString().slice(0, 10))),
-    firstTime: [],
+    readiness: earnedStamps(readiness.current, readiness.stamps),
+    earnedOn: Object.fromEntries(
+      MILESTONES.map((key) => [key, readiness.stamps[key] ?? null]),
+    ) as ChecklistView['earnedOn'],
+    firstTime: [...firstTime],
   };
 }
 
 /**
  * The lists after a change, and the stamps it earned for the very first time: those are recorded now with today's
- * date, so a stamp that comes off and back is never celebrated twice.
+ * date, so a stamp is never celebrated twice.
  */
 async function checklistAfterChange(
   tx: Pick<Transaction, 'checklist' | 'destinations' | 'expenses' | 'savings' | 'dayPlaces'>,
-  trip: Parameters<typeof planOf>[0],
+  trip: TripRecord,
   now: Date,
 ): Promise<ChecklistView> {
-  const view = await checklistOf(tx, trip, now);
-  const today = toLocalDate(now.toISOString().slice(0, 10));
-  const recorded = Object.fromEntries(
-    (await tx.checklist.stamps(trip.id)).map((stamp) => [
-      stamp.milestone,
-      toLocalDate(stamp.earnedOn),
-    ]),
-  );
-  const { newlyEarned } = recordStamps(view.readiness, recorded, today);
-  await tx.checklist.addStamps(
-    trip.id,
-    newlyEarned.map((milestone) => ({ milestone, earnedOn: today })),
-  );
-  return { ...view, firstTime: newlyEarned };
+  const after = await recordNewStamps(tx, trip, now);
+  return toChecklistView(after, after.newlyEarned);
 }
 
 export function createGetChecklist(deps: ReadPorts) {
@@ -105,7 +68,8 @@ export function createGetChecklist(deps: ReadPorts) {
     output: checklistSchema,
     async handler(actor, input) {
       const trip = await loadTripFor(deps.trips, actor, input.tripId, 'view');
-      return checklistOf(deps, trip, deps.clock.now());
+      // Reading never records: the changes that earn a stamp record it.
+      return toChecklistView(await readinessOf(deps, trip, deps.clock.now()));
     },
   });
 }
@@ -131,6 +95,7 @@ export function createAddChecklistItems(deps: WritePorts) {
             },
           ]);
         }
+        await recordStampsBefore(tx, trip, now);
         await tx.checklist.insertMany(
           input.items.map((item, index) => ({
             id: deps.ids.newId(),
@@ -183,6 +148,7 @@ export function createUpdateChecklistItem(deps: WritePorts) {
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         await loadOwnedItem(tx, trip.id, input.itemId);
+        await recordStampsBefore(tx, trip, now);
         await tx.checklist.update(
           input.itemId,
           {
@@ -222,6 +188,7 @@ export function createDeleteChecklistItem(deps: WritePorts) {
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         await loadOwnedItem(tx, trip.id, input.itemId);
+        await recordStampsBefore(tx, trip, now);
         await tx.checklist.delete(input.itemId);
         await tx.audit.record({
           id: deps.ids.newId(),

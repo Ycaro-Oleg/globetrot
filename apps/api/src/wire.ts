@@ -2,6 +2,7 @@ import { createHash, createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
 import {
   createApplication,
   createInboundEmail,
+  createNotifier,
   createInterestList,
   createPaymentEvents,
   createSharedTrips,
@@ -33,11 +34,13 @@ import {
   createInterestListStore,
   createSavingsRepository,
   createPreferencesRepository,
+  createPushRepository,
   createTripRepository,
   createUnitOfWork,
   schema,
   type Database,
 } from '@globetrot/db';
+import { createExpoPush } from '@globetrot/push';
 import { isInternalAddress, uuidV7 } from '@globetrot/domain';
 import { getIP } from 'better-auth/api';
 import { eq, sql } from 'drizzle-orm';
@@ -209,6 +212,17 @@ export function createServices(
         ? { near: async () => null }
         : createWikipediaPlaces(config.wikimediaUserAgent)),
     rateLimiter: createMemoryRateLimiter(),
+    // Pushes to the phone app (ADR-0040), e.g. "someone joined your trip". None in tests: nothing goes out.
+    ...(config.nodeEnv === 'test'
+      ? {}
+      : {
+          notifier: createNotifier({
+            push: createExpoPush(
+              config.expoAccessToken ? { accessToken: config.expoAccessToken } : {},
+            ),
+            devices: createPushRepository(db),
+          }),
+        }),
     // The internal dashboard (ADR-0031): only the addresses in ADMIN_EMAILS, with a verified email.
     admins: {
       async isAdmin(userId: string) {
@@ -245,6 +259,8 @@ export function createServices(
     auth: toAuthService(auth),
     leads: {
       list: interestList,
+      // Off until the owner switches the list on (FEATURE_INTEREST_LIST, with the web's form): joining answers 404.
+      joinOpen: config.interestList.open,
       allow: (request, bucket, perMinute) =>
         leadLimiter.consume(
           `leads:${bucket}:${getIP(request, auth.options) ?? 'unknown'}`,

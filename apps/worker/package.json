@@ -16,6 +16,7 @@
     "@globetrot/application": "workspace:*",
     "@globetrot/db": "workspace:*",
     "@globetrot/mailer": "workspace:*",
+    "@globetrot/push": "workspace:*",
     "@globetrot/storage": "workspace:*"
   },
   "devDependencies": {

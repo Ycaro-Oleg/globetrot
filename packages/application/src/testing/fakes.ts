@@ -271,6 +271,7 @@ export function createFakePorts(options: FakeOptions = {}) {
         homePoint: null,
         pipOptIn: false,
         weeklyReminder: true,
+        tripNotifications: true,
         pipLook: { hat: 'straw', outfit: 'none', bag: 'trolley', bagColor: 'amber' },
         pipName: null,
       };
@@ -287,6 +288,7 @@ export function createFakePorts(options: FakeOptions = {}) {
         homePoint: patch.homePoint === undefined ? current.homePoint : patch.homePoint,
         pipOptIn: patch.pipOptIn ?? current.pipOptIn,
         weeklyReminder: patch.weeklyReminder ?? current.weeklyReminder,
+        tripNotifications: patch.tripNotifications ?? current.tripNotifications,
         pipLook: patch.pipLook ?? current.pipLook,
         pipName: patch.pipName === undefined ? current.pipName : patch.pipName,
       };

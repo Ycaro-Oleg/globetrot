@@ -1152,9 +1152,10 @@
     "visasEmpty": "No visas yet. Mark a stop as visited on the map to stamp its country.",
     "stampsTitle": "This trip’s stamps",
     "stampsCount": "{earned, number} of {total, number}",
-    "stampHelp": "Stamps mark planning milestones, never money spent. They follow what the trip has today, so one can come off again.",
+    "stampHelp": "Stamps mark planning milestones, never money spent. Once earned, a stamp stays, with the day you earned it, even if the trip changes later.",
     "stampLocked": "Not yet",
     "stampEarnedLabel": "{name}: earned",
+    "stampEarnedOnLabel": "{name}: earned on {date}",
     "stampLockedLabel": "{name}: not yet",
     "celebrationKicker": "Stamp earned",
     "celebrationTitle": "Stamped.",
@@ -2461,7 +2462,9 @@
       "legal": "Legal",
       "terms": "Terms of use",
       "privacy": "Privacy policy",
-      "version": "Version {version}"
+      "version": "Version {version}",
+      "weekly": "Weekly saving reminder",
+      "tripNotices": "Trip countdown and someone joining"
     },
     "illustrations": {
       "nights": "{count, plural, one {# night} other {# nights}}",
@@ -2476,6 +2479,24 @@
       "stampMoney": "Money",
       "stampBag": "Bag",
       "passport": "Passport"
+    }
+  },
+  "push": {
+    "weekly": {
+      "title": "Time to put some money aside",
+      "body": "A small amount this week keeps {trip} on track. Check in to keep your streak."
+    },
+    "trialEnding": {
+      "title": "Your free week ends soon",
+      "body": "{days, plural, one {# day left} other {# days left}} with everything unlocked. See the plans to keep it."
+    },
+    "countdown": {
+      "title": "{days, plural, =1 {Tomorrow you leave for {trip}} other {# days to {trip}}}",
+      "body": "{days, plural, =1 {Check your list and your documents. Have a great trip!} other {Take a look at your list and what is still to book.}}"
+    },
+    "memberJoined": {
+      "title": "Someone joined {trip}",
+      "body": "You are planning it together now. Open the trip to see who is in."
     }
   }
 }

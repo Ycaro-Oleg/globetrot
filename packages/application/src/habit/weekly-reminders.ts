@@ -3,6 +3,7 @@ import { SUPPORTED_LOCALES, type SupportedLocale } from '@globetrot/i18n';
 import { providerStop, reportFailure, type BatchStop } from '../email/batch';
 import { emailErrorCode, type EmailPort, type EmailSendFailure } from '../email/templates';
 import type { Clock } from '../ports';
+import type { Notifier } from '../notifications/notifier';
 
 export interface WeeklyTarget {
   readonly userId: string;
@@ -38,6 +39,8 @@ export function createWeeklyReminders(deps: {
   readonly clock: Clock;
   readonly appUrl: string;
   readonly onFailure?: (failure: EmailSendFailure) => Promise<void> | void;
+  /** Also a push to the person's phones (ADR-0040), after the email went out. */
+  readonly notifier?: Notifier;
 }) {
   const todayUrl = new URL('/app/today', deps.appUrl).toString();
   return {
@@ -69,6 +72,11 @@ export function createWeeklyReminders(deps: {
             },
           });
           sent += 1;
+          await deps.notifier?.notify([target.userId], {
+            kind: 'weekly',
+            values: { trip: target.tripTitle ?? '' },
+            path: '/(tabs)',
+          });
         } catch (error) {
           failed += 1;
           const code = emailErrorCode(error);

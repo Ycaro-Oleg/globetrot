@@ -1,3 +1,4 @@
+import type { Notifier } from './notifications/notifier';
 import type {
   PostAudience,
   PostKind,
@@ -116,6 +117,8 @@ export interface PreferencesRecord {
   readonly homePoint: { readonly latitude: number; readonly longitude: number } | null;
   readonly pipOptIn: boolean;
   readonly weeklyReminder: boolean;
+  /** Push notifications about the trips (ADR-0040). */
+  readonly tripNotifications: boolean;
   /** The person's Pip: hat, outfit, bag and bag colour (values from the domain's lists). */
   readonly pipLook: { hat: string; outfit: string; bag: string; bagColor: string };
   /** Pip's name as the person chose it, or null for "Pip". */
@@ -136,6 +139,7 @@ export interface PreferencesPatch {
   readonly homePoint?: { readonly latitude: number; readonly longitude: number } | null | undefined;
   readonly pipOptIn?: boolean | undefined;
   readonly weeklyReminder?: boolean | undefined;
+  readonly tripNotifications?: boolean | undefined;
   readonly pipLook?: { hat: string; outfit: string; bag: string; bagColor: string } | undefined;
   readonly pipName?: string | null | undefined;
 }
@@ -1152,4 +1156,6 @@ export interface Ports {
   readonly photos: PhotoSearchPort;
   readonly notablePlaces: NotablePlacesPort;
   readonly rateLimiter: RateLimiter;
+  /** Pushes to the people's phones (ADR-0040); absent where nothing sends them (tests, tools). */
+  readonly notifier?: Notifier;
 }

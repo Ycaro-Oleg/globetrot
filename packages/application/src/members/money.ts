@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type { Ports, TripRecord } from '../ports';
-import { planOf } from '../budget/operations';
+import { planOf } from '../budget/plan';
 import { moneySchema, nonNegativeAmountSchema } from '../budget/schemas';
 import { loadOwnedTrip, loadTripFor } from '../trips/operations';
 import { tripIdSchema } from '../trips/schemas';

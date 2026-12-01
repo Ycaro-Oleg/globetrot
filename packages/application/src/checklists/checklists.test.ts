@@ -73,7 +73,7 @@ describe('checklists', () => {
     expect((await app.getChecklist.execute(as(ana), { tripId: trip.id })).firstTime).toEqual([]);
   });
 
-  it('earns "all done" when every item is checked, and loses it when one is added', async () => {
+  it('earns "all done" when every item is checked, and keeps it when one is added', async () => {
     const { app, trip } = await setup();
     const added = await app.addChecklistItems.execute(as(ana), {
       tripId: trip.id,
@@ -89,7 +89,9 @@ describe('checklists', () => {
       tripId: trip.id,
       items: [{ group: 'packing', label: 'Umbrella' }],
     });
-    expect(more.readiness.check).toBe(false);
+    // A stamp is never taken back, and never announced twice.
+    expect(more.readiness.check).toBe(true);
+    expect(more.firstTime).toEqual([]);
   });
 
   it('renames and removes an item', async () => {

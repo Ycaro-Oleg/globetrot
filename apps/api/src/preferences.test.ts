@@ -81,6 +81,7 @@ describe('/v1/me/preferences', () => {
       homePoint: null,
       pipOptIn: false,
       weeklyReminder: true,
+      tripNotifications: true,
       pipLook: { hat: 'straw', outfit: 'none', bag: 'trolley', bagColor: 'amber' },
       pipName: null,
     });
@@ -103,6 +104,7 @@ describe('/v1/me/preferences', () => {
       homePoint: null,
       pipOptIn: false,
       weeklyReminder: true,
+      tripNotifications: true,
       pipLook: { hat: 'straw', outfit: 'none', bag: 'trolley', bagColor: 'amber' },
       pipName: null,
     });

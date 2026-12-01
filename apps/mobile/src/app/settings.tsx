@@ -64,12 +64,19 @@ export default function Settings() {
   const queryClient = useQueryClient();
   const [currency, setCurrency] = useState('USD');
   const [notifications, setNotifications] = useState(false);
+  const [weekly, setWeekly] = useState(true);
+  const [tripNotices, setTripNotices] = useState(true);
   const [confirm, setConfirm] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void api.GET('/v1/me/preferences').then(({ data }) => data && setCurrency(data.currency));
+    void api.GET('/v1/me/preferences').then(({ data }) => {
+      if (!data) return;
+      setCurrency(data.currency);
+      setWeekly(data.weeklyReminder);
+      setTripNotices(data.tripNotifications);
+    });
     void permissionGranted().then(setNotifications);
   }, [api]);
 
@@ -77,6 +84,8 @@ export default function Settings() {
     locale?: 'en' | 'pt-BR';
     currency?: string;
     theme?: 'day' | 'red-eye' | 'system';
+    weeklyReminder?: boolean;
+    tripNotifications?: boolean;
   }) => api.PATCH('/v1/me/preferences', { body });
 
   const exportData = async () => {
@@ -148,6 +157,30 @@ export default function Settings() {
           onPress={() => {
             if (notifications) void forgetPushToken(api).then(() => setNotifications(false));
             else void enableNotifications(api).then((o) => setNotifications(o === 'granted'));
+          }}
+        />
+        <Choice
+          label={t('weekly')}
+          value={weekly ? 'on' : 'off'}
+          options={[
+            { value: 'on', label: t('notificationsOn') },
+            { value: 'off', label: t('notificationsOff') },
+          ]}
+          onChange={(next) => {
+            setWeekly(next === 'on');
+            void save({ weeklyReminder: next === 'on' });
+          }}
+        />
+        <Choice
+          label={t('tripNotices')}
+          value={tripNotices ? 'on' : 'off'}
+          options={[
+            { value: 'on', label: t('notificationsOn') },
+            { value: 'off', label: t('notificationsOff') },
+          ]}
+          onChange={(next) => {
+            setTripNotices(next === 'on');
+            void save({ tripNotifications: next === 'on' });
           }}
         />
       </Card>

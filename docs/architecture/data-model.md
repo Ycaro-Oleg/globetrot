@@ -107,7 +107,8 @@ Migrations `0004_user_preferences`, `0005_theme_and_motion_preferences`, `0013_h
 | `pip_opt_in` | Whether the person asked for Pip's suggestions (onboarding), default false. Pip itself stays behind `FEATURE_PIP` |
 | `pip_hat`, `pip_outfit`, `pip_bag`, `pip_bag_color` | The person's Pip look ("My Pip"). Not null, defaults from `DEFAULT_PIP_LOOK` (straw hat, no outfit, amber trolley), each CHECKed against its domain list (`PIP_HATS`, `PIP_OUTFITS`, `PIP_BAGS`, `PIP_BAG_COLORS`). Read through `toPipLook`, so an unknown value falls back to the default for that part |
 | `pip_name` | The name the person gave their Pip: trimmed, 1 to 16 characters, or null (shown as "Pip") |
-| `weekly_reminder` | Whether the weekly saving reminder email goes out (migration `0028_weekly_checkin`, [ADR-0026](adr/0026-saving-habit-and-countdown.md)), default true. Turned off in Settings |
+| `weekly_reminder` | Whether the weekly saving reminder email goes out (migration `0028_weekly_checkin`, [ADR-0026](adr/0026-saving-habit-and-countdown.md)), default true. Turned off in Settings. The weekly push follows it too ([ADR-0040](adr/0040-push-notifications.md)) |
+| `trip_notifications` | Whether the phone app gets pushes about the trips: the countdown and someone joining (migration `0034_push_notifications`, [ADR-0040](adr/0040-push-notifications.md)), default true. Turned off in the app's Settings |
 
 - **Independent by construction.** Nothing derives one column from another, and the update writes only the columns it is given (`INSERT ... ON CONFLICT DO UPDATE SET <given columns>`). Choosing Portuguese cannot move the currency or the country.
 - **The row is created at sign-up** with the language the person was using: the `globetrot_locale` cookie when they chose one (or the native app's `X-Globetrot-Locale` header), else the language detected from the sign-up request ([`authentication.md`](authentication.md#the-sign-up-language)). If it is missing (the hook failed, or an account predates #58), `getPreferences` answers with the defaults and the first save creates the row.
@@ -179,7 +180,7 @@ Migration `0008_checklists`. `checklist_item` references `trip` with `ON DELETE 
 - `group` is CHECKed against the domain list (`CHECKLIST_GROUPS`: documents, money, bookings, packing). `label` is trimmed, 1 to 120 characters. `done` defaults to false.
 - Items keep the order they were added (`created_at`, then `id`). A batch add spaces its items one millisecond apart so they keep their order.
 - A trip keeps at most 100 items (enforced by the application, `CHECKLIST_MAX_ITEMS`).
-- **The readiness stamps are computed, and their first day is stored.** `getChecklist` evaluates the domain's `milestones` from the route, costs, savings and items every time, so a stamp can come back off. `trip_stamp` (migration `0022_stamps_and_route_copies`: `trip_id` → `trip` cascade, `milestone` CHECKed against `MILESTONES`, `earned_on date`, primary key `(trip_id, milestone)`) keeps the day each stamp was first earned. The checklist commands record new ones with `recordStamps` and return them as `firstTime`, so the celebration shows once; reads never write. The visa page history is still to do.
+- **The readiness stamps are stored the day they are first earned, and never taken back.** `trip_stamp` (migration `0022_stamps_and_route_copies`: `trip_id` → `trip` cascade, `milestone` CHECKed against `MILESTONES`, `earned_on date`, primary key `(trip_id, milestone)`) keeps the day each stamp was first earned; a row is never updated or deleted, except with its trip. Every command that can earn a stamp calls `recordNewStamps` (`packages/application/src/checklists/stamps.ts`) after writing, in its own transaction: the route (`replaceDestinations`), costs and savings, the weekly check-in, moving a place onto a day, the lists, applying or undoing a Pip proposal, and the commands that make a trip with stops. It evaluates the domain's `milestones` from the route, costs, savings, items and day plan, and inserts the ones not on record yet with `recordStamps` (`ON CONFLICT DO NOTHING`); the checklist commands also return them as `firstTime`, so the celebration shows once. Reads never write: `getChecklist` answers `readiness` as `earnedStamps` (on record, or met now) and `earnedOn` (the day on record, `null` when none). Those that change an existing trip (all but the ones that make a trip), and removing a place from a day, also call `recordStampsBefore` before writing, in the same transaction: the milestones the trip meets before the change are recorded with the change's day, so a milestone met but never recorded (a trip from before every change recorded its stamps) is kept even when that change breaks it, and is not announced in `firstTime`. Until such a trip changes, it reads as earned without a day.
 - Audit entries (`checklist.add`, `.update`, `.delete`) hold groups, the changed field names and a count, never a label (a label can be a passport number or a booking code).
 
 ## Day plan (places to see, on days)
@@ -288,11 +289,12 @@ Migration `0032_interest_list`. Rules: [business rules](../product/business-rule
 
 ## Notification devices
 
-Migration `0033_push_token`. [ADR-0039](adr/0039-native-clients-bearer-sessions.md).
+Migrations `0033_push_token` and `0034_push_notifications`. [ADR-0039](adr/0039-native-clients-bearer-sessions.md), [ADR-0040](adr/0040-push-notifications.md).
 
 | Table | What | Rules |
 |---|---|---|
 | `push_token` | Devices that may receive the person's push notifications | `token` (primary key, the Expo push token, 10 to 255 characters; a device identifier, never logged, audited or exported), `user_id` (cascade, indexed), `platform` (`android`, `ios`), `created_at`, `seen_at` (refreshed on each registration). A token registered by another account moves to it. The export lists the devices (platform, date) without the token |
+| `push_notice` | Pushes that go out once (the trip countdown: `countdown-30`, `countdown-7`, `countdown-1`) | `user_id` (cascade), `ref` (the trip id) and `kind` as the primary key, `sent_at`. Claimed before sending |
 
 ## Extensions
 

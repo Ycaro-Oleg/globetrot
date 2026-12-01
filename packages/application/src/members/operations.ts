@@ -236,7 +236,9 @@ export function createPreviewInvite(deps: Pick<Ports, 'members' | 'trips' | 'use
 }
 
 /** Joins the trip through an invite link. Accepting twice, or as the owner, changes nothing. */
-export function createAcceptInvite(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids' | 'billing'>) {
+export function createAcceptInvite(
+  deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids' | 'billing' | 'notifier'>,
+) {
   return defineOperation({
     name: 'acceptInvite',
     kind: 'command',
@@ -244,7 +246,8 @@ export function createAcceptInvite(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
     output: tripSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
-      return deps.unitOfWork.run(async (tx) => {
+      let joined: { ownerId: string; title: string } | null = null;
+      const view = await deps.unitOfWork.run(async (tx) => {
         const { invite, trip } = await openInvite(tx, input.token, now);
         if (trip.ownerId === actor.userId) return toTripView(trip);
         const existing = await tx.trips.roleOf(trip.id, actor.userId);
@@ -265,8 +268,20 @@ export function createAcceptInvite(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
           entityId: trip.id,
           metadata: { role: invite.role },
         });
+        joined = { ownerId: trip.ownerId, title: trip.title };
         return toTripView(trip, invite.role as MemberRole);
       });
+      // After the commit: the owner hears about it on their phone when they want trip notifications (ADR-0040).
+      const news = joined as { ownerId: string; title: string } | null;
+      if (news) {
+        await deps.notifier?.notify([news.ownerId], {
+          kind: 'memberJoined',
+          topic: 'trip',
+          values: { trip: news.title },
+          path: '/trips',
+        });
+      }
+      return view;
     },
   });
 }
