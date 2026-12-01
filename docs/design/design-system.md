@@ -67,6 +67,10 @@ The trip's document opens the way a travel magazine opens a story. Photos are ho
 - **Photo credits.** The small photos' authors and licences fold into a "Photo credits" `<details>` under the places (13px, `text-secondary`).
 - **Shared behaviour.** Every photo's room is tinted with the photo's own colour (`--photo-color`, else `track`), so nothing jumps when it arrives. The strips scroll sideways with a thin `hairline` scrollbar in both themes, not the system's white one. The cover (500ms) and the thumbnails (420ms) fade in; with reduced motion they just appear and the waiting banner stays still.
 
+### Destination photos (#198)
+
+The public itineraries, the Discover cards and the landing's example trips show one photo of the destination (`apps/web/app/_imagery/destination-photo.tsx`). It sits in a fixed 3:2 box (`aspect-ratio`, with `width` and `height` set) on a `hairline` fill, so nothing moves while it loads; `srcset` offers the 480 and 960 px WebP copies and `sizes` matches the layout. It is lazy, except the itinerary's photo, which is the page's main image (`fetchpriority="high"`). Corners follow the container: 24px on the itinerary, 14px in a Discover card, 16px in a landing example card. The credit sits under the photo in 12px `text-secondary` ("Photo: author · licence · Wikimedia Commons", the author and the licence as links); the landing's example cards are links themselves, so their credits share one line under the cards. Alt text names the place and what is in the picture, never a mood.
+
 ## Motion
 
 - CSS transitions and keyframes for UI motion; GSAP, loaded on demand, only for the landing (the flights drawn over the world, the scroll effects, the anchors), the onboarding (its steps slide in, its small world map zooms to the trip, its Pip moves) and the confetti burst. Pip is drawn today by `open-bot-avatar` (`PipAvatar`, see [the Pip brief](pip-character.md#the-avatar-in-the-app-today)); Rive remains the plan for the commissioned poses.
