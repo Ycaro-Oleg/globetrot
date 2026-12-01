@@ -70,7 +70,10 @@ pnpm test                                  # all workspaces (Turborepo-cached)
 pnpm --filter @globetrot/domain test       # one package (domain runs with coverage)
 pnpm --filter @globetrot/domain exec vitest   # watch mode while developing
 pnpm format:check && pnpm turbo run lint typecheck test build   # what CI's first job runs (plus docs:check; other jobs: test:int, the journey, axe)
+pnpm --filter @globetrot/web perf          # lab performance of the built app (LCP, CLS, blocking time); not in CI
 ```
+
+`perf` needs the same setup as the journey (PostgreSQL migrated, Mailpit, the web and API built) and is a tool, not a gate: timings move with the machine. See [`qa-mvp-rc.md`](qa-mvp-rc.md) for what it measures and the last results.
 
 ## Flaky tests
 

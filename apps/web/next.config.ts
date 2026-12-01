@@ -48,14 +48,19 @@ const config: NextConfig = {
       },
       // Files in `public/` keep their names, so they are cached for a day and refreshed in the background
       // (the hashed `/_next/static` files are already cached for a year by Next).
-      ...['/world-halftone-blue.svg', '/fonts/:path*', '/geo/:path*', '/imagery/:path*'].map(
-        (source) => ({
-          source,
-          headers: [
-            { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
-          ],
-        }),
-      ),
+      ...[
+        '/world-halftone-blue.svg',
+        '/world-halftone-ink.svg',
+        '/world-halftone-sea.svg',
+        '/fonts/:path*',
+        '/geo/:path*',
+        '/imagery/:path*',
+      ].map((source) => ({
+        source,
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      })),
     ];
   },
 };

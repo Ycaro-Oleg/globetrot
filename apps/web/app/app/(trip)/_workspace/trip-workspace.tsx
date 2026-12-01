@@ -128,7 +128,10 @@ export function TripWorkspace({
   return (
     <div
       className={styles.workspace}
-      data-workspace-map={wide && trip ? '' : undefined}
+      // Every rule it drives lives in a `min-width: 1100px` query, so the server's first paint already has the
+      // columns the map will stand in: with the attribute waiting for the script (`wide`), the document started at
+      // the full width and then shrank, and everything in it shifted when the page loaded.
+      data-workspace-map={trip ? '' : undefined}
       data-document-folded={folded ? '' : undefined}
       // The drawer's width drives the first column; folded, it is a thin rail with the button to open it. The
       // document and the map share the rest by the map's share, which the edge between them drags.
