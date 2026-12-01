@@ -1,0 +1,21 @@
+{
+  "name": "@globetrot/push",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Expo Push adapter for the application's PushPort (API and worker, ADR-0040)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@globetrot/application": "workspace:*"
+  },
+  "devDependencies": {
+    "@globetrot/config": "workspace:*"
+  }
+}

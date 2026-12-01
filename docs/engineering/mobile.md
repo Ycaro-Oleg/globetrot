@@ -22,6 +22,14 @@ Tabs follow the web's phone navigation: Trip, Discover, Profile. Also `trips`, `
 
 Until store billing lands (#237) the offer's trial button says purchases come in the next update and continues: the account's free week has everything unlocked.
 
+## Notifications (#237, [ADR-0040](../architecture/adr/0040-push-notifications.md))
+
+- The prompt comes after the onboarding; a granted permission registers the device (`PUT /v1/me/push-tokens`), sign-out removes it.
+- The worker and the API send through Expo Push: the weekly saving nudge, "your free week ends soon", the trip countdown (30, 7 and 1 day before) and "someone joined your trip". Texts are in the `push` catalog.
+- A tap opens the screen in `data.path` (only screens the app knows, `src/lib/notifications.ts`). In the foreground a banner shows, without sound.
+- Settings has two switches: the weekly reminder (`weeklyReminder`, also the email) and trip notifications (`tripNotifications`).
+- Android needs Firebase credentials on the EAS project (`eas credentials`); iOS needs the Apple push key. Neither is on Railway.
+
 ## Running it
 
 Builds always run on EAS; nothing native is built on the development machine (WSL memory).

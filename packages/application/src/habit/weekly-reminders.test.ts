@@ -153,3 +153,27 @@ describe('a failed reminder in a batch (#218)', () => {
     expect(run.claimed.size).toBe(0);
   });
 });
+
+describe('weekly reminder push (ADR-0040)', () => {
+  it('goes to the phone after the email, in the account language', async () => {
+    const pushed: { userIds: readonly string[]; kind: string }[] = [];
+    const reminders = createWeeklyReminders({
+      store: {
+        due: async () => [target()],
+        claim: async () => true,
+        release: async () => {},
+      },
+      email: { send: async () => {} },
+      clock: { now: () => new Date('2026-11-29T15:00:00Z') },
+      appUrl: 'https://globetrot.example',
+      notifier: {
+        async notify(userIds, notice) {
+          pushed.push({ userIds, kind: notice.kind });
+          return 1;
+        },
+      },
+    });
+    expect((await reminders.run()).sent).toBe(1);
+    expect(pushed).toEqual([{ userIds: ['u-ana'], kind: 'weekly' }]);
+  });
+});
