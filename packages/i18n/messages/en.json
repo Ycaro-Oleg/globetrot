@@ -2158,6 +2158,23 @@
     "metaDescription": "A {days}-day {destination} itinerary with {stops} stops, experiences off the usual list, the typical cost per person and how much to set aside each month.",
     "imageCost": "Typical cost per person: {cost}"
   },
+  "imagery": {
+    "credit": "Photo: <author>{name}</author> · <licence>{license}</licence> · Wikimedia Commons",
+    "credits": "Photos from Wikimedia Commons:",
+    "alt": {
+      "destination-japan": "Snow-capped Mount Fuji seen across Lake Ashi in Hakone, with a sightseeing boat and a red torii on the shore",
+      "destination-portugal": "Belém Tower, a 16th-century stone fort on the Tagus river in Lisbon, reached by a wooden footbridge",
+      "destination-rio-de-la-plata": "The white lighthouse of Colonia del Sacramento above the stone ruins of a convent and the trees of the old town",
+      "destination-italy": "The Colosseum in Rome at dusk, its arches lit from inside, with trees and the city behind",
+      "destination-chile": "Eroded ridges of salt and clay in the Valle de la Luna, in the Atacama Desert near San Pedro de Atacama",
+      "destination-mexico": "El Castillo, the Maya temple of Tulum, on a rise among palms and green lawns",
+      "destination-paris": "Notre-Dame de Paris from the southeast, its towers and spire above the trees and the stone quay of the Seine",
+      "destination-new-york": "The Brooklyn Bridge crossing the East River to the towers of Lower Manhattan",
+      "example-japan": "The great red torii of Itsukushima Shrine standing in the sea at Miyajima, with mountains behind",
+      "example-portugal": "The iron arch of the Dom Luís I Bridge over the Douro river in Porto, with rabelo boats moored below",
+      "example-rio-de-la-plata": "The marble Legislative Palace in Montevideo, home of Uruguay’s parliament"
+    }
+  },
   "referral": {
     "title": "Bring a friend, get a trip pass",
     "body": "Send your link. When a friend who signs up through it buys a plan or a trip pass for the first time, you get a trip pass for free.",

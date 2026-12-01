@@ -1,4 +1,4 @@
-import { MAX_NIGHTS_PER_DESTINATION, tripDays } from '@globetrot/domain';
+import { destinationImage, MAX_NIGHTS_PER_DESTINATION, tripDays } from '@globetrot/domain';
 import { describe, expect, it } from 'vitest';
 import {
   createApplication,
@@ -26,6 +26,10 @@ function setup() {
 }
 
 describe('example trips', () => {
+  it.each(EXAMPLE_TRIPS.map((trip) => trip.id))('%s has an image with a licence', (id) => {
+    expect(destinationImage('example', id)?.licence).toBeTruthy();
+  });
+
   it.each(EXAMPLE_TRIPS.map((trip) => [trip.id, trip] as const))(
     '%s is a valid route the domain can plan',
     (_, trip) => {

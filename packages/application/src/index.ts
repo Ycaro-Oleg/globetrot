@@ -61,6 +61,7 @@ export { milesSchema_ as milesViewSchema } from './miles/operations';
 export {
   confirmInterestResultSchema,
   createInterestList,
+  interestOriginSchema,
   interestTokenFields,
   joinInterestFields,
   joinInterestResultSchema,

@@ -1,5 +1,6 @@
 import {
   convert,
+  destinationImage,
   formatMoney,
   money,
   SUGGEST_MAX_DAYS,
@@ -18,6 +19,7 @@ import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { isInterestListEnabled } from '../../lib/flags';
 import { siteOrigin } from '../../lib/site-url';
+import { creditValues, DestinationPhoto } from '../_imagery/destination-photo';
 import { InterestListForm } from '../_interest-list/interest-list-form';
 import { SITE_NAME } from '../site';
 import styles from './itinerary.module.css';
@@ -106,6 +108,8 @@ export async function Itinerary({
     new Date(`${plan.researchedOn}T12:00:00Z`),
   );
   const others = SUGGESTED_DESTINATIONS.filter((other) => other.id !== destination.id);
+  const image = destinationImage('destination', destination.id);
+  const imagery = await getTranslations({ locale, namespace: 'imagery' });
 
   return (
     <main className={styles.page} lang={locale}>
@@ -141,6 +145,18 @@ export async function Itinerary({
           ))}
         </div>
       </header>
+
+      {image ? (
+        <figure className={styles.photo}>
+          <DestinationPhoto
+            image={image}
+            alt={imagery(`alt.${image.id}` as 'alt.destination-japan')}
+            sizes="(min-width: 760px) 728px, calc(100vw - 32px)"
+            priority
+          />
+          <figcaption>{imagery.rich('credit', creditValues(image))}</figcaption>
+        </figure>
+      ) : null}
 
       <section className={styles.costs} aria-labelledby="cost-title">
         <h2 id="cost-title">{t('costTitle')}</h2>

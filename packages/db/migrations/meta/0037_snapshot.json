@@ -1,5 +1,5 @@
 {
-  "id": "fd250c5a-0038-45b8-9956-0282fd3cd413",
+  "id": "9118780a-4b53-40ff-8ce8-fecee283abbc",
   "prevId": "a2700094-ed93-4e14-be79-34ecaea9ecdd",
   "version": "7",
   "dialect": "postgresql",
@@ -1405,12 +1405,6 @@
         "paid_by": {
           "name": "paid_by",
           "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "destination_id": {
-          "name": "destination_id",
-          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -4937,6 +4931,76 @@
           "value": "char_length(\"push_token\".\"token\") between 10 and 255"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.account_origin": {
+      "name": "account_origin",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "utm_source": {
+          "name": "utm_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "utm_medium": {
+          "name": "utm_medium",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "utm_campaign": {
+          "name": "utm_campaign",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referrer_domain": {
+          "name": "referrer_domain",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "landing_path": {
+          "name": "landing_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "account_origin_user_id_user_id_fk": {
+          "name": "account_origin_user_id_user_id_fk",
+          "tableFrom": "account_origin",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

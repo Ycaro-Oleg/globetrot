@@ -86,5 +86,6 @@ export {
   withDatabase,
 } from './admin';
 export { createMetricsRepository, type MetricsRepository } from './metrics-repository';
+export { createAccountOriginRepository, type VisitOrigin } from './account-origin';
 export { createInterestListStore, type InterestListStoreRepository } from './interest-repository';
 export { createPushRepository, type PushRepository } from './push-repository';

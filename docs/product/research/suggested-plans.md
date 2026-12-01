@@ -78,8 +78,31 @@ Items marked **approximate** had no single current listing. The range is a conse
 - **Free:** the Staten Island Ferry and the summer kayaking on the Hudson.
 - **Approximate:** everything except the free items; the owner reviews this destination first.
 
+## Images
+
+The owner decided on 2026-11-27 (#198) that destination images come from free stock libraries, under a licence that allows commercial use on a website, with credit when the licence asks for it. Each suggested destination and each example trip has one photo from Wikimedia Commons, of nature or a historic monument, with no identifiable people. Source page, author, licence, licence address and whether credit is required are recorded in `packages/domain/src/suggest/images.ts` (`DESTINATION_IMAGES`); a test fails when an image has no allowed licence. Allowed: CC0, public domain, CC BY and CC BY-SA. Not allowed: NC, ND, "editorial use only", or an unclear source.
+
+The app serves its own copies (`apps/web/public/imagery/{id}-480.webp` and `-960.webp`, 3:2 crops resized from Commons' 1920px thumbnails, WebP), so a visitor's browser sends nothing to Wikimedia. The credit ("Photo: author · licence · Wikimedia Commons", linking the original and the licence) shows under each photo in the app and the public itineraries, and in one line under the landing's example trips. Alt text describes the place, in both languages (`imagery.alt.{id}`). Metadata checked against the Commons API on 2026-12-01.
+
+| Image | Place | Author | Licence | Credit required |
+| --- | --- | --- | --- | --- |
+| `destination-japan` | [Mount Fuji from Lake Ashi](https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_Lake_Ashi.jpg) | Quercus acuta | CC0 | No |
+| `destination-portugal` | [Belém Tower, Lisbon](https://commons.wikimedia.org/wiki/File:Torre_de_Bel%C3%A9m_and_wooden_bridge_-_landscape_view_-_Lisbon_-_2026-05-14.jpg) | Norbert Nagel | CC BY-SA 4.0 | Yes |
+| `destination-rio-de-la-plata` | [Lighthouse of Colonia del Sacramento](https://commons.wikimedia.org/wiki/File:Faro_de_Colonia_del_Sacramento,_Uruguay2.JPG) | Diego Delso | CC BY-SA 3.0 | Yes |
+| `destination-italy` | [Colosseum, Rome](https://commons.wikimedia.org/wiki/File:Colosseum_of_Rome,_Italy.jpg) | Wilfredor | CC0 | No |
+| `destination-chile` | [Valle de la Luna, Atacama](https://commons.wikimedia.org/wiki/File:Valle_de_la_Luna,_San_Pedro_de_Atacama,_Chile,_2016-02-01,_DD_154.JPG) | Diego Delso | CC BY-SA 4.0 | Yes |
+| `destination-mexico` | [El Castillo, Tulum](https://commons.wikimedia.org/wiki/File:El_Castillo,_Tulum_Ruinas,_2023.jpg) | Erik Cleves Kristensen | CC BY 2.0 | Yes |
+| `destination-paris` | [Notre-Dame de Paris](https://commons.wikimedia.org/wiki/File:Paris_Notre-Dame_Southeast_View_01.JPG) | Uoaei1 | CC BY-SA 4.0 | Yes |
+| `destination-new-york` | [Brooklyn Bridge and Lower Manhattan](https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge,_view_from_Brooklyn_Bridge_Park,_New_York_City,_20231002_0909_1574.jpg) | Jakub Hałun | CC BY 4.0 | Yes |
+| `example-japan` | [Itsukushima Shrine torii, Miyajima](https://commons.wikimedia.org/wiki/File:20181111_Itsukushima_Shrine_torii-2.jpg) | Balon Greyjoy | CC0 | No |
+| `example-portugal` | [Dom Luís I Bridge, Porto](https://commons.wikimedia.org/wiki/File:Ponte_Dom_Luis_I.jpg) | Małgorzata Kaczor | CC BY 3.0 | Yes |
+| `example-rio-de-la-plata` | [Legislative Palace, Montevideo](https://commons.wikimedia.org/wiki/File:Palacio_Legislativo_Montevideo_1.jpg) | GameOfLight | CC BY-SA 3.0 | Yes |
+
+The CC0 photos are credited too, as a courtesy. The resized copies of the CC BY-SA photos stay under the same licence.
+
 ## Adding a destination
 
 1. Draft it from open data: `node infra/scripts/draft-destination.mjs "City"` prints the stop's coordinates and the Wikivoyage listings with coordinates (CC BY-SA), shaped like the catalog's tuples, with every price, translation and "few people know it" flag left as TODO.
 2. Research the daily ranges and each kept experience's price, with sources, and write them here; mark what has no single current listing as approximate.
 3. Add the destination (with its `slug` and `slugPt`) to `packages/domain/src/suggest/catalog.ts`. It then appears in the landing's planner, Discover and as two public itinerary pages (ADR-0028).
+4. Give it an image (see Images above): a row in `images.ts`, the two WebP copies in `apps/web/public/imagery/`, and its alt text in both catalogs. The tests fail until all three exist.
