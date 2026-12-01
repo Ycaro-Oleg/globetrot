@@ -97,7 +97,7 @@ pnpm api:generate                              # after changing an API route or 
 pnpm docs:check                                # links, anchors, repository paths, the indexes and context map, settings, contract, schema, catalogs
 ```
 
-Screens, account flows and `proxy.ts` need `pnpm verify:web`; the journey from sign-up to a trip is `pnpm --filter @globetrot/web test:e2e` (CI's `E2E (Playwright)` job). The full list, and what to run for which change, is in the [playbook](docs/agents/playbook.md#3-verify-before-you-open-the-pr).
+Screens, account flows and `proxy.ts` need `pnpm verify:web`; the journeys (sign-up to a trip, then the non-map path, the trip workspace and the budget) are `pnpm --filter @globetrot/web test:e2e` (CI's `E2E (Playwright)` job). The full list, and what to run for which change, is in the [playbook](docs/agents/playbook.md#3-verify-before-you-open-the-pr).
 
 ## 9. Ask the human before
 
