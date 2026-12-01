@@ -11,3 +11,4 @@ export {
   SWATCHES,
   type MapStyleName,
 } from './map-style';
+export { chartBars, livePlan, parseAmount, type ChartBar } from './budget-plan';

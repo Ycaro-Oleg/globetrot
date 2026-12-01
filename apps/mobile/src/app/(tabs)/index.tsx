@@ -6,6 +6,7 @@ import { Screen } from '../../components/screen';
 import { Card, Failed, Loading } from '../../components/states';
 import { TodayCard } from '../../components/today-card';
 import { Text } from '../../components/text';
+import { useClientConfig } from '../../lib/client-config';
 import { useCurrentTrip, useDestinations } from '../../lib/queries';
 import { useTheme } from '../../lib/theme';
 
@@ -19,7 +20,10 @@ function daysUntil(date: string): number {
 /** The trip home: the current trip, its stops in order and the way to the others. The map board lands in #238. */
 export default function TripHome() {
   const t = useTranslations('mobile.trip');
+  const config = useClientConfig();
   const tb = useTranslations('mobile.board');
+  const tbud = useTranslations('mobile.budget');
+  const tl = useTranslations('mobile.lists');
   const theme = useTheme();
   const { trip, loading, error, refetch } = useCurrentTrip();
   const stops = useDestinations(trip?.id ?? null);
@@ -79,6 +83,15 @@ export default function TripHome() {
             ))}
           </Card>
           <TodayCard tripId={trip.id} />
+          {config.features.pip ? (
+            <Button label="Pip" variant="secondary" onPress={() => router.push('/pip')} />
+          ) : null}
+          <Button label={tl('title')} variant="secondary" onPress={() => router.push('/lists')} />
+          <Button
+            label={tbud('title')}
+            variant="secondary"
+            onPress={() => router.push('/budget')}
+          />
           <Button label={tb('openMap')} onPress={() => router.push('/board')} />
           <Button label={t('allTrips')} variant="secondary" onPress={() => router.push('/trips')} />
         </>

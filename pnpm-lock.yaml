@@ -409,6 +409,10 @@ importers:
         version: link:../config
 
   packages/client-core:
+    dependencies:
+      '@globetrot/domain':
+        specifier: workspace:*
+        version: link:../domain
     devDependencies:
       '@globetrot/config':
         specifier: workspace:*
