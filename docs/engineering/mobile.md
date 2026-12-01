@@ -28,6 +28,11 @@ Until store billing lands (#237) the offer's trial button says purchases come in
 - The offer shows the store's price; signed out, the choice is kept and the sheet opens right after sign-up (the funnel returns to `/offer`). Profile shows who charges the plan, "Manage in Google Play" and the credit packs and trip pass.
 - Off until `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` / `_IOS_KEY` are set: the trial button then explains purchases come later. Setup: [`revenuecat.md`](../integrations/revenuecat.md).
 
+## Continue with Google (Android, #237)
+
+- `src/lib/google.ts` and `src/components/google-button.tsx`: on sign-in and sign-up, when the server offers Google and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set. The ID token goes to `/api/auth/sign-in/social`; Google counts as a confirmed email, so the funnel goes on at once.
+- Needs a development or store build (the native module is not in Expo Go) and the Android OAuth client in Google Cloud ([authentication](../architecture/authentication.md#native-apps-bearer-token)).
+
 ## Notifications (#237, [ADR-0040](../architecture/adr/0040-push-notifications.md))
 
 - The prompt comes after the onboarding; a granted permission registers the device (`PUT /v1/me/push-tokens`), sign-out removes it.

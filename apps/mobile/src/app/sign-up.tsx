@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { Button } from '../components/button';
+import { GoogleButton } from '../components/google-button';
 import { FieldError, Screen } from '../components/screen';
 import { Text } from '../components/text';
 import { TextField } from '../components/text-field';
@@ -55,6 +56,7 @@ export default function SignUp() {
       }
     >
       <Text variant="display">{t('signUpTitle')}</Text>
+      <GoogleButton />
       <TextField
         label={t('name')}
         value={name}
