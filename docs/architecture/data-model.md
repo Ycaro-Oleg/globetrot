@@ -111,7 +111,7 @@ Migrations `0004_user_preferences`, `0005_theme_and_motion_preferences`, `0013_h
 | `weekly_reminder` | Whether the weekly saving reminder email goes out (migration `0028_weekly_checkin`, [ADR-0026](adr/0026-saving-habit-and-countdown.md)), default true. Turned off in Settings |
 
 - **Independent by construction.** Nothing derives one column from another, and the update writes only the columns it is given (`INSERT ... ON CONFLICT DO UPDATE SET <given columns>`). Choosing Portuguese cannot move the currency or the country.
-- **The row is created at sign-up** with the language the person was using, read from the `globetrot_locale` cookie ([`authentication.md`](authentication.md)). If it is missing (the hook failed, or an account predates #58), `getPreferences` answers with the defaults and the first save creates the row.
+- **The row is created at sign-up** with the language the person was using: the `globetrot_locale` cookie when they chose one (or the native app's `X-Globetrot-Locale` header), else the language detected from the sign-up request ([`authentication.md`](authentication.md#the-sign-up-language)). If it is missing (the hook failed, or an account predates #58), `getPreferences` answers with the defaults and the first save creates the row.
 - Country and time-zone validity is checked in the application (`isCountryCode`, `canonicalTimeZone` in `@globetrot/domain`); the database checks the shape and the closed lists.
 
 ## Destinations (a trip's route)

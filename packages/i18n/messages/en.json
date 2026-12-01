@@ -1893,12 +1893,6 @@
       "download": "Image for stories"
     }
   },
-  "languageSuggestion": {
-    "text": "Globetrot is also in English.",
-    "switch": "Switch to English",
-    "keep": "No, thanks",
-    "label": "Language"
-  },
   "suggest": {
     "why": {
       "tokyo-sensoji-dawn": "Before 8 am the temple is almost empty and the incense still rises over a quiet Asakusa.",
