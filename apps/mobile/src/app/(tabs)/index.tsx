@@ -22,6 +22,7 @@ export default function TripHome() {
   const t = useTranslations('mobile.trip');
   const config = useClientConfig();
   const tb = useTranslations('mobile.board');
+  const td = useTranslations('daysPage');
   const tbud = useTranslations('mobile.budget');
   const tl = useTranslations('mobile.lists');
   const theme = useTheme();
@@ -92,6 +93,7 @@ export default function TripHome() {
             variant="secondary"
             onPress={() => router.push('/budget')}
           />
+          <Button label={td('title')} variant="secondary" onPress={() => router.push('/days')} />
           <Button label={tb('openMap')} onPress={() => router.push('/board')} />
           <Button label={t('allTrips')} variant="secondary" onPress={() => router.push('/trips')} />
         </>
