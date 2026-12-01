@@ -28,6 +28,7 @@ import {
 import {
   createGetBilling,
   createOpenBillingPortal,
+  createSyncStorePurchases,
   createStartCheckout,
   guardReadOnly,
 } from './billing/operations';
@@ -243,6 +244,8 @@ export type {
   ShareWriter,
   TripShareRecord,
   SubscriptionRecord,
+  BillingProvider,
+  StoreBillingPort,
   AssistantReader,
   AssistantWriter,
   ProposalRecord,
@@ -544,6 +547,7 @@ export function createApplication(ports: Ports) {
     getBilling: createGetBilling(ports),
     startCheckout: createStartCheckout(ports),
     openBillingPortal: createOpenBillingPortal(ports),
+    syncStorePurchases: createSyncStorePurchases(ports),
     getTripShare: createGetTripShare(ports),
     getTripMembers: createGetTripMembers(ports),
     createInvite: createCreateInvite(ports),

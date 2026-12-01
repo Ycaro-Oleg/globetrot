@@ -90,6 +90,27 @@ const portalRoute = createRoute({
   },
 });
 
+const syncStoreRoute = createRoute({
+  method: 'post',
+  path: '/v1/me/billing/store-sync',
+  operationId: 'syncStorePurchases',
+  tags: ['Account'],
+  summary: 'Bring in what the caller bought in a store app',
+  description:
+    'Sent by the mobile app right after a purchase or "Restore purchases" (ADR-0042): reads the caller’s state at ' +
+    'RevenueCat and applies it (the plan, credit packs, trip passes), each payment once. `503` while store ' +
+    'billing is off.',
+  security,
+  responses: {
+    200: {
+      description: 'How many changes were applied.',
+      content: { 'application/json': { schema: z.object({ applied: z.number().int() }) } },
+    },
+    401: problemResponse('No valid session.'),
+    503: problemResponse('Store purchases are not switched on.'),
+  },
+});
+
 const referralRoute = createRoute({
   method: 'post',
   path: '/v1/me/referral',
@@ -180,6 +201,9 @@ export function registerBillingRoutes(app: OpenAPIHono<Env>, application: Applic
   );
   app.openapi(portalRoute, async (c) =>
     c.json(await application.openBillingPortal.execute(c.get('actor'), {}), 200),
+  );
+  app.openapi(syncStoreRoute, async (c) =>
+    c.json(await application.syncStorePurchases.execute(c.get('actor'), {}), 200),
   );
   app.openapi(referralRoute, async (c) =>
     c.json(await application.getReferral.execute(c.get('actor'), {}), 200),

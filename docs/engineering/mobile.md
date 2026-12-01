@@ -22,6 +22,12 @@ Tabs follow the web's phone navigation: Trip, Discover, Profile. Also `trips`, `
 
 Until store billing lands (#237) the offer's trial button says purchases come in the next update and continues: the account's free week has everything unlocked.
 
+## Store purchases (#237, [ADR-0042](../architecture/adr/0042-store-billing-through-revenuecat.md))
+
+- `src/lib/purchases.ts`: RevenueCat with our user id (`identify` after sign-in, `forget` on sign-out), the plans from the current offering, one-time products, `buyPlan`, `buyOnce`, `restore`, `manageSubscriptions`. Every purchase or restore ends with `POST /v1/me/billing/store-sync`.
+- The offer shows the store's price; signed out, the choice is kept and the sheet opens right after sign-up (the funnel returns to `/offer`). Profile shows who charges the plan, "Manage in Google Play" and the credit packs and trip pass.
+- Off until `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` / `_IOS_KEY` are set: the trial button then explains purchases come later. Setup: [`revenuecat.md`](../integrations/revenuecat.md).
+
 ## The trip and the map board (#238)
 
 - `src/app/board.tsx`: a native map (MapLibre, `src/components/board/map-view.tsx`) with the board's Atlas style recoloured by `restyleSpec` from `@globetrot/client-core` (the same palettes as the web), airmail arcs (`arcBetween`) as a line layer and a pin per stop. Below it the route as a list, which is the non-map path: nights, move up/down (instead of dragging), visited, notes, remove, **undo** (the last 50 edits) and saving by itself when you pause (`PUT /v1/trips/{id}/destinations`). Search adds a stop (`/v1/places/search`); "Pin here" uses the crosshair at the map's centre (`/v1/places/reverse`). A newly stamped visa opens a celebration.

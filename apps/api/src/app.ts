@@ -60,6 +60,9 @@ export interface AppDependencies {
   readonly leads?: LeadRoutesDependencies | undefined;
   /** Called with each unexpected error (a bug), after it is logged: error monitoring, when on. */
   readonly onUnexpectedError?: ((error: Error) => void) | undefined;
+  /** RevenueCat's webhook (ADR-0042): the `Authorization` header and the JSON body. */
+  readonly storeWebhook?:
+    ((authorization: string | null, body: unknown) => Promise<200 | 401 | 500>) | undefined;
   readonly paymentWebhook?:
     ((rawBody: string, signature: string | null) => Promise<number>) | undefined;
   /** Forwarded booking emails (ADR-0032). Absent: the inbound route is 404 and no address is offered. */
@@ -139,6 +142,7 @@ export function createApp({
   enabledProviders = [],
   readiness = async () => true,
   paymentWebhook,
+  storeWebhook,
   inboundEmail,
   sharedTrips = { view: async () => null },
   leads,
@@ -233,6 +237,14 @@ export function createApp({
       c.req.header('stripe-signature') ?? null,
     );
     return c.json({ received: status === 200 }, status as 200 | 400 | 404 | 500);
+  });
+
+  // RevenueCat calls this with no session: trusted only through the shared secret it sends in `Authorization`.
+  app.post('/v1/webhooks/revenuecat', async (c) => {
+    if (!storeWebhook) return problem(404, 'NOT_FOUND');
+    const body = await c.req.json().catch(() => null);
+    const status = await storeWebhook(c.req.header('authorization') ?? null, body);
+    return c.json({ received: status === 200 }, status);
   });
 
   // The email provider posts forwarded emails here with no session: it is trusted only through the shared
