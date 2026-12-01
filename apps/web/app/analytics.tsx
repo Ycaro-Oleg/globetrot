@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import type { PostHog } from 'posthog-js';
 import { useTranslations } from 'next-intl';
@@ -14,25 +13,20 @@ import {
   internalParam,
   isExcluded,
   isInternal,
+  loadMetaPixel,
   measurementConfigured,
-  pageLocale,
-  prepareEvent,
+  metaPageView,
+  posthogConfig,
+  rawAddressSafe,
   readConsent,
   rememberAdminCheck,
   rememberVisitOrigin,
+  sendToPlausible,
   setInternal,
   writeConsent,
   type Consent,
 } from '../lib/analytics';
-import { carriesToken } from '../lib/safe-url';
 import styles from './analytics.module.css';
-
-const META_LOADER = (
-  id: string,
-) => `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}
-(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${id}');fbq('track','PageView');`;
 
 const subscribeInternal = (notify: () => void) => {
   window.addEventListener(INTERNAL_EVENT, notify);
@@ -44,15 +38,17 @@ const subscribeInternal = (notify: () => void) => {
 };
 
 /**
- * Loads the configured measurement (ADR-0018, ADR-0021): Plausible always (cookieless), PostHog cookieless until
- * the visitor accepts, the Meta Pixel only after the visitor accepts. The banner offers Accept and Reject with the
- * same weight, and can be reopened from the footer ("Cookie preferences"). A team device (`?interno=1`, or an
- * admin account) loads nothing and says so at the bottom of the page.
+ * Runs the configured measurement (ADR-0018, ADR-0021): Plausible on every page (cookieless; each pageview is sent
+ * from here with the address scrubbed), PostHog cookieless until the visitor accepts, the Meta Pixel only after the
+ * visitor accepts and only from an address that shows no secret. Every address goes through `lib/safe-url.ts`
+ * (`docs/engineering/analytics.md#what-leaves-in-an-address`). The banner offers Accept and Reject with the same
+ * weight, and can be reopened from the footer ("Cookie preferences"). A team device (`?interno=1`, or an admin
+ * account) loads and sends nothing and says so at the bottom of the page.
  */
 export function Analytics() {
   const t = useTranslations('consent');
   const pathname = usePathname();
-  const { plausibleDomain, plausibleSrc, metaPixelId, posthogKey, posthogHost } = analyticsConfig();
+  const { metaPixelId, posthogKey, posthogHost } = analyticsConfig();
   // The cookie is the source of truth; the server knows nothing ('unknown'), so nothing renders there.
   const consent = useSyncExternalStore<Consent | null | 'unknown'>(
     (notify) => {
@@ -89,14 +85,28 @@ export function Analytics() {
     flushPendingEvents();
   }, [pathname]);
 
+  // Plausible counts each page; nothing from a team device.
+  useEffect(() => {
+    if (excluded === false) sendToPlausible('pageview');
+  }, [pathname, excluded]);
+
+  // The Pixel always sends the raw address and referrer, so it loads and counts a page only where neither shows a
+  // secret (`rawAddressSafe`: not an invite, a trip, a shared trip, a `next` carrying one, a list or reset link).
+  // One PageView per page, sent here: its own automatic page views are off.
+  const pixelPage = useRef<string | null>(null);
+  useEffect(() => {
+    if (!metaPixelId || consent !== 'granted' || excluded !== false) return;
+    if (pixelPage.current === pathname || !rawAddressSafe()) return;
+    loadMetaPixel(metaPixelId);
+    metaPageView();
+    pixelPage.current = pathname;
+  }, [metaPixelId, consent, excluded, pathname]);
+
   // A device marked while the Pixel was already loaded stops it too.
   useEffect(() => {
     if (excluded === true) window.fbq?.('consent', 'revoke');
   }, [excluded]);
 
-  // The Pixel and Plausible send the raw page address on load: not on a page whose address carries a token
-  // (`/list/*`, `/reset-password`). PostHog loads there, and its `before_send` drops the query string.
-  const tokenPage = carriesToken(pathname);
   const asks = metaPixelId !== null || posthogKey !== null;
   const open = asks && excluded === false && (consent === null || reopened);
 
@@ -114,18 +124,7 @@ export function Analytics() {
         else posthog.opt_out_capturing();
         return;
       }
-      posthog.init(posthogKey, {
-        api_host: posthogHost,
-        persistence: granted ? 'localStorage+cookie' : 'memory',
-        cookieless_mode: 'on_reject',
-        opt_out_capturing_by_default: !granted,
-        person_profiles: 'identified_only',
-        autocapture: false,
-        disable_session_recording: true,
-        capture_pageview: 'history_change',
-        // Checked on every event, so a device marked later stops at once.
-        before_send: (event) => prepareEvent(event, isInternal(), pageLocale()),
-      });
+      posthog.init(posthogKey, posthogConfig(posthogHost, granted));
       posthogRef.current = posthog;
       window.posthog = posthog;
     });
@@ -144,20 +143,6 @@ export function Analytics() {
 
   return (
     <>
-      {plausibleDomain && excluded === false && !tokenPage ? (
-        <Script
-          defer
-          data-domain={plausibleDomain}
-          event-locale={pageLocale()}
-          src={plausibleSrc}
-          strategy="afterInteractive"
-        />
-      ) : null}
-      {metaPixelId && consent === 'granted' && excluded === false && !tokenPage ? (
-        <Script id="meta-pixel" strategy="afterInteractive">
-          {META_LOADER(metaPixelId)}
-        </Script>
-      ) : null}
       {open ? (
         <section className={styles.banner} aria-labelledby="consent-title" role="region">
           <div>

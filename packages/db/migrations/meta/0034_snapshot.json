@@ -1,5 +1,5 @@
 {
-  "id": "dd2ae996-be96-49b4-a711-9cde214d71b4",
+  "id": "c8cb980d-5350-43dc-98b1-d7ae7950de65",
   "prevId": "526e5b46-93c1-4157-8509-d1ad4558fe11",
   "version": "7",
   "dialect": "postgresql",
@@ -833,6 +833,13 @@
         },
         "weekly_reminder": {
           "name": "weekly_reminder",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "true"
+        },
+        "trip_notifications": {
+          "name": "trip_notifications",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -4570,6 +4577,67 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.push_notice": {
+      "name": "push_notice",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ref": {
+          "name": "ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "push_notice_user_id_user_id_fk": {
+          "name": "push_notice_user_id_user_id_fk",
+          "tableFrom": "push_notice",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "push_notice_user_id_ref_kind_pk": {
+          "name": "push_notice_user_id_ref_kind_pk",
+          "columns": [
+            "user_id",
+            "ref",
+            "kind"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.push_token": {
       "name": "push_token",
       "schema": "",
@@ -4652,76 +4720,6 @@
           "value": "char_length(\"push_token\".\"token\") between 10 and 255"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.account_origin": {
-      "name": "account_origin",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "utm_source": {
-          "name": "utm_source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "utm_medium": {
-          "name": "utm_medium",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "utm_campaign": {
-          "name": "utm_campaign",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "referrer_domain": {
-          "name": "referrer_domain",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "landing_path": {
-          "name": "landing_path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "account_origin_user_id_user_id_fk": {
-          "name": "account_origin_user_id_user_id_fk",
-          "tableFrom": "account_origin",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

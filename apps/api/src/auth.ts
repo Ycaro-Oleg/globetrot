@@ -9,7 +9,8 @@ import {
 } from '@globetrot/db';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@globetrot/domain';
 import {
-  DEFAULT_LOCALE,
+  COUNTRY_HEADER,
+  detectLocale,
   isSupportedLocale,
   localeFromCookieHeader,
   type SupportedLocale,
@@ -62,6 +63,18 @@ export function requestLocale(headers: Headers | undefined | null): SupportedLoc
   return isSupportedLocale(header) ? header : null;
 }
 
+/**
+ * The language for a request that names none, detected exactly as the web app detects it for its pages
+ * (`detectLocale`: the browser's `Accept-Language`, then the edge's `cf-ipcountry`, then English). So an account made
+ * from pages read in Portuguese, without ever choosing it, starts in Portuguese, and so does its first email.
+ */
+export function detectedLocale(headers: Headers | undefined | null): SupportedLocale {
+  return detectLocale({
+    acceptLanguage: headers?.get('accept-language'),
+    country: headers?.get(COUNTRY_HEADER),
+  });
+}
+
 /** A confirmation or reset email that could not be sent: the type, the error code and whose account. */
 export interface EmailFailure {
   readonly template: EmailTemplate;
@@ -102,14 +115,14 @@ export function createAuth(
   const cooldown = createCooldown(db);
 
   /**
-   * The language of an email: the stored preference when there is one, otherwise the language cookie sent with
-   * the request or the app's `X-Globetrot-Locale` header (at sign-up the row may not exist yet), otherwise the
-   * default. Never `Accept-Language`.
+   * The language of an email: the stored preference when there is one, otherwise (at sign-up the row may not exist
+   * yet) the language cookie sent with the request or the app's `X-Globetrot-Locale` header, otherwise the language
+   * detected from the request as the web app detects it for its pages (`detectedLocale`).
    */
   async function localeFor(userId: string, request: Request | undefined): Promise<SupportedLocale> {
     const stored = await preferences.find(userId);
     if (stored && isSupportedLocale(stored.locale)) return stored.locale;
-    return requestLocale(request?.headers) ?? DEFAULT_LOCALE;
+    return requestLocale(request?.headers) ?? detectedLocale(request?.headers);
   }
 
   /**
@@ -241,15 +254,16 @@ export function createAuth(
     databaseHooks: {
       user: {
         create: {
-          // A new account starts with the language the person was using, read from the language cookie the
-          // web app sends along (or the native app's `X-Globetrot-Locale` header). Everything else takes the defaults (USD, no country, nationality or time
-          // zone). If this fails the account still exists and `getPreferences` falls back to the same
-          // defaults, so sign-up must not fail because of it.
+          // A new account starts with the language the person was using: the language cookie the web app sends
+          // along (or the native app's `X-Globetrot-Locale` header), else the language detected from the same
+          // request, as the web app detected it for the pages they were reading (`detectedLocale`). Everything
+          // else takes the defaults (USD, no country, nationality or time zone). If this fails the account still
+          // exists and `getPreferences` falls back to the same defaults, so sign-up must not fail because of it.
           after: async (created, context) => {
             const locale =
               requestLocale(context?.headers) ??
               requestLocale(context?.request?.headers) ??
-              DEFAULT_LOCALE;
+              detectedLocale(context?.headers ?? context?.request?.headers);
             try {
               await preferences.createDefaults(created.id, locale, new Date());
             } catch (error) {

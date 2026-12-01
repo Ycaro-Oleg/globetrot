@@ -1,6 +1,6 @@
 # Data model and migrations
 
-Status: **built: 49 tables in 35 migrations (`0000_extensions` to `0034_account_origin`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
+Status: **built: 50 tables in 36 migrations (`0000_extensions` to `0035_account_origin`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
 
 ## Where things live
 
@@ -67,7 +67,7 @@ Every table, in the order it was introduced. `pnpm --filter @globetrot/db genera
 | `inbound_address` | `0031_inbound_address` | `schema/assistant.ts` | Each account's private address for forwarding bookings | `user_id` | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `interest_list_entry`, `interest_list_suppression`, `interest_email_day` | `0032_interest_list` | `schema/interest.ts` | The interest list: addresses, unsubscribed hashes and the daily email count | nobody's account | [below](#interest-list) |
 | `push_token` | `0033_push_token` | `schema/push.ts` | Devices that may receive the person's push notifications | `user_id` | [below](#notification-devices) |
-| `account_origin` | `0034_account_origin` | `schema/origin.ts` | Where an account's first visit came from, sent with the sign-up | `user_id` | [below](#account-origin) |
+| `account_origin` | `0035_account_origin` | `schema/origin.ts` | Where an account's first visit came from, sent with the sign-up | `user_id` | [below](#account-origin) |
 
 `0000_extensions` enables `postgis`, `pg_trgm` and `unaccent` and creates no table. Not built as tables: map pins and their connections (a stop's spots are jsonb on `destination`, a leg is the stop's `leg_mode`), a places table (search uses Geoapify and a built-in city index, [ADR-0003](adr/0003-map-stack.md)), exchange-rate records (a cost keeps its own provenance), XP and ranks.
 
@@ -109,10 +109,11 @@ Migrations `0004_user_preferences`, `0005_theme_and_motion_preferences`, `0013_h
 | `pip_opt_in` | Whether the person asked for Pip's suggestions (onboarding), default false. Pip itself stays behind `FEATURE_PIP` |
 | `pip_hat`, `pip_outfit`, `pip_bag`, `pip_bag_color` | The person's Pip look ("My Pip"). Not null, defaults from `DEFAULT_PIP_LOOK` (straw hat, no outfit, amber trolley), each CHECKed against its domain list (`PIP_HATS`, `PIP_OUTFITS`, `PIP_BAGS`, `PIP_BAG_COLORS`). Read through `toPipLook`, so an unknown value falls back to the default for that part |
 | `pip_name` | The name the person gave their Pip: trimmed, 1 to 16 characters, or null (shown as "Pip") |
-| `weekly_reminder` | Whether the weekly saving reminder email goes out (migration `0028_weekly_checkin`, [ADR-0026](adr/0026-saving-habit-and-countdown.md)), default true. Turned off in Settings |
+| `weekly_reminder` | Whether the weekly saving reminder email goes out (migration `0028_weekly_checkin`, [ADR-0026](adr/0026-saving-habit-and-countdown.md)), default true. Turned off in Settings. The weekly push follows it too ([ADR-0040](adr/0040-push-notifications.md)) |
+| `trip_notifications` | Whether the phone app gets pushes about the trips: the countdown and someone joining (migration `0034_push_notifications`, [ADR-0040](adr/0040-push-notifications.md)), default true. Turned off in the app's Settings |
 
 - **Independent by construction.** Nothing derives one column from another, and the update writes only the columns it is given (`INSERT ... ON CONFLICT DO UPDATE SET <given columns>`). Choosing Portuguese cannot move the currency or the country.
-- **The row is created at sign-up** with the language the person was using, read from the `globetrot_locale` cookie ([`authentication.md`](authentication.md)). If it is missing (the hook failed, or an account predates #58), `getPreferences` answers with the defaults and the first save creates the row.
+- **The row is created at sign-up** with the language the person was using: the `globetrot_locale` cookie when they chose one (or the native app's `X-Globetrot-Locale` header), else the language detected from the sign-up request ([`authentication.md`](authentication.md#the-sign-up-language)). If it is missing (the hook failed, or an account predates #58), `getPreferences` answers with the defaults and the first save creates the row.
 - Country and time-zone validity is checked in the application (`isCountryCode`, `canonicalTimeZone` in `@globetrot/domain`); the database checks the shape and the closed lists.
 
 ## Destinations (a trip's route)
@@ -290,15 +291,16 @@ Migration `0032_interest_list`. Rules: [business rules](../product/business-rule
 
 ## Notification devices
 
-Migration `0033_push_token`. [ADR-0039](adr/0039-native-clients-bearer-sessions.md).
+Migrations `0033_push_token` and `0034_push_notifications`. [ADR-0039](adr/0039-native-clients-bearer-sessions.md), [ADR-0040](adr/0040-push-notifications.md).
 
 | Table | What | Rules |
 |---|---|---|
 | `push_token` | Devices that may receive the person's push notifications | `token` (primary key, the Expo push token, 10 to 255 characters; a device identifier, never logged, audited or exported), `user_id` (cascade, indexed), `platform` (`android`, `ios`), `created_at`, `seen_at` (refreshed on each registration). A token registered by another account moves to it. The export lists the devices (platform, date) without the token |
+| `push_notice` | Pushes that go out once (the trip countdown: `countdown-30`, `countdown-7`, `countdown-1`) | `user_id` (cascade), `ref` (the trip id) and `kind` as the primary key, `sent_at`. Claimed before sending |
 
 ## Account origin
 
-Migration `0034_account_origin` (#202). Rules: [business rules](../product/business-rules.md#privacy-applies-from-day-one), [authentication](authentication.md#the-sign-up-origin).
+Migration `0035_account_origin` (#202). Rules: [business rules](../product/business-rules.md#privacy-applies-from-day-one), [authentication](authentication.md#the-sign-up-origin).
 
 | Table | What | Rules |
 |---|---|---|

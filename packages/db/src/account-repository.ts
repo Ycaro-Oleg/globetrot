@@ -121,6 +121,8 @@ export const EXPORT_COVERAGE = {
       'replays of recent requests, deleted after 7 days; what they changed is exported',
     interest_list_suppression: 'a one-way hash of an address that unsubscribed, tied to no account',
     interest_email_day: 'a daily count of interest-list emails, nobody’s data',
+    push_notice:
+      'which countdown pushes already went out, so none goes twice; the pushes held only the trip title',
   },
 } as const;
 

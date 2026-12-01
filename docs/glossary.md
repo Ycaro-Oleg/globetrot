@@ -23,7 +23,8 @@ The words this project uses, and what each one means here. Use them exactly: the
 | **Change list** | Pip's structured output: reviewable items, applied selectively, undoable. Never free prose that edits data | [ADR-0007](architecture/adr/0007-ai-provider-abstraction.md) |
 | **Preferred currency** | The user's default for new trips. Not the trip's currency, not the payment currency, and never inferred | [business rules](product/business-rules.md#locale-and-currency) |
 | **Trip currency** | The currency a trip is budgeted in. Defaults to the preferred currency; can be changed | [money](architecture/money.md) |
-| **Sign-up language** | The language the person was using when the account was created, read from the language cookie. Nothing else is inferred from it | [authentication](architecture/authentication.md#the-sign-up-language) |
+| **Sign-up language** | The language the person was using when the account was created: the language cookie when they chose one (or the native app's language header), else the language detected from the request (browser, then country). Nothing else is inferred from it | [authentication](architecture/authentication.md#the-sign-up-language) |
+| **Detected language** | The language shown to someone who has not chosen one: the browser's `Accept-Language`, then the country from the edge's `cf-ipcountry`, then English. Never stored; any explicit choice wins | [business rules](product/business-rules.md#locale-and-currency) |
 | **Mock pricing** | Placeholder plans shown on the landing, clearly labelled. No real charge exists until M10 | [stripe](integrations/stripe.md) |
 
 ## Architecture

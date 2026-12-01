@@ -1893,12 +1893,6 @@
       "download": "Image for stories"
     }
   },
-  "languageSuggestion": {
-    "text": "Globetrot is also in English.",
-    "switch": "Switch to English",
-    "keep": "No, thanks",
-    "label": "Language"
-  },
   "suggest": {
     "why": {
       "tokyo-sensoji-dawn": "Before 8 am the temple is almost empty and the incense still rises over a quiet Asakusa.",
@@ -2467,7 +2461,9 @@
       "legal": "Legal",
       "terms": "Terms of use",
       "privacy": "Privacy policy",
-      "version": "Version {version}"
+      "version": "Version {version}",
+      "weekly": "Weekly saving reminder",
+      "tripNotices": "Trip countdown and someone joining"
     },
     "illustrations": {
       "nights": "{count, plural, one {# night} other {# nights}}",
@@ -2482,6 +2478,24 @@
       "stampMoney": "Money",
       "stampBag": "Bag",
       "passport": "Passport"
+    }
+  },
+  "push": {
+    "weekly": {
+      "title": "Time to put some money aside",
+      "body": "A small amount this week keeps {trip} on track. Check in to keep your streak."
+    },
+    "trialEnding": {
+      "title": "Your free week ends soon",
+      "body": "{days, plural, one {# day left} other {# days left}} with everything unlocked. See the plans to keep it."
+    },
+    "countdown": {
+      "title": "{days, plural, =1 {Tomorrow you leave for {trip}} other {# days to {trip}}}",
+      "body": "{days, plural, =1 {Check your list and your documents. Have a great trip!} other {Take a look at your list and what is still to book.}}"
+    },
+    "memberJoined": {
+      "title": "Someone joined {trip}",
+      "body": "You are planning it together now. Open the trip to see who is in."
     }
   }
 }
