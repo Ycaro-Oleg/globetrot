@@ -1,6 +1,6 @@
 # Domain model
 
-Status: **conceptual, mostly implemented**. The physical schema is in `packages/db` and described in [`data-model.md`](data-model.md#schema-reference). Built: Identity, Profile and Preferences, Trip Planning (trips, stops with their spots, notes and to-dos, day places, checklists, members and invites, public links), Finance (costs with their conversion provenance, the trip's and each person's savings, weekly check-ins, miles), the Assistant, Progression (commemorative visas and readiness stamps), Social, Media, Billing, account emails and Audit. Not built: a places table, pins and connections as entities, accommodation and transportation details, attachments, XP and ranks, agent grants and in-app notifications. The pure rules live in `packages/domain`. Rules referenced here are owned by [`../product/business-rules.md`](../product/business-rules.md).
+Status: **conceptual, mostly implemented**. The physical schema is in `packages/db` and described in [`data-model.md`](data-model.md#schema-reference). Built: Identity, Profile and Preferences, Trip Planning (trips, stops with their spots, notes and to-dos, connections between stops, day places, checklists, members and invites, public links), Finance (costs with their conversion provenance, the trip's and each person's savings, weekly check-ins, miles), the Assistant, Progression (commemorative visas and readiness stamps), Social, Media, Billing, account emails and Audit. Not built: a places table, free pins as entities, accommodation and transportation details, attachments, XP and ranks, agent grants and in-app notifications. The pure rules live in `packages/domain`. Rules referenced here are owned by [`../product/business-rules.md`](../product/business-rules.md).
 
 ## Bounded contexts
 
@@ -39,7 +39,7 @@ flowchart TB
 - **Trip**: `ownerId`, `title`, `startDate` (local date), `currency`, `status` (`active | traveling | completed | archived`), `visibility` (always `private`; a public link is a TripShare). `stage` is **derived**.
 - **Destination**: an ordered stop on the route, the main pin on the board. As built: `placeKey` (the client's key for the place, not a foreign key), name, country, region and point, `position`, `nights`, `note`, `legMode` (how they travel to the next stop), `visited`, its spots, to-dos and photos, and `spotRoute`. There is no `draft` state: Pip's proposed stops stay in the proposal until applied.
 - **Pin**: any other board marker. As built, a stop's **spots**: `name`, `kind` (`stay | food | sight | shop | transport | other`), an optional point and `done`, kept on the stop (at most 30). Free pins outside a stop are not built.
-- **PinConnection**: conceptual, not a geographic route. As built: a stop's `legMode` to the next stop, and the A→B→C line between a stop's spots (`spotRoute`). No connection entity.
+- **PinConnection**: conceptual, not a geographic route ([ADR-0041](adr/0041-connections-between-pins.md)). As built, between two stops: `sequence` is derived from the stops' order and each stop's `legMode` (never stored); `alternate` (a plan B) and `custom` (a free link) are stored (`pin_connection`), each with an optional label and way of travel, and go with their stop. Inside a stop, the A→B→C line between its spots (`spotRoute`) plays that part.
 - **ItineraryDay** is derived from stops and nights. **Activity**: as built, a day place (`trip_place`): a name and minutes, optionally a stop, on a day or on "No day", in order.
 - **Accommodation / Transportation**: structured details (dates, provider, confirmation reference, links), their costs linked as Expenses. Not built.
 - **TripMember / TripInvite / TripShare**: the people who plan the trip with its owner (`editor` or `viewer`), the invite links that bring them in, and the trip's public link ([ADR-0024](adr/0024-trip-members.md), [business rules](../product/business-rules.md#sharing-a-trip)).
@@ -56,6 +56,7 @@ erDiagram
   TRIP ||--o{ DESTINATION : "ordered stops"
   TRIP ||--o{ PIN : has
   TRIP ||--o{ PIN_CONNECTION : has
+  DESTINATION ||--o{ PIN_CONNECTION : joins
   TRIP ||--o{ ACTIVITY : schedules
   TRIP ||--o{ EXPENSE : budgets
   TRIP ||--o| SAVINGS_GOAL : has

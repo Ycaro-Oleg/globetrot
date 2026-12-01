@@ -414,6 +414,35 @@
   font-weight: 600;
 }
 
+/* A connection the person drew (ADR-0041): its way of travel and label, in the line's colour and dash. */
+.connectionBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 180px;
+  height: 22px;
+  padding: 0 8px 0 6px;
+  border: 1.5px dashed #7c3aed;
+  border-radius: 99px;
+  background: var(--surface);
+  color: #5b21b6;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.connectionBadge[data-kind='custom'] {
+  border-style: dotted;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.connectionBadge > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* --- Toolbar: breadcrumb, search, tools --- */
 .toolbar {
   position: absolute;
@@ -1710,6 +1739,267 @@
 .visitButton[aria-pressed='true'] {
   background: var(--green);
   color: var(--ink);
+}
+
+/* --- Connections between stops (ADR-0041): the list, the form, the route's summary --- */
+.block h2.kicker,
+.block h3.kicker {
+  margin: 0;
+}
+
+.connectionList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connectionItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 12px;
+  background: rgba(241, 243, 245, 0.05);
+}
+
+.connectionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.connectionText strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.connectionText small,
+.connectionRow small {
+  color: var(--on-ink-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* The kind in words, with the line's dash beside it (never the colour alone). */
+.connectionKind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #c4b5fd;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.connectionKind::before {
+  content: '';
+  width: 18px;
+  border-top: 2px dashed currentColor;
+}
+
+.connectionKind[data-kind='custom'] {
+  color: var(--on-ink);
+}
+
+.connectionKind[data-kind='custom']::before {
+  border-top-style: dotted;
+}
+
+.connectionActions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.connectionActions button,
+.connectionCancel {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(241, 243, 245, 0.25);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--on-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.connectionActions button:hover,
+.connectionCancel:hover {
+  background: rgba(241, 243, 245, 0.1);
+}
+
+.connectionAdd {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px dashed rgba(196, 181, 253, 0.6);
+  border-radius: 12px;
+  background: rgba(124, 58, 237, 0.16);
+  color: var(--on-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.connectionAdd:hover {
+  background: rgba(124, 58, 237, 0.28);
+}
+
+.connectionForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(241, 243, 245, 0.16);
+  border-radius: 14px;
+  background: rgba(241, 243, 245, 0.04);
+}
+
+.connectionForm > strong {
+  font-size: 14px;
+}
+
+.connectionField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.connectionField label {
+  color: var(--on-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.connectionInput {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(241, 243, 245, 0.25);
+  border-radius: 12px;
+  background: var(--ink-2);
+  color: var(--on-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.connectionInput::placeholder {
+  color: var(--on-ink-muted);
+}
+
+.connectionKinds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.connectionKinds legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--on-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.connectionKinds label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid rgba(241, 243, 245, 0.16);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.connectionKinds label:has(input:checked) {
+  border-color: #c4b5fd;
+  background: rgba(124, 58, 237, 0.16);
+}
+
+.connectionKinds input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #7c3aed;
+}
+
+.connectionKinds label > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.connectionKinds strong {
+  font-size: 13px;
+}
+
+.connectionKinds small {
+  color: var(--on-ink-muted);
+  font-size: 12px;
+}
+
+.connectionError {
+  margin: 0;
+  color: #ffb4a6;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.connectionButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.connectionSave {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.connectionCancel {
+  min-height: 44px;
+}
+
+.connectionRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(241, 243, 245, 0.05);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.connectionRow:hover {
+  background: rgba(241, 243, 245, 0.1);
+}
+
+.connectionRow strong {
+  font-size: 13px;
 }
 
 .removeButton {
