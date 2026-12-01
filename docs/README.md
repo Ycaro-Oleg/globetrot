@@ -51,6 +51,7 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 - [`engineering/launch-runbook.md`](engineering/launch-runbook.md): putting Globetrot in production (Railway services, required settings, first deploy, smoke test) and the owner's launch decisions. Production is live on Railway at globetrot.com.br.
 - [`engineering/coding-standards.md`](engineering/coding-standards.md): TypeScript, naming, architecture boundaries, money/dates/copy, errors, config, React, dependencies.
 - [`engineering/testing-strategy.md`](engineering/testing-strategy.md): test layers, what each change must test, deterministic tests, coverage, flaky tests.
+- [`engineering/qa-mvp-rc.md`](engineering/qa-mvp-rc.md): the M8 performance and accessibility QA (2026-12-01): how `pnpm --filter @globetrot/web perf` measures, the before and after numbers, what was fixed and what stays open.
 - [`engineering/m3-foundation-breakdown.md`](engineering/m3-foundation-breakdown.md): the M3 plan (complete), the dependency table and the PR that delivered each slice. A model for breaking down a milestone.
 
 ### Integrations
