@@ -69,7 +69,7 @@ Implemented in #53, #54, #55, #57 and #58. Mechanics: [`../architecture/authenti
   5. the monthly saving needed. This one appears only when not on time, a departure date exists and departure is still ahead.
 
   The domain returns structured steps for the UI to localize (the `nextSteps` catalog). No screen shows them yet: the trip's page lists the next three stamps to earn instead.
-- **Connections** between pins are first-class (`sequence`, `alternate`, `custom`). The route order is the sequence of stops. A drawn connection is conceptual, not a geographically accurate route.
+- **Connections** between pins are first-class (`sequence`, `alternate`, `custom`). The route order is the sequence of stops. A drawn connection is conceptual, not a geographically accurate route. **Not built yet:** today the app has the stops' order and one way of travel per leg (`legMode`); the owner decided on 2026-11-30 to build connections as written.
 
 ## Budget
 
@@ -153,6 +153,7 @@ Decision record: [ADR-0013](../architecture/adr/0013-community.md).
 
 ## AI (Pip)
 
+- **Pip is always there; using it is the choice** (owner, 2026-11-30): while `FEATURE_PIP` is on (it is in production), every person sees Pip's button and "Ask Pip" links. A person uses Pip by opening its chat, or never does; there is no setting to turn Pip on or off. (The stored `pipOptIn` preference from onboarding is not read and is not a switch.)
 - Output is a structured **change list**, never free prose that edits data.
 - Proposals are previewed (pencilled pins, dotted routes) and can be partially applied. Applying them creates an undoable record.
 - Pip never invents confirmed bookings, prices, availability or entry/visa rules. Entry rules always link to official sources.
