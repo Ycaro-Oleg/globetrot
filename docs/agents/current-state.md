@@ -136,7 +136,7 @@ The product is feature-complete for launch in code; what remains is mostly the o
 0. **The native apps** (milestone "Native apps (Expo)", #235 to #240, in that order): #235 backend for native clients, #236 the Expo app's foundation and onboarding (first Android build, so the Play closed test of 12 testers for 14 days can start), #237 store purchases, Google sign-in and push, #238 trip and map, #239 money, lists, passport and Pip, #240 the store release.
 1. The owner's decisions of 2026-11-30: the account export with everything the account holds (#245), no tokens or trip ids in analytics addresses (#247), the language picked automatically (#250) and stamps that are never taken back (#248) are built; **connections between pins** (`sequence`, `alternate`, `custom`; business rules, Trips) are in progress.
 2. Keep walking real flows in the browser (desktop and phone, en and pt-BR) and fix what hurts conversion; one focused PR each.
-3. The open agent-ready issues, by their priority label: **#202** (p0, the owner's pre-sales metrics), **#195** (p1: refunds and disputes), then #197, #198 and #206 (p2).
+3. The open agent-ready issues, by their priority label: **#202** (p0, the owner's pre-sales metrics), then #197, #198 and #206 (p2).
 4. When the owner provides Stripe test keys: run the checkout, portal and webhook path end to end ([`stripe.md`](../integrations/stripe.md); #196 is that walkthrough, blocked until then).
 
 ## Decisions taken (summary)
