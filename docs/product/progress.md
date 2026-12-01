@@ -63,6 +63,6 @@ One row per feature of the [PRD](prd.md), with where it stands, the issues, and 
 | Concern | Status | Notes |
 |---|---|---|
 | Accessibility (WCAG 2.2 AA) | Partial | axe runs on every Storybook story and on the account screens, the shell and the trip screens, in both themes and languages. No screen-reader or real-device review yet (owner-dependent) |
-| Tests | Partial | Unit, property, integration (Postgres and Mailpit), one end-to-end journey in CI (`apps/web/e2e/journey.mjs`, #63) and a browser check of the account, shell and trip screens. Journeys for the trip workspace, the budget and the path without the map are #197 |
+| Tests | Partial | Unit, property, integration (Postgres and Mailpit), end-to-end journeys in CI (`apps/web/e2e/journey.mjs`, #63: sign-up to a trip; `apps/web/e2e/workspace.mjs`, #197: the path without the map, the trip workspace and the budget) and a browser check of the account, shell and trip screens |
 | Security | Partial | Origin check, rate limits, non-enumerating recovery, append-only audit, secrets only in the environment. No security review yet (M11) |
 | Documentation | Maintained | `pnpm docs:check` runs in CI. See [`../agents/playbook.md`](../agents/playbook.md#which-docs-to-update) |
