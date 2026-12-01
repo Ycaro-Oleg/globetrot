@@ -36,10 +36,11 @@ export function useCurrentTrip() {
   };
 }
 
-export function useMe() {
+export function useMe(enabled = true) {
   const { api } = useSession();
   return useQuery({
     queryKey: ['me'],
+    enabled,
     queryFn: async () => {
       const { data, error } = await api.GET('/v1/me');
       if (error || !data) throw new Error('me');
@@ -48,10 +49,11 @@ export function useMe() {
   });
 }
 
-export function useBilling() {
+export function useBilling(enabled = true) {
   const { api } = useSession();
   return useQuery({
     queryKey: ['billing'],
+    enabled,
     queryFn: async () => {
       const { data, error } = await api.GET('/v1/me/billing');
       if (error || !data) throw new Error('billing');

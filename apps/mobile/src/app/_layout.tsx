@@ -20,6 +20,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LocaleProvider } from '../lib/i18n';
 import { configureForeground, pathOf } from '../lib/notifications';
+import { identify } from '../lib/purchases';
+import { useMe } from '../lib/queries';
 import { SessionProvider, useSession } from '../lib/session';
 import { ThemeProvider, useTheme } from '../lib/theme';
 
@@ -41,6 +43,11 @@ function Navigation() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
+  // Store purchases belong to the signed-in account: RevenueCat knows it by our user id (ADR-0042).
+  const me = useMe(status === 'signedIn');
+  useEffect(() => {
+    if (me.data?.id) void identify(me.data.id);
+  }, [me.data?.id]);
   // A tap on a notification opens the screen it names, once signed in.
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {

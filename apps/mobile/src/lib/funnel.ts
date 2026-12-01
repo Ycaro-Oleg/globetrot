@@ -6,6 +6,8 @@ import type { ApiClient } from '@globetrot/api-client';
 import type { SupportedLocale } from '@globetrot/i18n';
 import { clearAnswers, firstTripBody, loadAnswers, markOnboardingDone } from './onboarding';
 import { wasAsked } from './notifications';
+import { loadOfferChoice } from './offer';
+import { purchasesAvailable } from './purchases';
 import { writeJson } from './storage';
 
 export const CURRENT_TRIP_KEY = 'globetrot.trip.current';
@@ -23,7 +25,7 @@ export async function finishFunnel(
   locale: SupportedLocale,
   estimateLabel: string,
   today: Date = new Date(),
-): Promise<'/notifications' | '/(tabs)'> {
+): Promise<'/offer' | '/notifications' | '/(tabs)'> {
   const answers = await loadAnswers();
   const body = firstTripBody(answers, today, locale, estimateLabel);
   if (body) {
@@ -43,5 +45,8 @@ export async function finishFunnel(
   }
   await clearAnswers();
   await markOnboardingDone();
+  // The trial was chosen before there was an account: now the store's purchase sheet can open.
+  const choice = await loadOfferChoice();
+  if (choice?.kind === 'trial' && purchasesAvailable()) return '/offer';
   return (await wasAsked()) ? '/(tabs)' : '/notifications';
 }

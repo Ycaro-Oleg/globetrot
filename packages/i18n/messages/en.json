@@ -1909,7 +1909,8 @@
     "passTitle": "Just one trip?",
     "passBody": "A trip pass opens everything paid on one trip for {price}, once, with {credits, number} Pip credits that never expire. Buy it from the trip’s page.",
     "passTrips": "Go to my trips",
-    "passCounted": "{count, plural, one {# trip with a pass, not counted} other {# trips with a pass, not counted}}"
+    "passCounted": "{count, plural, one {# trip with a pass, not counted} other {# trips with a pass, not counted}}",
+    "managedByStore": "Bought in the Globetrot app: change or cancel it in {store}, under your subscriptions."
   },
   "sharedTrip": {
     "kicker": "A trip planned on Globetrot",
@@ -2544,7 +2545,14 @@
       "settings": "Settings",
       "plan": "Plan",
       "signOut": "Sign out",
-      "trialDays": "{days, plural, =0 {Free week ends today} one {# day left of your free week} other {# days left of your free week}}"
+      "trialDays": "{days, plural, =0 {Free week ends today} one {# day left of your free week} other {# days left of your free week}}",
+      "manageStore": "Manage in {store}",
+      "managedByStore": "Charged by {store}.",
+      "buyTitle": "Pip credits and passes",
+      "credits50": "50 Pip credits",
+      "credits200": "200 Pip credits",
+      "tripPass": "Trip pass (one trip, plus 50 credits)",
+      "bought": "Done. It is on your account."
     },
     "settings": {
       "title": "Settings",
@@ -2569,7 +2577,8 @@
       "privacy": "Privacy policy",
       "version": "Version {version}",
       "weekly": "Weekly saving reminder",
-      "tripNotices": "Trip countdown and someone joining"
+      "tripNotices": "Trip countdown and someone joining",
+      "deleteStoreNote": "If you subscribed in the app, cancel it in Google Play or the App Store too: deleting the account does not stop the store from charging."
     },
     "illustrations": {
       "nights": "{count, plural, one {# night} other {# nights}}",

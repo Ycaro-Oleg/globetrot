@@ -57,6 +57,7 @@ export function createBillingRepository(executor: Executor) {
               .where(and(eq(passCredit.userId, userId), isNull(passCredit.usedAt)))
           )[0]?.n ?? 0,
         ),
+        provider: plan ? (plan.provider as 'stripe' | 'app_store' | 'play_store') : null,
       };
     },
     async findProviderCustomer(userId: string) {
@@ -75,6 +76,8 @@ export function createBillingRepository(executor: Executor) {
           and(
             eq(subscription.userId, userId),
             inArray(subscription.status, ['active', 'past_due']),
+            // Only Stripe's can be canceled from here; a store subscription is canceled in the store (ADR-0041).
+            eq(subscription.provider, 'stripe'),
           ),
         );
       return row?.id ?? null;
@@ -223,13 +226,23 @@ export function createBillingRepository(executor: Executor) {
         readonly currentPeriodEnd: Date;
         readonly providerCustomerId: string | null;
         readonly providerSubscriptionId: string | null;
+        readonly provider?: 'stripe' | 'app_store' | 'play_store';
       },
       updatedAt: Date,
     ) {
+      const row = { ...record, provider: record.provider ?? 'stripe' };
       await executor
         .insert(subscription)
-        .values({ userId, ...record, updatedAt })
-        .onConflictDoUpdate({ target: subscription.userId, set: { ...record, updatedAt } });
+        .values({ userId, ...row, updatedAt })
+        .onConflictDoUpdate({ target: subscription.userId, set: { ...row, updatedAt } });
+    },
+    async grantPassCredit(row: { id: string; userId: string; ref: string; createdAt: Date }) {
+      const rows = await executor
+        .insert(passCredit)
+        .values({ ...row, reason: 'purchase' })
+        .onConflictDoNothing()
+        .returning({ id: passCredit.id });
+      return rows.length > 0;
     },
   };
 }

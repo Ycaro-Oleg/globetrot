@@ -1909,7 +1909,8 @@
     "passTitle": "Só uma viagem?",
     "passBody": "O passe da viagem libera tudo do pago em uma viagem por {price}, uma vez só, com {credits, number} créditos do Pip que nunca expiram. Compre na página da viagem.",
     "passTrips": "Ir para minhas viagens",
-    "passCounted": "{count, plural, one {# viagem com passe, fora da conta} other {# viagens com passe, fora da conta}}"
+    "passCounted": "{count, plural, one {# viagem com passe, fora da conta} other {# viagens com passe, fora da conta}}",
+    "managedByStore": "Assinado pelo app do Globetrot: para mudar ou cancelar, use a {store}, em Assinaturas."
   },
   "sharedTrip": {
     "kicker": "Uma viagem planejada no Globetrot",
@@ -2544,7 +2545,14 @@
       "settings": "Ajustes",
       "plan": "Plano",
       "signOut": "Sair",
-      "trialDays": "{days, plural, =0 {Sua semana grátis termina hoje} one {Falta # dia da sua semana grátis} other {Faltam # dias da sua semana grátis}}"
+      "trialDays": "{days, plural, =0 {Sua semana grátis termina hoje} one {Falta # dia da sua semana grátis} other {Faltam # dias da sua semana grátis}}",
+      "manageStore": "Gerenciar na {store}",
+      "managedByStore": "Cobrado pela {store}.",
+      "buyTitle": "Créditos do Pip e passes",
+      "credits50": "50 créditos do Pip",
+      "credits200": "200 créditos do Pip",
+      "tripPass": "Passe da viagem (uma viagem, mais 50 créditos)",
+      "bought": "Pronto. Já está na sua conta."
     },
     "settings": {
       "title": "Ajustes",
@@ -2569,7 +2577,8 @@
       "privacy": "Política de privacidade",
       "version": "Versão {version}",
       "weekly": "Lembrete semanal de economia",
-      "tripNotices": "Contagem da viagem e quem entrou"
+      "tripNotices": "Contagem da viagem e quem entrou",
+      "deleteStoreNote": "Se você assinou pelo app, cancele também na Google Play ou na App Store: excluir a conta não para a cobrança da loja."
     },
     "illustrations": {
       "nights": "{count, plural, one {# noite} other {# noites}}",
