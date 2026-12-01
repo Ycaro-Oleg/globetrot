@@ -1,8 +1,10 @@
 /**
  * The offer after the onboarding: Globetrot is free, Explorer is highlighted with the yearly plan chosen and a
  * 7-day free trial; Voyager is one tap below. The terms under the button say the price after the trial, that it
- * renews and how to cancel (store rules). Purchases arrive with store billing (#237): until then the trial button
- * says so and continues, and the account's free week has everything unlocked.
+ * renews and how to cancel (store rules). With store billing on (ADR-0042) the trial button opens the store's
+ * purchase sheet and the price is the store's own; before there is an account the choice is kept and the sheet opens
+ * right after sign-up. Without store billing (no RevenueCat keys yet) the button says so and continues: the
+ * account's free week has everything unlocked.
  */
 import { formatMoney } from '@globetrot/domain';
 import { router } from 'expo-router';
@@ -16,6 +18,7 @@ import { Screen } from '../components/screen';
 import { Text } from '../components/text';
 import { webPage } from '../lib/env';
 import { useLocale } from '../lib/i18n';
+import { wasAsked } from '../lib/notifications';
 import { loadAnswers } from '../lib/onboarding';
 import {
   offerPrice,
@@ -24,6 +27,14 @@ import {
   type OfferPeriod,
   type OfferPlan,
 } from '../lib/offer';
+import {
+  buyPlan,
+  loadPlans,
+  purchasesAvailable,
+  restore,
+  type PlanPackages,
+} from '../lib/purchases';
+import { useBilling } from '../lib/queries';
 import { useSession } from '../lib/session';
 import { useTheme } from '../lib/theme';
 
@@ -32,7 +43,12 @@ export default function Offer() {
   const tc = useTranslations('mobile.common');
   const theme = useTheme();
   const { locale } = useLocale();
-  const { status } = useSession();
+  const { status, api } = useSession();
+  const signedIn = status === 'signedIn';
+  const billing = useBilling(signedIn);
+  const [plans, setPlans] = useState<PlanPackages>({});
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [currency, setCurrency] = useState<string | null>(null);
   const [plan, setPlan] = useState<OfferPlan>('explorer');
   const [period, setPeriod] = useState<OfferPeriod>('year');
@@ -40,24 +56,44 @@ export default function Offer() {
 
   useEffect(() => {
     void loadAnswers().then((a) => setCurrency(a.currency));
+    if (purchasesAvailable())
+      void loadPlans()
+        .then(setPlans)
+        .catch(() => setPlans({}));
   }, []);
 
-  const price = formatMoney(offerPrice(plan, period, currency), locale);
+  const pkg = plans[`${plan}:${period}`];
+  const storeSells = purchasesAvailable() && Boolean(pkg);
+  const price = pkg?.product.priceString ?? formatMoney(offerPrice(plan, period, currency), locale);
   const store = Platform.OS === 'ios' ? 'App Store' : 'Google Play';
-  const after = status === 'signedIn' ? '/(tabs)' : '/sign-up';
+  // Already on a paid plan (on the web or in the store): nothing to sell here.
+  const onPlan = billing.data && billing.data.access !== 'trial' && billing.data.access !== 'free';
+
+  const next = async () => {
+    await saveOfferChoice({ kind: 'free' });
+    if (!signedIn) return router.replace('/sign-up');
+    router.replace((await wasAsked()) ? '/(tabs)' : '/notifications');
+  };
 
   const startTrial = async () => {
-    await saveOfferChoice({ kind: 'trial', plan, period });
-    if (!notice) {
-      setNotice(true);
+    setFailed(false);
+    if (!signedIn) {
+      // The purchase needs the account: kept, and the sheet opens right after sign-up.
+      await saveOfferChoice({ kind: 'trial', plan, period });
+      return router.replace('/sign-up');
+    }
+    if (storeSells && pkg) {
+      setBusy(true);
+      const result = await buyPlan(api, pkg);
+      setBusy(false);
+      if (result === 'bought') return next();
+      if (result === 'failed') setFailed(true);
       return;
     }
-    router.replace(after);
+    if (!notice) return setNotice(true);
+    await next();
   };
-  const continueFree = async () => {
-    await saveOfferChoice({ kind: 'free' });
-    router.replace(after);
-  };
+  const continueFree = () => void next();
 
   const planCard = (value: OfferPlan, lines: string[]) => {
     const selected = plan === value;
@@ -108,7 +144,21 @@ export default function Offer() {
               {t('storeSoon')}
             </Text>
           ) : null}
-          <Button label={notice ? tc('continue') : t('trial')} onPress={() => void startTrial()} />
+          {failed ? (
+            <Text
+              variant="label"
+              tone="danger"
+              accessibilityLiveRegion="polite"
+              style={{ textAlign: 'center' }}
+            >
+              {tc('error')}
+            </Text>
+          ) : null}
+          <Button
+            label={onPlan || notice ? tc('continue') : t('trial')}
+            busy={busy}
+            onPress={() => (onPlan ? void next() : void startTrial())}
+          />
           <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>
             {t('terms', { price, period, store })}
           </Text>
@@ -181,6 +231,13 @@ export default function Offer() {
           variant="ghost"
           onPress={() => void WebBrowser.openBrowserAsync(webPage('/terms'))}
         />
+        {signedIn && purchasesAvailable() ? (
+          <Button
+            label={t('restore')}
+            variant="ghost"
+            onPress={() => void restore(api).then(() => billing.refetch())}
+          />
+        ) : null}
         <Button
           label={t('privacyLink')}
           variant="ghost"

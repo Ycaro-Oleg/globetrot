@@ -84,6 +84,8 @@ const envSchema = z.object({
   ANTHROPIC_BASE_URL: z.url().default('https://api.anthropic.com'),
   ANTHROPIC_MODEL: z.string().default('claude-haiku-5-5'),
   STRIPE_SECRET_KEY: z.string().optional(),
+  REVENUECAT_SECRET_KEY: z.string().min(1).optional(),
+  REVENUECAT_WEBHOOK_AUTH: z.string().min(16).optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   STRIPE_PRICE_EXPLORER_MONTHLY: z.string().optional(),
   STRIPE_PRICE_EXPLORER_YEARLY: z.string().optional(),
@@ -202,6 +204,8 @@ export interface ApiConfig {
   readonly storage: StorageConfig;
   /** Stripe (ADR-0019); `null` keeps payments off (checkout answers 503). */
   readonly stripe: StripeConfig | null;
+  /** Store purchases in the apps through RevenueCat (ADR-0042); `null` keeps them off (sync answers 503). */
+  readonly revenueCat: { readonly secretKey: string; readonly webhookAuth: string } | null;
   /** Where unexpected errors are reported (Sentry, ADR-0021); `null` keeps them in the logs only. */
   readonly sentryDsn: string | null;
   /** Expo's access token, only when enhanced push security is on (ADR-0040). */
@@ -338,6 +342,15 @@ export function loadApiConfig(
     const missing = STRIPE_SETTINGS.filter((name) => values[name] === undefined);
     throw new ApiConfigError(`Stripe needs every setting; missing: ${missing.join(', ')}`);
   }
+  if (Boolean(values.REVENUECAT_SECRET_KEY) !== Boolean(values.REVENUECAT_WEBHOOK_AUTH)) {
+    throw new ApiConfigError(
+      'RevenueCat needs both REVENUECAT_SECRET_KEY and REVENUECAT_WEBHOOK_AUTH',
+    );
+  }
+  const revenueCat =
+    values.REVENUECAT_SECRET_KEY && values.REVENUECAT_WEBHOOK_AUTH
+      ? { secretKey: values.REVENUECAT_SECRET_KEY, webhookAuth: values.REVENUECAT_WEBHOOK_AUTH }
+      : null;
   let stripe: StripeConfig | null = null;
   if (stripeSet.length === STRIPE_SETTINGS.length) {
     const secretKey = values.STRIPE_SECRET_KEY!;
@@ -428,6 +441,7 @@ export function loadApiConfig(
           },
     storage,
     stripe,
+    revenueCat,
     sentryDsn: values.SENTRY_DSN ?? null,
     expoAccessToken: values.EXPO_ACCESS_TOKEN ?? null,
     interestList: {

@@ -1196,6 +1196,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/billing/store-sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring in what the caller bought in a store app
+         * @description Sent by the mobile app right after a purchase or "Restore purchases" (ADR-0042): reads the caller’s state at RevenueCat and applies it (the plan, credit packs, trip passes), each payment once. `503` while store billing is off.
+         */
+        post: operations["syncStorePurchases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/referral": {
         parameters: {
             query?: never;
@@ -11919,6 +11939,8 @@ export interface operations {
                         /** @enum {string|null} */
                         status: "active" | "past_due" | "canceled" | null;
                         renewsAt: string | null;
+                        /** @enum {string|null} */
+                        provider: "stripe" | "app_store" | "play_store" | null;
                         maxActiveTrips: number | null;
                         activeTrips: number;
                         countedTrips: number;
@@ -12153,6 +12175,74 @@ export interface operations {
                 };
             };
             /** @description Payments are not switched on yet. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    syncStorePurchases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many changes were applied. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        applied: number;
+                    };
+                };
+            };
+            /** @description No valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Store purchases are not switched on. */
             503: {
                 headers: {
                     [name: string]: unknown;
