@@ -1,6 +1,11 @@
 import { addDays, type LocalDate } from '../time';
 import { InvalidTripError, type TripPlan, type TripStop } from './types';
 
+/** A place on the day plan: its name, after trimming, and its estimated time (15 minutes to 12 hours). */
+export const DAY_PLACE_NAME_MAX_LENGTH = 120;
+export const DAY_PLACE_MINUTES_MIN = 15;
+export const DAY_PLACE_MINUTES_MAX = 720;
+
 export interface TripDay {
   /** 1-based day index across the whole trip. */
   readonly index: number;

@@ -6,6 +6,7 @@ import {
   POST_BODY_MAX,
   POST_KINDS,
   REPORT_REASONS,
+  POST_PLACE_NAME_MAX_LENGTH,
 } from '@globetrot/domain';
 import { z } from 'zod';
 import { moneySchema } from '../budget/schemas';
@@ -148,7 +149,7 @@ export const createPostFields = z.object({
   body: z.string().trim().max(POST_BODY_MAX).default(''),
   place: z
     .object({
-      name: z.string().trim().min(1).max(120),
+      name: z.string().trim().min(1).max(POST_PLACE_NAME_MAX_LENGTH),
       countryCode: z
         .string()
         .regex(/^[A-Z]{2}$/)

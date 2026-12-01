@@ -1,6 +1,6 @@
 'use client';
 
-import { POST_BODY_MAX, POST_PHOTOS_MAX } from '@globetrot/domain';
+import { POST_BODY_MAX, POST_PHOTOS_MAX, POST_PLACE_NAME_MAX_LENGTH } from '@globetrot/domain';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { forwardRef, useId, useState, useTransition, type FormEvent } from 'react';
@@ -241,7 +241,7 @@ export const Composer = forwardRef<
               <input
                 id={`${id}-place`}
                 value={place}
-                maxLength={120}
+                maxLength={POST_PLACE_NAME_MAX_LENGTH}
                 list={`${id}-places`}
                 placeholder={t('placeHint')}
                 onChange={(event) => setPlace(event.target.value)}

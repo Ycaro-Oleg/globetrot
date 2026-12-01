@@ -1,4 +1,8 @@
-import { STOP_PHOTOS_MAX } from '@globetrot/domain';
+import {
+  STOP_PHOTOS_MAX,
+  DESTINATION_PLACE_KEY_MAX_LENGTH,
+  DESTINATION_REGION_MAX_LENGTH,
+} from '@globetrot/domain';
 import { stampsEarnedSchema } from '../checklists/schemas';
 import { photoFields, photoSchema } from '../media/schemas';
 import {
@@ -40,7 +44,7 @@ export const destinationFields = z.object({
     .string()
     .trim()
     .min(1)
-    .max(200)
+    .max(DESTINATION_PLACE_KEY_MAX_LENGTH)
     .meta({ description: 'The client’s stable key for the place.', example: 'geoapify:51a1b2' }),
   name: z
     .string()
@@ -54,7 +58,7 @@ export const destinationFields = z.object({
     .nullable()
     .optional()
     .meta({ description: 'ISO 3166-1 alpha-2, upper case.', example: 'JP' }),
-  region: z.string().trim().min(1).max(200).nullable().optional(),
+  region: z.string().trim().min(1).max(DESTINATION_REGION_MAX_LENGTH).nullable().optional(),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
   nights: z
