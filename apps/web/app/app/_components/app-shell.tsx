@@ -83,7 +83,9 @@ export function AppShell({
         <ReferralClaim />
         {pipEnabled ? <PipDock /> : null}
         {/* A stamp earned on any screen (the budget, the itinerary, the map, Pip) is celebrated here. */}
-        <StampCelebrationHost />
+        <StampCelebrationHost
+          trip={activeTrip ? { id: activeTrip.id, title: activeTrip.title } : null}
+        />
         <BottomBar />
       </div>
     </PipLookProvider>

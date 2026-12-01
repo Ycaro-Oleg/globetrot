@@ -4,6 +4,7 @@ import { MILESTONES, type MilestoneKey } from '@globetrot/domain';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { EARNED_STAMPS_COOKIE, readEarnedStamps } from '../../../lib/earned-stamps';
 import { PipAvatar } from './pip-avatar';
 import { ShareTripButton } from './share-trip-button';
 import styles from './stamp-celebration.module.css';
@@ -97,13 +98,26 @@ export function useStampQueue() {
 
 /**
  * Celebrates the stamps any screen reports through `celebrateStamps`. It lives in the app's frame, so a stamp
- * earned on the budget, the itinerary, the map or in Pip gets the same moment as on the lists. "See passport"
+ * earned on the budget, the itinerary, the map, Today or in Pip gets the same moment as on the lists, and so do the
+ * stamps of a trip just made with stops (handed over by a cookie, read for the current `trip`). "See passport"
  * opens the trip's stamps.
  */
-export function StampCelebrationHost() {
+export function StampCelebrationHost({ trip = null }: { trip?: StampTrip | null }) {
   const { current, left, push, next, clear } = useStampQueue();
   const router = useRouter();
   const pathname = usePathname();
+  const tripId = trip?.id ?? null;
+  const tripTitle = trip?.title ?? '';
+
+  // A trip just made on the server (from an example or a suggested plan) left its stamps in a cookie: celebrate
+  // them on the trip's first page, once.
+  useEffect(() => {
+    if (!tripId) return;
+    const keys = earnedKeys(readEarnedStamps(document.cookie, tripId));
+    if (keys.length === 0) return;
+    document.cookie = `${EARNED_STAMPS_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`;
+    push(keys, { id: tripId, title: tripTitle });
+  }, [tripId, tripTitle, push]);
 
   useEffect(() => {
     const onStamps = (event: Event) => {

@@ -39,6 +39,30 @@ describe('the weekly check-in (ADR-0026)', () => {
     });
   });
 
+  it('answers the stamps a check-in earns for the first time, never on a shared trip', async () => {
+    const { app, trip } = await setup();
+    await app.createExpense.execute(as(ana), {
+      tripId: trip.id,
+      description: 'Flights',
+      category: 'flights',
+      status: 'estimate',
+      amount: '1000',
+      currency: 'BRL',
+    });
+    // 10% of R$ 1,000 earns "First 10% saved"; checking in again that week earns nothing new.
+    expect(
+      (await app.checkIn.execute(as(ana), { tripId: trip.id, amount: '100' })).stampsEarned,
+    ).toEqual(['saved']);
+    expect(
+      (await app.checkIn.execute(as(ana), { tripId: trip.id, amount: '150' })).stampsEarned,
+    ).toEqual([]);
+    const { token } = await app.createInvite.execute(as(ana), { tripId: trip.id });
+    await app.acceptInvite.execute(as(bruno), { token });
+    expect(
+      (await app.checkIn.execute(as(bruno), { tripId: trip.id, amount: '900' })).stampsEarned,
+    ).toEqual([]);
+  });
+
   it('counts weeks in a row and keeps a member’s check-ins in their own savings', async () => {
     const { app, trip, state, setNow } = await setup();
     const { token } = await app.createInvite.execute(as(ana), { tripId: trip.id });
