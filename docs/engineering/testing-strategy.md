@@ -25,7 +25,7 @@ Since #197 the same run goes on to `apps/web/e2e/workspace.mjs`, on a fresh acco
 - **The trip workspace** (`/app/trip`): two places are added, put on day 1 and one moved to day 2 with the keyboard ("Move to"), the move is undone from the keyboard, and the order survives a reload.
 - **The budget:** a cost is added and the savings answer changes with it: no costs, then "set how much you can save", then "yes, by …" after one keyboard step of the monthly slider, then "you already have enough" once the whole cost is saved, kept after a reload.
 
-The whole run takes about two minutes locally. Like any build, run it one at a time on a machine (`E2E_WEB_PORT` and `E2E_API_PORT` move it off ports a dev server uses; `E2E_ONLY=workspace` runs only the second file's journeys). Not covered: the board's map interactions themselves (out of scope, the non-map path is the point) and billing (#196).
+The whole run takes about three minutes locally. Like any build, run it one at a time on a machine (`E2E_WEB_PORT` and `E2E_API_PORT` move it off ports a dev server uses; `E2E_ONLY=workspace` runs only the second file's journeys). Not covered: the board's map interactions themselves (out of scope, the non-map path is the point) and billing (#196).
 
 ## What each change must test
 
