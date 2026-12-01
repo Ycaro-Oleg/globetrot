@@ -1,4 +1,5 @@
 import {
+  destinationImage,
   formatMoney,
   SUGGEST_COMFORTS,
   SUGGEST_LIKES,
@@ -9,6 +10,7 @@ import {
 } from '@globetrot/domain';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { creditValues, DestinationPhoto } from '../../_imagery/destination-photo';
 import { buildSuggestedTrip } from './actions';
 import styles from './discover.module.css';
 
@@ -30,6 +32,7 @@ export function DiscoverView({
   const t = useTranslations('discoverPage');
   const likesCopy = useTranslations('landing.suggest.likes');
   const comfortCopy = useTranslations('landing.suggest.comfort');
+  const imagery = useTranslations('imagery');
   const locale = useLocale();
   const pt = locale.startsWith('pt');
   const money = (value: Parameters<typeof formatMoney>[0]) =>
@@ -59,8 +62,19 @@ export function DiscoverView({
               comfort: 'budget',
             })!;
             const name = pt ? destination.namePt : destination.name;
+            const image = destinationImage('destination', destination.id);
             return (
               <li key={destination.id} className={styles.card}>
+                {image ? (
+                  <figure className={styles.photo}>
+                    <DestinationPhoto
+                      image={image}
+                      alt={imagery(`alt.${image.id}` as 'alt.destination-japan')}
+                      sizes="(min-width: 1100px) 340px, (min-width: 700px) 45vw, calc(100vw - 72px)"
+                    />
+                    <figcaption>{imagery.rich('credit', creditValues(image))}</figcaption>
+                  </figure>
+                ) : null}
                 <div className={styles.cardHead}>
                   <h3>{name}</h3>
                   <p className={styles.route}>
