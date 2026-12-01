@@ -4,6 +4,9 @@ export type UnitSystem = (typeof UNIT_SYSTEMS)[number];
 
 export const DEFAULT_UNIT_SYSTEM: UnitSystem = 'metric';
 
+/** Longest home city (the city a person usually leaves from), after trimming. */
+export const HOME_CITY_MAX_LENGTH = 120;
+
 /**
  * What a person chose for the look of the app. `system` follows the operating system's light or dark setting.
  * The two designed themes are `day` and `red-eye` (the tokens' `data-theme` values).

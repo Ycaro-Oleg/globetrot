@@ -16,6 +16,7 @@ import { tripIdSchema } from '../trips/schemas';
 import {
   addDayPlaceFields,
   DAY_PLACES_MAX,
+  dayPlanChangeSchema,
   dayPlanSchema,
   moveDayPlaceFields,
   type DayPlanView,
@@ -131,7 +132,7 @@ export function createMoveDayPlace(deps: WritePorts) {
     name: 'moveDayPlace',
     kind: 'command',
     input: moveDayPlaceFields.extend({ tripId: tripIdSchema, placeId: z.uuid() }),
-    output: dayPlanSchema,
+    output: dayPlanChangeSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -183,8 +184,11 @@ export function createMoveDayPlace(deps: WritePorts) {
         await record(tx, deps, actor, now, 'day_place.move', trip.id, { day: input.day ?? 'none' });
         // Only a move can earn "every day has a plan" (a new place waits in "No day"), and emptying a day later
         // never takes it back.
-        await recordNewStamps(tx, trip, now);
-        return planOf(await tx.dayPlaces.listByTrip(trip.id), destinations);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
+        return {
+          ...planOf(await tx.dayPlaces.listByTrip(trip.id), destinations),
+          stampsEarned: newlyEarned,
+        };
       });
     },
   });

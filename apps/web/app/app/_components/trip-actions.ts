@@ -1,5 +1,6 @@
 'use server';
 
+import { TRIP_TITLE_MAX_LENGTH } from '@globetrot/domain';
 import { cookies } from 'next/headers';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { actionApiClient } from '../../../lib/action-client';
@@ -18,7 +19,7 @@ export async function updateTripFields(
   const { api } = await client();
   if (!api) return false;
   const body: { title?: string; startDate?: string | null } = {};
-  if (fields.title !== undefined) body.title = fields.title.trim().slice(0, 120);
+  if (fields.title !== undefined) body.title = fields.title.trim().slice(0, TRIP_TITLE_MAX_LENGTH);
   if (fields.startDate !== undefined) {
     if (fields.startDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(fields.startDate)) return false;
     body.startDate = fields.startDate;

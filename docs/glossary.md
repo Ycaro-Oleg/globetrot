@@ -11,7 +11,7 @@ The words this project uses, and what each one means here. Use them exactly: the
 | **Stage** (of a trip) | Derived, never stored: `dream → explore → connect → plan → save → prepare → ready`. The first unmet station. Not the same thing as status | [business rules](product/business-rules.md#trips) |
 | **Stop** (destination) | An ordered place on the route, with nights ≥ 0. `planned` or `draft` (a Pip proposal not yet applied) | [domain model](architecture/domain-model.md) |
 | **Pin** | Any other marker on the board (place, stay, transport hub, custom, note) | [domain model](architecture/domain-model.md) |
-| **Connection** | A first-class link between two pins (`sequence`, `alternate`, `custom`). Conceptual, not a real road route | [business rules](product/business-rules.md#trips) |
+| **Connection** | A first-class link between two stops: `sequence` (the route order, derived), `alternate` (a plan B) or `custom` (a free link with a label). Conceptual, not a real road route; it goes with its stop | [business rules](product/business-rules.md#trips), [ADR-0041](architecture/adr/0041-connections-between-pins.md) |
 | **Board** | The interactive map workspace. The flagship feature. Every action on it also has a non-map path | [vision](product/vision.md) |
 | **Airmail route** | The drawn route on the board: three strokes on an arc with moving stripes | [design audit](design/design-audit.md) |
 | **Answer sentence** | The one-line budget answer: "Yes, by April 2027, if you put aside X a month." | [business rules](product/business-rules.md#savings-plan) |
@@ -25,7 +25,7 @@ The words this project uses, and what each one means here. Use them exactly: the
 | **Trip currency** | The currency a trip is budgeted in. Defaults to the preferred currency; can be changed | [money](architecture/money.md) |
 | **Sign-up language** | The language the person was using when the account was created: the language cookie when they chose one (or the native app's language header), else the language detected from the request (browser, then country). Nothing else is inferred from it | [authentication](architecture/authentication.md#the-sign-up-language) |
 | **Detected language** | The language shown to someone who has not chosen one: the browser's `Accept-Language`, then the country from the edge's `cf-ipcountry`, then English. Never stored; any explicit choice wins | [business rules](product/business-rules.md#locale-and-currency) |
-| **Mock pricing** | Placeholder plans shown on the landing, clearly labelled. No real charge exists until M10 | [stripe](integrations/stripe.md) |
+| **Mock pricing** | The placeholder plans the landing showed before the pricing was approved (ADR-0019). Gone: the landing shows the approved prices from the domain, and nothing is charged until the owner switches Stripe on | [stripe](integrations/stripe.md) |
 
 ## Architecture
 
@@ -34,7 +34,7 @@ The words this project uses, and what each one means here. Use them exactly: the
 | **Domain** (`packages/domain`) | Pure rules: no I/O, no clock, no framework, relative imports only. Money, dates, totals, savings, milestones, ids | [overview](architecture/overview.md) |
 | **Application** (`packages/application`) | Commands and queries with Zod schemas, authorization, idempotency and audit. Talks to the world only through **ports** | [api contracts](architecture/api-contracts.md) |
 | **Operation** | One command (writes) or query (reads), defined with `defineOperation`. Web, Pip, the future MCP server and jobs all call the same operations | [api contracts](architecture/api-contracts.md#operations-packagesapplication) |
-| **Actor** | Who performs an operation. Today `{ kind: 'user', userId }`, built only from the verified session cookie. No request field can name it | [api contracts](architecture/api-contracts.md#who-is-calling-the-actor) |
+| **Actor** | Who performs an operation. Today `{ kind: 'user', userId }`, built only from the verified session (the cookie, or the native apps' bearer token, ADR-0039). No request field can name it | [api contracts](architecture/api-contracts.md#who-is-calling-the-actor) |
 | **Port** | An interface the application needs from the outside (storage, email, clock, ids). Adapters implement it; tests use in-memory fakes | [api contracts](architecture/api-contracts.md#operations-packagesapplication) |
 | **Adapter** | Code that implements a port or exposes the application: Hono routes, Drizzle repositories, the SMTP sender | [overview](architecture/overview.md) |
 | **Unit of work** | One transaction that commits or rolls back together: the change, its audit event and its idempotency record | [ADR-0011](architecture/adr/0011-idempotency-audit-and-units-of-work.md) |
@@ -43,7 +43,7 @@ The words this project uses, and what each one means here. Use them exactly: the
 | **Problem+json** | The error format of every `/v1` response (RFC 9457), with a stable `code` clients switch on | [api contracts](architecture/api-contracts.md#errors-applicationproblemjson) |
 | **Stable code** | A machine-readable error code (`UNAUTHENTICATED`, `INVALID_TOKEN`, …). Screens map codes to translated messages and never show server text | [authentication](architecture/authentication.md#error-codes) |
 | **First-party cookie** | The session cookie belongs to the web origin because the web app proxies `/api/auth/*` and `/v1/*` to the API | [ADR-0010](architecture/adr/0010-web-proxies-the-api.md) |
-| **Trust model** (client address) | Rate limits use the leftmost `X-Forwarded-For`. The API must stay private behind the web app and a trusted edge | [authentication](architecture/authentication.md#which-client-address-counts-trust-model) |
+| **Trust model** (client address) | Rate limits count the address in one header, `CLIENT_IP_HEADER` (`x-real-ip` in production, which Railway's edge overwrites); without it, the rightmost `X-Forwarded-For` entry that is not a private hop. The API must stay private behind the web app and a trusted edge | [authentication](architecture/authentication.md#which-client-address-counts-trust-model) |
 | **Contract** | The OpenAPI document (`packages/api-client/openapi.json`) and the typed client generated from it. Two tests fail while they are stale | [api contracts](architecture/api-contracts.md#versioning) |
 | **Migration** | A forward-only SQL file in `packages/db/migrations`. Never edit one that has been applied anywhere | [data model](architecture/data-model.md#migrations) |
 | **Expand / contract** | Deploying a schema change in two releases so the old app version keeps working while the migration runs | [data model](architecture/data-model.md#migrations) |

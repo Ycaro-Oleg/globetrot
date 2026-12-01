@@ -1,5 +1,6 @@
 'use client';
 
+import { HANDLE_MAX_LENGTH } from '@globetrot/domain';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, useTransition, type FormEvent } from 'react';
@@ -255,7 +256,7 @@ function You({ me }: { me: CommunityMeData | null }) {
             <input
               id="community-handle"
               value={handle}
-              maxLength={24}
+              maxLength={HANDLE_MAX_LENGTH}
               aria-describedby="community-handle-help"
               onChange={(event) => {
                 setHandle(event.target.value);

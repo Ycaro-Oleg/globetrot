@@ -23,6 +23,24 @@ export async function fetchTrips(
   }
 }
 
+export type ConnectionView =
+  paths['/v1/trips/{id}/connections']['get']['responses'][200]['content']['application/json']['connections'][number];
+
+/** A trip's connections between stops (the route's sequence first), or `null` when they cannot be read. */
+export async function fetchConnections(
+  options: FetchOptions,
+  tripId: string,
+): Promise<ConnectionView[] | null> {
+  try {
+    const { data } = await createServerApiClient(options).GET('/v1/trips/{id}/connections', {
+      params: { path: { id: tripId } },
+    });
+    return data?.connections ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** A trip's route in order, or `null` when it cannot be read. */
 export async function fetchDestinations(
   options: FetchOptions,

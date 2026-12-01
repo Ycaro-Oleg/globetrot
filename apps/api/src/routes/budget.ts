@@ -1,10 +1,12 @@
 import {
+  budgetChangeSchema,
   budgetSchema,
+  expenseChangeSchema,
   expenseCreateFields,
   expenseFields,
   expenseListSchema,
-  expenseSchema,
   savingsFields,
+  stampsEarnedSchema,
   tripIdSchema,
   type Application,
 } from '@globetrot/application';
@@ -71,7 +73,10 @@ const createExpenseRoute = createRoute({
     body: { required: true, content: { 'application/json': { schema: expenseCreateFields } } },
   },
   responses: {
-    201: { description: 'The cost.', content: { 'application/json': { schema: expenseSchema } } },
+    201: {
+      description: 'The cost, with the readiness stamps adding it earned for the first time.',
+      content: { 'application/json': { schema: expenseChangeSchema } },
+    },
     401: problemResponse('No valid session.'),
     404: notFound,
     422: problemResponse('The id or the body is not valid.'),
@@ -90,7 +95,10 @@ const updateExpenseRoute = createRoute({
     body: { required: true, content: { 'application/json': { schema: expenseFields } } },
   },
   responses: {
-    200: { description: 'The cost.', content: { 'application/json': { schema: expenseSchema } } },
+    200: {
+      description: 'The cost, with the readiness stamps the change earned for the first time.',
+      content: { 'application/json': { schema: expenseChangeSchema } },
+    },
     401: problemResponse('No valid session.'),
     404: notFound,
     422: problemResponse('The ids or the body are not valid.'),
@@ -106,7 +114,10 @@ const deleteExpenseRoute = createRoute({
   security,
   request: { params: expenseParams },
   responses: {
-    200: { description: 'Removed.', content: { 'application/json': { schema: z.object({}) } } },
+    200: {
+      description: 'Removed, with the readiness stamps the removal earned for the first time.',
+      content: { 'application/json': { schema: z.object({ stampsEarned: stampsEarnedSchema }) } },
+    },
     401: problemResponse('No valid session.'),
     404: notFound,
     422: problemResponse('The ids are not valid.'),
@@ -126,7 +137,10 @@ const updateSavingsRoute = createRoute({
     body: { required: true, content: { 'application/json': { schema: savingsFields } } },
   },
   responses: {
-    200: { description: 'The budget.', content: { 'application/json': { schema: budgetSchema } } },
+    200: {
+      description: 'The budget, with the readiness stamps the change earned for the first time.',
+      content: { 'application/json': { schema: budgetChangeSchema } },
+    },
     401: problemResponse('No valid session.'),
     404: notFound,
     422: problemResponse('The id or the body is not valid.'),

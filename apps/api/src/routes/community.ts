@@ -11,7 +11,7 @@ import {
   personPageSchema,
   postSchema,
   reportFields,
-  tripSchema,
+  tripCreatedSchema,
   updateHandleFields,
   updatePostFields,
   type Application,
@@ -245,7 +245,7 @@ const copyRouteRoute = route({
     'A new private trip in USD with the route’s stops and nights. `Idempotency-Key` works as for `createTrip`.',
   request: { params: postParams, headers: idempotency },
   responses: {
-    201: json(tripSchema, 'The new trip.'),
+    201: json(tripCreatedSchema, 'The new trip, with the readiness stamps making it earned.'),
     401: unauthenticated,
     404: problemResponse('No such route post, or the session may not see it.'),
     409: problemResponse('The Idempotency-Key was already used with a different request.'),

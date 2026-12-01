@@ -766,6 +766,45 @@
     "visitedUndo": "Visited · undo",
     "visitHelp": "Your first visit in a country earns a keepsake stamp, not an official document.",
     "removeStop": "Remove stop",
+    "connections": {
+      "title": "CONNECTIONS",
+      "help": "A plan B or a link of your own between two stops. A line to remember, not a route: it never changes the order, the nights or the days.",
+      "empty": "No connections from this stop yet.",
+      "add": "+ Connect to another stop",
+      "needTwo": "Add another stop to connect this one to it.",
+      "kinds": {
+        "alternate": "Plan B",
+        "custom": "Link"
+      },
+      "kindHelp": {
+        "alternate": "Another way between the two stops",
+        "custom": "A link in your own words, like a day trip"
+      },
+      "to": "Connect to",
+      "kind": "Type",
+      "mode": "How",
+      "modeNone": "Not decided",
+      "label": "Label (optional)",
+      "labelPlaceholder": "Night train, same hotel…",
+      "save": "Save connection",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "remove": "Remove",
+      "editAria": "Edit the {kind} from {from} to {to}",
+      "removeAria": "Remove the {kind} from {from} to {to}",
+      "toPlace": "to {place}",
+      "fromPlace": "from {place}",
+      "formTitle": "New connection from {place}",
+      "formEditTitle": "Edit a connection of {place}",
+      "duplicate": "This connection is already on the trip.",
+      "count": "{count, plural, one {# connection} other {# connections}}",
+      "openAria": "{kind} from {from} to {to}: open {from} to edit it",
+      "between": "{from} → {to}",
+      "added": "Connection added: {from} to {to}.",
+      "updated": "Connection saved.",
+      "removed": "Connection removed.",
+      "removedWithStop": "{place} removed from your route, with {count, plural, one {its connection} other {its # connections}}."
+    },
     "cta": "Plan the days",
     "demoCta": "Build my trip",
     "demoSearch": "Search any city, street or restaurant in your own trip.",
@@ -911,6 +950,7 @@
     "noDate": "No date yet",
     "moveTo": "Move to",
     "moveLabel": "Move {name} to",
+    "moveHint": "Pick a day with the arrow keys, then press Enter.",
     "full": "full day",
     "light": "light",
     "ok": "ok",
@@ -1076,7 +1116,10 @@
     "chartGap": "{amount} to go",
     "paidBy": "Who paid",
     "paidByNobody": "Nobody yet",
-    "paidByName": "paid by {name}"
+    "paidByName": "paid by {name}",
+    "stop": "Stop",
+    "stopNone": "The whole trip",
+    "stopHelp": "A stay on a stop is that stop’s bed for the “Every night has a bed” stamp."
   },
   "passportPage": {
     "title": "Passport",
@@ -1168,7 +1211,9 @@
       "money": "For example: Bank app",
       "bookings": "For example: Museum tickets",
       "packing": "For example: Sunglasses"
-    }
+    },
+    "celebrationLive": "Stamp earned: {name}",
+    "celebrationMore": "{count, plural, one {One more stamp is waiting.} other {# more stamps are waiting.}}"
   },
   "onboarding": {
     "title": "Plan your first trip",
@@ -1651,8 +1696,9 @@
       },
       "stays": {
         "title": "Find a bed for every night",
-        "body": "Add the stays to the budget.",
-        "action": "Open the budget"
+        "body": "Add a stay cost on each stop with nights, or a stay spot on the map.",
+        "action": "Open the budget",
+        "bodyAt": "Add where you sleep in {place}: a stay cost on that stop, or a stay spot on the map."
       },
       "docs": {
         "title": "Check your documents",
@@ -2112,6 +2158,23 @@
     "metaDescription": "A {days}-day {destination} itinerary with {stops} stops, experiences off the usual list, the typical cost per person and how much to set aside each month.",
     "imageCost": "Typical cost per person: {cost}"
   },
+  "imagery": {
+    "credit": "Photo: <author>{name}</author> · <licence>{license}</licence> · Wikimedia Commons",
+    "credits": "Photos from Wikimedia Commons:",
+    "alt": {
+      "destination-japan": "Snow-capped Mount Fuji seen across Lake Ashi in Hakone, with a sightseeing boat and a red torii on the shore",
+      "destination-portugal": "Belém Tower, a 16th-century stone fort on the Tagus river in Lisbon, reached by a wooden footbridge",
+      "destination-rio-de-la-plata": "The white lighthouse of Colonia del Sacramento above the stone ruins of a convent and the trees of the old town",
+      "destination-italy": "The Colosseum in Rome at dusk, its arches lit from inside, with trees and the city behind",
+      "destination-chile": "Eroded ridges of salt and clay in the Valle de la Luna, in the Atacama Desert near San Pedro de Atacama",
+      "destination-mexico": "El Castillo, the Maya temple of Tulum, on a rise among palms and green lawns",
+      "destination-paris": "Notre-Dame de Paris from the southeast, its towers and spire above the trees and the stone quay of the Seine",
+      "destination-new-york": "The Brooklyn Bridge crossing the East River to the towers of Lower Manhattan",
+      "example-japan": "The great red torii of Itsukushima Shrine standing in the sea at Miyajima, with mountains behind",
+      "example-portugal": "The iron arch of the Dom Luís I Bridge over the Douro river in Porto, with rabelo boats moored below",
+      "example-rio-de-la-plata": "The marble Legislative Palace in Montevideo, home of Uruguay’s parliament"
+    }
+  },
   "referral": {
     "title": "Bring a friend, get a trip pass",
     "body": "Send your link. When a friend who signs up through it buys a plan or a trip pass for the first time, you get a trip pass for free.",
@@ -2175,13 +2238,55 @@
     "explorer": "Explorer",
     "voyager": "Voyager",
     "passes": "Trip passes in force",
+    "paymentIssues": "Refunds and disputes",
+    "refunds": "Full refunds, last 30 days",
+    "partialRefunds": "Partial refunds, last 30 days",
+    "disputes": "Disputes, last 30 days",
     "emailFailures": "Emails not sent",
     "failedVerify7": "Confirmation emails, last 7 days",
     "failedVerify30": "Confirmation emails, last 30 days",
     "failedReset7": "Password reset emails, last 7 days",
     "failedReset30": "Password reset emails, last 30 days",
     "checkins": "Check-ins per week",
-    "none": "No check-ins yet."
+    "none": "No check-ins yet.",
+    "presales": {
+      "title": "Pre-sales: the last 7 days and the 7 before",
+      "note": "Without the team’s and test accounts (ADMIN_EMAILS, METRICS_EXCLUDED_EMAILS, test domains, entries marked internal). Language: the account’s or the entry’s. Week-1 return looks at people who signed up 7 to 14 days ago (14 to 21 for the 7 days before).",
+      "measure": "Count",
+      "last7": "Last 7 days",
+      "previous7": "The 7 days before",
+      "locale": {
+        "total": "Total",
+        "en": "English",
+        "pt-BR": "Portuguese"
+      },
+      "shareOf": "{count} ({pct}%)",
+      "leadsTitle": "Interest list",
+      "confirmedLeads": "Confirmed leads",
+      "pendingLeads": "Not confirmed yet",
+      "unsubscribed": "Unsubscribed",
+      "signupsTitle": "Sign-ups",
+      "signups": "Sign-ups",
+      "confirmedEmail": "Confirmed their email",
+      "activationTitle": "Activation",
+      "measurable": "Confirmed accounts at least 7 days old",
+      "activated": "Created a trip within 7 days",
+      "notYetMeasurable": "Not yet measurable (younger than 7 days)",
+      "planningTitle": "Planning intent",
+      "tripsCreated": "Trips created",
+      "withPlan": "With a cost or a savings goal",
+      "returnTitle": "Week-1 return",
+      "returnCohort": "People in the cohort",
+      "returned": "Came back on day 2 to 7",
+      "originTitle": "By origin",
+      "utmSource": "By campaign source (utm_source)",
+      "referrerDomain": "By referring site",
+      "originValue": "Origin",
+      "originNone": "(none)",
+      "originLeads": "Confirmed leads, {week}",
+      "originSignups": "Sign-ups, {week}",
+      "originEmpty": "Nothing yet."
+    }
   },
   "workspace": {
     "metaTitle": "Trip",

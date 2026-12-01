@@ -89,6 +89,22 @@ describe('auth client requests', () => {
     await client.signOut();
     expect(calls[1]?.path).toBe('/api/auth/sign-out');
   });
+
+  it('sends the visit’s origin with the sign-up and through the Google flow, and nothing without one (#202)', async () => {
+    const { client, calls } = clientWith(() => Response.json({ token: null, url: 'https://x' }));
+    const origin = { utm_source: 'x', referrer_domain: 't.co', landing_path: '/roteiros/japao' };
+    const person = { name: 'Ana', email: 'ana@example.com', password: 'a long passphrase' };
+    await client.signUp(person, '/app', origin);
+    expect(bodyOf(calls[0])).toMatchObject({ origin });
+    await client.signUp(person, '/app', undefined);
+    expect(bodyOf(calls[1])).not.toHaveProperty('origin');
+    await client.signInWithGoogle('/app', origin);
+    expect(bodyOf(calls[2])).toEqual({
+      provider: 'google',
+      callbackURL: '/app',
+      additionalData: { origin },
+    });
+  });
 });
 
 describe('auth client results', () => {

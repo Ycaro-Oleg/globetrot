@@ -1,0 +1,9 @@
+/* A destination photo: a fixed 3:2 box with a quiet fill until the image arrives (issue #198). */
+.photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  background: var(--gt-semantic-color-hairline, #e6e2da);
+}

@@ -307,7 +307,7 @@
           "Interest list"
         ],
         "summary": "Join the interest list (no session)",
-        "description": "Stores the address with its language, source, first-visit origin and consent, and sends a confirmation email in the background (ADR-0037). Always `202` for a valid request, whether the address is new, repeated, already confirmed, unsubscribed or capped: the answer never says which.",
+        "description": "Stores the address with its language, source, first-visit origin and consent, and sends a confirmation email in the background (ADR-0037). Always `202` for a valid request, whether the address is new, repeated, already confirmed, unsubscribed or capped: the answer never says which. `404` while the list is closed (`FEATURE_INTEREST_LIST` is not `true`).",
         "requestBody": {
           "required": true,
           "content": {
@@ -411,6 +411,64 @@
                   },
                   "required": [
                     "accepted"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The list is closed: nothing is stored or sent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
                   ]
                 }
               }
@@ -2690,7 +2748,7 @@
         },
         "responses": {
           "201": {
-            "description": "The new trip.",
+            "description": "The new trip, with the readiness stamps making it earned.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2746,6 +2804,25 @@
                         "editor",
                         "viewer"
                       ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "default": [],
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -3117,7 +3194,7 @@
         },
         "responses": {
           "201": {
-            "description": "The new trip.",
+            "description": "The new trip, with the readiness stamps making it earned.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3173,6 +3250,25 @@
                         "editor",
                         "viewer"
                       ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "default": [],
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -5410,11 +5506,30 @@
                           "stampedAt"
                         ]
                       }
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
                     "destinations",
-                    "stampedVisas"
+                    "stampedVisas",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -5655,6 +5770,758 @@
           },
           "401": {
             "description": "No valid session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trips/{id}/connections": {
+      "get": {
+        "operationId": "listConnections",
+        "tags": [
+          "Trips"
+        ],
+        "summary": "The connections between a trip’s stops",
+        "description": "Conceptual lines between two stops, never a route on the ground (ADR-0041). The `sequence` connections come first: each stop to the next, with the leg’s way of travel, derived from the route (their `id` is null). Then the ones the person drew: `alternate` (another possible way between two stops, a plan B) and `custom` (a free link with their own label). Anyone on the trip may read them.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Trip id (UUID)."
+            },
+            "required": true,
+            "description": "Trip id (UUID).",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The connections.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid",
+                            "description": "Null for `sequence`: derived from the stops’ order and each leg’s way of travel, never stored."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "sequence",
+                              "alternate",
+                              "custom"
+                            ]
+                          },
+                          "fromStopId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "toStopId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "mode": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "flight",
+                              "train",
+                              "bus",
+                              "car",
+                              "boat",
+                              "walk",
+                              "other",
+                              null
+                            ]
+                          },
+                          "label": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "fromStopId",
+                          "toStopId",
+                          "mode",
+                          "label"
+                        ]
+                      },
+                      "description": "The route’s own `sequence` connections first (each stop to the next), then the ones the person drew, in their order. Conceptual lines, never a route on the ground."
+                    }
+                  },
+                  "required": [
+                    "connections"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such trip, or it belongs to someone else.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The id is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "replaceConnections",
+        "tags": [
+          "Trips"
+        ],
+        "summary": "Replace the connections drawn on a trip",
+        "description": "Sends every `alternate` and `custom` connection as it should be, in order (at most 100), each between two different stops of the trip. Sending the same list twice changes nothing; an empty list removes them all. A connection goes with its stop: saving a route without a stop removes its connections. The owner and editors only.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Trip id (UUID)."
+            },
+            "required": true,
+            "description": "Trip id (UUID).",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "connections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "fromStopId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "The stop it starts from: a stop id from `GET /v1/trips/{id}/destinations`."
+                        },
+                        "toStopId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "The stop it leads to: another stop of the same trip."
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "alternate",
+                            "custom"
+                          ],
+                          "description": "`alternate`: another possible way between the two stops (a plan B). `custom`: a free link with your own label. The `sequence` is the route itself and is never sent."
+                        },
+                        "mode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "flight",
+                            "train",
+                            "bus",
+                            "car",
+                            "boat",
+                            "walk",
+                            "other",
+                            null
+                          ],
+                          "description": "How they would travel, if known."
+                        },
+                        "label": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 60,
+                          "description": "A short label (at most 60 characters). Blank is no label.",
+                          "example": "Night train"
+                        }
+                      },
+                      "required": [
+                        "fromStopId",
+                        "toStopId",
+                        "kind"
+                      ]
+                    },
+                    "maxItems": 100,
+                    "description": "Every connection the person drew on the trip, in order (at most 100). An empty list removes them all."
+                  }
+                },
+                "required": [
+                  "connections"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The connections as stored, with the route’s own sequence first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uuid",
+                            "description": "Null for `sequence`: derived from the stops’ order and each leg’s way of travel, never stored."
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "sequence",
+                              "alternate",
+                              "custom"
+                            ]
+                          },
+                          "fromStopId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "toStopId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "mode": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "flight",
+                              "train",
+                              "bus",
+                              "car",
+                              "boat",
+                              "walk",
+                              "other",
+                              null
+                            ]
+                          },
+                          "label": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "fromStopId",
+                          "toStopId",
+                          "mode",
+                          "label"
+                        ]
+                      },
+                      "description": "The route’s own `sequence` connections first (each stop to the next), then the ones the person drew, in their order. Conceptual lines, never a route on the ground."
+                    }
+                  },
+                  "required": [
+                    "connections"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "More trips are active than the plan keeps (`PLAN_REQUIRED`): archive one, add a pass or choose a plan.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A viewer of the trip: only the owner and editors change it.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such trip, or it belongs to someone else.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The id or the body is not valid: a stop that is not on the trip (`unknown_stop`), a connection from a stop to itself (`same_stop`) or the same connection twice (`duplicate_connection`).",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6400,6 +7267,12 @@
                               "null"
                             ]
                           },
+                          "destinationId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -6415,6 +7288,7 @@
                           "fx",
                           "guess",
                           "paidBy",
+                          "destinationId",
                           "createdAt"
                         ]
                       }
@@ -6707,6 +7581,14 @@
                     "maxLength": 64,
                     "description": "On a trip planned together, who paid it: the owner’s or a member’s user id (ADR-0025). Null clears it."
                   },
+                  "destinationId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "The stop the cost belongs to (one of the trip’s stops), or null for the whole trip. Left out on a replace, the cost keeps its stop. A `stay` cost on a stop gives that stop a bed for the `stays` stamp."
+                  },
                   "guess": {
                     "type": "boolean",
                     "description": "True for the rough guess of the whole trip (at most one per trip). It counts minus every other cost, never below zero, so real costs replace it instead of adding on top."
@@ -6725,7 +7607,7 @@
         },
         "responses": {
           "201": {
-            "description": "The cost.",
+            "description": "The cost, with the readiness stamps adding it earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6829,9 +7711,33 @@
                         "null"
                       ]
                     },
+                    "destinationId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -6844,7 +7750,9 @@
                     "fx",
                     "guess",
                     "paidBy",
-                    "createdAt"
+                    "destinationId",
+                    "createdAt",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -7139,6 +8047,14 @@
                     "minLength": 1,
                     "maxLength": 64,
                     "description": "On a trip planned together, who paid it: the owner’s or a member’s user id (ADR-0025). Null clears it."
+                  },
+                  "destinationId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "The stop the cost belongs to (one of the trip’s stops), or null for the whole trip. Left out on a replace, the cost keeps its stop. A `stay` cost on a stop gives that stop a bed for the `stays` stamp."
                   }
                 },
                 "required": [
@@ -7154,7 +8070,7 @@
         },
         "responses": {
           "200": {
-            "description": "The cost.",
+            "description": "The cost, with the readiness stamps the change earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7258,9 +8174,33 @@
                         "null"
                       ]
                     },
+                    "destinationId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -7273,7 +8213,9 @@
                     "fx",
                     "guess",
                     "paidBy",
-                    "createdAt"
+                    "destinationId",
+                    "createdAt",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -7490,12 +8432,34 @@
         ],
         "responses": {
           "200": {
-            "description": "Removed.",
+            "description": "Removed, with the readiness stamps the removal earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": {}
+                  "properties": {
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
+                    }
+                  },
+                  "required": [
+                    "stampsEarned"
+                  ]
                 }
               }
             }
@@ -7738,7 +8702,7 @@
         },
         "responses": {
           "200": {
-            "description": "The budget.",
+            "description": "The budget, with the readiness stamps the change earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8069,6 +9033,24 @@
                         "ceiling",
                         "ceilingSlack"
                       ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -8077,7 +9059,8 @@
                     "guess",
                     "byCategory",
                     "byStatus",
-                    "savings"
+                    "savings",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -8445,13 +9428,22 @@
                           "ready"
                         ]
                       }
+                    },
+                    "bedsMissing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "description": "The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear."
                     }
                   },
                   "required": [
                     "items",
                     "readiness",
                     "earnedOn",
-                    "firstTime"
+                    "firstTime",
+                    "bedsMissing"
                   ]
                 }
               }
@@ -8862,13 +9854,22 @@
                           "ready"
                         ]
                       }
+                    },
+                    "bedsMissing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "description": "The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear."
                     }
                   },
                   "required": [
                     "items",
                     "readiness",
                     "earnedOn",
-                    "firstTime"
+                    "firstTime",
+                    "bedsMissing"
                   ]
                 }
               }
@@ -9265,13 +10266,22 @@
                           "ready"
                         ]
                       }
+                    },
+                    "bedsMissing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "description": "The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear."
                     }
                   },
                   "required": [
                     "items",
                     "readiness",
                     "earnedOn",
-                    "firstTime"
+                    "firstTime",
+                    "bedsMissing"
                   ]
                 }
               }
@@ -9645,13 +10655,22 @@
                           "ready"
                         ]
                       }
+                    },
+                    "bedsMissing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "description": "The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear."
                     }
                   },
                   "required": [
                     "items",
                     "readiness",
                     "earnedOn",
-                    "firstTime"
+                    "firstTime",
+                    "bedsMissing"
                   ]
                 }
               }
@@ -10742,7 +11761,7 @@
         },
         "responses": {
           "200": {
-            "description": "The trip’s places to see, in trip order, each on a day or on \"No day\".",
+            "description": "The trip’s places to see, in trip order, each on a day or on \"No day\". With the readiness stamps the move earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10785,10 +11804,29 @@
                           "day"
                         ]
                       }
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
-                    "places"
+                    "places",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -19644,7 +20682,7 @@
         ],
         "responses": {
           "201": {
-            "description": "The new trip.",
+            "description": "The new trip, with the readiness stamps making it earned.",
             "content": {
               "application/json": {
                 "schema": {
@@ -19700,6 +20738,25 @@
                         "editor",
                         "viewer"
                       ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "default": [],
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -25501,7 +26558,7 @@
         },
         "responses": {
           "200": {
-            "description": "The proposal as the person sees it.",
+            "description": "The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25895,6 +26952,24 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -25908,7 +26983,8 @@
                     "applied",
                     "undoable",
                     "createdAt",
-                    "decidedAt"
+                    "decidedAt",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -26117,7 +27193,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The proposal as the person sees it.",
+            "description": "The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26511,6 +27587,24 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -26524,7 +27618,8 @@
                     "applied",
                     "undoable",
                     "createdAt",
-                    "decidedAt"
+                    "decidedAt",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -26733,7 +27828,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The proposal as the person sees it.",
+            "description": "The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27127,6 +28222,24 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -27140,7 +28253,8 @@
                     "applied",
                     "undoable",
                     "createdAt",
-                    "decidedAt"
+                    "decidedAt",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -28659,6 +29773,25 @@
                         "referrals"
                       ]
                     },
+                    "paymentIssues": {
+                      "type": "object",
+                      "properties": {
+                        "refunds": {
+                          "type": "integer"
+                        },
+                        "partialRefunds": {
+                          "type": "integer"
+                        },
+                        "disputes": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "refunds",
+                        "partialRefunds",
+                        "disputes"
+                      ]
+                    },
                     "emailFailures": {
                       "type": "object",
                       "properties": {
@@ -28697,6 +29830,689 @@
                         "verifyEmail",
                         "resetPassword"
                       ]
+                    },
+                    "presales": {
+                      "type": "object",
+                      "properties": {
+                        "leads": {
+                          "type": "object",
+                          "properties": {
+                            "last7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "confirmed": {
+                                      "type": "integer"
+                                    },
+                                    "pending": {
+                                      "type": "integer"
+                                    },
+                                    "unsubscribed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "confirmed",
+                                    "pending",
+                                    "unsubscribed"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "confirmed": {
+                                      "type": "integer"
+                                    },
+                                    "pending": {
+                                      "type": "integer"
+                                    },
+                                    "unsubscribed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "confirmed",
+                                    "pending",
+                                    "unsubscribed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            },
+                            "previous7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "confirmed": {
+                                      "type": "integer"
+                                    },
+                                    "pending": {
+                                      "type": "integer"
+                                    },
+                                    "unsubscribed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "confirmed",
+                                    "pending",
+                                    "unsubscribed"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "confirmed": {
+                                      "type": "integer"
+                                    },
+                                    "pending": {
+                                      "type": "integer"
+                                    },
+                                    "unsubscribed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "confirmed",
+                                    "pending",
+                                    "unsubscribed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "last7",
+                            "previous7"
+                          ]
+                        },
+                        "signups": {
+                          "type": "object",
+                          "properties": {
+                            "last7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer"
+                                    },
+                                    "confirmed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "confirmed"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer"
+                                    },
+                                    "confirmed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "confirmed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            },
+                            "previous7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer"
+                                    },
+                                    "confirmed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "confirmed"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer"
+                                    },
+                                    "confirmed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "confirmed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "last7",
+                            "previous7"
+                          ]
+                        },
+                        "activation": {
+                          "type": "object",
+                          "properties": {
+                            "last7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "measurable": {
+                                      "type": "integer"
+                                    },
+                                    "activated": {
+                                      "type": "integer"
+                                    },
+                                    "notYetMeasurable": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "measurable",
+                                    "activated",
+                                    "notYetMeasurable"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "measurable": {
+                                      "type": "integer"
+                                    },
+                                    "activated": {
+                                      "type": "integer"
+                                    },
+                                    "notYetMeasurable": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "measurable",
+                                    "activated",
+                                    "notYetMeasurable"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            },
+                            "previous7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "measurable": {
+                                      "type": "integer"
+                                    },
+                                    "activated": {
+                                      "type": "integer"
+                                    },
+                                    "notYetMeasurable": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "measurable",
+                                    "activated",
+                                    "notYetMeasurable"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "measurable": {
+                                      "type": "integer"
+                                    },
+                                    "activated": {
+                                      "type": "integer"
+                                    },
+                                    "notYetMeasurable": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "measurable",
+                                    "activated",
+                                    "notYetMeasurable"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "last7",
+                            "previous7"
+                          ]
+                        },
+                        "planningIntent": {
+                          "type": "object",
+                          "properties": {
+                            "last7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "trips": {
+                                      "type": "integer"
+                                    },
+                                    "withPlan": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "trips",
+                                    "withPlan"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "trips": {
+                                      "type": "integer"
+                                    },
+                                    "withPlan": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "trips",
+                                    "withPlan"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            },
+                            "previous7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "trips": {
+                                      "type": "integer"
+                                    },
+                                    "withPlan": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "trips",
+                                    "withPlan"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "trips": {
+                                      "type": "integer"
+                                    },
+                                    "withPlan": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "trips",
+                                    "withPlan"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "last7",
+                            "previous7"
+                          ]
+                        },
+                        "weekOneReturn": {
+                          "type": "object",
+                          "properties": {
+                            "last7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "cohort": {
+                                      "type": "integer"
+                                    },
+                                    "returned": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "cohort",
+                                    "returned"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "cohort": {
+                                      "type": "integer"
+                                    },
+                                    "returned": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "cohort",
+                                    "returned"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            },
+                            "previous7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "cohort": {
+                                      "type": "integer"
+                                    },
+                                    "returned": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "cohort",
+                                    "returned"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "cohort": {
+                                      "type": "integer"
+                                    },
+                                    "returned": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "cohort",
+                                    "returned"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "last7",
+                            "previous7"
+                          ]
+                        },
+                        "byOrigin": {
+                          "type": "object",
+                          "properties": {
+                            "utmSource": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "last7": {
+                                    "type": "object",
+                                    "properties": {
+                                      "en": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      },
+                                      "pt-BR": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "en",
+                                      "pt-BR"
+                                    ]
+                                  },
+                                  "previous7": {
+                                    "type": "object",
+                                    "properties": {
+                                      "en": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      },
+                                      "pt-BR": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "en",
+                                      "pt-BR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "last7",
+                                  "previous7"
+                                ]
+                              }
+                            },
+                            "referrerDomain": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "last7": {
+                                    "type": "object",
+                                    "properties": {
+                                      "en": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      },
+                                      "pt-BR": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "en",
+                                      "pt-BR"
+                                    ]
+                                  },
+                                  "previous7": {
+                                    "type": "object",
+                                    "properties": {
+                                      "en": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      },
+                                      "pt-BR": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "en",
+                                      "pt-BR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "last7",
+                                  "previous7"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "utmSource",
+                            "referrerDomain"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "leads",
+                        "signups",
+                        "activation",
+                        "planningIntent",
+                        "weekOneReturn",
+                        "byOrigin"
+                      ]
                     }
                   },
                   "required": [
@@ -28706,7 +30522,9 @@
                     "sharing",
                     "retention",
                     "money",
-                    "emailFailures"
+                    "paymentIssues",
+                    "emailFailures",
+                    "presales"
                   ]
                 }
               }
@@ -32418,11 +34236,30 @@
                         "amount",
                         "currency"
                       ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
                     "week",
-                    "amount"
+                    "amount",
+                    "stampsEarned"
                   ]
                 }
               }

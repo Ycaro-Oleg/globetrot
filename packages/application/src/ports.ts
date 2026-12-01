@@ -236,6 +236,50 @@ export interface DestinationWriter extends DestinationReader {
   ): Promise<DestinationRecord[]>;
 }
 
+// --- Connections between pins (a trip's stops) ---------------------------------------------------------
+
+/** A connection the person drew between two stops (`alternate` or `custom`). The sequence is never stored. */
+export interface ConnectionRecord {
+  readonly id: string;
+  readonly tripId: string;
+  /** A stop's id. Not a foreign key: the route is replaced as a whole, so the operations prune the rest. */
+  readonly fromStopId: string;
+  readonly toStopId: string;
+  readonly kind: string;
+  /** How they would travel, or null. */
+  readonly mode: string | null;
+  readonly label: string | null;
+  /** 0-based order of the trip's connections. */
+  readonly position: number;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export interface NewConnection {
+  readonly id: string;
+  readonly fromStopId: string;
+  readonly toStopId: string;
+  readonly kind: string;
+  readonly mode: string | null;
+  readonly label: string | null;
+  /** When the connection was first drawn (kept across saves while it stays the same). */
+  readonly createdAt: Date;
+}
+
+export interface ConnectionReader {
+  /** In their order. */
+  listByTrip(tripId: string): Promise<ConnectionRecord[]>;
+}
+
+export interface ConnectionWriter extends ConnectionReader {
+  /** Replaces the trip's connections with `items` (position = index) and returns what is stored. */
+  replaceForTrip(
+    tripId: string,
+    items: readonly NewConnection[],
+    now: Date,
+  ): Promise<ConnectionRecord[]>;
+}
+
 // --- Visas (commemorative passport stamps) -------------------------------------------------------------
 
 export interface VisaRecord {
@@ -279,12 +323,15 @@ export interface ExpenseRecord {
   readonly guess: boolean;
   /** Who paid it, on a trip planned together (ADR-0025); null when nobody said. */
   readonly paidBy: string | null;
+  /** The stop it belongs to (a stay in Lisbon), or null for the whole trip. Cleared when the stop leaves the route. */
+  readonly destinationId: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
 
-export type NewExpense = Omit<ExpenseRecord, 'updatedAt' | 'paidBy'> & {
+export type NewExpense = Omit<ExpenseRecord, 'updatedAt' | 'paidBy' | 'destinationId'> & {
   readonly paidBy?: string | null;
+  readonly destinationId?: string | null;
 };
 /** A cost's role (guess or not) is set when it is created and never changed. */
 export type ExpensePatch = Partial<
@@ -984,6 +1031,9 @@ export interface BillingAccount {
   readonly passCredits: number;
 }
 
+/** What the provider reported on a one-off payment (#195): only a full `refund` changes an entitlement. */
+export type PaymentIssueKind = 'refund' | 'partial-refund' | 'dispute';
+
 export interface SubscriptionRecord extends SubscriptionState {
   readonly providerCustomerId: string | null;
   readonly providerSubscriptionId: string | null;
@@ -1005,8 +1055,29 @@ export interface BillingWriter extends BillingReader {
     readonly id: string;
     readonly userId: string;
     readonly delta: number;
-    readonly reason: 'top-up' | 'pip' | 'grant';
+    readonly reason: 'top-up' | 'pip' | 'grant' | 'refund';
     readonly ref: string | null;
+    readonly createdAt: Date;
+  }): Promise<boolean>;
+  /** The ledger line with that `ref` (a purchase's credits), or null. */
+  findCreditLine(ref: string): Promise<{ readonly userId: string; readonly delta: number } | null>;
+  /**
+   * Revokes the trip pass bought with that payment (a full refund, #195); null when there is none, or it was
+   * already revoked. A revoked pass no longer counts anywhere, and its payment still grants nothing again.
+   */
+  revokeTripPass(
+    providerRef: string,
+    at: Date,
+  ): Promise<{ readonly userId: string; readonly tripId: string } | null>;
+  /**
+   * Records a refund or dispute the provider reported, for the owner: kind and payment id only, tied to no
+   * account. False (and nothing added) when that provider event was already recorded.
+   */
+  recordPaymentIssue(row: {
+    readonly id: string;
+    readonly kind: PaymentIssueKind;
+    readonly paymentRef: string;
+    readonly providerEventId: string;
     readonly createdAt: Date;
   }): Promise<boolean>;
   saveSubscription(userId: string, record: SubscriptionRecord, updatedAt: Date): Promise<void>;
@@ -1078,10 +1149,48 @@ export interface AdminMetricsView {
   readonly sharing: { invites30: number; joins30: number; inviters30: number };
   readonly retention: { cohort: number; week1: number; week4: number; week8: number };
   readonly money: { explorer: number; voyager: number; activePasses: number; referrals: number };
+  /** Refunds and disputes on one-off payments in the last 30 days (#195). */
+  readonly paymentIssues: { refunds: number; partialRefunds: number; disputes: number };
   /** Confirmation and reset emails that could not be sent (#204). */
   readonly emailFailures: {
     readonly verifyEmail: { last7: number; last30: number };
     readonly resetPassword: { last7: number; last30: number };
+  };
+  /** The pre-sales counts (#202), without internal and test accounts or entries. */
+  readonly presales: PresalesMetricsView;
+}
+
+/** One value per language (#202): the account's language, or the interest-list entry's. */
+export interface ByLanguage<T> {
+  readonly en: T;
+  readonly 'pt-BR': T;
+}
+
+/** The last 7 days and the 7 days before (#202), each split by language. */
+export interface LastTwoWeeks<T> {
+  readonly last7: ByLanguage<T>;
+  readonly previous7: ByLanguage<T>;
+}
+
+/** Confirmed leads and sign-ups for one `utm_source` or `referrer_domain` (`null`: none sent). */
+export interface PresalesOriginRow extends LastTwoWeeks<{ leads: number; signups: number }> {
+  readonly value: string | null;
+}
+
+/** See `presalesMetricsSchema` for what each count means. */
+export interface PresalesMetricsView {
+  readonly leads: LastTwoWeeks<{ confirmed: number; pending: number; unsubscribed: number }>;
+  readonly signups: LastTwoWeeks<{ total: number; confirmed: number }>;
+  readonly activation: LastTwoWeeks<{
+    measurable: number;
+    activated: number;
+    notYetMeasurable: number;
+  }>;
+  readonly planningIntent: LastTwoWeeks<{ trips: number; withPlan: number }>;
+  readonly weekOneReturn: LastTwoWeeks<{ cohort: number; returned: number }>;
+  readonly byOrigin: {
+    readonly utmSource: PresalesOriginRow[];
+    readonly referrerDomain: PresalesOriginRow[];
   };
 }
 
@@ -1092,6 +1201,7 @@ export interface Transaction {
   readonly trips: TripWriter;
   readonly members: MemberWriter;
   readonly destinations: DestinationWriter;
+  readonly connections: ConnectionWriter;
   readonly expenses: ExpenseWriter;
   readonly checklist: ChecklistWriter;
   readonly dayPlaces: DayPlaceWriter;
@@ -1129,6 +1239,7 @@ export interface Ports {
   readonly trips: TripReader;
   readonly members: MemberReader;
   readonly destinations: DestinationReader;
+  readonly connections: ConnectionReader;
   readonly expenses: ExpenseReader;
   readonly checklist: ChecklistReader;
   readonly dayPlaces: DayPlaceReader;

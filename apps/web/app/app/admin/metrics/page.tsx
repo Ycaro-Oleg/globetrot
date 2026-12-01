@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { apiInternalUrl } from '../../../../lib/api-proxy';
 import { createServerApiClient, sessionCookieHeader } from '../../../../lib/stored-preferences';
 import styles from './metrics.module.css';
+import { PresalesSection } from './presales';
 
 export async function generateMetadata() {
   const t = await getTranslations('adminMetrics');
@@ -78,6 +79,14 @@ export default async function AdminMetricsPage() {
       ],
     },
     {
+      title: t('paymentIssues'),
+      rows: [
+        [t('refunds'), data.paymentIssues.refunds],
+        [t('partialRefunds'), data.paymentIssues.partialRefunds],
+        [t('disputes'), data.paymentIssues.disputes],
+      ],
+    },
+    {
       title: t('emailFailures'),
       rows: [
         [t('failedVerify7'), data.emailFailures.verifyEmail.last7],
@@ -91,6 +100,7 @@ export default async function AdminMetricsPage() {
     <section className={styles.page}>
       <h1>{t('title')}</h1>
       <p className={styles.note}>{t('note')}</p>
+      <PresalesSection presales={data.presales} />
       <div className={styles.grid}>
         {groups.map((group) => (
           <section key={group.title} className={styles.card} aria-label={group.title}>

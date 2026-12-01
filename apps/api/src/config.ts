@@ -1,4 +1,9 @@
-import type { PriceCurrency } from '@globetrot/domain';
+import {
+  internalAddressRule,
+  parseExcludedEmails,
+  type InternalAddressRule,
+  type PriceCurrency,
+} from '@globetrot/domain';
 import { loadDatabaseConfig } from '@globetrot/db';
 import { RESEND_MAX_PER_SECOND } from '@globetrot/mailer';
 import { storageConfigFromEnv, StorageConfigError, type StorageConfig } from '@globetrot/storage';
@@ -62,7 +67,10 @@ const envSchema = z.object({
   SENTRY_DSN: z.url().optional(),
   EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
   ADMIN_EMAILS: z.string().optional(),
+  METRICS_EXCLUDED_EMAILS: z.string().optional(),
   INTEREST_LIST_DAILY_EMAILS: number(50, 0, 10_000),
+  // Read as the web reads it: on only for exactly `true`, so any other value (a typo included) keeps it off.
+  FEATURE_INTEREST_LIST: z.string().optional(),
   INBOUND_EMAIL_SECRET: z.string().min(24).optional(),
   INBOUND_EMAIL_DOMAIN: z
     .string()
@@ -200,8 +208,17 @@ export interface ApiConfig {
   readonly expoAccessToken: string | null;
   /** Lower-case addresses that may see the internal dashboard (ADR-0031); empty for nobody. */
   readonly adminEmails: readonly string[];
-  /** The interest list (ADR-0037): confirmation emails it may send in one UTC day, for the whole list. */
-  readonly interestList: { readonly dailyEmails: number };
+  /**
+   * Accounts and list entries that never count in the metrics (#202): `ADMIN_EMAILS` plus
+   * `METRICS_EXCLUDED_EMAILS`. The reserved test domains always apply on top.
+   */
+  readonly internalAccounts: InternalAddressRule;
+  /**
+   * The interest list (ADR-0037). `open`: joining is accepted (`FEATURE_INTEREST_LIST=true`, set with the web's);
+   * while closed, `POST /v1/leads` answers 404, and confirm and unsubscribe keep working for emails already sent.
+   * `dailyEmails`: confirmation emails it may send in one UTC day, for the whole list.
+   */
+  readonly interestList: { readonly open: boolean; readonly dailyEmails: number };
   /** Booking emails forwarded to Pip (ADR-0032); `null` keeps the inbound route off. */
   readonly inboundEmail: {
     readonly secret: string;
@@ -239,7 +256,7 @@ export function loadApiConfig(
   const present = Object.fromEntries(
     Object.entries(env).filter(([, value]) => value !== undefined && value !== ''),
   );
-  // PORT is set by the container platform (Coolify); API_PORT comes from the local .env.
+  // PORT is set by the container platform (Railway); API_PORT comes from the local .env.
   const parsed = envSchema.safeParse({ ...present, PORT: present.PORT ?? present.API_PORT });
   if (!parsed.success) {
     throw new ApiConfigError(
@@ -372,6 +389,18 @@ export function loadApiConfig(
     };
   }
 
+  const adminEmails = (values.ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  // Accounts and list entries that never count in the metrics (#202). The message never quotes the value.
+  const metricsExcluded = parseExcludedEmails(values.METRICS_EXCLUDED_EMAILS);
+  if (!metricsExcluded) {
+    throw new ApiConfigError(
+      'METRICS_EXCLUDED_EMAILS must be comma-separated exact addresses or *@domain',
+    );
+  }
+
   return {
     nodeEnv,
     isProduction,
@@ -401,7 +430,10 @@ export function loadApiConfig(
     stripe,
     sentryDsn: values.SENTRY_DSN ?? null,
     expoAccessToken: values.EXPO_ACCESS_TOKEN ?? null,
-    interestList: { dailyEmails: values.INTEREST_LIST_DAILY_EMAILS },
+    interestList: {
+      open: values.FEATURE_INTEREST_LIST === 'true',
+      dailyEmails: values.INTEREST_LIST_DAILY_EMAILS,
+    },
     inboundEmail:
       values.INBOUND_EMAIL_SECRET && values.INBOUND_EMAIL_DOMAIN
         ? {
@@ -410,10 +442,8 @@ export function loadApiConfig(
             local: values.INBOUND_EMAIL_LOCAL,
           }
         : null,
-    adminEmails: (values.ADMIN_EMAILS ?? '')
-      .split(',')
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean),
+    adminEmails,
+    internalAccounts: internalAddressRule(adminEmails, metricsExcluded),
     usingInsecureSecret: secret === INSECURE_DEV_SECRET,
     auth: {
       secret,

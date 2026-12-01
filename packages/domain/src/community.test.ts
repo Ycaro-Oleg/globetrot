@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { canSeePost, handleFromName, isHandle, needsBody } from './community';
+import {
+  canSeePost,
+  HANDLE_MAX_LENGTH,
+  HANDLE_MIN_LENGTH,
+  handleFromName,
+  isHandle,
+  needsBody,
+} from './community';
 
 const post = { authorId: 'a', audience: 'everyone', deleted: false, hidden: false } as const;
 const viewer = { viewerId: 'v', follows: false, muted: false, reported: false };
@@ -39,6 +46,12 @@ describe('handles', () => {
     expect(isHandle('.ana')).toBe(false);
     expect(isHandle('Ana')).toBe(false);
     expect(isHandle('a'.repeat(25))).toBe(false);
+  });
+  it('matches the handle length limits the forms use', () => {
+    expect(isHandle('a'.repeat(HANDLE_MIN_LENGTH))).toBe(true);
+    expect(isHandle('a'.repeat(HANDLE_MIN_LENGTH - 1))).toBe(false);
+    expect(isHandle('a'.repeat(HANDLE_MAX_LENGTH))).toBe(true);
+    expect(isHandle('a'.repeat(HANDLE_MAX_LENGTH + 1))).toBe(false);
   });
   it('knows which kinds need words', () => {
     expect(needsBody('moment')).toBe(true);

@@ -3,7 +3,7 @@ import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const config: NextConfig = {
-  // Self-contained server output for the Docker image (Hetzner + Coolify, ADR-0002).
+  // Self-contained server output for the Docker image (Railway, ADR-0034).
   output: 'standalone',
   devIndicators: false,
   // Trace files from the monorepo root so workspace packages are included in the standalone output.
@@ -48,7 +48,14 @@ const config: NextConfig = {
       },
       // Files in `public/` keep their names, so they are cached for a day and refreshed in the background
       // (the hashed `/_next/static` files are already cached for a year by Next).
-      ...['/world-halftone-blue.svg', '/fonts/:path*', '/geo/:path*'].map((source) => ({
+      ...[
+        '/world-halftone-blue.svg',
+        '/world-halftone-ink.svg',
+        '/world-halftone-sea.svg',
+        '/fonts/:path*',
+        '/geo/:path*',
+        '/imagery/:path*',
+      ].map((source) => ({
         source,
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },

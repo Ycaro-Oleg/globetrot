@@ -6,6 +6,8 @@ export const PIP_HATS = ['straw', 'helmet', 'cap', 'none'] as const;
 export const PIP_OUTFITS = ['none', 'scarf', 'aloha', 'vest'] as const;
 export const PIP_BAGS = ['trolley', 'backpack', 'vintage'] as const;
 export const PIP_BAG_COLORS = ['amber', 'cyan', 'pink'] as const;
+/** Longest name a person may give their Pip, after trimming. */
+export const PIP_NAME_MAX_LENGTH = 16;
 
 export type PipHat = (typeof PIP_HATS)[number];
 export type PipOutfit = (typeof PIP_OUTFITS)[number];

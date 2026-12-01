@@ -66,6 +66,8 @@ function budget(overrides: Partial<BudgetData['savings']> = {}, total = '2225.00
   } as BudgetData;
 }
 
+const KYOTO = { id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8daa', name: 'Kyoto' };
+
 const EXPENSES: ExpenseData[] = [
   {
     id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8d01',
@@ -77,6 +79,7 @@ const EXPENSES: ExpenseData[] = [
     fx: null,
     guess: false,
     paidBy: null,
+    destinationId: null,
     createdAt: '2026-11-08T12:00:00.000Z',
   },
   {
@@ -89,6 +92,7 @@ const EXPENSES: ExpenseData[] = [
     fx: { rate: '0.0065', source: 'manual', asOf: '2026-11-01' },
     guess: false,
     paidBy: null,
+    destinationId: KYOTO.id,
     createdAt: '2026-11-08T12:05:00.000Z',
   },
 ];
@@ -105,6 +109,7 @@ function render(locale: SupportedLocale, props: Partial<Parameters<typeof Budget
         }}
         budget={budget()}
         expenses={EXPENSES}
+        stops={[KYOTO]}
         currencies={[
           { id: 'USD', label: 'USD · US Dollar' },
           { id: 'JPY', label: 'JPY · Yen' },
@@ -159,6 +164,12 @@ describe.each(SUPPORTED_LOCALES)('budget (%s)', (locale) => {
     expect(html).toMatch(/title="[^"]*0\.0065/);
   });
 
+  it('names the stop a cost belongs to, and nothing for a cost of the whole trip', () => {
+    const plain = text(render(locale));
+    expect(plain).toContain(`${copy.categories.stay} · Kyoto`);
+    expect(plain).not.toContain(`${copy.categories.flights} ·`);
+  });
+
   it('says honestly that Globetrot never holds money and estimates are not quotes', () => {
     const plain = text(render(locale));
     expect(plain).toContain(copy.estNote);
@@ -193,6 +204,7 @@ describe.each(SUPPORTED_LOCALES)('the rough guess (%s)', (locale) => {
     fx: null,
     guess: true,
     paidBy: null,
+    destinationId: null,
     createdAt: '2026-11-08T11:00:00.000Z',
   };
   const withGuess = (amount: string, counted: string) =>

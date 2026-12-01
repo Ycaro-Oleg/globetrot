@@ -42,16 +42,40 @@ const nextIp = () => `198.18.20.${++ipCounter}`;
 const visitor = (prefix: string) =>
   `${prefix}-${randomBytes(5).toString('hex')}@inbox.lead-tests.dev`;
 
-async function harness(env: Record<string, string> = {}) {
+/** Settings over the defaults; `null` removes one. */
+type Overrides = Record<string, string | null>;
+const withOverrides = (base: Record<string, string>, env: Overrides) => {
+  const settings = { ...base };
+  for (const [key, value] of Object.entries(env)) {
+    if (value === null) delete settings[key];
+    else settings[key] = value;
+  }
+  return settings;
+};
+
+/** The list is switched on (`FEATURE_INTEREST_LIST=true`) unless `env` says otherwise. */
+async function harness(env: Overrides = {}) {
   const database = await createTestDatabase();
   databases.push(database);
-  const config = loadApiConfig({
-    NODE_ENV: 'test',
-    DATABASE_URL: database.url,
-    BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
-    ...(process.env.SMTP_PORT ? { SMTP_PORT: process.env.SMTP_PORT } : {}),
-    ...env,
-  });
+  const settings = withOverrides(
+    {
+      NODE_ENV: 'test',
+      DATABASE_URL: database.url,
+      BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
+      FEATURE_INTEREST_LIST: 'true',
+      ...(process.env.SMTP_PORT ? { SMTP_PORT: process.env.SMTP_PORT } : {}),
+    },
+    env,
+  );
+  return {
+    ...serve(database, settings),
+    restart: (next: Overrides) => serve(database, withOverrides(settings, next)),
+  };
+}
+
+/** One API process over `database`: `restart` starts another over the same data and secret, as a redeploy does. */
+function serve(database: TestDatabase, settings: Record<string, string>) {
+  const config = loadApiConfig(settings);
   const { app } = createServices(database.db, config, { storage: createMemoryStorage() });
   const origin = config.auth.baseURL;
   const post = (
@@ -180,6 +204,64 @@ describe('joining the interest list', () => {
     const [mail] = await waitForMails(email);
     const confirm = await post('/v1/leads/confirm', { token: tokenOf(linkIn(mail!.text)) });
     expect(await confirm.json()).toEqual({ result: 'confirmed', internal: true });
+  });
+});
+
+describe('while the list is closed (FEATURE_INTEREST_LIST not `true`)', () => {
+  it('is closed by default: joining answers 404, stores nothing and sends nothing', async () => {
+    const turnedAway: string[] = [];
+    for (const flag of [null, 'false', 'TRUE', '1']) {
+      const { join, post, entries, database } = await harness({ FEATURE_INTEREST_LIST: flag });
+      const email = visitor('closed');
+      turnedAway.push(email);
+      const response = await join(email);
+      expect(response.status).toBe(404);
+      expect(await response.json()).toMatchObject({ code: 'NOT_FOUND' });
+      // Before the body is read: an invalid request is not told what is wrong with it.
+      expect((await post('/v1/leads', { email: 'nope' })).status).toBe(404);
+      expect(await entries()).toEqual([]);
+      expect(
+        await database.db
+          .select()
+          .from(schema.auditEvent)
+          .where(eq(schema.auditEvent.entityType, 'interest_list_entry')),
+      ).toEqual([]);
+    }
+    const mails = await Promise.all(turnedAway.map((email) => mailsAfterWaiting(email)));
+    expect(mails.flat()).toEqual([]);
+  });
+
+  it('still confirms and unsubscribes from emails sent while it was open', async () => {
+    const open = await harness();
+    const confirming = visitor('confirming');
+    const leaving = visitor('leaving');
+    await open.join(confirming);
+    await open.join(leaving);
+    const [confirmMail] = await waitForMails(confirming);
+    const [leaveMail] = await waitForMails(leaving);
+
+    const closed = open.restart({ FEATURE_INTEREST_LIST: null });
+    expect((await closed.join(visitor('late'))).status).toBe(404);
+
+    const confirm = await closed.post('/v1/leads/confirm', {
+      token: tokenOf(linkIn(confirmMail!.text)),
+    });
+    expect(confirm.status).toBe(200);
+    expect(await confirm.json()).toEqual({ result: 'confirmed', internal: false });
+
+    const leave = await closed.post('/v1/leads/unsubscribe', {
+      token: tokenOf(links(leaveMail!.text)[1]!),
+    });
+    expect(await leave.json()).toEqual({ result: 'unsubscribed' });
+
+    // The one-click address from the mail client's header works too.
+    const header = (await headersOf(confirmMail!.id))['List-Unsubscribe']![0]!.slice(1, -1);
+    const oneClick = await closed.post(pathOf(header), 'List-Unsubscribe=One-Click', {
+      form: true,
+      origin: null,
+    });
+    expect(oneClick.status).toBe(200);
+    expect(await closed.entries()).toEqual([]);
   });
 });
 

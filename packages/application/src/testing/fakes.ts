@@ -9,6 +9,8 @@ import type {
   VisaRecord,
   VisaWriter,
   AuditEventInput,
+  ConnectionRecord,
+  ConnectionWriter,
   DestinationRecord,
   DestinationWriter,
   ExpenseRecord,
@@ -31,6 +33,7 @@ import type {
   AccountWriter,
   AssistantWriter,
   BillingWriter,
+  PaymentIssueKind,
   ProposalRecord,
   SubscriptionRecord,
   ShareWriter,
@@ -52,6 +55,8 @@ export interface FakeState {
   trips: Map<string, TripRecord>;
   /** Routes by trip id. */
   destinations: Map<string, DestinationRecord[]>;
+  /** Drawn connections between stops, by trip id. */
+  connections: Map<string, ConnectionRecord[]>;
   expenses: Map<string, ExpenseRecord>;
   checklist: Map<string, ChecklistItemRecord>;
   /** First-earned stamps, keyed by `${tripId}\u0000${milestone}`. */
@@ -103,7 +108,10 @@ export interface FakeState {
     purchasedAt: Date;
     validUntil: Date;
     providerRef: string;
+    revokedAt?: Date | null;
   }[];
+  /** Refunds and disputes the provider reported (#195). */
+  paymentIssues: { kind: PaymentIssueKind; paymentRef: string; providerEventId: string }[];
   audit: AuditEventInput[];
   idempotency: Map<string, { fingerprint: string; response: unknown }>;
 }
@@ -112,6 +120,12 @@ export interface FakeOptions {
   readonly users?: readonly UserRecord[];
   readonly now?: Date;
 }
+
+/** The same value for both weeks and both languages (the fake dashboard's pre-sales counts). */
+const twoWeeks = <T>(value: T) => ({
+  last7: { en: value, 'pt-BR': value },
+  previous7: { en: value, 'pt-BR': value },
+});
 
 export function createFakePorts(options: FakeOptions = {}) {
   const users = [...(options.users ?? [])];
@@ -158,6 +172,7 @@ export function createFakePorts(options: FakeOptions = {}) {
   const state: FakeState = {
     trips: new Map(),
     destinations: new Map(),
+    connections: new Map(),
     expenses: new Map(),
     checklist: new Map(),
     stamps: new Map(),
@@ -186,6 +201,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     referrals: [],
     passCredits: [],
     passes: [],
+    paymentIssues: [],
     audit: [],
     idempotency: new Map(),
   };
@@ -315,6 +331,33 @@ export function createFakePorts(options: FakeOptions = {}) {
         updatedAt: now,
       }));
       state.destinations.set(tripId, records);
+      // Like the database: a cost on a stop that left the route becomes a cost of the whole trip.
+      const kept = new Set(items.map((item) => item.id));
+      for (const [id, expense] of state.expenses) {
+        if (
+          expense.tripId === tripId &&
+          expense.destinationId &&
+          !kept.has(expense.destinationId)
+        ) {
+          state.expenses.set(id, { ...expense, destinationId: null });
+        }
+      }
+      return [...records];
+    },
+  };
+
+  const connectionWriter: ConnectionWriter = {
+    async listByTrip(tripId) {
+      return [...(state.connections.get(tripId) ?? [])];
+    },
+    async replaceForTrip(tripId, items, now) {
+      const records = items.map((item, position): ConnectionRecord => ({
+        ...item,
+        tripId,
+        position,
+        updatedAt: now,
+      }));
+      state.connections.set(tripId, records);
       return [...records];
     },
   };
@@ -332,6 +375,7 @@ export function createFakePorts(options: FakeOptions = {}) {
       const record: ExpenseRecord = {
         ...expense,
         paidBy: expense.paidBy ?? null,
+        destinationId: expense.destinationId ?? null,
         updatedAt: expense.createdAt,
       };
       state.expenses.set(record.id, record);
@@ -532,6 +576,7 @@ export function createFakePorts(options: FakeOptions = {}) {
   const removeTrip = (tripId: string) => {
     state.trips.delete(tripId);
     state.destinations.delete(tripId);
+    state.connections.delete(tripId);
     state.savings.delete(tripId);
     for (const map of [state.expenses, state.checklist, state.dayPlaces] as Map<
       string,
@@ -657,7 +702,7 @@ export function createFakePorts(options: FakeOptions = {}) {
           .filter((line) => line.userId === userId)
           .reduce((sum, line) => sum + line.delta, 0),
         passes: state.passes
-          .filter((pass) => pass.userId === userId)
+          .filter((pass) => pass.userId === userId && !pass.revokedAt)
           .map(({ tripId, validUntil }) => ({ tripId, validUntil })),
         passCredits: state.passCredits.filter((c) => c.userId === userId && !c.usedTripId).length,
       };
@@ -727,6 +772,28 @@ export function createFakePorts(options: FakeOptions = {}) {
     async grantTripPass(row) {
       if (state.passes.some((pass) => pass.providerRef === row.providerRef)) return false;
       state.passes.push({ ...row });
+      return true;
+    },
+    async findCreditLine(ref) {
+      const line = state.credits.find((entry) => entry.ref === ref);
+      return line ? { userId: line.userId, delta: line.delta } : null;
+    },
+    async revokeTripPass(providerRef, at) {
+      const index = state.passes.findIndex((p) => p.providerRef === providerRef && !p.revokedAt);
+      const pass = state.passes[index];
+      if (!pass) return null;
+      state.passes[index] = { ...pass, revokedAt: at };
+      return { userId: pass.userId, tripId: pass.tripId };
+    },
+    async recordPaymentIssue(row) {
+      if (state.paymentIssues.some((issue) => issue.providerEventId === row.providerEventId)) {
+        return false;
+      }
+      state.paymentIssues.push({
+        kind: row.kind,
+        paymentRef: row.paymentRef,
+        providerEventId: row.providerEventId,
+      });
       return true;
     },
   };
@@ -833,6 +900,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     visas: visaWriter,
     savings: savingsWriter,
     destinations: destinationWriter,
+    connections: connectionWriter,
     preferences: preferencesWriter,
     community,
     media: mediaWriter,
@@ -886,9 +954,23 @@ export function createFakePorts(options: FakeOptions = {}) {
           sharing: { invites30: 0, joins30: 0, inviters30: 0 },
           retention: { cohort: 0, week1: 0, week4: 0, week8: 0 },
           money: { explorer: 0, voyager: 0, activePasses: 0, referrals: 0 },
+          paymentIssues: {
+            refunds: state.paymentIssues.filter((issue) => issue.kind === 'refund').length,
+            partialRefunds: state.paymentIssues.filter((issue) => issue.kind === 'partial-refund')
+              .length,
+            disputes: state.paymentIssues.filter((issue) => issue.kind === 'dispute').length,
+          },
           emailFailures: {
             verifyEmail: { last7: 0, last30: 0 },
             resetPassword: { last7: 0, last30: 0 },
+          },
+          presales: {
+            leads: twoWeeks({ confirmed: 0, pending: 0, unsubscribed: 0 }),
+            signups: twoWeeks({ total: 0, confirmed: 0 }),
+            activation: twoWeeks({ measurable: 0, activated: 0, notYetMeasurable: 0 }),
+            planningIntent: twoWeeks({ trips: 0, withPlan: 0 }),
+            weekOneReturn: twoWeeks({ cohort: 0, returned: 0 }),
+            byOrigin: { utmSource: [], referrerDomain: [] },
           },
         };
       },
@@ -901,6 +983,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     trips: tripWriter,
     members: memberWriter,
     destinations: destinationWriter,
+    connections: connectionWriter,
     expenses: expenseWriter,
     checklist: checklistWriter,
     dayPlaces: dayPlaceWriter,
@@ -968,6 +1051,7 @@ export function createFakePorts(options: FakeOptions = {}) {
         const before: FakeState = {
           trips: new Map(state.trips),
           destinations: new Map(state.destinations),
+          connections: new Map(state.connections),
           expenses: new Map(state.expenses),
           checklist: new Map(state.checklist),
           stamps: new Map(state.stamps),
@@ -993,6 +1077,7 @@ export function createFakePorts(options: FakeOptions = {}) {
           tripMiles: [...state.tripMiles],
           invites: [...state.invites],
           passes: [...state.passes],
+          paymentIssues: [...state.paymentIssues],
           referralCodes: new Map(state.referralCodes),
           referrals: state.referrals.map((r) => ({ ...r })),
           passCredits: state.passCredits.map((c) => ({ ...c })),
@@ -1006,6 +1091,7 @@ export function createFakePorts(options: FakeOptions = {}) {
         } catch (error) {
           state.trips = before.trips;
           state.destinations = before.destinations;
+          state.connections = before.connections;
           state.expenses = before.expenses;
           state.checklist = before.checklist;
           state.stamps = before.stamps;
@@ -1021,6 +1107,8 @@ export function createFakePorts(options: FakeOptions = {}) {
           state.subscriptions = before.subscriptions;
           state.shares = before.shares;
           state.credits = before.credits;
+          state.passes = before.passes;
+          state.paymentIssues = before.paymentIssues;
           state.audit = before.audit;
           state.idempotency = before.idempotency;
           throw error;
