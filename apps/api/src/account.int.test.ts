@@ -120,6 +120,41 @@ describe('account export and deletion (PostgreSQL)', () => {
     expect(text).not.toContain('token');
   });
 
+  it('exports the person’s place and money on someone else’s trip, never the owner’s data or the link', async () => {
+    const { signUp, call } = await harness();
+    const ana = await signUp('Ana Ribeiro', 'ana@example.test');
+    const leo = await signUp('Leo Tanaka', 'leo@example.test');
+    const { json: trip } = await call(leo, 'POST', '/v1/trips', {
+      title: 'Leo private trip',
+      currency: 'EUR',
+    });
+    const tripId = trip.id as string;
+    const invite = await call(leo, 'POST', `/v1/trips/${tripId}/invites`, { role: 'editor' });
+    expect(invite.response.status).toBe(201);
+    const token = invite.json.token as string;
+    expect((await call(ana, 'POST', `/v1/invites/${token}`)).response.status).toBe(200);
+    const money = { saved: '50', monthly: '25' };
+    expect((await call(ana, 'PUT', `/v1/trips/${tripId}/money/me`, money)).response.status).toBe(
+      200,
+    );
+
+    const mine = await call(ana, 'GET', '/v1/me/export');
+    const data = mine.json.data as Record<string, unknown>;
+    expect(data.trips).toEqual([]);
+    expect(data.memberships).toMatchObject([{ tripId, role: 'editor' }]);
+    expect(data.tripMoney).toMatchObject([{ tripId, savedMinor: '5000', monthlyMinor: '2500' }]);
+    expect(mine.text).not.toContain('Leo private trip');
+    expect(mine.text).not.toContain('leo@example.test');
+    expect(mine.text).not.toContain(token);
+
+    const owner = await call(leo, 'GET', '/v1/me/export');
+    expect((owner.json.data as Record<string, unknown>).trips).toMatchObject([
+      { title: 'Leo private trip', invites: [{ role: 'editor', revokedAt: null }] },
+    ]);
+    expect(owner.text).not.toContain('ana@example.test');
+    expect(owner.text).not.toContain(token);
+  });
+
   it('deletes everything the account owns, signs it out and keeps only the audit rows', async () => {
     const { database, storage, signUp, signIn, call, upload } = await harness();
     const ana = await signUp('Ana Ribeiro', 'ana@example.test');

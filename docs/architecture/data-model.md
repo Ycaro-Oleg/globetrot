@@ -36,7 +36,7 @@ Only adapters touch the database. `packages/domain` never does, and `packages/ap
 
 ## Schema reference
 
-Every table, in the order it was introduced. `pnpm --filter @globetrot/db generate` writes a migration when a schema file changes; add the table here in the same PR.
+Every table, in the order it was introduced. `pnpm --filter @globetrot/db generate` writes a migration when a schema file changes; add the table here in the same PR. Decide in the same PR what the account export does with it ([ADR-0015](adr/0015-account-export-and-deletion.md)): `EXPORT_COVERAGE` in `packages/db/src/account-repository.ts` lists every table with where the person's rows go or why the table stays out, and a unit test fails until the new table is listed.
 
 | Table | Migration | Schema file | Purpose | Rows belong to | Documented in |
 |---|---|---|---|---|---|
