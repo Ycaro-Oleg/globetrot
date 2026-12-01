@@ -30,9 +30,23 @@ const CATALOGS = { en, 'pt-BR': ptBR };
 const VIEWPORTS = {
   narrow: { width: 320, height: 640 },
   phone: { width: 375, height: 812 },
+  // The width QA checks the map pins at (#206).
+  phoneMap: { width: 390, height: 844 },
   tablet: { width: 768, height: 1024 },
   laptop: { width: 1100, height: 800 },
   desktop: { width: 1440, height: 900 },
+};
+// axe's WCAG 2.1 A/AA rules, the default for every state.
+const WCAG21 = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+// Plus WCAG 2.2 AA (target size, 2.5.8): the map's pins on a phone (#206).
+const WCAG22 = [...WCAG21, 'wcag22aa'];
+// The map's base style without tiles (the board adds its own route, country and label layers on top). The
+// build needs NEXT_PUBLIC_GEOAPIFY_API_KEY set to any value for the map to start; requests never leave.
+const MAP_STYLE = {
+  version: 8,
+  glyphs: 'https://maps.geoapify.com/v1/glyphs/{fontstack}/{range}.pbf',
+  sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dfe9ee' } }],
 };
 const PASSWORD = 'correct horse battery';
 // What the landing's "Save this plan" leaves (lib/plan-draft.ts): Portugal, 12 days, USD 300 a month.
@@ -767,6 +781,12 @@ try {
   async function open(locale, { signedIn = false, viewport = VIEWPORTS.laptop } = {}) {
     PREFERENCES.locale = locale;
     const context = await browser.newContext({ viewport, locale });
+    // The map's tiles come from Geoapify; here a blank style stands in, so the map and its pins draw offline.
+    await context.route('https://maps.geoapify.com/**', (route) =>
+      new URL(route.request().url()).pathname.endsWith('/style.json')
+        ? route.fulfill({ json: MAP_STYLE })
+        : route.fulfill({ status: 404, body: '' }),
+    );
     await context.addCookies([
       { name: 'globetrot_locale', value: locale, url: base },
       ...(signedIn ? [{ name: 'globetrot.session_token', value: 'ok', url: base }] : []),
@@ -788,6 +808,26 @@ try {
       await page.waitForURL((next) => next.pathname !== from);
     }
     await page.waitForLoadState('networkidle');
+  }
+
+  /** Waits until the map has drawn every pin and they have landed (they drop in one after another). */
+  async function mapPinsLanded(page) {
+    const pins = page.locator('[role=group][aria-label] > button[aria-pressed]');
+    try {
+      await pins.first().waitFor({ state: 'visible', timeout: 20_000 });
+    } catch {
+      throw new Error(
+        'the map drew no pins (build with NEXT_PUBLIC_GEOAPIFY_API_KEY set to any value)',
+      );
+    }
+    await page.waitForFunction(
+      () =>
+        document
+          .getAnimations()
+          .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+      null,
+      { timeout: 10_000 },
+    );
   }
 
   const field = (page, label) => page.getByLabel(label, { exact: true });
@@ -995,14 +1035,31 @@ try {
     ...tripScenarios(copy),
   ];
 
-  /** The public landing page, at the three layouts. */
+  /** The public landing page, at the three layouts, and its demo map once it has drawn its pins. */
   function publicScenarios() {
-    return ['phone', 'tablet', 'desktop'].map((layout) => [
-      `landing-${layout}`,
-      false,
-      async (page) => go(page, `${base}/`),
-      VIEWPORTS[layout],
-    ]);
+    return [
+      ...['phone', 'tablet', 'desktop'].map((layout) => [
+        `landing-${layout}`,
+        false,
+        async (page) => go(page, `${base}/`),
+        VIEWPORTS[layout],
+      ]),
+      [
+        'landing-map-phone',
+        false,
+        async (page) => {
+          await go(page, `${base}/`);
+          await page
+            .getByRole('region', {
+              name: new RegExp(`^(${en.landing.liveDemo.map}|${ptBR.landing.liveDemo.map})$`),
+            })
+            .scrollIntoViewIfNeeded();
+          await mapPinsLanded(page);
+        },
+        VIEWPORTS.phoneMap,
+        WCAG22,
+      ],
+    ];
   }
 
   /** The trip screens: list, filters, create form, overview, unknown trip, and the switcher open. */
@@ -1205,6 +1262,17 @@ try {
       await page.locator('[data-pin-card]').waitFor();
     };
     entries.push(['board-pin-card-desktop', true, openPinCard, VIEWPORTS.desktop]);
+    // The map on a phone with its pins landed: each pin's tap target passes WCAG 2.2's target size (#206).
+    entries.push([
+      'board-map-phone',
+      true,
+      async (page) => {
+        await go(page, `${base}/app/board`);
+        await mapPinsLanded(page);
+      },
+      VIEWPORTS.phoneMap,
+      WCAG22,
+    ]);
     // With Pip on, the Spots tab also offers "Pip, suggest places in …".
     entries.push([
       'board-pin-card-pip-desktop',
@@ -1310,73 +1378,75 @@ try {
       // Debugging aid: AXE_ONLY=<regex> runs only the matching scenarios (and skips the behavior checks).
       ([name]) => !process.env.AXE_ONLY || new RegExp(process.env.AXE_ONLY).test(name),
     );
-    await inParallel(chosen, concurrency, async ([name, signedIn, reach, viewport]) => {
-      // A page that redirects while the machine is busy can swap its document under a running check ("Execution
-      // context was destroyed"). That is the harness racing the page, not a finding: try the state once more.
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const { context, page } = await open(locale, { signedIn, viewport });
-        const found = [];
-        try {
-          await reach(page);
-          await page.waitForLoadState('networkidle');
-          // Let entrance animations finish before measuring contrast: CSS ones (`getAnimations`) and the
-          // onboarding's GSAP slide-in, which fades opacity through an inline style and clears it at the end.
-          // Under load (several pages at once) axe otherwise read text halfway through its fade.
-          await page
-            .waitForFunction(
-              () =>
-                document
-                  .getAnimations()
-                  .every(
-                    (a) =>
-                      a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity,
-                  ) &&
-                [...document.querySelectorAll('[style*="opacity"]')].every(
-                  (el) =>
-                    Number(getComputedStyle(el).opacity) >= 1 ||
-                    getComputedStyle(el).opacity === '0',
-                ),
-              null,
-              { timeout: 5_000 },
-            )
-            .catch(() => undefined);
-          // Debugging aid: DUMP_SCENARIO=<name> prints the page's HTML for that state.
-          if (process.env.DUMP_SCENARIO === name && locale === 'en') {
-            console.log(await page.evaluate(() => document.body.innerHTML));
-          }
-          for (const theme of ['day', 'red-eye']) {
-            await page.evaluate(
-              (value) => document.documentElement.setAttribute('data-theme', value),
-              theme,
-            );
-            const results = await new AxeBuilder({ page })
-              .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-              .analyze();
-            for (const violation of results.violations) {
-              const where = violation.nodes
-                .map(
-                  (node) =>
-                    `${node.target.join(' ')} ${node.html.slice(0, 140)} [${(node.any[0]?.message ?? '').slice(0, 170)}]`,
-                )
-                .join(' | ');
-              found.push(`axe ${theme}/${locale}/${name}: ${violation.id} (${where})`);
+    await inParallel(
+      chosen,
+      concurrency,
+      async ([name, signedIn, reach, viewport, tags = WCAG21]) => {
+        // A page that redirects while the machine is busy can swap its document under a running check ("Execution
+        // context was destroyed"). That is the harness racing the page, not a finding: try the state once more.
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const { context, page } = await open(locale, { signedIn, viewport });
+          const found = [];
+          try {
+            await reach(page);
+            await page.waitForLoadState('networkidle');
+            // Let entrance animations finish before measuring contrast: CSS ones (`getAnimations`) and the
+            // onboarding's GSAP slide-in, which fades opacity through an inline style and clears it at the end.
+            // Under load (several pages at once) axe otherwise read text halfway through its fade.
+            await page
+              .waitForFunction(
+                () =>
+                  document
+                    .getAnimations()
+                    .every(
+                      (a) =>
+                        a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity,
+                    ) &&
+                  [...document.querySelectorAll('[style*="opacity"]')].every(
+                    (el) =>
+                      Number(getComputedStyle(el).opacity) >= 1 ||
+                      getComputedStyle(el).opacity === '0',
+                  ),
+                null,
+                { timeout: 5_000 },
+              )
+              .catch(() => undefined);
+            // Debugging aid: DUMP_SCENARIO=<name> prints the page's HTML for that state.
+            if (process.env.DUMP_SCENARIO === name && locale === 'en') {
+              console.log(await page.evaluate(() => document.body.innerHTML));
             }
+            for (const theme of ['day', 'red-eye']) {
+              await page.evaluate(
+                (value) => document.documentElement.setAttribute('data-theme', value),
+                theme,
+              );
+              const results = await new AxeBuilder({ page }).withTags(tags).analyze();
+              for (const violation of results.violations) {
+                const where = violation.nodes
+                  .map(
+                    (node) =>
+                      `${node.target.join(' ')} ${node.html.slice(0, 140)} [${(node.any[0]?.message ?? '').slice(0, 170)}]${(node.any[0]?.relatedNodes ?? []).map((other) => ` near ${other.target.join(' ')}`).join('')}`,
+                  )
+                  .join(' | ');
+                found.push(`axe ${theme}/${locale}/${name}: ${violation.id} (${where})`);
+              }
+            }
+            if ((await page.locator('html').getAttribute('lang')) !== locale) {
+              found.push(`${locale}/${name}: <html lang> is not ${locale}`);
+            }
+            failures.push(...found);
+            break;
+          } catch (error) {
+            const message = error.message.split('\n')[0];
+            if (attempt === 0 && /context was destroyed|navigation/i.test(message)) continue;
+            failures.push(`${locale}/${name}: could not reach the state (${message})`);
+            break;
+          } finally {
+            await context.close();
           }
-          if ((await page.locator('html').getAttribute('lang')) !== locale) {
-            found.push(`${locale}/${name}: <html lang> is not ${locale}`);
-          }
-          failures.push(...found);
-          break;
-        } catch (error) {
-          const message = error.message.split('\n')[0];
-          if (attempt === 0 && /context was destroyed|navigation/i.test(message)) continue;
-          failures.push(`${locale}/${name}: could not reach the state (${message})`);
-          break;
-        } finally {
-          await context.close();
         }
-      }
-    });
+      },
+    );
   }
 
   // -------------------------------------------------------------------------------------------------------

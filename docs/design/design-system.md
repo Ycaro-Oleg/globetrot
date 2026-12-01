@@ -165,7 +165,7 @@ Money figures use the display face with tabular digits (`font-variant-numeric: t
 
 - WCAG 2.2 AA in both themes. Hit targets ≥ 44px. 3px focus rings in `focus` (near-black in Day, `#F2F2F2` in Red-eye); the map board's dark panels use light blue (`#93C5FD`).
 - Every drag has a keyboard path: the drawer's edge and the edge between the page and the map are focusable separators (arrows, Shift for bigger steps, Home, End); Pip's title bar moves the window with the arrows and resizes it with Shift + arrows.
-- Pins are `<button>` elements with labels such as "Kyoto, stop 3".
+- Pins are `<button>` elements with labels such as "Kyoto, stop 3". **A map pin's tap target is never under 24 × 24 px of free space** (WCAG 2.2 2.5.8, #206): its button covers the whole 34 × 41px drawn pin, two pins near enough to leave each other less than 24px free fold into a cluster (the 32 × 44px ellipse above), and the map fits the route below the floating toolbar (measured, since it wraps to two rows on a phone and grows in Portuguese) and, on a phone, left of the zoom buttons, so no pin starts under a control. The browser check runs axe with `wcag22aa` (target size) on the landing's demo map and on `/app/board` at 390px, both languages and themes, against a blank stand-in map style.
 - Pip status uses `aria-live="polite"`. Celebrations (the commemorative visa, the stamps) are modal dialogs that take the focus.
 - Status is never colour-only. Mint is never used for text. Dark ink on `thread` only as large text (see [Using and extending tokens](#using-and-extending-tokens)).
 - Test pt-BR text expansion in every component story.

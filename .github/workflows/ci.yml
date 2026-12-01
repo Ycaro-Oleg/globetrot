@@ -163,5 +163,9 @@ jobs:
       - run: pnpm --filter @globetrot/ui test:a11y
       # The account screens (log in, sign up, recover, reset, verify, /app), in a real browser against a stand-in
       # API: every state reachable, keyboard path, safe redirects, axe in both themes and both languages.
+      # The map starts only with a Geoapify key in the bundle; any value does, since the check answers the map's
+      # requests with a blank style (no tiles, nothing leaves the runner). Not a secret.
       - run: pnpm turbo run build --filter=@globetrot/web
+        env:
+          NEXT_PUBLIC_GEOAPIFY_API_KEY: stand-in
       - run: pnpm --filter @globetrot/web test:a11y

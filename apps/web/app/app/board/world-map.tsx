@@ -70,6 +70,8 @@ const DRAWER_KEY = 'globetrot.board.drawer';
 const DRAWER_CLOSED_INSET = 72;
 const PHONE_MAX = 720;
 const PANEL_INSET = 412;
+// A map pin stands this tall above its point (`.pin` in world-map.module.css).
+const PIN_HEIGHT = 41;
 type Sheet = 'peek' | 'half' | 'full';
 type Tool = 'select' | 'pin';
 
@@ -400,15 +402,32 @@ export function WorldMapBoard({
     };
   }, [demo]);
 
+  // How far down the floating toolbar reaches: two rows on a phone, wider tools in Portuguese. A pin fitted under
+  // it would be covered by its buttons and too small to tap (WCAG 2.5.8, #206).
+  const toolbar = useRef<HTMLDivElement>(null);
+  const [toolbarBottom, setToolbarBottom] = useState(0);
+  useEffect(() => {
+    const element = toolbar.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setToolbarBottom(element.offsetTop + element.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  // The map pads each fit by 30px more; a pin stands 41px tall above its point, so its head clears the toolbar.
+  const underToolbar = toolbarBottom + PIN_HEIGHT + 8 - 30;
+
   const sheetHeight = {
     peek: 150,
     half: Math.round(view.stageH * 0.5),
     full: Math.round(view.stageH * 0.88),
   }[sheet];
   const inset: Inset = phone
-    ? { top: 76, right: 20, bottom: sheetHeight + 10, left: 20 }
+    ? // The zoom buttons stand on the right edge above the sheet (54px wide, 14px in): pins stay left of them.
+      { top: Math.max(76, underToolbar), right: 60, bottom: sheetHeight + 10, left: 20 }
     : // The layers and zoom dock sits in the lower left: keep pins (and home) above it.
-      { top: 80, right: panelInset, bottom: 90, left: 40 };
+      { top: Math.max(80, underToolbar), right: panelInset, bottom: 90, left: 40 };
 
   const flash = useCallback((text: string, undo = false) => setToast({ text, undo }), []);
   useEffect(() => {
@@ -955,7 +974,7 @@ export function WorldMapBoard({
         }}
       />
 
-      <div className={styles.toolbar}>
+      <div ref={toolbar} className={styles.toolbar}>
         <nav className={styles.crumbs} aria-label={t('crumbs')}>
           <button type="button" onClick={() => (select(null), controller.current?.fitWorld())}>
             {t('world')}
