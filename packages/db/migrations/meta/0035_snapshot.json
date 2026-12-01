@@ -1,5 +1,5 @@
 {
-  "id": "00c9e6bc-2dbe-45c2-82a2-2cdcd4583fbb",
+  "id": "0ce54865-1119-4dad-8b8b-0a7ab20145d1",
   "prevId": "c8cb980d-5350-43dc-98b1-d7ae7950de65",
   "version": "7",
   "dialect": "postgresql",
@@ -1189,138 +1189,6 @@
         "destination_nights_range": {
           "name": "destination_nights_range",
           "value": "\"destination\".\"nights\" between 0 and 365"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.pin_connection": {
-      "name": "pin_connection",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "trip_id": {
-          "name": "trip_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "from_destination_id": {
-          "name": "from_destination_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "to_destination_id": {
-          "name": "to_destination_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "label": {
-          "name": "label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "pin_connection_trip_id_position_idx": {
-          "name": "pin_connection_trip_id_position_idx",
-          "columns": [
-            {
-              "expression": "trip_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "pin_connection_trip_id_trip_id_fk": {
-          "name": "pin_connection_trip_id_trip_id_fk",
-          "tableFrom": "pin_connection",
-          "tableTo": "trip",
-          "columnsFrom": [
-            "trip_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "pin_connection_kind_valid": {
-          "name": "pin_connection_kind_valid",
-          "value": "\"pin_connection\".\"kind\" in ('alternate', 'custom')"
-        },
-        "pin_connection_mode_valid": {
-          "name": "pin_connection_mode_valid",
-          "value": "\"pin_connection\".\"mode\" is null or \"pin_connection\".\"mode\" in ('flight', 'train', 'bus', 'car', 'boat', 'walk', 'other')"
-        },
-        "pin_connection_label_length": {
-          "name": "pin_connection_label_length",
-          "value": "\"pin_connection\".\"label\" is null or (\"pin_connection\".\"label\" = btrim(\"pin_connection\".\"label\") and char_length(\"pin_connection\".\"label\") between 1 and 60)"
-        },
-        "pin_connection_two_stops": {
-          "name": "pin_connection_two_stops",
-          "value": "\"pin_connection\".\"from_destination_id\" <> \"pin_connection\".\"to_destination_id\""
-        },
-        "pin_connection_position_not_negative": {
-          "name": "pin_connection_position_not_negative",
-          "value": "\"pin_connection\".\"position\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -3751,7 +3619,7 @@
       "checkConstraints": {
         "credit_ledger_reason_valid": {
           "name": "credit_ledger_reason_valid",
-          "value": "\"credit_ledger\".\"reason\" in ('top-up', 'pip', 'grant')"
+          "value": "\"credit_ledger\".\"reason\" in ('top-up', 'pip', 'grant', 'refund')"
         },
         "credit_ledger_delta_nonzero": {
           "name": "credit_ledger_delta_nonzero",
@@ -3868,6 +3736,79 @@
         "pass_credit_reason_valid": {
           "name": "pass_credit_reason_valid",
           "value": "\"pass_credit\".\"reason\" in ('referral')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.payment_issue": {
+      "name": "payment_issue",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payment_ref": {
+          "name": "payment_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_event_id": {
+          "name": "provider_event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "payment_issue_created_at_idx": {
+          "name": "payment_issue_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "payment_issue_provider_event_id_unique": {
+          "name": "payment_issue_provider_event_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "provider_event_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "payment_issue_kind_valid": {
+          "name": "payment_issue_kind_valid",
+          "value": "\"payment_issue\".\"kind\" in ('refund', 'partial-refund', 'dispute')"
         }
       },
       "isRLSEnabled": false
@@ -4133,6 +4074,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

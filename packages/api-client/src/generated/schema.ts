@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Join the interest list (no session)
-         * @description Stores the address with its language, source, first-visit origin and consent, and sends a confirmation email in the background (ADR-0037). Always `202` for a valid request, whether the address is new, repeated, already confirmed, unsubscribed or capped: the answer never says which.
+         * @description Stores the address with its language, source, first-visit origin and consent, and sends a confirmation email in the background (ADR-0037). Always `202` for a valid request, whether the address is new, repeated, already confirmed, unsubscribed or capped: the answer never says which. `404` while the list is closed (`FEATURE_INTEREST_LIST` is not `true`).
          */
         post: operations["joinInterestList"];
         delete?: never;
@@ -1784,6 +1784,29 @@ export interface operations {
                     "application/json": {
                         /** @enum {boolean} */
                         accepted: true;
+                    };
+                };
+            };
+            /** @description The list is closed: nothing is stored or sent. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
                     };
                 };
             };
@@ -12340,6 +12363,11 @@ export interface operations {
                             voyager: number;
                             activePasses: number;
                             referrals: number;
+                        };
+                        paymentIssues: {
+                            refunds: number;
+                            partialRefunds: number;
+                            disputes: number;
                         };
                         emailFailures: {
                             verifyEmail: {

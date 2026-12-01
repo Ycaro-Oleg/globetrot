@@ -1028,6 +1028,9 @@ export interface BillingAccount {
   readonly passCredits: number;
 }
 
+/** What the provider reported on a one-off payment (#195): only a full `refund` changes an entitlement. */
+export type PaymentIssueKind = 'refund' | 'partial-refund' | 'dispute';
+
 export interface SubscriptionRecord extends SubscriptionState {
   readonly providerCustomerId: string | null;
   readonly providerSubscriptionId: string | null;
@@ -1049,8 +1052,29 @@ export interface BillingWriter extends BillingReader {
     readonly id: string;
     readonly userId: string;
     readonly delta: number;
-    readonly reason: 'top-up' | 'pip' | 'grant';
+    readonly reason: 'top-up' | 'pip' | 'grant' | 'refund';
     readonly ref: string | null;
+    readonly createdAt: Date;
+  }): Promise<boolean>;
+  /** The ledger line with that `ref` (a purchase's credits), or null. */
+  findCreditLine(ref: string): Promise<{ readonly userId: string; readonly delta: number } | null>;
+  /**
+   * Revokes the trip pass bought with that payment (a full refund, #195); null when there is none, or it was
+   * already revoked. A revoked pass no longer counts anywhere, and its payment still grants nothing again.
+   */
+  revokeTripPass(
+    providerRef: string,
+    at: Date,
+  ): Promise<{ readonly userId: string; readonly tripId: string } | null>;
+  /**
+   * Records a refund or dispute the provider reported, for the owner: kind and payment id only, tied to no
+   * account. False (and nothing added) when that provider event was already recorded.
+   */
+  recordPaymentIssue(row: {
+    readonly id: string;
+    readonly kind: PaymentIssueKind;
+    readonly paymentRef: string;
+    readonly providerEventId: string;
     readonly createdAt: Date;
   }): Promise<boolean>;
   saveSubscription(userId: string, record: SubscriptionRecord, updatedAt: Date): Promise<void>;
@@ -1122,6 +1146,8 @@ export interface AdminMetricsView {
   readonly sharing: { invites30: number; joins30: number; inviters30: number };
   readonly retention: { cohort: number; week1: number; week4: number; week8: number };
   readonly money: { explorer: number; voyager: number; activePasses: number; referrals: number };
+  /** Refunds and disputes on one-off payments in the last 30 days (#195). */
+  readonly paymentIssues: { refunds: number; partialRefunds: number; disputes: number };
   /** Confirmation and reset emails that could not be sent (#204). */
   readonly emailFailures: {
     readonly verifyEmail: { last7: number; last30: number };

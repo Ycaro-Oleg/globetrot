@@ -35,4 +35,5 @@ The site is live, but a visitor who is not ready to sign up has no way to leave 
 
 ## Later changes
 - #217 (#192): the form (on the landing and the public itineraries) and the `/list/confirm` and `/list/unsubscribe` pages are built. The form shows only with `FEATURE_INTEREST_LIST=true`; the two pages stay on either way, so links already sent keep working.
+- #221: the API reads the same `FEATURE_INTEREST_LIST`. While it is not `true`, `POST /v1/leads` answers `404` and nothing is stored or sent, so the list cannot be joined by calling the API while the form is hidden; confirm and unsubscribe stay on, and the worker's sweep runs either way. The owner sets it on `web` and `api` together.
 - Still open: the counts for the owner (#202).

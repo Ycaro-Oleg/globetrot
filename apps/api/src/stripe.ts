@@ -310,10 +310,38 @@ export function createStripeWebhook(
         } else if (type === 'invoice.paid' || type === 'invoice.payment_failed') {
           const nested = object(object(data.parent).subscription_details).subscription;
           payment = await fromSubscription(idOf(data.subscription) ?? idOf(nested), null);
+        } else if (type === 'charge.refunded' || type === 'charge.dispute.created') {
+          // The charge (or the dispute's charge) names the payment intent our purchases were granted with (#195).
+          const paymentId = idOf(data.payment_intent) ?? '';
+          const eventId = text(event.id) ?? '';
+          if (eventId) {
+            payment =
+              type === 'charge.refunded'
+                ? {
+                    kind: 'refund',
+                    paymentId,
+                    eventId,
+                    // `refunded` turns true once the whole amount is back, after one refund or several.
+                    full:
+                      data.refunded === true ||
+                      (Number(data.amount_refunded) > 0 &&
+                        Number(data.amount_refunded) >= Number(data.amount)),
+                  }
+                : { kind: 'dispute', paymentId, eventId };
+          }
         }
         if (payment && (payment.kind === 'subscription' || payment.paymentId)) {
           const outcome = await events.apply(payment);
-          console.info(`stripe ${type}: ${outcome}`);
+          // A dispute or a partial refund changes nothing: this warning (and the admin dashboard's count) is how
+          // the owner hears of it, with the kind only. The payment id stays in `payment_issue`, never in logs.
+          if (
+            outcome === 'recorded' &&
+            (payment.kind === 'dispute' || (payment.kind === 'refund' && !payment.full))
+          ) {
+            console.warn(`stripe ${type}: recorded for the owner, no entitlement changed`);
+          } else {
+            console.info(`stripe ${type}: ${outcome}`);
+          }
         }
         return 200;
       } catch (error) {

@@ -444,7 +444,7 @@ describe('account export (PostgreSQL)', () => {
         { delta: 50, reason: 'top-up', createdAt: iso(2) },
         { delta: -1, reason: 'pip', createdAt: iso(3) },
       ],
-      tripPasses: [{ tripId: anaTrip, purchasedAt: iso(2), validUntil: iso(40) }],
+      tripPasses: [{ tripId: anaTrip, purchasedAt: iso(2), validUntil: iso(40), revokedAt: null }],
       passCredits: [{ reason: 'referral', createdAt: iso(3), usedTripId: anaTrip, usedAt: iso(4) }],
     });
     expect(data.referrals).toEqual({

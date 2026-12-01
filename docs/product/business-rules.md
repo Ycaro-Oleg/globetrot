@@ -294,6 +294,11 @@ Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), 
 - The app shows the days left in the free week on every signed-in page, and the plan, credits, counted trips and passes on **Plan & credits** (`/app/plan`).
 - **Emails about the free week:** two days before it ends, and once after it ended ("one trip stays free"), in the person's language and price currency, only to a verified address without a paid plan. Each is sent at most once.
 - Payment is by Stripe's hosted checkout (card; Pix for one-time payments in reais once switched on in the dashboard). Until payments are switched on, choosing a plan or a pass says so and charges nothing.
+- **Refunds and disputes on one-off payments** (the owner's rule of 2026-11-27, #195). Refunds are issued by the owner in Stripe, never from the app.
+  - A **full refund** revokes the pass and the unspent credits of that purchase: the pass stops counting at once, and the credits it added are taken off the bought balance, never below zero (credits already spent stay spent).
+  - A **dispute** changes no entitlement. It is recorded (kind and payment id, never personal data) and the owner is told.
+  - A **partial refund** changes no entitlement and is recorded the same way, until the owner decides otherwise (open question).
+  - Plans are not refunded by the app: they follow the subscription's state in Stripe.
 
 ## Privacy (applies from day one)
 
