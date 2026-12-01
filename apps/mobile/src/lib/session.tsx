@@ -19,6 +19,7 @@ import { createAuthApi, type AuthApi } from './auth';
 import { API_ORIGIN } from './env';
 import { getCurrentLocale } from './i18n';
 import { forgetPushToken } from './notifications';
+import { forget as forgetPurchases } from './purchases';
 import { secureDelete, secureGet, secureSet } from './secure-storage';
 
 const TOKEN_KEY = 'globetrot.session';
@@ -81,6 +82,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const current = token.current;
         if (current) {
           await forgetPushToken(api).catch(() => undefined);
+          await forgetPurchases();
           await auth.signOut(current).catch(() => undefined);
         }
         await clear();

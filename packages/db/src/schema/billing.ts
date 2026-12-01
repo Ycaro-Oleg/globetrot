@@ -33,9 +33,12 @@ export const subscription = pgTable(
     /** The provider's ids, to match webhooks. Not personal data, never shown. */
     providerCustomerId: text('provider_customer_id'),
     providerSubscriptionId: text('provider_subscription_id').unique(),
+    /** Who charges it: Stripe (the web) or a store (the apps, through RevenueCat, ADR-0041). */
+    provider: text('provider').notNull().default('stripe'),
     updatedAt: instant('updated_at').defaultNow().notNull(),
   },
   (table) => [
+    check('subscription_provider_valid', sql`${table.provider} in ('stripe', 'app_store', 'play_store')`),
     check('subscription_plan_valid', sql`${table.plan} in (${list(PAID_PLANS)})`),
     check('subscription_interval_valid', sql`${table.interval} in (${list(BILLING_INTERVALS)})`),
     check('subscription_status_valid', sql`${table.status} in (${list(SUBSCRIPTION_STATUSES)})`),
@@ -140,6 +143,6 @@ export const passCredit = pgTable(
   },
   (table) => [
     index('pass_credit_user_idx').on(table.userId),
-    check('pass_credit_reason_valid', sql`${table.reason} in ('referral')`),
+    check('pass_credit_reason_valid', sql`${table.reason} in ('referral', 'purchase')`),
   ],
 );

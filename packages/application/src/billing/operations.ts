@@ -13,6 +13,7 @@ import type { Actor } from '../actor';
 import { NotFoundError, UnavailableError } from '../errors';
 import { defineOperation, type Operation } from '../operation';
 import type { Ports } from '../ports';
+import { createPaymentEvents } from './payment-events';
 import { assertCanChange, OPEN_WHEN_READ_ONLY, tripCount } from './rules';
 
 export const billingSchema = z.object({
@@ -31,6 +32,8 @@ export const billingSchema = z.object({
   interval: z.enum(BILLING_INTERVALS as [string, ...string[]]).nullable(),
   status: z.enum(SUBSCRIPTION_STATUSES).nullable(),
   renewsAt: z.string().nullable(),
+  /** Who charges the plan: `stripe` (manage it on the web) or a store (manage it there, ADR-0041). */
+  provider: z.enum(['stripe', 'app_store', 'play_store']).nullable(),
   maxActiveTrips: z.number().int().nullable(),
   activeTrips: z.number().int(),
   /** Active trips without a pass: the ones the plan's limit counts. */
@@ -82,6 +85,7 @@ export function createGetBilling(
         interval: rights.interval,
         status: rights.status,
         renewsAt: rights.renewsAt?.toISOString() ?? null,
+        provider: rights.plan ? (account?.provider ?? 'stripe') : null,
         maxActiveTrips: rights.maxActiveTrips,
         activeTrips: count.active,
         countedTrips: count.counted,
@@ -173,6 +177,35 @@ export function createOpenBillingPortal(deps: Pick<Ports, 'billing' | 'payments'
       const url = await deps.payments.portalUrl({ providerCustomerId: customer });
       if (!url) throw new UnavailableError('Payments are not switched on yet');
       return { url };
+    },
+  });
+}
+
+/**
+ * Makes the account match the stores right after a purchase or a restore in the app (ADR-0041), instead of waiting
+ * for RevenueCat's webhook. Safe to repeat: every event is applied "as it is now", once per payment.
+ */
+export function createSyncStorePurchases(
+  deps: Pick<
+    Ports,
+    'store' | 'users' | 'billing' | 'trips' | 'destinations' | 'unitOfWork' | 'clock' | 'ids'
+  >,
+) {
+  return defineOperation({
+    name: 'syncStorePurchases',
+    kind: 'command',
+    input: z.object({}),
+    output: z.object({ applied: z.number().int() }),
+    async handler(actor) {
+      if (!deps.store) throw new UnavailableError('Store purchases are not switched on');
+      const events = createPaymentEvents(deps);
+      let applied = 0;
+      for (const event of await deps.store.eventsFor(actor.userId)) {
+        // Only ever the caller's own purchases, whatever the store answered.
+        if ('userId' in event && event.userId !== null && event.userId !== actor.userId) continue;
+        if ((await events.apply({ ...event, userId: actor.userId } as typeof event)) === 'applied') applied += 1;
+      }
+      return { applied };
     },
   });
 }

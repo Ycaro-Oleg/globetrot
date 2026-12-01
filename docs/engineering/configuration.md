@@ -37,6 +37,7 @@ Every environment variable the project reads, in one place. [`.env.example`](../
 | `ADMIN_EMAILS` | unset | the owner's address(es), comma-separated | Verified accounts that may see the internal dashboard (`/app/admin/metrics`, [ADR-0031](../architecture/adr/0031-partner-links-and-metrics.md)). Their browsers also stop sending analytics ([analytics](analytics.md#keeping-the-teams-traffic-out)). Unset: nobody |
 | `SENTRY_DSN` | unset | the Sentry project's DSN, as a secret | Unexpected API errors (the 500s) are sent to Sentry with the stack only, never the request body, headers or user ([ADR-0021](../architecture/adr/0021-error-monitoring-and-product-analytics.md)). Unset: errors stay in the logs |
 | `EXPO_ACCESS_TOKEN` | unset | optional, as a secret | Only when "enhanced push security" is on for the Expo project: the token Expo Push asks for ([ADR-0040](../architecture/adr/0040-push-notifications.md)). Pushes go out without it otherwise; in tests none go out |
+| `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH` | unset | both, as secrets, to sell in the apps | Store purchases through RevenueCat ([ADR-0041](../architecture/adr/0041-store-billing-through-revenuecat.md), [setup](../integrations/revenuecat.md)): the secret API key reads subscribers; the webhook value (16+ characters) is what RevenueCat sends in `Authorization`. Both or neither; without them the webhook answers 404 and the store sync 503 |
 | `STRIPE_SECRET_KEY` | unset | the owner's Stripe secret (or restricted) key, as a secret | Payments ([ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md)). All `STRIPE_*` settings go together or not at all. Unset: checkout answers `503`. A `sk_live_` key is refused outside production |
 | `STRIPE_WEBHOOK_SECRET` | unset | the webhook endpoint's signing secret (`whsec_…`), as a secret | Verifies Stripe's calls to `/v1/webhooks/stripe` |
 | `STRIPE_PRICE_EXPLORER_MONTHLY`, `STRIPE_PRICE_EXPLORER_YEARLY`, `STRIPE_PRICE_VOYAGER_MONTHLY`, `STRIPE_PRICE_VOYAGER_YEARLY`, `STRIPE_PRICE_TOP_UP`, `STRIPE_PRICE_TRIP_PASS` | unset | the USD Price ids from the Stripe dashboard | Which Stripe Price each plan, interval, the credit top-up and the trip pass charge in US dollars. The amounts live in Stripe and must match `PLAN_PRICES`, `TOP_UP_PRICES` and `TRIP_PASS` ([ADR-0023](../architecture/adr/0023-free-plan-trip-pass-and-prices-in-reais.md)) |
@@ -105,6 +106,7 @@ Read by `app.config.ts` at build time; set as EAS environment variables. All pub
 | `EXPO_PUBLIC_API_ORIGIN` | `https://globetrot.com.br` | set in `eas.json` | The public web origin the app calls |
 | `EAS_PROJECT_ID` | unset | **required** for push and updates | The EAS project id (`eas init`) |
 | `EXPO_OWNER` | unset | optional | The Expo account that owns the project |
+| `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`, `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | unset | to sell in the apps | RevenueCat's public SDK keys ([ADR-0041](../architecture/adr/0041-store-billing-through-revenuecat.md)); without them the offer's trial button explains purchases come later |
 
 ## Database tooling (`packages/db`)
 

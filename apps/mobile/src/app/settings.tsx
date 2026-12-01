@@ -192,6 +192,9 @@ export default function Settings() {
         <Text variant="body" tone="secondary">
           {t('deleteBody', { email: me.data?.email ?? '' })}
         </Text>
+        <Text variant="caption" tone="secondary">
+          {t('deleteStoreNote')}
+        </Text>
         <TextField
           label={t('deleteAccount')}
           value={confirm}

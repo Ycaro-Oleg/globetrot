@@ -115,14 +115,23 @@ export function PlanView({
             {billing.status === 'canceled' ? (
               <p>{t('ends', { date: date(billing.credits.periodEnd) })}</p>
             ) : null}
-            <button
-              type="button"
-              className={styles.secondary}
-              disabled={pending}
-              onClick={() => go(openPortal)}
-            >
-              {t('manage')}
-            </button>
+            {billing.provider === 'play_store' || billing.provider === 'app_store' ? (
+              // Bought in the phone app: the store charges it, so it is changed or cancelled there (ADR-0041).
+              <p>
+                {t('managedByStore', {
+                  store: billing.provider === 'play_store' ? 'Google Play' : 'App Store',
+                })}
+              </p>
+            ) : (
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={pending}
+                onClick={() => go(openPortal)}
+              >
+                {t('manage')}
+              </button>
+            )}
           </>
         ) : billing.access === 'free' ? (
           <>

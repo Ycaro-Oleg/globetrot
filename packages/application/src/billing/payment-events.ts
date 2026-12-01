@@ -34,6 +34,12 @@ export type PaymentEvent =
       readonly tripId: string;
       /** The provider's payment id: a pass is granted once per payment. */
       readonly paymentId: string;
+    }
+  | {
+      /** A trip pass bought in a store app: a pass credit to use on any trip, with its Pip credits (ADR-0041). */
+      readonly kind: 'pass-credit';
+      readonly userId: string;
+      readonly paymentId: string;
     };
 
 export type PaymentOutcome = 'applied' | 'duplicate' | 'unknown-account';
@@ -88,6 +94,17 @@ export function createPaymentEvents(
 
       return deps.unitOfWork.run(async (tx) => {
         if (event.kind === 'subscription') {
+          // One subscription per account: a store never replaces a Stripe plan that still runs (ADR-0041).
+          const provider = event.record.provider ?? 'stripe';
+          if (provider !== 'stripe') {
+            const current = await tx.billing.findAccount(userId);
+            const running =
+              current?.subscription &&
+              current.provider === 'stripe' &&
+              current.subscription.status !== 'canceled' &&
+              current.subscription.currentPeriodEnd > now;
+            if (running) return 'duplicate';
+          }
           await tx.billing.saveSubscription(userId, event.record, now);
           await tx.audit.record({
             id: deps.ids.newId(),
@@ -103,6 +120,34 @@ export function createPaymentEvents(
             },
           });
           if (event.record.status === 'active') await rewardReferrer(tx, userId, now);
+          return 'applied';
+        }
+        if (event.kind === 'pass-credit') {
+          const granted = await tx.billing.grantPassCredit({
+            id: deps.ids.newId(),
+            userId,
+            ref: event.paymentId,
+            createdAt: now,
+          });
+          if (!granted) return 'duplicate';
+          await tx.billing.addCredits({
+            id: deps.ids.newId(),
+            userId,
+            delta: TRIP_PASS.credits,
+            reason: 'grant',
+            ref: `trip-pass:${event.paymentId}`,
+            createdAt: now,
+          });
+          await tx.audit.record({
+            id: deps.ids.newId(),
+            occurredAt: now,
+            actor,
+            action: 'billing.pass-credit',
+            entityType: 'account',
+            entityId: userId,
+            metadata: { credits: TRIP_PASS.credits },
+          });
+          await rewardReferrer(tx, userId, now);
           return 'applied';
         }
         if (event.kind === 'trip-pass') {

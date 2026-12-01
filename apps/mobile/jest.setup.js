@@ -51,3 +51,19 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
   NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    logIn: jest.fn(),
+    logOut: jest.fn(async () => ({})),
+    getOfferings: jest.fn(async () => ({ current: null })),
+    getProducts: jest.fn(async () => []),
+    purchasePackage: jest.fn(),
+    purchaseStoreProduct: jest.fn(),
+    restorePurchases: jest.fn(),
+    showManageSubscriptions: jest.fn(),
+    PRODUCT_CATEGORY: { NON_SUBSCRIPTION: 'NON_SUBSCRIPTION' },
+    PURCHASES_ERROR_CODE: { PURCHASE_CANCELLED_ERROR: '1' },
+  },
+}));

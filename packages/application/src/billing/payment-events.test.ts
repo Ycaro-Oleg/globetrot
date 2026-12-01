@@ -96,3 +96,53 @@ describe('payment events', () => {
     expect(state.credits).toHaveLength(0);
   });
 });
+
+describe('store purchases (ADR-0041)', () => {
+  const storeRecord = {
+    ...record,
+    interval: 'year' as const,
+    providerCustomerId: null,
+    providerSubscriptionId: 'rc:u-ana',
+    provider: 'play_store' as const,
+  };
+
+  it('records a store plan and says who charges it', async () => {
+    const { events, app } = setup();
+    expect(await events.apply({ kind: 'subscription', userId: ana.id, record: storeRecord })).toBe('applied');
+    const billing = await app.getBilling.execute({ kind: 'user', userId: ana.id }, {});
+    expect(billing).toMatchObject({ access: 'explorer', provider: 'play_store' });
+  });
+
+  it('never replaces a Stripe plan that still runs', async () => {
+    const { events, state } = setup();
+    await events.apply({ kind: 'subscription', userId: ana.id, record });
+    expect(await events.apply({ kind: 'subscription', userId: ana.id, record: storeRecord })).toBe('duplicate');
+    expect(state.subscriptions.get(ana.id)?.providerSubscriptionId).toBe('sub_1');
+  });
+
+  it('turns a store trip pass into a pass credit with its Pip credits, once', async () => {
+    const { events, app } = setup();
+    expect(await events.apply({ kind: 'pass-credit', userId: ana.id, paymentId: 'rc:gpa.9' })).toBe('applied');
+    expect(await events.apply({ kind: 'pass-credit', userId: ana.id, paymentId: 'rc:gpa.9' })).toBe('duplicate');
+    const billing = await app.getBilling.execute({ kind: 'user', userId: ana.id }, {});
+    expect(billing.passCredits).toBe(1);
+    expect(billing.credits.topUpLeft).toBe(50);
+  });
+
+  it('syncs what the store says for the caller only, and is off without a store', async () => {
+    const fake = createFakePorts({ users: [ana, bruno] });
+    const off = createApplication(fake.ports);
+    await expect(off.syncStorePurchases.execute({ kind: 'user', userId: ana.id }, {})).rejects.toThrow();
+    const app = createApplication({
+      ...fake.ports,
+      store: {
+        eventsFor: async (userId) => [
+          { kind: 'top-up', userId, pack: 'small', paymentId: 'rc:1' },
+          { kind: 'top-up', userId: bruno.id, pack: 'large', paymentId: 'rc:2' },
+        ],
+      },
+    });
+    expect(await app.syncStorePurchases.execute({ kind: 'user', userId: ana.id }, {})).toEqual({ applied: 1 });
+    expect(await app.syncStorePurchases.execute({ kind: 'user', userId: ana.id }, {})).toEqual({ applied: 0 });
+  });
+});

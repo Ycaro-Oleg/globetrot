@@ -54,6 +54,7 @@ import { createGeoapifyGeocoder, createMemoryRateLimiter } from './places';
 import { createS3Storage } from '@globetrot/storage';
 import { createAnthropicAi, createDeepSeekAi, fallbackAi } from './ai';
 import { reportError } from './monitoring';
+import { createRevenueCat } from './revenuecat';
 import { createStripePayments, createStripeWebhook } from './stripe';
 
 /** Adapter: the application's `UserReader` port over the `user` table. Selects only what the port names. */
@@ -131,6 +132,8 @@ export function createServices(
     readonly payments?: PaymentsPort;
     /** Stands in for Stripe's HTTP API in tests. */
     readonly stripeFetch?: typeof fetch;
+    /** Stands in for RevenueCat's HTTP API in tests. */
+    readonly revenueCatFetch?: typeof fetch;
     /** Stands in for error monitoring (Sentry) in tests. */
     readonly reportError?: (error: Error) => void;
   } = {},
@@ -149,9 +152,13 @@ export function createServices(
   };
   const trips = createTripRepository(db);
   const destinations = createDestinationRepository(db);
+  const paymentEvents = createPaymentEvents({ users, billing, trips, destinations, unitOfWork, clock, ids });
+  const revenueCat = config.revenueCat
+    ? createRevenueCat(config.revenueCat, { fetch: overrides.revenueCatFetch, clock })
+    : null;
   const webhook = createStripeWebhook(
     config.stripe,
-    createPaymentEvents({ users, billing, trips, destinations, unitOfWork, clock, ids }),
+    paymentEvents,
     { fetch: overrides.stripeFetch },
   );
   const report = overrides.reportError ?? reportError;
@@ -223,6 +230,7 @@ export function createServices(
             devices: createPushRepository(db),
           }),
         }),
+    ...(revenueCat ? { store: revenueCat.store } : {}),
     // The internal dashboard (ADR-0031): only the addresses in ADMIN_EMAILS, with a verified email.
     admins: {
       async isAdmin(userId: string) {
@@ -274,6 +282,9 @@ export function createServices(
     },
     enabledProviders: config.auth.google ? ['google'] : [],
     paymentWebhook: config.stripe ? (raw, signature) => webhook.handle(raw, signature) : undefined,
+    storeWebhook: revenueCat
+      ? (authorization, body) => revenueCat.handle(authorization, body, paymentEvents)
+      : undefined,
     inboundEmail: config.inboundEmail
       ? {
           ...config.inboundEmail,

@@ -660,6 +660,7 @@ export function createFakePorts(options: FakeOptions = {}) {
           .filter((pass) => pass.userId === userId)
           .map(({ tripId, validUntil }) => ({ tripId, validUntil })),
         passCredits: state.passCredits.filter((c) => c.userId === userId && !c.usedTripId).length,
+        provider: state.subscriptions.get(userId)?.provider ?? (state.subscriptions.has(userId) ? 'stripe' : null),
       };
     },
     async findProviderCustomer(userId) {
@@ -673,7 +674,9 @@ export function createFakePorts(options: FakeOptions = {}) {
     },
     async findRenewingSubscription(userId) {
       const record = state.subscriptions.get(userId);
-      return record && (record.status === 'active' || record.status === 'past_due')
+      return record &&
+        (record.provider ?? 'stripe') === 'stripe' &&
+        (record.status === 'active' || record.status === 'past_due')
         ? record.providerSubscriptionId
         : null;
     },
@@ -723,6 +726,11 @@ export function createFakePorts(options: FakeOptions = {}) {
       if (!free) return null;
       free.usedTripId = tripId;
       return free.id;
+    },
+    async grantPassCredit(row) {
+      if (state.passCredits.some((c) => c.ref === row.ref)) return false;
+      state.passCredits.push({ id: row.id, userId: row.userId, ref: row.ref, usedTripId: null });
+      return true;
     },
     async grantTripPass(row) {
       if (state.passes.some((pass) => pass.providerRef === row.providerRef)) return false;

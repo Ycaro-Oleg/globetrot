@@ -287,6 +287,14 @@ Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), 
 - The app shows the days left in the free week on every signed-in page, and the plan, credits, counted trips and passes on **Plan & credits** (`/app/plan`).
 - **Emails about the free week:** two days before it ends, and once after it ended ("one trip stays free"), in the person's language and price currency, only to a verified address without a paid plan. Each is sent at most once.
 - Payment is by Stripe's hosted checkout (card; Pix for one-time payments in reais once switched on in the dashboard). Until payments are switched on, choosing a plan or a pass says so and charges nothing.
+- **In the phone apps the stores charge** (Google Play, App Store, through RevenueCat; [ADR-0041](../architecture/adr/0041-store-billing-through-revenuecat.md)):
+  - the app shows the store's own price, which the owner sets in each store to mirror the table above (the one exception to "prices only from `PLAN_TERMS`");
+  - Explorer and Voyager start with the **store's 7-day free trial**, once per store account (the store decides who is eligible). It runs alongside the account's free week; whoever skips it keeps the free week, then the free plan;
+  - the offer after the onboarding highlights Explorer with the yearly plan chosen, Voyager one tap away, and says the price after the trial, that it renews and how to cancel; "Restore purchases" brings back what a store account bought;
+  - credit packs are the same; a **trip pass bought in a store is a pass credit** (used on any trip from its page) with its 50 Pip credits;
+  - **one plan per account**: a store purchase never replaces a Stripe plan that still runs. A plan bought in a store is changed or cancelled in that store (the web says so instead of offering Stripe's portal);
+  - deleting the account does not stop a store subscription: the app says to cancel it in the store too.
+- **Push notifications** (phone app, [ADR-0040](../architecture/adr/0040-push-notifications.md)): the weekly saving nudge (with the weekly email, same setting), "your free week ends soon", the trip countdown (30, 7 and 1 day before) and "someone joined your trip". Only with the phone's permission; trip notifications have their own switch.
 
 ## Privacy (applies from day one)
 

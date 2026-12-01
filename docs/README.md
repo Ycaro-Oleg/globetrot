@@ -38,7 +38,7 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 - [`architecture/i18n.md`](architecture/i18n.md): languages, locales, formatting, message catalogs, the web integration, emails.
 - [`architecture/api-contracts.md`](architecture/api-contracts.md): the `/v1` API: actor, problem+json errors, every operation, idempotency, audit, how to add an operation, the typed client.
 - [`architecture/authentication.md`](architecture/authentication.md): sessions, the web proxy and first-party cookie, email verification and recovery, the account screens, redirect rules, rate limits, error codes.
-- [`architecture/adr/`](architecture/adr/README.md): Architecture Decision Records (0001 to 0040).
+- [`architecture/adr/`](architecture/adr/README.md): Architecture Decision Records (0001 to 0041).
 - [`architecture/spikes/maplibre.md`](architecture/spikes/maplibre.md): the map stack spike (#2). [`places.md`](architecture/spikes/places.md): places search on GeoNames + PostGIS (#3). [`geocoding.md`](architecture/spikes/geocoding.md): managed geocoding evaluation (#4, open).
 
 ### Engineering
@@ -55,6 +55,7 @@ Agents: don't read everything. Use [`agents/context-map.md`](agents/context-map.
 
 ### Integrations
 - [`integrations/stripe.md`](integrations/stripe.md): commercial architecture: plans, credits, trip passes, Checkout, the Customer Portal and webhooks (built; off until the `STRIPE_*` settings are set).
+- [`integrations/revenuecat.md`](integrations/revenuecat.md): store purchases in the phone apps (RevenueCat, Google Play, App Store), product ids and how the owner switches them on, ADR-0041.
 - [`integrations/mcp.md`](integrations/mcp.md): external MCP server (planned, M12+).
 - [`integrations/photos.md`](integrations/photos.md): destination photos from Pexels (key; new keys are paused) and Wikipedia (no key), ADR-0038.
 

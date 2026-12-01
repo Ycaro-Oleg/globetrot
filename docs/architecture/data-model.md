@@ -252,13 +252,13 @@ Migration `0018_billing`. Rules: [business rules](../product/business-rules.md#p
 
 | Table | What | Rules |
 |---|---|---|
-| `subscription` | The paid plan, one per account at most | `user_id` (primary key, `user`, cascade), `plan` in `PAID_PLANS`, `interval` (`month`, `year`), `status` (`active`, `past_due`, `canceled`), `started_at` (monthly credits count from here), `current_period_end`, `provider_customer_id`, `provider_subscription_id` (unique) |
+| `subscription` | The paid plan, one per account at most | `user_id` (primary key, `user`, cascade), `plan` in `PAID_PLANS`, `interval` (`month`, `year`), `status` (`active`, `past_due`, `canceled`), `started_at` (monthly credits count from here), `current_period_end`, `provider_customer_id`, `provider_subscription_id` (unique), `provider` (`stripe`, `play_store`, `app_store`; migration `0035_store_billing`, [ADR-0041](adr/0041-store-billing-through-revenuecat.md)) |
 | `account_notice` | One-time account emails already sent (migration `0019_account_notice`) | `user_id` (cascade) and `kind` (`trial-ending`, `trial-ended`) as the primary key, `sent_at`. Claimed before sending, removed if sending failed |
 | `credit_ledger` | Bought Pip credits in, credits spent from them out | `user_id` (cascade), `delta` (non-zero), `reason` (`top-up`, `pip`, `grant`), `ref` (unique, so a payment is applied once). The balance is the sum |
 | `trip_pass` | A trip pass bought for one trip (migration `0025_trip_pass`, [ADR-0023](adr/0023-free-plan-trip-pass-and-prices-in-reais.md)) | `trip_id` and `user_id` (both cascade), `purchased_at`, `valid_until`, `provider_ref` (unique: the payment, so a webhook delivered twice grants once). A pass holds while `valid_until` is in the future |
 | `referral_code` | Each account's referral code (migration `0029_referrals`, [ADR-0029](adr/0029-referrals.md)) | `user_id` (primary key, cascade), `code` (unique), `created_at` |
 | `referral` | Who came through whose link | `referred_user_id` (primary key, cascade), `referrer_user_id` (cascade), `created_at`, `rewarded_at` (set once, at the friend's first payment) |
-| `pass_credit` | Free trip passes earned by referring | `id`, `user_id` (cascade), `reason` (`referral`), `ref` (unique, `referral:{referred id}`), `created_at`, `used_trip_id` (set null), `used_at` |
+| `pass_credit` | Free trip passes earned by referring | `id`, `user_id` (cascade), `reason` (`referral`, or `purchase` for a trip pass bought in a store app), `ref` (unique, `referral:{referred id}` or `rc:{transaction}`), `created_at`, `used_trip_id` (set null), `used_at` |
 
 - A trip pass adds 50 bought credits as a `grant` row with the reference `trip-pass:<payment id>` ([ADR-0033](adr/0033-pricing-adjustments-before-launch.md)).
 

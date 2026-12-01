@@ -1,4 +1,5 @@
 import type { Notifier } from './notifications/notifier';
+import type { PaymentEvent } from './billing/payment-events';
 import type {
   PostAudience,
   PostKind,
@@ -982,11 +983,23 @@ export interface BillingAccount {
   readonly passes: readonly TripPassState[];
   /** Free trip passes earned by referring friends and not used yet (ADR-0029). */
   readonly passCredits: number;
+  /** Who charges the subscription, when there is one. */
+  readonly provider: BillingProvider | null;
 }
+
+/** Who charges a subscription: Stripe on the web, or a store in the apps (through RevenueCat, ADR-0041). */
+export type BillingProvider = 'stripe' | 'app_store' | 'play_store';
 
 export interface SubscriptionRecord extends SubscriptionState {
   readonly providerCustomerId: string | null;
   readonly providerSubscriptionId: string | null;
+  /** Stripe when absent. */
+  readonly provider?: BillingProvider;
+}
+
+/** The stores' side of the account (RevenueCat, ADR-0041), read fresh: what to apply to make ours match theirs. */
+export interface StoreBillingPort {
+  eventsFor(userId: string): Promise<PaymentEvent[]>;
 }
 
 export interface BillingReader {
@@ -1025,6 +1038,13 @@ export interface BillingWriter extends BillingReader {
   rewardReferral(referredUserId: string, creditId: string, at: Date): Promise<string | null>;
   /** Uses one of the person's free pass credits on a trip; answers its id, or null when none is left. */
   useCredit(userId: string, tripId: string, at: Date): Promise<string | null>;
+  /** A trip pass bought in a store app, to use on any trip (ADR-0041); false when `ref` was already used. */
+  grantPassCredit(row: {
+    readonly id: string;
+    readonly userId: string;
+    readonly ref: string;
+    readonly createdAt: Date;
+  }): Promise<boolean>;
   /** Records a trip pass; false (and nothing added) when `providerRef` was already used. */
   grantTripPass(row: {
     readonly id: string;
@@ -1158,4 +1178,6 @@ export interface Ports {
   readonly rateLimiter: RateLimiter;
   /** Pushes to the people's phones (ADR-0040); absent where nothing sends them (tests, tools). */
   readonly notifier?: Notifier;
+  /** The stores' purchases (RevenueCat, ADR-0041); absent while store billing is off. */
+  readonly store?: StoreBillingPort;
 }
