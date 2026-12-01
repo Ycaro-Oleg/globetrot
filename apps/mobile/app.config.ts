@@ -60,7 +60,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     /** The public web origin: the app calls `/api/auth/*` and `/v1/*` there, like the browser (ADR-0039). */
     apiOrigin: process.env.EXPO_PUBLIC_API_ORIGIN || 'https://globetrot.com.br',
-    /** RevenueCat's public SDK keys (ADR-0041); purchases stay off without them. Public by design. */
+    /** RevenueCat's public SDK keys (ADR-0042); purchases stay off without them. Public by design. */
     revenueCatAndroidKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY || undefined,
     revenueCatIosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || undefined,
     eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined,

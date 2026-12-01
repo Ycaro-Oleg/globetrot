@@ -1,7 +1,7 @@
 // Plans and Pip credits against a real PostgreSQL: the trial from sign-up, read-only after it, a plan opening it
 // again, the active-trip limit, bought credits applied once, and checkout while payments are off (ADR-0019).
 import { createHmac, randomBytes } from 'node:crypto';
-import { createBillingRepository, schema } from '@globetrot/db';
+import { createBillingRepository, createMetricsRepository, schema } from '@globetrot/db';
 import { createFakeEmail } from '@globetrot/application/testing';
 import { createTestDatabase, type TestDatabase } from '@globetrot/db/testing';
 import { eq, sql } from 'drizzle-orm';
@@ -212,7 +212,7 @@ describe('billing against a real database', () => {
         ),
         { status: 200 },
       );
-    const { signUp, call, webhook } = await harness(stripeEnv, stripeFetch);
+    const { db, signUp, call, webhook } = await harness(stripeEnv, stripeFetch);
     const ana = await signUp('ana@example.com');
 
     expect(await call(ana.cookie, 'POST', '/v1/me/billing/checkout', { item: 'voyager' })).toEqual({
@@ -273,6 +273,35 @@ describe('billing against a real database', () => {
     expect((await call(ana.cookie, 'GET', '/v1/me/billing')).json.passes).toMatchObject([
       { tripId: trip.json.id },
     ]);
+
+    // Refunded in full (#195): the pass and its 50 credits go, once; a dispute is only recorded.
+    const signed = (payload: string) =>
+      `t=${now},v1=${createHmac('sha256', 'whsec_integration').update(`${now}.${payload}`).digest('hex')}`;
+    const refund = JSON.stringify({
+      id: 'evt_refund',
+      type: 'charge.refunded',
+      data: { object: { id: 'ch_pix', payment_intent: 'pi_pix', amount: 4900, refunded: true } },
+    });
+    expect((await webhook(refund, signed(refund))).status).toBe(200);
+    expect((await webhook(refund, signed(refund))).status).toBe(200);
+    const dispute = JSON.stringify({
+      id: 'evt_dispute',
+      type: 'charge.dispute.created',
+      data: { object: { id: 'dp_1', charge: 'ch_pix', payment_intent: 'pi_pix' } },
+    });
+    expect((await webhook(dispute, signed(dispute))).status).toBe(200);
+    const after = (await call(ana.cookie, 'GET', '/v1/me/billing')).json;
+    expect(after.passes).toEqual([]);
+    const account = await createBillingRepository(db).findAccount(ana.id);
+    expect(account?.topUpBalance).toBe(0);
+    expect((await createMetricsRepository(db).snapshot(new Date())).paymentIssues).toEqual({
+      refunds: 1,
+      partialRefunds: 0,
+      disputes: 1,
+    });
+    // The pass's payment still grants nothing again.
+    expect((await webhook(pix, pixSignature)).status).toBe(200);
+    expect((await call(ana.cookie, 'GET', '/v1/me/billing')).json.passes).toEqual([]);
   });
 
   it('shares a trip publicly by link, with no session, and stops it for good', async () => {

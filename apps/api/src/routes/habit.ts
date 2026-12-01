@@ -1,4 +1,9 @@
-import { habitSchema, savingsHistorySchema, type Application } from '@globetrot/application';
+import {
+  habitSchema,
+  savingsHistorySchema,
+  stampsEarnedSchema,
+  type Application,
+} from '@globetrot/application';
 import { createRoute, z, type OpenAPIHono } from '@hono/zod-openapi';
 import { problemResponse, type Env } from '../http';
 
@@ -48,6 +53,7 @@ const checkInRoute = createRoute({
           schema: z.object({
             week: z.string(),
             amount: z.object({ amount: z.string(), currency: z.string() }),
+            stampsEarned: stampsEarnedSchema,
           }),
         },
       },

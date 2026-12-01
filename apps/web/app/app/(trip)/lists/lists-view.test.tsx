@@ -24,6 +24,8 @@ const NONE = {
   check: false,
   ready: false,
 };
+const NO_DAYS = Object.fromEntries(Object.keys(NONE).map((key) => [key, null]));
+// No `earnedOn`, like an older API mid-deploy: an earned stamp still shows, without its day.
 const checklist = (items: ChecklistData['items'], on: Partial<ChecklistData['readiness']> = {}) =>
   ({ items, readiness: { ...NONE, ...on } }) as ChecklistData;
 
@@ -98,6 +100,31 @@ describe.each(SUPPORTED_LOCALES)('lists (%s)', (locale) => {
     expect(html).toContain(
       copy.stampLockedLabel.replace('{name}', catalogs[locale].milestones.ready),
     );
+  });
+
+  it('dates each earned stamp with the day it was first earned, and says stamps stay', () => {
+    // The trip no longer meets "every day has a plan", but the stamp is on record: it stays, with its day.
+    const kept = {
+      ...checklist(ITEMS, { dest: true, itin: true }),
+      earnedOn: { ...NO_DAYS, dest: '2026-11-07', itin: '2026-11-20' },
+    } as ChecklistData;
+    const html = render(locale, { initialTab: 'passport', checklist: kept });
+    const day = (iso: string, options: Intl.DateTimeFormatOptions) =>
+      new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(
+        new Date(`${iso}T00:00:00Z`),
+      );
+    expect(html).toContain(
+      copy.stampEarnedOnLabel
+        .replace('{name}', catalogs[locale].milestones.itin)
+        .replace('{date}', day('2026-11-20', { dateStyle: 'long' })),
+    );
+    expect(text(html)).toContain(
+      day('2026-11-07', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/\./g, ''),
+    );
+    expect(html).toContain(
+      copy.stampLockedLabel.replace('{name}', catalogs[locale].milestones.check),
+    );
+    expect(text(html)).toContain(copy.stampHelp);
   });
 
   it('leaves no catalog key unresolved', () => {

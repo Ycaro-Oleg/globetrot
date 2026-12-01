@@ -2,8 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { readVisitOrigin } from '../../../lib/analytics';
 import { createAuthClient } from '../../../lib/auth-client';
 import { describeFailure, type MessageRef } from '../../../lib/auth-errors';
+import { leadOrigin } from '../../../lib/leads';
 import { FormBanner } from './form-parts';
 import styles from './google-button.module.css';
 
@@ -45,7 +47,8 @@ export function GoogleButton({ next }: { next: string }) {
   async function start() {
     setPending(true);
     setBanner(null);
-    const result = await client.signInWithGoogle(next);
+    // Stored only when Google's answer makes a new account (#202).
+    const result = await client.signInWithGoogle(next, leadOrigin(readVisitOrigin()));
     if (result.ok && typeof result.data.url === 'string') {
       window.location.assign(result.data.url);
       return;

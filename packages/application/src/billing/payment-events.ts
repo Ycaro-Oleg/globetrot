@@ -6,7 +6,7 @@ import {
   toLocalDate,
   tripPassValidUntil,
 } from '@globetrot/domain';
-import type { Ports, SubscriptionRecord, Transaction } from '../ports';
+import type { PaymentIssueKind, Ports, SubscriptionRecord, Transaction } from '../ports';
 
 /**
  * What the payment provider told us, already verified and translated by its adapter (ADR-0019). The adapter
@@ -36,13 +36,30 @@ export type PaymentEvent =
       readonly paymentId: string;
     }
   | {
-      /** A trip pass bought in a store app: a pass credit to use on any trip, with its Pip credits (ADR-0041). */
+      /** A trip pass bought in a store app: a pass credit to use on any trip, with its Pip credits (ADR-0042). */
       readonly kind: 'pass-credit';
       readonly userId: string;
       readonly paymentId: string;
+    }
+  | {
+      /** Money given back on a one-off payment (#195). Only a full refund changes an entitlement. */
+      readonly kind: 'refund';
+      /** The provider's payment id, the same one the purchase was granted with. */
+      readonly paymentId: string;
+      /** Whether everything was refunded (after several partial refunds too). */
+      readonly full: boolean;
+      /** The provider's event id: each one is applied once. */
+      readonly eventId: string;
+    }
+  | {
+      /** The buyer disputed a payment with their bank (#195): recorded for the owner, nothing changes. */
+      readonly kind: 'dispute';
+      readonly paymentId: string;
+      readonly eventId: string;
     };
 
-export type PaymentOutcome = 'applied' | 'duplicate' | 'unknown-account';
+/** `recorded`: a refund or dispute was recorded for the owner and changed no entitlement. */
+export type PaymentOutcome = 'applied' | 'duplicate' | 'unknown-account' | 'recorded';
 
 /** The day the trip ends (the start plus every night), or null while it has no start date. */
 export async function tripEndsOn(
@@ -80,8 +97,71 @@ export function createPaymentEvents(
     });
   }
 
+  /**
+   * A refund or a dispute (#195, the owner's rule of 2026-11-27). Every one is recorded for the owner, once per
+   * provider event. A full refund also revokes what that payment bought: the trip pass, and the credits it added
+   * that are still unspent (never more than the balance, so it never goes below zero). A partial refund and a
+   * dispute change nothing until the owner decides otherwise.
+   */
+  async function settle(
+    event: Extract<PaymentEvent, { kind: 'refund' | 'dispute' }>,
+  ): Promise<PaymentOutcome> {
+    const now = deps.clock.now();
+    const kind: PaymentIssueKind =
+      event.kind === 'dispute' ? 'dispute' : event.full ? 'refund' : 'partial-refund';
+    return deps.unitOfWork.run(async (tx) => {
+      const fresh = await tx.billing.recordPaymentIssue({
+        id: deps.ids.newId(),
+        kind,
+        paymentRef: event.paymentId,
+        providerEventId: event.eventId,
+        createdAt: now,
+      });
+      if (!fresh) return 'duplicate';
+      if (kind !== 'refund') return 'recorded';
+      const pass = await tx.billing.revokeTripPass(event.paymentId, now);
+      // A top-up's credits carry the payment id; a pass's carry `trip-pass:` and the payment id.
+      const bought =
+        (await tx.billing.findCreditLine(event.paymentId)) ??
+        (await tx.billing.findCreditLine(`trip-pass:${event.paymentId}`));
+      const userId = pass?.userId ?? bought?.userId ?? null;
+      // Nothing of ours came from that payment (a plan's invoice, say): recorded only.
+      if (!userId) return 'recorded';
+      let removed = 0;
+      if (bought && bought.delta > 0) {
+        const balance = (await tx.billing.findAccount(userId))?.topUpBalance ?? 0;
+        const unspent = Math.min(bought.delta, Math.max(0, balance));
+        if (
+          unspent > 0 &&
+          (await tx.billing.addCredits({
+            id: deps.ids.newId(),
+            userId,
+            delta: -unspent,
+            reason: 'refund',
+            ref: `refund:${event.paymentId}`,
+            createdAt: now,
+          }))
+        ) {
+          removed = unspent;
+        }
+      }
+      if (!pass && removed === 0) return 'recorded';
+      await tx.audit.record({
+        id: deps.ids.newId(),
+        occurredAt: now,
+        actor: { kind: 'user', userId },
+        action: 'billing.refund',
+        entityType: pass ? 'trip' : 'account',
+        entityId: pass?.tripId ?? userId,
+        metadata: { item: pass ? 'trip-pass' : 'top-up', creditsRemoved: removed },
+      });
+      return 'applied';
+    });
+  }
+
   return {
     async apply(event: PaymentEvent): Promise<PaymentOutcome> {
+      if (event.kind === 'refund' || event.kind === 'dispute') return settle(event);
       const now = deps.clock.now();
       const userId =
         event.kind === 'subscription' && event.userId === null
@@ -94,7 +174,7 @@ export function createPaymentEvents(
 
       return deps.unitOfWork.run(async (tx) => {
         if (event.kind === 'subscription') {
-          // One subscription per account: a store never replaces a Stripe plan that still runs (ADR-0041).
+          // One subscription per account: a store never replaces a Stripe plan that still runs (ADR-0042).
           const provider = event.record.provider ?? 'stripe';
           if (provider !== 'stripe') {
             const current = await tx.billing.findAccount(userId);

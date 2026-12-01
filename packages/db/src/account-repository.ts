@@ -4,6 +4,7 @@ import type { Database } from './client';
 import {
   account,
   accountNotice,
+  accountOrigin,
   aiProposal,
   aiUsage,
   auditEvent,
@@ -20,6 +21,7 @@ import {
   milesBalance,
   mute,
   passCredit,
+  pinConnection,
   post,
   postComment,
   postLike,
@@ -67,15 +69,17 @@ export const EXPORT_COVERAGE = {
     account:
       'account.signIn: the provider of each sign-in method, never a password hash or OAuth token',
     session: 'account.sessions: when, from which address and browser; never the token',
+    account_origin: 'account.origin: the campaign tags, referring site and first page at sign-up',
     push_token: 'account.notificationDevices: platform and date; never the token',
     user_preference: 'preferences',
     trip: 'trips: the trips the person owns',
     destination: 'trips[].stops',
     expense:
-      'trips[].expenses (a payer other than the person reads "someone-else"), and paidCosts: costs the person paid on other people’s trips',
+      'trips[].expenses (each with its stop, `destinationId`, or null for the whole trip; a payer other than the person reads "someone-else"), and paidCosts: costs the person paid on other people’s trips',
     trip_savings: 'trips[].savings',
     checklist_item: 'trips[].checklist',
     trip_place: 'trips[].dayPlaces',
+    pin_connection: 'trips[].connections: the plans B and links drawn between the trip’s stops',
     trip_stamp: 'trips[].stamps',
     trip_share: 'trips[].share: whether it shows amounts; never the slug, the link’s secret',
     trip_invite: 'trips[].invites: role and dates; never the token’s hash',
@@ -119,6 +123,8 @@ export const EXPORT_COVERAGE = {
       'replays of recent requests, deleted after 7 days; what they changed is exported',
     interest_list_suppression: 'a one-way hash of an address that unsubscribed, tied to no account',
     interest_email_day: 'a daily count of interest-list emails, nobody’s data',
+    payment_issue:
+      'refunds and disputes the payment provider reported: the kind and its payment id, tied to no account (what a refund revoked is in billing and history)',
     push_notice:
       'which countdown pushes already went out, so none goes twice; the pushes held only the trip title',
   },
@@ -209,6 +215,18 @@ export function createAccountRepository(executor: Executor) {
           .select()
           .from(userPreference)
           .where(eq(userPreference.userId, userId)),
+        // Where the first visit came from (#202): campaign tags, a host name and a path, no IP address.
+        origin: executor
+          .select({
+            utmSource: accountOrigin.utmSource,
+            utmMedium: accountOrigin.utmMedium,
+            utmCampaign: accountOrigin.utmCampaign,
+            referrerDomain: accountOrigin.referrerDomain,
+            landingPath: accountOrigin.landingPath,
+            createdAt: accountOrigin.createdAt,
+          })
+          .from(accountOrigin)
+          .where(eq(accountOrigin.userId, userId)),
         interest: listAddress
           ? executor
               .select({
@@ -258,6 +276,22 @@ export function createAccountRepository(executor: Executor) {
               .from(tripPlace)
               .where(inArray(tripPlace.tripId, tripIds))
               .orderBy(asc(tripPlace.tripId), asc(tripPlace.position))
+          : [],
+        connections: byTrip
+          ? executor
+              .select({
+                tripId: pinConnection.tripId,
+                kind: pinConnection.kind,
+                fromStopId: pinConnection.fromDestinationId,
+                toStopId: pinConnection.toDestinationId,
+                mode: pinConnection.mode,
+                label: pinConnection.label,
+                createdAt: pinConnection.createdAt,
+                updatedAt: pinConnection.updatedAt,
+              })
+              .from(pinConnection)
+              .where(inArray(pinConnection.tripId, tripIds))
+              .orderBy(asc(pinConnection.tripId), asc(pinConnection.position))
           : [],
         stamps: byTrip
           ? executor
@@ -468,6 +502,7 @@ export function createAccountRepository(executor: Executor) {
             tripId: tripPass.tripId,
             purchasedAt: tripPass.purchasedAt,
             validUntil: tripPass.validUntil,
+            revokedAt: tripPass.revokedAt,
           })
           .from(tripPass)
           .where(eq(tripPass.userId, userId))
@@ -546,6 +581,7 @@ export function createAccountRepository(executor: Executor) {
           signIn: rows.signIn,
           sessions: rows.sessions,
           notificationDevices: rows.devices,
+          origin: rows.origin[0] ?? null,
         },
         preferences: pref ? strip(pref, 'userId') : null,
         trips: trips.map((row) => ({
@@ -558,6 +594,7 @@ export function createAccountRepository(executor: Executor) {
           savings: ofTrip(rows.savings, row.id)[0] ?? null,
           checklist: ofTrip(rows.checklist, row.id),
           dayPlaces: ofTrip(rows.places, row.id),
+          connections: ofTrip(rows.connections, row.id),
           stamps: ofTrip(rows.stamps, row.id),
           share: ofTrip(rows.shares, row.id)[0] ?? null,
           invites: ofTrip(rows.invites, row.id),

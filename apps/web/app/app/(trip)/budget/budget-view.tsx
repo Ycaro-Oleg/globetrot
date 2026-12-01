@@ -14,6 +14,7 @@ import {
   type ExpenseStatus,
   type LocalDate,
   type Money,
+  EXPENSE_DESCRIPTION_MAX_LENGTH,
 } from '@globetrot/domain';
 import { formatLocalDate, formatYearMonth, type SupportedLocale } from '@globetrot/i18n';
 import { Banner } from '@globetrot/ui';
@@ -32,6 +33,7 @@ import {
 import { track } from '../../../../lib/analytics';
 import type { BudgetData, ExpenseData } from '../../../../lib/trips';
 import type { Option } from '../../../settings/options';
+import { celebrateStamps } from '../../_components/stamp-celebration';
 import { addExpense, removeExpense, saveSavings, type ExpenseInput } from './actions';
 import { chartBars, livePlan, parseAmount } from './budget-plan';
 import { AskPipLink } from '../../_components/ask-pip-link';
@@ -47,6 +49,8 @@ const MONTHLY_MAX = 2000;
 const MONTHLY_STEP = 25;
 
 type Trip = { id: string; title: string; currency: string; startDate: string | null };
+/** A stop a cost can belong to. */
+type Stop = { readonly id: string; readonly name: string };
 
 function todayLocal(): LocalDate {
   const now = new Date();
@@ -63,12 +67,15 @@ export function BudgetView({
   trip,
   budget,
   expenses,
+  stops = [],
   currencies,
   pipEnabled = false,
   group = null,
   miles = null,
   analytics = null,
 }: {
+  /** The trip's stops, in route order: a cost can belong to one. */
+  stops?: readonly Stop[];
   /** The trip's money charts (the money panel), shown under the header. */
   analytics?: ReactNode;
   pipEnabled?: boolean;
@@ -109,6 +116,7 @@ export function BudgetView({
       trip={trip}
       budget={budget}
       expenses={expenses}
+      stops={stops}
       currencies={currencies}
       pipEnabled={pipEnabled}
       group={group}
@@ -122,6 +130,7 @@ function Board({
   trip,
   budget,
   expenses,
+  stops,
   currencies,
   pipEnabled,
   group,
@@ -135,10 +144,16 @@ function Board({
   trip: Trip;
   budget: BudgetData;
   expenses: readonly ExpenseData[];
+  stops: readonly Stop[];
   currencies: readonly Option[];
 }) {
   const t = useTranslations('budgetPage');
   const locale = useLocale() as SupportedLocale;
+  /** A change that earned a stamp for the first time gets the same moment as on the lists. */
+  const celebrate = (stamps: readonly string[]) =>
+    celebrateStamps(stamps, { id: trip.id, title: trip.title });
+  /** The name of a cost's stop, or null for the whole trip (or a stop no longer on the route). */
+  const stopName = (id: string | null) => stops.find((stop) => stop.id === id)?.name ?? null;
   const router = useRouter();
   const [, startTransition] = useTransition();
   // The budget says which currency its amounts are in (the trip's); read them in it.
@@ -186,6 +201,7 @@ function Board({
         // A monthly amount is the savings goal: counted once per trip, however often it is adjusted.
         if (result.ok && Number(body.monthly ?? 0) > 0) track('savings_goal_set', trip.id);
         if (result.ok) startTransition(() => router.refresh());
+        if (result.ok) celebrate(result.stampsEarned);
       });
     }, 600);
   };
@@ -202,6 +218,7 @@ function Board({
     void removeExpense(trip.id, expense.id).then((result) => {
       if (!result.ok) return showToast({ text: t('actionError') });
       startTransition(() => router.refresh());
+      celebrate(result.stampsEarned);
       showToast({
         text: t('removed', { description: expense.description }),
         undo: {
@@ -212,6 +229,7 @@ function Board({
           amount: expense.original.amount,
           currency: expense.original.currency,
           fxRate: expense.fx?.rate,
+          destinationId: expense.destinationId,
         },
       });
     });
@@ -219,8 +237,9 @@ function Board({
   const undo = (input: ExpenseInput) => {
     setToast(null);
     void addExpense(input).then((result) => {
-      if (result.ok) startTransition(() => router.refresh());
-      else showToast({ text: t('actionError') });
+      if (!result.ok) return showToast({ text: t('actionError') });
+      startTransition(() => router.refresh());
+      celebrate(result.stampsEarned);
     });
   };
 
@@ -348,6 +367,7 @@ function Board({
                   <strong>{expense.description}</strong>
                   <span>
                     {t(`categories.${expense.category}`)}
+                    {stopName(expense.destinationId) ? ` · ${stopName(expense.destinationId)}` : ''}
                     {group && expense.paidBy
                       ? ` · ${t('paidByName', {
                           name:
@@ -408,6 +428,7 @@ function Board({
       {drawerOpen ? (
         <ExpenseDrawer
           trip={trip}
+          stops={stops}
           people={group?.people ?? null}
           currencies={currencies}
           fmt={fmt}
@@ -415,11 +436,12 @@ function Board({
             setDrawerOpen(false);
             openButton.current?.focus();
           }}
-          onAdded={() => {
+          onAdded={(stamps) => {
             setDrawerOpen(false);
             openButton.current?.focus();
             startTransition(() => router.refresh());
             showToast({ text: t('added') });
+            celebrate(stamps);
           }}
         />
       ) : null}
@@ -689,6 +711,7 @@ function Totals({
 
 function ExpenseDrawer({
   trip,
+  stops,
   people,
   currencies,
   fmt,
@@ -696,12 +719,14 @@ function ExpenseDrawer({
   onAdded,
 }: {
   trip: Trip;
+  /** The trip's stops: a cost may belong to one (optional, none chosen by default). */
+  stops: readonly Stop[];
   /** Who can have paid, on a trip planned together; null otherwise. */
   people: GroupMoneyData['people'] | null;
   currencies: readonly Option[];
   fmt: (value: Money, whole?: boolean) => string;
   onClose: () => void;
-  onAdded: () => void;
+  onAdded: (stampsEarned: readonly string[]) => void;
 }) {
   const t = useTranslations('budgetPage');
   const titleId = useId();
@@ -713,6 +738,7 @@ function ExpenseDrawer({
   const [category, setCategory] = useState<(typeof EXPENSE_CATEGORIES)[number]>('food');
   const [status, setStatus] = useState<ExpenseStatus>('estimate');
   const [paidBy, setPaidBy] = useState('');
+  const [stop, setStop] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -769,9 +795,10 @@ function ExpenseDrawer({
       currency,
       fxRate: foreign ? fxRate.trim().replace(',', '.') : undefined,
       paidBy: paidBy || null,
+      destinationId: stop || null,
     }).then((result) => {
       setBusy(false);
-      if (result.ok) onAdded();
+      if (result.ok) onAdded(result.stampsEarned);
       else setError(t('expenseError'));
     });
   };
@@ -799,7 +826,7 @@ function ExpenseDrawer({
             ref={first}
             id="expense-description"
             value={description}
-            maxLength={120}
+            maxLength={EXPENSE_DESCRIPTION_MAX_LENGTH}
             autoComplete="off"
             placeholder={t('descPlaceholder')}
             onChange={(event) => {
@@ -855,6 +882,25 @@ function ExpenseDrawer({
                 ? t('preview', { amount: preview })
                 : t('fxHelp', { currency: trip.currency })}
             </small>
+          </label>
+        ) : null}
+        {stops.length > 0 ? (
+          <label className={styles.field}>
+            <span>{t('stop')}</span>
+            <select
+              id="expense-stop"
+              value={stop}
+              aria-describedby="expense-stop-help"
+              onChange={(event) => setStop(event.target.value)}
+            >
+              <option value="">{t('stopNone')}</option>
+              {stops.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+            <small id="expense-stop-help">{t('stopHelp')}</small>
           </label>
         ) : null}
         {people ? (

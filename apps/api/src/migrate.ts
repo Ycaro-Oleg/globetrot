@@ -1,6 +1,6 @@
 // The release step: applies pending database migrations, then exits. Run it before starting a new API
-// version (Coolify's pre-deployment command: `node dist/migrate.js`). Safe to run again and from several
-// replicas at once (runMigrations takes an advisory lock). Logs no connection details.
+// version (Railway's pre-deploy command: `node dist/migrate.js`, ADR-0034). Safe to run again and from
+// several replicas at once (runMigrations takes an advisory lock). Logs no connection details.
 import { fileURLToPath } from 'node:url';
 import { connectDatabase, loadDatabaseConfig, runMigrations } from '@globetrot/db';
 

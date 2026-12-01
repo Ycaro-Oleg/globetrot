@@ -97,7 +97,7 @@ const syncStoreRoute = createRoute({
   tags: ['Account'],
   summary: 'Bring in what the caller bought in a store app',
   description:
-    'Sent by the mobile app right after a purchase or "Restore purchases" (ADR-0041): reads the caller’s state at ' +
+    'Sent by the mobile app right after a purchase or "Restore purchases" (ADR-0042): reads the caller’s state at ' +
     'RevenueCat and applies it (the plan, credit packs, trip passes), each payment once. `503` while store ' +
     'billing is off.',
   security,

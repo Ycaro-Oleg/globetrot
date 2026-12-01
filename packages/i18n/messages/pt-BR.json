@@ -766,6 +766,45 @@
     "visitedUndo": "Visitado · desfazer",
     "visitHelp": "A primeira visita num país ganha um carimbo de lembrança, não um documento oficial.",
     "removeStop": "Remover parada",
+    "connections": {
+      "title": "CONEXÕES",
+      "help": "Um plano B ou uma ligação sua entre duas paradas. Uma linha para lembrar, não uma rota: nunca muda a ordem, as noites ou os dias.",
+      "empty": "Esta parada ainda não tem conexões.",
+      "add": "+ Ligar a outra parada",
+      "needTwo": "Adicione outra parada para ligar esta a ela.",
+      "kinds": {
+        "alternate": "Plano B",
+        "custom": "Ligação"
+      },
+      "kindHelp": {
+        "alternate": "Outro caminho entre as duas paradas",
+        "custom": "Uma ligação com as suas palavras, como um bate-volta"
+      },
+      "to": "Ligar a",
+      "kind": "Tipo",
+      "mode": "Como",
+      "modeNone": "Não decidido",
+      "label": "Rótulo (opcional)",
+      "labelPlaceholder": "Trem noturno, mesmo hotel…",
+      "save": "Salvar conexão",
+      "cancel": "Cancelar",
+      "edit": "Editar",
+      "remove": "Remover",
+      "editAria": "Editar {kind} de {from} para {to}",
+      "removeAria": "Remover {kind} de {from} para {to}",
+      "toPlace": "para {place}",
+      "fromPlace": "de {place}",
+      "formTitle": "Nova conexão a partir de {place}",
+      "formEditTitle": "Editar uma conexão de {place}",
+      "duplicate": "Esta conexão já está na viagem.",
+      "count": "{count, plural, one {# conexão} other {# conexões}}",
+      "openAria": "{kind} de {from} para {to}: abrir {from} para editar",
+      "between": "{from} → {to}",
+      "added": "Conexão adicionada: de {from} para {to}.",
+      "updated": "Conexão salva.",
+      "removed": "Conexão removida.",
+      "removedWithStop": "{place} saiu da sua rota, com {count, plural, one {a sua conexão} other {as suas # conexões}}."
+    },
     "cta": "Planejar os dias",
     "demoCta": "Montar a minha viagem",
     "demoSearch": "Busque qualquer cidade, rua ou restaurante na sua própria viagem.",
@@ -911,6 +950,7 @@
     "noDate": "Sem data ainda",
     "moveTo": "Mover para",
     "moveLabel": "Mover {name} para",
+    "moveHint": "Escolha um dia com as setas e pressione Enter.",
     "full": "dia cheio",
     "light": "leve",
     "ok": "ok",
@@ -1076,7 +1116,10 @@
     "chartGap": "faltam {amount}",
     "paidBy": "Quem pagou",
     "paidByNobody": "Ninguém ainda",
-    "paidByName": "pago por {name}"
+    "paidByName": "pago por {name}",
+    "stop": "Parada",
+    "stopNone": "A viagem toda",
+    "stopHelp": "Uma hospedagem numa parada é a cama dela para o carimbo “Toda noite tem cama”."
   },
   "passportPage": {
     "title": "Passaporte",
@@ -1152,9 +1195,10 @@
     "visasEmpty": "Nenhum visto ainda. Marque uma parada como visitada no mapa para carimbar o país.",
     "stampsTitle": "Selos desta viagem",
     "stampsCount": "{earned, number} de {total, number}",
-    "stampHelp": "Selos marcam etapas do planejamento, nunca dinheiro gasto. Eles seguem o que a viagem tem hoje, então um selo pode sair de novo.",
+    "stampHelp": "Selos marcam etapas do planejamento, nunca dinheiro gasto. Um selo ganho fica, com o dia em que você o ganhou, mesmo que a viagem mude depois.",
     "stampLocked": "Ainda não",
     "stampEarnedLabel": "{name}: ganho",
+    "stampEarnedOnLabel": "{name}: ganho em {date}",
     "stampLockedLabel": "{name}: ainda não",
     "celebrationKicker": "Selo ganho",
     "celebrationTitle": "Carimbado.",
@@ -1167,7 +1211,9 @@
       "money": "Por exemplo: App do banco",
       "bookings": "Por exemplo: Ingressos de museu",
       "packing": "Por exemplo: Óculos de sol"
-    }
+    },
+    "celebrationLive": "Carimbo conquistado: {name}",
+    "celebrationMore": "{count, plural, one {Mais um carimbo te espera.} other {Mais # carimbos te esperam.}}"
   },
   "onboarding": {
     "title": "Planeje sua primeira viagem",
@@ -1650,8 +1696,9 @@
       },
       "stays": {
         "title": "Garanta uma cama para cada noite",
-        "body": "Adicione as hospedagens ao orçamento.",
-        "action": "Abrir o orçamento"
+        "body": "Adicione uma hospedagem em cada parada com noites, ou um spot de hospedagem no mapa.",
+        "action": "Abrir o orçamento",
+        "bodyAt": "Adicione onde você dorme em {place}: uma hospedagem nessa parada, ou um spot de hospedagem no mapa."
       },
       "docs": {
         "title": "Confira seus documentos",
@@ -2112,6 +2159,23 @@
     "metaDescription": "Roteiro de {days} dias por {destination} com {stops} paradas, experiências fora do óbvio, o custo típico por pessoa e quanto guardar por mês.",
     "imageCost": "Custo típico por pessoa: {cost}"
   },
+  "imagery": {
+    "credit": "Foto: <author>{name}</author> · <licence>{license}</licence> · Wikimedia Commons",
+    "credits": "Fotos do Wikimedia Commons:",
+    "alt": {
+      "destination-japan": "O monte Fuji com neve visto do lago Ashi, em Hakone, com um barco de passeio e um torii vermelho na margem",
+      "destination-portugal": "A Torre de Belém, fortaleza de pedra do século XVI no rio Tejo, em Lisboa, com sua passarela de madeira",
+      "destination-rio-de-la-plata": "O farol branco de Colônia do Sacramento sobre as ruínas de pedra de um convento e as árvores do bairro histórico",
+      "destination-italy": "O Coliseu de Roma ao entardecer, com os arcos iluminados por dentro, árvores e a cidade ao fundo",
+      "destination-chile": "Cristas de sal e argila erodidas no Valle de la Luna, no deserto do Atacama, perto de San Pedro de Atacama",
+      "destination-mexico": "El Castillo, o templo maia de Tulum, no alto, entre palmeiras e gramados",
+      "destination-paris": "A catedral de Notre-Dame de Paris vista do sudeste, com as torres e a flecha acima das árvores e do cais de pedra do Sena",
+      "destination-new-york": "A ponte do Brooklyn cruzando o East River até os arranha-céus de Lower Manhattan",
+      "example-japan": "O grande torii vermelho do santuário de Itsukushima, dentro do mar em Miyajima, com montanhas ao fundo",
+      "example-portugal": "O arco de ferro da ponte Dom Luís I sobre o rio Douro, no Porto, com barcos rabelos atracados embaixo",
+      "example-rio-de-la-plata": "O Palácio Legislativo de Montevidéu, em mármore, sede do parlamento uruguaio"
+    }
+  },
   "referral": {
     "title": "Traga um amigo, ganhe um passe",
     "body": "Mande seu link. Quando um amigo que entrar por ele comprar um plano ou um passe pela primeira vez, você ganha um passe da viagem grátis.",
@@ -2175,13 +2239,55 @@
     "explorer": "Explorer",
     "voyager": "Voyager",
     "passes": "Passes da viagem válidos",
+    "paymentIssues": "Reembolsos e contestações",
+    "refunds": "Reembolsos totais, últimos 30 dias",
+    "partialRefunds": "Reembolsos parciais, últimos 30 dias",
+    "disputes": "Contestações, últimos 30 dias",
     "emailFailures": "E-mails não enviados",
     "failedVerify7": "E-mails de confirmação, últimos 7 dias",
     "failedVerify30": "E-mails de confirmação, últimos 30 dias",
     "failedReset7": "E-mails de nova senha, últimos 7 dias",
     "failedReset30": "E-mails de nova senha, últimos 30 dias",
     "checkins": "Check-ins por semana",
-    "none": "Nenhum check-in ainda."
+    "none": "Nenhum check-in ainda.",
+    "presales": {
+      "title": "Pré-venda: últimos 7 dias e os 7 anteriores",
+      "note": "Sem as contas da equipe e de teste (ADMIN_EMAILS, METRICS_EXCLUDED_EMAILS, domínios de teste, cadastros marcados como internos). Idioma: o da conta ou o do cadastro. O retorno na semana 1 olha quem se cadastrou há 7 a 14 dias (14 a 21 nos 7 dias anteriores).",
+      "measure": "Contagem",
+      "last7": "Últimos 7 dias",
+      "previous7": "Os 7 dias anteriores",
+      "locale": {
+        "total": "Total",
+        "en": "Inglês",
+        "pt-BR": "Português"
+      },
+      "shareOf": "{count} ({pct}%)",
+      "leadsTitle": "Lista de interesse",
+      "confirmedLeads": "Leads confirmados",
+      "pendingLeads": "Ainda não confirmados",
+      "unsubscribed": "Saíram da lista",
+      "signupsTitle": "Cadastros",
+      "signups": "Cadastros",
+      "confirmedEmail": "Confirmaram o e-mail",
+      "activationTitle": "Ativação",
+      "measurable": "Contas confirmadas com 7 dias ou mais",
+      "activated": "Criaram uma viagem em até 7 dias",
+      "notYetMeasurable": "Ainda não dá para medir (menos de 7 dias)",
+      "planningTitle": "Intenção de planejar",
+      "tripsCreated": "Viagens criadas",
+      "withPlan": "Com um custo ou uma meta de economia",
+      "returnTitle": "Retorno na semana 1",
+      "returnCohort": "Pessoas no grupo",
+      "returned": "Voltaram entre o dia 2 e o dia 7",
+      "originTitle": "Por origem",
+      "utmSource": "Por fonte da campanha (utm_source)",
+      "referrerDomain": "Por site de origem",
+      "originValue": "Origem",
+      "originNone": "(nenhuma)",
+      "originLeads": "Leads confirmados, {week}",
+      "originSignups": "Cadastros, {week}",
+      "originEmpty": "Nada ainda."
+    }
   },
   "workspace": {
     "metaTitle": "Viagem",

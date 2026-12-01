@@ -15,6 +15,8 @@ import {
   MOTION_CHOICES,
   THEME_CHOICES,
   UNIT_SYSTEMS,
+  HOME_CITY_MAX_LENGTH,
+  PIP_NAME_MAX_LENGTH,
 } from '@globetrot/domain';
 import { DEFAULT_LOCALE, isSupportedLocale, SUPPORTED_LOCALES } from '@globetrot/i18n';
 import { z } from 'zod';
@@ -96,7 +98,7 @@ export const updatePreferencesFields = z.object({
   units: unitsSchema.optional(),
   theme: themeSchema.optional(),
   motion: motionSchema.optional(),
-  homeCity: z.string().trim().min(1).max(120).nullable().optional().meta({
+  homeCity: z.string().trim().min(1).max(HOME_CITY_MAX_LENGTH).nullable().optional().meta({
     description: 'The city the person usually leaves from; null clears it.',
     example: 'São Paulo',
   }),
@@ -124,7 +126,7 @@ export const updatePreferencesFields = z.object({
   pipLook: pipLookSchema
     .optional()
     .meta({ description: 'The person’s Pip: hat, outfit, bag and bag colour.' }),
-  pipName: z.string().trim().min(1).max(16).nullable().optional().meta({
+  pipName: z.string().trim().min(1).max(PIP_NAME_MAX_LENGTH).nullable().optional().meta({
     description: 'Pip’s name, 1 to 16 characters; null brings back “Pip”.',
     example: 'Pipoca',
   }),

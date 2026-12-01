@@ -6,6 +6,7 @@ import {
   DEFAULT_PIP_LOOK,
   type Continent,
   type PipLook,
+  PIP_NAME_MAX_LENGTH,
 } from '@globetrot/domain';
 import { Banner } from '@globetrot/ui';
 import Link from 'next/link';
@@ -100,7 +101,7 @@ export function ProfileView({
               <input
                 id="pip-name"
                 value={draft.name}
-                maxLength={16}
+                maxLength={PIP_NAME_MAX_LENGTH}
                 placeholder="Pip"
                 autoComplete="off"
                 onChange={(event) => {

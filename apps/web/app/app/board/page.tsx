@@ -8,11 +8,13 @@ import {
   sessionCookieHeader,
 } from '../../../lib/stored-preferences';
 import {
+  fetchConnections,
   fetchDestinations,
   fetchTrips,
   fetchVisas,
   SELECTED_TRIP_COOKIE,
 } from '../../../lib/trips';
+import { fromApiConnections } from './board-connections';
 import { fromDestination, type RouteStop } from './board-route';
 import { partnersFromEnv } from '../../../lib/partners';
 import { WorldMapBoard } from './world-map';
@@ -34,8 +36,9 @@ export default async function BoardPage() {
   const savedId = store.get(SELECTED_TRIP_COOKIE)?.value;
   const trip = trips.find((candidate) => candidate.id === savedId) ?? trips[0] ?? null;
   const pipEnabled = isPipEnabled();
-  const [destinations, visas, proposals, preferences] = await Promise.all([
+  const [destinations, connections, visas, proposals, preferences] = await Promise.all([
     options && trip ? fetchDestinations(options, trip.id) : Promise.resolve(null),
+    options && trip ? fetchConnections(options, trip.id) : Promise.resolve(null),
     options ? fetchVisas(options) : Promise.resolve(null),
     options && trip && pipEnabled
       ? createServerApiClient(options)
@@ -78,6 +81,10 @@ export default async function BoardPage() {
       tripTitle={trip?.title ?? null}
       startDate={trip?.startDate ?? null}
       initialRoute={route}
+      initialConnections={fromApiConnections(connections ?? [], destinations ?? [])}
+      initialStopIds={Object.fromEntries(
+        (destinations ?? []).map((stop) => [stop.placeKey, stop.id]),
+      )}
       initialVisas={(visas ?? []).map((visa) => visa.countryCode)}
       pipEnabled={pipEnabled}
       pipSuggestion={pipSuggestion}

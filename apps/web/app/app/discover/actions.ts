@@ -15,6 +15,11 @@ import { redirect } from 'next/navigation';
 import { actionApiClient } from '../../../lib/action-client';
 import { apiInternalUrl } from '../../../lib/api-proxy';
 import { fetchStoredPreferences, sessionCookieHeader } from '../../../lib/stored-preferences';
+import {
+  EARNED_STAMPS_COOKIE,
+  EARNED_STAMPS_OPTIONS,
+  earnedStampsValue,
+} from '../../../lib/earned-stamps';
 import { SELECTED_TRIP_COOKIE } from '../../../lib/trips';
 
 /** Turns one of the ready plans into a trip of the person's, with the days and likes they picked on the card. */
@@ -69,5 +74,8 @@ export async function buildSuggestedTrip(formData: FormData): Promise<void> {
     path: '/',
     maxAge: 60 * 60 * 24 * 365,
   });
+  // The plan's stops and estimate earn the first stamps: the board celebrates them when it opens.
+  const earned = earnedStampsValue(data.id, data.stampsEarned ?? []);
+  if (earned) store.set(EARNED_STAMPS_COOKIE, earned, EARNED_STAMPS_OPTIONS);
   redirect('/app/board');
 }

@@ -168,7 +168,7 @@ describe('internal metrics', () => {
     const { db } = database;
     await db
       .insert(schema.user)
-      .values({ id: 'u-a', name: 'A', email: 'a@example.com', emailVerified: true });
+      .values({ id: 'u-a', name: 'A', email: 'a@mail.dev', emailVerified: true });
     await db.insert(schema.trip).values({
       id: '01a1c28d-afc9-7767-af40-c937c80dd100',
       ownerId: 'u-a',
@@ -190,6 +190,6 @@ describe('internal metrics', () => {
     const snapshot = await createMetricsRepository(db).snapshot(new Date());
     expect(snapshot.accounts).toMatchObject({ total: 1, verified: 1 });
     expect(snapshot.trips).toMatchObject({ active: 1, fromPlan30: 1, byHand30: 0 });
-    expect(JSON.stringify(snapshot)).not.toContain('a@example.com');
+    expect(JSON.stringify(snapshot)).not.toContain('a@mail.dev');
   });
 });

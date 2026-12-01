@@ -50,6 +50,12 @@ export const expense = pgTable(
     guess: boolean('guess').default(false).notNull(),
     /** Who paid it, on a trip planned together (ADR-0025); null when nobody said. Kept null if they leave. */
     paidBy: text('paid_by').references(() => user.id, { onDelete: 'set null' }),
+    /**
+     * The stop it belongs to (a stay in Lisbon, say), or null for the whole trip. Deliberately not a foreign key: the
+     * route is saved as a whole (its rows are deleted and inserted again), which would clear it on every save. The
+     * route's repository clears it instead when its stop leaves the route, the same effect as `ON DELETE SET NULL`.
+     */
+    destinationId: uuid('destination_id'),
     createdAt: instant('created_at').defaultNow().notNull(),
     updatedAt: instant('updated_at').defaultNow().notNull(),
   },

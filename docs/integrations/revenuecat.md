@@ -1,6 +1,6 @@
 # RevenueCat (store purchases in the apps)
 
-[ADR-0041](../architecture/adr/0041-store-billing-through-revenuecat.md). The phone apps sell Explorer and Voyager (with the store's 7-day free trial), credit packs and the trip pass through Google Play and, later, the App Store. RevenueCat validates the purchases; the API reads them and applies them like Stripe's.
+[ADR-0042](../architecture/adr/0042-store-billing-through-revenuecat.md). The phone apps sell Explorer and Voyager (with the store's 7-day free trial), credit packs and the trip pass through Google Play and, later, the App Store. RevenueCat validates the purchases; the API reads them and applies them like Stripe's.
 
 ## How it fits
 

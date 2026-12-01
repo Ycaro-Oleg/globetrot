@@ -1,5 +1,5 @@
 /**
- * Store purchases in the apps, through RevenueCat (ADR-0041). The app logs in to RevenueCat with our user id;
+ * Store purchases in the apps, through RevenueCat (ADR-0042). The app logs in to RevenueCat with our user id;
  * RevenueCat calls the webhook (trusted by a shared secret in `Authorization`), and on every event, and when the
  * app asks to sync, we read the subscriber's current state from RevenueCat's REST API and make ours match it:
  * safe to repeat and safe out of order, like the Stripe adapter.

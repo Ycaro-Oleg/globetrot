@@ -1,6 +1,7 @@
 import { tripDays } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
+import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type {
@@ -15,6 +16,7 @@ import { tripIdSchema } from '../trips/schemas';
 import {
   addDayPlaceFields,
   DAY_PLACES_MAX,
+  dayPlanChangeSchema,
   dayPlanSchema,
   moveDayPlaceFields,
   type DayPlanView,
@@ -130,12 +132,13 @@ export function createMoveDayPlace(deps: WritePorts) {
     name: 'moveDayPlace',
     kind: 'command',
     input: moveDayPlaceFields.extend({ tripId: tripIdSchema, placeId: z.uuid() }),
-    output: dayPlanSchema,
+    output: dayPlanChangeSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         const moving = await loadOwnedPlace(tx, trip.id, input.placeId);
+        await recordStampsBefore(tx, trip, now);
         const [places, destinations] = await Promise.all([
           tx.dayPlaces.listByTrip(trip.id),
           tx.destinations.listByTrip(trip.id),
@@ -179,7 +182,13 @@ export function createMoveDayPlace(deps: WritePorts) {
           now,
         );
         await record(tx, deps, actor, now, 'day_place.move', trip.id, { day: input.day ?? 'none' });
-        return planOf(await tx.dayPlaces.listByTrip(trip.id), destinations);
+        // Only a move can earn "every day has a plan" (a new place waits in "No day"), and emptying a day later
+        // never takes it back.
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
+        return {
+          ...planOf(await tx.dayPlaces.listByTrip(trip.id), destinations),
+          stampsEarned: newlyEarned,
+        };
       });
     },
   });
@@ -196,6 +205,7 @@ export function createRemoveDayPlace(deps: WritePorts) {
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         await loadOwnedPlace(tx, trip.id, input.placeId);
+        await recordStampsBefore(tx, trip, now);
         await tx.dayPlaces.delete(input.placeId);
         await record(tx, deps, actor, now, 'day_place.remove', trip.id, {});
         const destinations = await tx.destinations.listByTrip(trip.id);

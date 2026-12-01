@@ -4,6 +4,7 @@ import {
   createTripFromSuggestionFields,
   idempotencyKeySchema,
   tripIdSchema,
+  tripCreatedSchema,
   tripSchema,
   updateTripBodySchema,
   type Application,
@@ -83,7 +84,10 @@ const createFromExampleRoute = createRoute({
     },
   },
   responses: {
-    201: { description: 'The new trip.', content: { 'application/json': { schema: tripSchema } } },
+    201: {
+      description: 'The new trip, with the readiness stamps making it earned.',
+      content: { 'application/json': { schema: tripCreatedSchema } },
+    },
     401: problemResponse('No valid session.'),
     402: problemResponse(
       'The plan’s active trips are used (`TRIP_LIMIT_REACHED`) or more trips are active than the plan keeps (`PLAN_REQUIRED`).',
@@ -112,7 +116,10 @@ const createFromSuggestionRoute = createRoute({
     },
   },
   responses: {
-    201: { description: 'The new trip.', content: { 'application/json': { schema: tripSchema } } },
+    201: {
+      description: 'The new trip, with the readiness stamps making it earned.',
+      content: { 'application/json': { schema: tripCreatedSchema } },
+    },
     401: problemResponse('No valid session.'),
     402: problemResponse(
       'The plan’s active trips are used (`TRIP_LIMIT_REACHED`) or more trips are active than the plan keeps (`PLAN_REQUIRED`).',

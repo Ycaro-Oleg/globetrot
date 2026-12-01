@@ -1,5 +1,5 @@
 /**
- * Store purchases through RevenueCat (ADR-0041): the plans with the store's 7-day free trial, credit packs and the
+ * Store purchases through RevenueCat (ADR-0042): the plans with the store's 7-day free trial, credit packs and the
  * trip pass. RevenueCat knows the person by our user id, so the server can read what they bought; after every
  * purchase or restore the app asks the server to sync (`POST /v1/me/billing/store-sync`) instead of waiting for the
  * webhook. Prices always come from the store (its own price string), as the stores require.

@@ -14,6 +14,7 @@ import {
 import { z } from 'zod';
 import type { Actor } from '../actor';
 import { budgetOf } from '../budget/operations';
+import { recordNewStamps } from '../checklists/stamps';
 import { ownedPhotos } from '../media/operations';
 import { canonicalJson } from '../canonical-json';
 import {
@@ -35,7 +36,7 @@ import type {
   Transaction,
 } from '../ports';
 import { idempotencyKeySchema, loadOwnedTrip } from '../trips/operations';
-import { toTripView, tripSchema } from '../trips/schemas';
+import { toTripView, tripCreatedSchema } from '../trips/schemas';
 import {
   commentFields,
   commentListSchema,
@@ -783,7 +784,7 @@ export function createCopyRoute(deps: Writes) {
     name: 'copyRoute',
     kind: 'command',
     input: z.object({ postId: z.uuid(), idempotencyKey: idempotencyKeySchema.optional() }),
-    output: tripSchema,
+    output: tripCreatedSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       const key = input.idempotencyKey;
@@ -796,7 +797,9 @@ export function createCopyRoute(deps: Writes) {
             createdAt: now,
           });
           if (start.state === 'mismatch') throw new IdempotencyKeyReusedError();
-          if (start.state === 'replay') return tripSchema.parse(start.response);
+          if (start.state === 'replay') {
+            return { ...tripCreatedSchema.parse(start.response), stampsEarned: [] };
+          }
         }
         const post = await loadVisiblePost(tx.community, actor.userId, input.postId);
         if (post.attachment?.kind !== 'route') throw new NotFoundError();
@@ -805,7 +808,8 @@ export function createCopyRoute(deps: Writes) {
         const existingId = (await tx.trips.copiesOf(actor.userId, [post.id])).get(post.id);
         const existing = existingId ? await tx.trips.findById(existingId) : null;
         if (existing) {
-          const view = toTripView(existing);
+          // The copy they already have: its stamps were earned (and celebrated) when it was made.
+          const view = { ...toTripView(existing), stampsEarned: [] };
           if (key !== undefined) await tx.idempotency.complete(actor.userId, key, view);
           return view;
         }
@@ -836,8 +840,9 @@ export function createCopyRoute(deps: Writes) {
           })),
           now,
         );
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         await record(tx, deps, actor, now, 'trip.create', 'trip', trip.id, { fromPost: true });
-        const view = toTripView(trip);
+        const view = { ...toTripView(trip), stampsEarned: newlyEarned };
         if (key !== undefined) await tx.idempotency.complete(actor.userId, key, view);
         return view;
       });

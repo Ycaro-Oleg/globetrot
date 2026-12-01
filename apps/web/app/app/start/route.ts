@@ -5,6 +5,11 @@ import { redirect } from 'next/navigation';
 import { actionApiClient } from '../../../lib/action-client';
 import { queueEvents } from '../../../lib/analytics';
 import { PLAN_DRAFT_COOKIE, readDraft } from '../../../lib/plan-draft';
+import {
+  EARNED_STAMPS_COOKIE,
+  EARNED_STAMPS_OPTIONS,
+  earnedStampsValue,
+} from '../../../lib/earned-stamps';
 import { SELECTED_TRIP_COOKIE } from '../../../lib/trips';
 
 /**
@@ -54,5 +59,9 @@ export async function GET() {
     ...(Number(draft.monthly) > 0 ? [{ event: 'savings_goal_set' as const, once: data.id }] : []),
   );
   store.delete(PLAN_DRAFT_COOKIE);
+  // The plan's stops and estimate earn the first stamps: the board celebrates them when it opens (a second visit
+  // with the same key answers none, so they are celebrated once).
+  const earned = earnedStampsValue(data.id, data.stampsEarned ?? []);
+  if (earned) store.set(EARNED_STAMPS_COOKIE, earned, EARNED_STAMPS_OPTIONS);
   redirect('/app/board');
 }

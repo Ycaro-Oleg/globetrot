@@ -22,7 +22,7 @@ Tabs follow the web's phone navigation: Trip, Discover, Profile. Also `trips`, `
 
 Until store billing lands (#237) the offer's trial button says purchases come in the next update and continues: the account's free week has everything unlocked.
 
-## Store purchases (#237, [ADR-0041](../architecture/adr/0041-store-billing-through-revenuecat.md))
+## Store purchases (#237, [ADR-0042](../architecture/adr/0042-store-billing-through-revenuecat.md))
 
 - `src/lib/purchases.ts`: RevenueCat with our user id (`identify` after sign-in, `forget` on sign-out), the plans from the current offering, one-time products, `buyPlan`, `buyOnce`, `restore`, `manageSubscriptions`. Every purchase or restore ends with `POST /v1/me/billing/store-sync`.
 - The offer shows the store's price; signed out, the choice is kept and the sheet opens right after sign-up (the funnel returns to `/offer`). Profile shows who charges the plan, "Manage in Google Play" and the credit packs and trip pass.

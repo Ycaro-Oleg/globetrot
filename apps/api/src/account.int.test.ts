@@ -57,11 +57,11 @@ async function harness() {
   const { app } = createServices(database.db, config, { email: createFakeEmail().port, storage });
   const origin = config.auth.baseURL;
   const ip = () => `198.18.8.${++counter}`;
-  async function signUp(name: string, email: string) {
+  async function signUp(name: string, email: string, extra: Record<string, unknown> = {}) {
     const response = await app.request(`${origin}/api/auth/sign-up/email`, {
       method: 'POST',
       headers: { origin, 'content-type': 'application/json', 'x-forwarded-for': ip() },
-      body: JSON.stringify({ name, email, password: PASSWORD }),
+      body: JSON.stringify({ name, email, password: PASSWORD, ...extra }),
     });
     expect(response.status).toBe(200);
     return response.headers
@@ -209,6 +209,43 @@ describe('account export and deletion (PostgreSQL)', () => {
     expect(JSON.stringify(audit)).not.toContain('example.test');
     // Leo is untouched.
     expect((await call(leo, 'GET', '/v1/me')).response.status).toBe(200);
+  });
+
+  it('stores the sign-up’s origin once, exports it and deletes it with the account (#202)', async () => {
+    const { database, signUp, call } = await harness();
+    const ana = await signUp('Ana Ribeiro', 'ana@example.test', {
+      origin: {
+        utm_source: ' x ',
+        utm_campaign: 'launch',
+        referrer_domain: 'T.co',
+        landing_path: '/roteiros/japao',
+      },
+    });
+    // An origin that breaks the rules (a full URL, a query string) is dropped; the sign-up still works.
+    await signUp('Leo Tanaka', 'leo@example.test', {
+      origin: { referrer_domain: 'https://t.co/abc', landing_path: '/p?email=leo' },
+    });
+    await signUp('Bia Souza', 'bia@example.test', { origin: {} });
+    const db = database.db;
+    const rows = await db.select().from(schema.accountOrigin);
+    expect(rows).toEqual([
+      expect.objectContaining({
+        utmSource: 'x',
+        utmMedium: null,
+        utmCampaign: 'launch',
+        referrerDomain: 't.co',
+        landingPath: '/roteiros/japao',
+      }),
+    ]);
+
+    const exported = await call(ana, 'GET', '/v1/me/export');
+    expect(exported.response.status).toBe(200);
+    const data = exported.json.data as { account: Record<string, unknown> };
+    expect(data.account.origin).toMatchObject({ utmSource: 'x', referrerDomain: 't.co' });
+
+    const done = await call(ana, 'DELETE', '/v1/me', { confirmEmail: 'ana@example.test' });
+    expect(done.response.status).toBe(200);
+    expect(await db.select().from(schema.accountOrigin)).toEqual([]);
   });
 
   it('deletes an archived trip only, and only one’s own', async () => {

@@ -43,7 +43,7 @@ function Navigation() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
-  // Store purchases belong to the signed-in account: RevenueCat knows it by our user id (ADR-0041).
+  // Store purchases belong to the signed-in account: RevenueCat knows it by our user id (ADR-0042).
   const me = useMe(status === 'signedIn');
   useEffect(() => {
     if (me.data?.id) void identify(me.data.id);

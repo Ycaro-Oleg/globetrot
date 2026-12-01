@@ -1,4 +1,5 @@
 import {
+  destinationImage,
   formatMoney,
   FREE_TERMS,
   money,
@@ -14,6 +15,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { isInterestListEnabled } from '../lib/flags';
 import { siteOrigin } from '../lib/site-url';
 import { setScaffoldLocale } from './actions';
+import { DestinationPhoto } from './_imagery/destination-photo';
 import { LandingLiveMap } from './landing-live-map';
 import { LandingSuggest } from './landing-suggest';
 import { HeroRoutes } from './landing-hero-routes';
@@ -106,7 +108,9 @@ const MARQUEE = [
 export default function HomePage() {
   const t = useTranslations('landing');
   const auth = useTranslations('auth');
+  const imagery = useTranslations('imagery');
   const locale = useLocale();
+  const exampleImages = EXAMPLES.map(({ id }) => destinationImage('example', id)!);
   // Destinations for the scrolling band, in the page's language (proper names, not copy).
   const placeName = (en: string) => {
     const place = POPULAR_PLACES.find((candidate) => candidate.en === en);
@@ -351,13 +355,19 @@ export default function HomePage() {
             <h2 id="trips-title">{t('examplesTitle')}</h2>
           </div>
           <ul className={styles.examples}>
-            {EXAMPLES.map(({ n, id }) => (
+            {EXAMPLES.map(({ n, id }, index) => (
               <li key={id}>
                 <Link
                   href={`/signup?next=${encodeURIComponent(`/app/trips?example=${id}`)}`}
                   className={styles.example}
                   data-reveal
                 >
+                  <DestinationPhoto
+                    image={exampleImages[index]!}
+                    alt={imagery(`alt.${exampleImages[index]!.id}` as 'alt.example-japan')}
+                    sizes="(min-width: 900px) 340px, calc(100vw - 80px)"
+                    className={styles.examplePhoto}
+                  />
                   <span className={styles.exampleLength}>{t(`trip${n}Length`)}</span>
                   <strong>{t.rich(`trip${n}Title`, { accent })}</strong>
                   <span>{t(`trip${n}Body`)}</span>
@@ -368,6 +378,22 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
+          <p className={styles.examplesCredits}>
+            {imagery('credits')}{' '}
+            {exampleImages.map((image, index) => (
+              <span key={image.id}>
+                {index > 0 ? ' · ' : ''}
+                <a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">
+                  {image.author}
+                </a>{' '}
+                (
+                <a href={image.licenceUrl} rel="license noopener noreferrer" target="_blank">
+                  {image.licence}
+                </a>
+                )
+              </span>
+            ))}
+          </p>
         </section>
 
         <section className={styles.section} id="pricing" aria-labelledby="pricing-title">

@@ -64,6 +64,14 @@ describe('nextSteps', () => {
     ]);
   });
 
+  it('drops "find a bed" once the stop has a stay spot', () => {
+    const trip: TripPlan = {
+      ...japanDemo(),
+      stops: japanDemo().stops.map((s) => (s.id === 'osaka' ? { ...s, staySpot: true } : s)),
+    };
+    expect(nextSteps(trip, JAPAN_TODAY).map((s) => s.kind)).not.toContain('find-stay');
+  });
+
   it('starts an empty trip with the first pin', () => {
     expect(nextSteps(empty, JAPAN_TODAY)).toEqual([{ kind: 'place-first-pin' }]);
   });

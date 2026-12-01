@@ -1,4 +1,4 @@
-import { MAX_NIGHTS_PER_DESTINATION, tripDays } from '@globetrot/domain';
+import { destinationImage, MAX_NIGHTS_PER_DESTINATION, tripDays } from '@globetrot/domain';
 import { describe, expect, it } from 'vitest';
 import {
   createApplication,
@@ -26,6 +26,10 @@ function setup() {
 }
 
 describe('example trips', () => {
+  it.each(EXAMPLE_TRIPS.map((trip) => trip.id))('%s has an image with a licence', (id) => {
+    expect(destinationImage('example', id)?.licence).toBeTruthy();
+  });
+
   it.each(EXAMPLE_TRIPS.map((trip) => [trip.id, trip] as const))(
     '%s is a valid route the domain can plan',
     (_, trip) => {
@@ -92,11 +96,14 @@ describe('example trips', () => {
       idempotencyKey: 'copy-japan-0001',
     });
     expect(first.title).toBe('Japan in two weeks');
+    // The example's stops earn the first stamps, answered once for the screen to celebrate.
+    expect(first.stampsEarned).toEqual(['dest', 'route']);
     const again = await app.createTripFromExample.execute(as(ana), {
       exampleId: 'japan',
       idempotencyKey: 'copy-japan-0001',
     });
     expect(again.id).toBe(first.id);
+    expect(again.stampsEarned).toEqual([]);
     expect((await app.listTrips.execute(as(ana), {})).trips).toHaveLength(1);
     expect(state.audit.filter((e) => e.action === 'trip.create')).toHaveLength(1);
     expect(state.audit[0]?.metadata).toEqual({ fromExample: 'japan' });

@@ -28,6 +28,7 @@ import { registerPipRoutes } from './routes/pip';
 import { registerDayPlaceRoutes } from './routes/day-places';
 import { registerPhotoRoutes } from './routes/photos';
 import { registerDestinationRoutes } from './routes/destinations';
+import { registerConnectionRoutes } from './routes/connections';
 import { registerPlaceRoutes } from './routes/places';
 import { registerPreferencesRoutes } from './routes/preferences';
 import { registerProviderRoutes } from './routes/providers';
@@ -59,7 +60,7 @@ export interface AppDependencies {
   readonly leads?: LeadRoutesDependencies | undefined;
   /** Called with each unexpected error (a bug), after it is logged: error monitoring, when on. */
   readonly onUnexpectedError?: ((error: Error) => void) | undefined;
-  /** RevenueCat's webhook (ADR-0041): the `Authorization` header and the JSON body. */
+  /** RevenueCat's webhook (ADR-0042): the `Authorization` header and the JSON body. */
   readonly storeWebhook?:
     ((authorization: string | null, body: unknown) => Promise<200 | 401 | 500>) | undefined;
   readonly paymentWebhook?:
@@ -290,6 +291,7 @@ export function createApp({
   registerPreferencesRoutes(app, application);
   registerTripRoutes(app, application);
   registerDestinationRoutes(app, application);
+  registerConnectionRoutes(app, application);
   registerBudgetRoutes(app, application);
   registerChecklistRoutes(app, application);
   registerDayPlaceRoutes(app, application);

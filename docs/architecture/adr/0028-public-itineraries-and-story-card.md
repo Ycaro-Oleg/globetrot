@@ -13,6 +13,9 @@ Globetrot had no way to be found: the landing is one page, shared trips are priv
 - **Progress card:** `/t/{slug}/story` draws a 1080×1920 image from a trip's public link: the title, the route, how much is left (only when the owner shows amounts on the link, otherwise the percentage) and the month it is ready. The owner downloads it from the trip's page next to the link.
 - Every amount stays labelled as a typical range, never a quote.
 
+## Later changes
+- 2026-12-01, #198: each itinerary opens with the destination's photo (the app's own copy, loaded first) and its credit, in the page's language ([research note](../../product/research/suggested-plans.md#images)).
+
 ## Alternatives considered
 - **A blog or hand-written guides:** slower to keep honest than pages generated from the same researched catalog the product uses.
 - **Making shared trips indexable:** they are personal; the owner shares them with people, not with search engines.

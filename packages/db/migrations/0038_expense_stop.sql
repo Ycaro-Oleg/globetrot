@@ -1,0 +1,1 @@
+ALTER TABLE "expense" ADD COLUMN "destination_id" uuid;

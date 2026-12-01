@@ -437,110 +437,8 @@
   font-size: 12px;
 }
 
-/* --- Celebration --- */
-.celebration {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background:
-    radial-gradient(circle at 50% 40%, rgb(214 63 36 / 0.25), transparent 60%),
-    radial-gradient(#ffffff22 1.2px, transparent 1.3px) 0 0 / 14px 14px,
-    #111111;
-}
-
-.celebrationDialog {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  max-width: 26rem;
-  color: #f8f9fa;
-  text-align: center;
-}
-
-.celebrationKicker {
-  color: #c7c7cc;
-  font-family: var(--gt-primitive-font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.bigStamp {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 180px;
-  height: 180px;
-  border: 5px solid var(--ink);
-  border-radius: 50%;
-  background: #f8f9fa;
-  box-shadow:
-    inset 0 0 0 6px #f8f9fa,
-    inset 0 0 0 8.5px var(--ink);
-  color: #1c1c1e;
-  transform: rotate(-8deg);
-}
-
-.bigStamp span {
-  font-family: var(--gt-primitive-font-mono);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.bigStamp strong {
-  max-width: 130px;
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.celebrationDialog h2 {
-  margin: 0;
-  font-size: 2.25rem;
-  font-weight: 800;
-  letter-spacing: -0.028em;
-}
-
-.celebrationDialog p {
-  margin: 0;
-  color: #c7c7cc;
-  font-size: 15px;
-}
-
-.celebrationActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
-
-.celebrationActions .cta {
-  align-self: auto;
-}
-
-.ghost {
-  min-height: var(--gt-component-hit-target);
-  padding: 0 20px;
-  border: 1px solid #4f545a;
-  border-radius: var(--gt-primitive-radius-pill);
-  background: transparent;
-  color: #f8f9fa;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 .cta:focus-visible,
 .secondary:focus-visible,
-.ghost:focus-visible,
 .tabs button:focus-visible,
 .remove:focus-visible,
 .addForm input:focus-visible,
@@ -548,11 +446,6 @@
 .items input:focus-visible {
   outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
   outline-offset: 2px;
-}
-
-.celebration .cta:focus-visible,
-.celebration .ghost:focus-visible {
-  outline-color: #f2f2f2;
 }
 
 @media (min-width: 1000px) {
@@ -565,8 +458,12 @@
   }
 }
 
-/* Beside the trip workspace's map the page is a column of about 600px: one list, one passport column. */
-:global([data-workspace-map]) .lists,
-:global([data-workspace-map]) .passport {
-  grid-template-columns: minmax(0, 1fr);
+/* Beside the trip workspace's map the page is a column of about 600px: one list, one passport column. The map is
+   beside the page from 1100px (the workspace marks itself from the server's first paint, so nothing reflows when the
+   script loads). */
+@media (min-width: 1100px) {
+  :global([data-workspace-map]) .lists,
+  :global([data-workspace-map]) .passport {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

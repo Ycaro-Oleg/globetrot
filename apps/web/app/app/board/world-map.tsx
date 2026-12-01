@@ -1,6 +1,12 @@
 'use client';
 
-import { LEG_MODES, type LegMode } from '@globetrot/domain';
+import {
+  LEG_MODES,
+  type LegMode,
+  PIP_SPOT_CANDIDATES_MAX,
+  PIP_SPOT_KIND_MAX_LENGTH,
+  PIP_SPOT_NAME_MAX_LENGTH,
+} from '@globetrot/domain';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import {
@@ -43,9 +49,20 @@ import {
 import type { PipFill, PipSpotChange } from './pin-card';
 import { NO_PARTNERS, type Partners } from '../../../lib/partners';
 import {
+  connectionBows,
+  connectionsBody,
+  fromApiConnections,
+  liveConnections,
+  toConnectionsPayload,
+  type ApiConnection,
+  type BoardConnection,
+} from './board-connections';
+import { ConnectionsBlock, ConnectionsSummary } from './connections-panel';
+import {
   MapCanvas,
   type BoardMapController,
   type Inset,
+  type MapConnection,
   type MapStop,
   type NearbyPlace,
 } from './map-canvas';
@@ -53,6 +70,7 @@ import { MAP_STYLES, SWATCHES, type MapStyleName } from './map-styles';
 import { kitCounts, PinCard } from './pin-card';
 import { AskPipLink } from '../_components/ask-pip-link';
 import { openPipDock } from '../_components/pip-dock';
+import { celebrateStamps } from '../_components/stamp-celebration';
 import { VisaOverlay, type StampedVisa } from './visa-overlay';
 import { LegIcon } from './leg-icon';
 import styles from './world-map.module.css';
@@ -70,6 +88,8 @@ const DRAWER_KEY = 'globetrot.board.drawer';
 const DRAWER_CLOSED_INSET = 72;
 const PHONE_MAX = 720;
 const PANEL_INSET = 412;
+// A map pin stands this tall above its point (`.pin` in world-map.module.css).
+const PIN_HEIGHT = 41;
 type Sheet = 'peek' | 'half' | 'full';
 type Tool = 'select' | 'pin';
 
@@ -152,6 +172,11 @@ function readStyle(): MapStyleName {
 }
 
 const NO_PENCILLED: PipSuggestion['stops'] = [];
+const NO_CONNECTIONS: BoardConnection[] = [];
+const NO_STOP_IDS: Record<string, string> = {};
+
+/** What Undo goes back to: the route and the connections drawn on it, as they were before a change. */
+type PlanState = { stops: RouteStop[]; connections: BoardConnection[] };
 
 export interface PipSuggestion {
   readonly count: number;
@@ -168,6 +193,8 @@ export function WorldMapBoard({
   tripTitle,
   startDate,
   initialRoute,
+  initialConnections = NO_CONNECTIONS,
+  initialStopIds = NO_STOP_IDS,
   initialVisas,
   pipEnabled = false,
   pipSuggestion = null,
@@ -180,6 +207,10 @@ export function WorldMapBoard({
   tripTitle: string | null;
   startDate: string | null;
   initialRoute: RouteStop[];
+  /** The connections drawn on the route (ADR-0041), by the board's stop ids. */
+  initialConnections?: BoardConnection[];
+  /** The saved route's stop ids by place key: connections are saved by the server's stop ids. */
+  initialStopIds?: Record<string, string>;
   /** Countries with a commemorative visa already. */
   initialVisas: string[];
   pipEnabled?: boolean;
@@ -198,13 +229,28 @@ export function WorldMapBoard({
   const t = useTranslations('mapBoard');
   const locale = useLocale();
   const [stops, setStops] = useState<RouteStop[]>(initialRoute);
-  /** Earlier versions of the route, newest last: what Undo goes back to. */
-  const [history, setHistory] = useState<RouteStop[][]>([]);
+  /** The connections drawn between stops (ADR-0041): a plan B or a free link. */
+  const [connections, setConnections] = useState<BoardConnection[]>(initialConnections);
+  /** Earlier versions of the route and its connections, newest last: what Undo goes back to. */
+  const [history, setHistory] = useState<PlanState[]>([]);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [savedBody, setSavedBody] = useState(() => routeBody(initialRoute));
+  const [savedConnections, setSavedConnections] = useState(() =>
+    connectionsBody(initialConnections, initialRoute),
+  );
   const body = routeBody(stops);
-  const unsaved = body !== savedBody;
+  const connectionsJson = connectionsBody(connections, stops);
+  const unsaved = body !== savedBody || connectionsJson !== savedConnections;
+  /** The saved route's stop ids by place key, refreshed by each save: connections are saved by them. */
+  const stopIds = useRef(new Map(Object.entries(initialStopIds)));
+  // The latest route and connections, for the history snapshots and the save that runs a moment later.
+  const stopsRef = useRef(stops);
+  const connectionsRef = useRef(connections);
+  useEffect(() => {
+    stopsRef.current = stops;
+    connectionsRef.current = connections;
+  });
   const [selected, setSelected] = useState<string | null>(null);
   const [card, setCard] = useState<{ id: string; tab: KitTab } | null>(null);
   const [tool, setTool] = useState<Tool>('select');
@@ -400,15 +446,32 @@ export function WorldMapBoard({
     };
   }, [demo]);
 
+  // How far down the floating toolbar reaches: two rows on a phone, wider tools in Portuguese. A pin fitted under
+  // it would be covered by its buttons and too small to tap (WCAG 2.5.8, #206).
+  const toolbar = useRef<HTMLDivElement>(null);
+  const [toolbarBottom, setToolbarBottom] = useState(0);
+  useEffect(() => {
+    const element = toolbar.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setToolbarBottom(element.offsetTop + element.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  // The map pads each fit by 30px more; a pin stands 41px tall above its point, so its head clears the toolbar.
+  const underToolbar = toolbarBottom + PIN_HEIGHT + 8 - 30;
+
   const sheetHeight = {
     peek: 150,
     half: Math.round(view.stageH * 0.5),
     full: Math.round(view.stageH * 0.88),
   }[sheet];
   const inset: Inset = phone
-    ? { top: 76, right: 20, bottom: sheetHeight + 10, left: 20 }
+    ? // The zoom buttons stand on the right edge above the sheet (54px wide, 14px in): pins stay left of them.
+      { top: Math.max(76, underToolbar), right: 60, bottom: sheetHeight + 10, left: 20 }
     : // The layers and zoom dock sits in the lower left: keep pins (and home) above it.
-      { top: 80, right: panelInset, bottom: 90, left: 40 };
+      { top: Math.max(80, underToolbar), right: panelInset, bottom: 90, left: 40 };
 
   const flash = useCallback((text: string, undo = false) => setToast({ text, undo }), []);
   useEffect(() => {
@@ -417,18 +480,42 @@ export function WorldMapBoard({
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  /** Every change that Undo can take back goes through here. */
+  /** Every change of the route that Undo can take back goes through here. */
   const commit = useCallback((next: RouteStop[] | ((current: RouteStop[]) => RouteStop[])) => {
     setStops((current) => {
       const value = typeof next === 'function' ? next(current) : next;
-      if (value !== current) setHistory((past) => [...past.slice(-(HISTORY_LIMIT - 1)), current]);
+      if (value !== current) {
+        setHistory((past) => [
+          ...past.slice(-(HISTORY_LIMIT - 1)),
+          { stops: current, connections: connectionsRef.current },
+        ]);
+      }
       return value;
     });
   }, []);
+  /** Every change of the connections that Undo can take back goes through here. */
+  const commitConnections = useCallback(
+    (next: (current: BoardConnection[]) => BoardConnection[]) => {
+      setConnections((current) => {
+        const value = next(current);
+        if (value !== current) {
+          setHistory((past) => [
+            ...past.slice(-(HISTORY_LIMIT - 1)),
+            { stops: stopsRef.current, connections: current },
+          ]);
+        }
+        return value;
+      });
+    },
+    [],
+  );
   const undo = useCallback(() => {
     setHistory((past) => {
       const previous = past.at(-1);
-      if (previous) setStops(previous);
+      if (previous) {
+        setStops(previous.stops);
+        setConnections(previous.connections);
+      }
       return past.slice(0, -1);
     });
     setToast(null);
@@ -439,36 +526,65 @@ export function WorldMapBoard({
     [commit],
   );
 
-  // Every change is saved to the trip a moment after the last one. A save may stamp visas: celebrate the first.
+  // Every change is saved to the trip a moment after the last one: the route first, then the connections drawn on
+  // it (they name its stops by the ids the route save answers). A save may stamp visas: celebrate the first.
   useEffect(() => {
-    if (!tripId || body === savedBody) return;
+    if (!tripId || (body === savedBody && connectionsJson === savedConnections)) return;
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch(`/v1/trips/${tripId}/destinations`, {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          body: `{"destinations":${body}}`,
-        });
-        if (await isPlanRequired(response)) {
-          // The free week is over: the change cannot be kept, so the plans come next (with the reason).
-          window.location.assign(PLAN_REQUIRED_PATH);
-          return;
+        if (body !== savedBody) {
+          const response = await fetch(`/v1/trips/${tripId}/destinations`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: `{"destinations":${body}}`,
+          });
+          if (await isPlanRequired(response)) {
+            // The free week is over: the change cannot be kept, so the plans come next (with the reason).
+            window.location.assign(PLAN_REQUIRED_PATH);
+            return;
+          }
+          if (!response.ok) throw new Error('save failed');
+          const saved = (await response.json()) as {
+            destinations?: { id: string; placeKey: string }[];
+            stampedVisas?: StampedVisa[];
+            stampsEarned?: string[];
+          };
+          stopIds.current = new Map(
+            (saved.destinations ?? []).map((stop) => [stop.placeKey, stop.id] as const),
+          );
+          setSavedBody(body);
+          const stamped = saved.stampedVisas ?? [];
+          if (stamped.length) {
+            setVisited((current) => [
+              ...new Set([...current, ...stamped.map((v) => v.countryCode)]),
+            ]);
+            setVisa(stamped[0]!);
+          }
+          // A readiness stamp the route earned (a destination, a route, a bed for every night) gets its moment too.
+          celebrateStamps(saved.stampsEarned, { id: tripId, title: tripTitle ?? '' });
         }
-        if (!response.ok) throw new Error('save failed');
-        const saved = (await response.json()) as { stampedVisas?: StampedVisa[] };
+        if (connectionsJson !== savedConnections) {
+          const response = await fetch(`/v1/trips/${tripId}/connections`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(
+              toConnectionsPayload(connectionsRef.current, stopsRef.current, stopIds.current),
+            ),
+          });
+          if (await isPlanRequired(response)) {
+            window.location.assign(PLAN_REQUIRED_PATH);
+            return;
+          }
+          if (!response.ok) throw new Error('save failed');
+          setSavedConnections(connectionsJson);
+        }
         setFailed(false);
-        setSavedBody(body);
-        const stamped = saved.stampedVisas ?? [];
-        if (stamped.length) {
-          setVisited((current) => [...new Set([...current, ...stamped.map((v) => v.countryCode)])]);
-          setVisa(stamped[0]!);
-        }
       } catch {
         setFailed(true);
       }
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [body, savedBody, tripId, retry]);
+  }, [body, savedBody, connectionsJson, savedConnections, tripId, tripTitle, retry]);
 
   // Place search through the API: the provider key stays on the server.
   useEffect(() => {
@@ -531,27 +647,44 @@ export function WorldMapBoard({
     [stops, phone, sheet, locale],
   );
 
-  /** Reads the route back from the server after Pip changed it, so the board shows it and does not save over it. */
+  /**
+   * Reads the route and its connections back from the server after Pip changed them, so the board shows them and
+   * does not save over them.
+   */
   const reloadRoute = async () => {
     if (!tripId) return;
-    const response = await fetch(`/v1/trips/${tripId}/destinations`).catch(() => null);
+    const [response, linked] = await Promise.all([
+      fetch(`/v1/trips/${tripId}/destinations`).catch(() => null),
+      fetch(`/v1/trips/${tripId}/connections`).catch(() => null),
+    ]);
     const json = (await response?.json().catch(() => null)) as {
-      destinations?: ApiDestination[];
+      destinations?: (ApiDestination & { id: string })[];
     } | null;
     if (!response?.ok || !json?.destinations) return;
+    const lines = linked?.ok
+      ? ((await linked.json().catch(() => null)) as { connections?: ApiConnection[] } | null)
+      : null;
     const route = json.destinations.map(fromDestination);
+    stopIds.current = new Map(json.destinations.map((stop) => [stop.placeKey, stop.id] as const));
     setStops(route);
     setSavedBody(routeBody(route));
+    if (lines?.connections) {
+      const drawn = fromApiConnections(lines.connections, json.destinations);
+      setConnections(drawn);
+      setSavedConnections(connectionsBody(drawn, route));
+    }
   };
 
   const askPipFill = async (stop: RouteStop) => {
     if (!tripId) return;
-    const places = (nearby?.id === stop.id ? nearby.places : []).slice(0, 40).map((place) => ({
-      name: place.name.slice(0, 120),
-      kind: place.kind.slice(0, 40),
-      latitude: place.latitude,
-      longitude: place.longitude,
-    }));
+    const places = (nearby?.id === stop.id ? nearby.places : [])
+      .slice(0, PIP_SPOT_CANDIDATES_MAX)
+      .map((place) => ({
+        name: place.name.slice(0, PIP_SPOT_NAME_MAX_LENGTH),
+        kind: place.kind.slice(0, PIP_SPOT_KIND_MAX_LENGTH),
+        latitude: place.latitude,
+        longitude: place.longitude,
+      }));
     const base = { placeKey: stop.id, proposalId: null, changes: [], picked: [] };
     if (!places.length) return setPipFill({ ...base, state: 'error', error: 'NO_PLACES' });
     // The route must be saved first: Pip reads the stop from the server.
@@ -660,10 +793,38 @@ export function WorldMapBoard({
   const removeStop = (id: string) => {
     const stop = stops.find((candidate) => candidate.id === id);
     if (!stop) return;
+    // A connection goes with its stop, in the same step: Undo brings both back.
+    const linked = liveConnections(connections, stops).filter(
+      (connection) => connection.from === id || connection.to === id,
+    ).length;
     commit(stops.filter((candidate) => candidate.id !== id));
+    setConnections((current) =>
+      current.filter((connection) => connection.from !== id && connection.to !== id),
+    );
     if (selected === id) setSelected(null);
     if (card?.id === id) setCard(null);
-    flash(t('removed', { place: stop.name }), true);
+    flash(
+      linked
+        ? t('connections.removedWithStop', { place: stop.name, count: linked })
+        : t('removed', { place: stop.name }),
+      true,
+    );
+  };
+
+  const addConnection = (connection: BoardConnection) => {
+    commitConnections((current) => [...current, connection]);
+    const name = (stopId: string) => stops.find((stop) => stop.id === stopId)?.name ?? '';
+    flash(t('connections.added', { from: name(connection.from), to: name(connection.to) }), true);
+  };
+  const updateConnection = (index: number, connection: BoardConnection) => {
+    commitConnections((current) =>
+      current.map((existing, at) => (at === index ? connection : existing)),
+    );
+    flash(t('connections.updated'), true);
+  };
+  const removeConnection = (index: number) => {
+    commitConnections((current) => current.filter((_, at) => at !== index));
+    flash(t('connections.removed'), true);
   };
 
   const move = (index: number, to: number) => {
@@ -861,6 +1022,11 @@ export function WorldMapBoard({
     () => stops.map((stop) => ({ ...stop, label: stop.name, counts: kitCounts(stop) })),
     [stops],
   );
+  const live = useMemo(() => liveConnections(connections, stops), [connections, stops]);
+  const mapConnections: MapConnection[] = useMemo(() => {
+    const bows = connectionBows(live);
+    return live.map((connection, index) => ({ ...connection, bow: bows[index]! }));
+  }, [live]);
   const petalNames = useMemo(
     () =>
       Object.fromEntries(KIT_TABS.map((tab) => [tab, t(`card.tabs.${tab}`)])) as Record<
@@ -907,6 +1073,7 @@ export function WorldMapBoard({
         pencilled={pipSuggestion?.stops ?? NO_PENCILLED}
         pencilledSpots={pencilledSpots}
         home={home}
+        connections={mapConnections}
         selectedId={selected}
         styleName={styleName}
         locale={locale}
@@ -938,6 +1105,7 @@ export function WorldMapBoard({
               count: names.length,
               names: new Intl.ListFormat(locale, { type: 'conjunction' }).format(names),
             }),
+          connection: (kind) => t(`connections.kinds.${kind}`),
         }}
         onSelect={select}
         onOpenCard={openCard}
@@ -955,7 +1123,7 @@ export function WorldMapBoard({
         }}
       />
 
-      <div className={styles.toolbar}>
+      <div ref={toolbar} className={styles.toolbar}>
         <nav className={styles.crumbs} aria-label={t('crumbs')}>
           <button type="button" onClick={() => (select(null), controller.current?.fitWorld())}>
             {t('world')}
@@ -1411,6 +1579,15 @@ export function WorldMapBoard({
                 </select>
               </div>
             ) : null}
+            <ConnectionsBlock
+              key={active.id}
+              stop={active}
+              stops={stops}
+              connections={connections}
+              onAdd={addConnection}
+              onUpdate={updateConnection}
+              onRemove={removeConnection}
+            />
             <div className={styles.block}>
               <button
                 type="button"
@@ -1568,8 +1745,17 @@ export function WorldMapBoard({
               </button>
             ) : null}
             {stops.length ? null : <p className={styles.muted}>{t('addHint')}</p>}
+            <ConnectionsSummary stops={stops} connections={live} onOpen={select} />
             {stops.length ? (
-              <button type="button" className={styles.clear} onClick={() => commit([])}>
+              <button
+                type="button"
+                className={styles.clear}
+                onClick={() => {
+                  // The connections go with the stops, in the same step.
+                  commit([]);
+                  setConnections([]);
+                }}
+              >
                 {t('clearRoute')}
               </button>
             ) : null}

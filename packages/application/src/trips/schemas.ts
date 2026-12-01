@@ -5,6 +5,7 @@ import {
   TRIP_VISIBILITIES,
 } from '@globetrot/domain';
 import { z } from 'zod';
+import { stampsEarnedSchema } from '../checklists/schemas';
 import type { TripRecord } from '../ports';
 
 /** 1 to 120 characters after trimming. Whitespace-only titles are rejected (`too_small`). */
@@ -92,3 +93,11 @@ export function toTripView(record: TripRecord, role: TripView['role'] = 'owner')
     role,
   };
 }
+
+/**
+ * A trip made with stops (from an example, a suggested plan or a copied route), with the readiness stamps making it
+ * earned (`dest`, `route`, `budget`…). Empty on a replay of the same request, so they are celebrated once.
+ */
+export const tripCreatedSchema = tripSchema.extend({
+  stampsEarned: stampsEarnedSchema.default([]),
+});

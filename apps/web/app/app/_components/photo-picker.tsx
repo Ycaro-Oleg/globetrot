@@ -1,5 +1,6 @@
 'use client';
 
+import { MEDIA_ALT_MAX } from '@globetrot/domain';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { ACCEPTED_TYPES, mediaUrl, uploadPhoto, type UploadError } from '../../../lib/upload';
@@ -103,7 +104,7 @@ export function PhotoPicker({
               <input
                 id={`${id}-alt-${index}`}
                 value={photo.alt}
-                maxLength={200}
+                maxLength={MEDIA_ALT_MAX}
                 placeholder={t('altPlaceholder')}
                 onChange={(event) =>
                   onChange(

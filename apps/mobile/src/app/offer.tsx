@@ -1,7 +1,7 @@
 /**
  * The offer after the onboarding: Globetrot is free, Explorer is highlighted with the yearly plan chosen and a
  * 7-day free trial; Voyager is one tap below. The terms under the button say the price after the trial, that it
- * renews and how to cancel (store rules). With store billing on (ADR-0041) the trial button opens the store's
+ * renews and how to cancel (store rules). With store billing on (ADR-0042) the trial button opens the store's
  * purchase sheet and the price is the store's own; before there is an account the choice is kept and the sheet opens
  * right after sign-up. Without store billing (no RevenueCat keys yet) the button says so and continues: the
  * account's free week has everything unlocked.

@@ -62,6 +62,7 @@ export { milesSchema_ as milesViewSchema } from './miles/operations';
 export {
   confirmInterestResultSchema,
   createInterestList,
+  interestOriginSchema,
   interestTokenFields,
   joinInterestFields,
   joinInterestResultSchema,
@@ -177,6 +178,7 @@ import {
   createListVisas,
   createReplaceDestinations,
 } from './destinations/operations';
+import { createListConnections, createReplaceConnections } from './connections/operations';
 import {
   createAddComment,
   createCopyRoute,
@@ -236,6 +238,7 @@ export type {
   BillingReader,
   BillingWriter,
   CheckoutItem,
+  PaymentIssueKind,
   PaymentsPort,
   ShareReader,
   ShareWriter,
@@ -266,9 +269,13 @@ export type {
   AuditLog,
   AuditMetadata,
   Clock,
+  ConnectionReader,
+  ConnectionRecord,
+  ConnectionWriter,
   DestinationReader,
   DestinationRecord,
   DestinationWriter,
+  NewConnection,
   ExpensePatch,
   ExpenseReader,
   ExpenseRecord,
@@ -315,12 +322,15 @@ export {
   tripIdSchema,
   tripSchema,
   updateTripBodySchema,
+  tripCreatedSchema,
   type TripView,
 } from './trips/schemas';
 export { idempotencyKeySchema } from './trips/operations';
 
 export {
+  budgetChangeSchema,
   budgetSchema,
+  expenseChangeSchema,
   expenseCreateFields,
   expenseFields,
   expenseListSchema,
@@ -354,6 +364,7 @@ export {
   CHECKLIST_MAX_ITEMS,
   checklistItemSchema,
   checklistSchema,
+  stampsEarnedSchema,
   updateChecklistItemFields,
   type ChecklistItemView,
   type ChecklistView,
@@ -363,6 +374,7 @@ export {
   addDayPlaceFields,
   DAY_PLACES_MAX,
   dayPlaceSchema,
+  dayPlanChangeSchema,
   dayPlanSchema,
   moveDayPlaceFields,
   type DayPlaceView,
@@ -382,6 +394,14 @@ export {
   type DestinationView,
   type VisaView,
 } from './destinations/schemas';
+
+export {
+  connectionFields,
+  connectionListSchema,
+  connectionSchema,
+  replaceConnectionsBody,
+  type ConnectionView,
+} from './connections/schemas';
 
 export {
   countrySchema,
@@ -442,6 +462,7 @@ export {
   askPipFields,
   pipChangeSchema,
   proposalListSchema,
+  proposalDecisionSchema,
   proposalSchema,
   type PipChange,
   type ProposalView,
@@ -486,6 +507,8 @@ export function createApplication(ports: Ports) {
     deleteExpense: createDeleteExpense(ports),
     updateSavings: createUpdateSavings(ports),
     replaceDestinations: createReplaceDestinations(ports),
+    listConnections: createListConnections(ports),
+    replaceConnections: createReplaceConnections(ports),
     listVisas: createListVisas(ports),
     getPreferences: createGetPreferences(ports),
     updatePreferences: createUpdatePreferences(ports),

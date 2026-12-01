@@ -1,5 +1,5 @@
 {
-  "id": "c5c300a6-0408-4186-95d5-b367f72af88d",
+  "id": "0ce54865-1119-4dad-8b8b-0a7ab20145d1",
   "prevId": "c8cb980d-5350-43dc-98b1-d7ae7950de65",
   "version": "7",
   "dialect": "postgresql",
@@ -3619,7 +3619,7 @@
       "checkConstraints": {
         "credit_ledger_reason_valid": {
           "name": "credit_ledger_reason_valid",
-          "value": "\"credit_ledger\".\"reason\" in ('top-up', 'pip', 'grant')"
+          "value": "\"credit_ledger\".\"reason\" in ('top-up', 'pip', 'grant', 'refund')"
         },
         "credit_ledger_delta_nonzero": {
           "name": "credit_ledger_delta_nonzero",
@@ -3735,7 +3735,80 @@
       "checkConstraints": {
         "pass_credit_reason_valid": {
           "name": "pass_credit_reason_valid",
-          "value": "\"pass_credit\".\"reason\" in ('referral', 'purchase')"
+          "value": "\"pass_credit\".\"reason\" in ('referral')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.payment_issue": {
+      "name": "payment_issue",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payment_ref": {
+          "name": "payment_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_event_id": {
+          "name": "provider_event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "payment_issue_created_at_idx": {
+          "name": "payment_issue_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "payment_issue_provider_event_id_unique": {
+          "name": "payment_issue_provider_event_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "provider_event_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "payment_issue_kind_valid": {
+          "name": "payment_issue_kind_valid",
+          "value": "\"payment_issue\".\"kind\" in ('refund', 'partial-refund', 'dispute')"
         }
       },
       "isRLSEnabled": false
@@ -3911,13 +3984,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "provider": {
-          "name": "provider",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'stripe'"
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -3954,10 +4020,6 @@
       },
       "policies": {},
       "checkConstraints": {
-        "subscription_provider_valid": {
-          "name": "subscription_provider_valid",
-          "value": "\"subscription\".\"provider\" in ('stripe', 'app_store', 'play_store')"
-        },
         "subscription_plan_valid": {
           "name": "subscription_plan_valid",
           "value": "\"subscription\".\"plan\" in ('explorer', 'voyager')"
@@ -4012,6 +4074,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

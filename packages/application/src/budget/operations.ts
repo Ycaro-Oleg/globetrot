@@ -1,37 +1,37 @@
 import {
-  add,
   convert,
   EXPENSE_CATEGORIES,
   EXPENSE_STATUSES,
   exchangeRate,
   fromDecimal,
-  guessRemainder,
   money,
   MoneyError,
   savingsPlan,
   subtract,
   toDecimalString,
   tripTotals,
-  zero,
   toLocalDate,
   type ExpenseCategory,
   type ExpenseStatus,
   type Money,
-  type TripPlan,
 } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
+import { stampsEarnedSchema } from '../checklists/schemas';
+import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type { ExpenseRecord, Ports, SavingsRecord, TripRecord } from '../ports';
 import { loadTripFor } from '../trips/operations';
 import { tripIdSchema } from '../trips/schemas';
+import { guessOf, planOf } from './plan';
 import {
+  budgetChangeSchema,
   budgetSchema,
+  expenseChangeSchema,
   expenseCreateFields,
   expenseFields,
   expenseListSchema,
-  expenseSchema,
   savingsFields,
   type ExpenseView,
 } from './schemas';
@@ -66,6 +66,7 @@ export function toExpenseView(record: ExpenseRecord, tripCurrency: string): Expe
         : { rate: record.fxRate, source: record.fxSource, asOf: record.fxAsOf },
     guess: record.guess,
     paidBy: record.paidBy,
+    destinationId: record.destinationId,
     createdAt: record.createdAt.toISOString(),
   };
 }
@@ -81,18 +82,17 @@ async function checkedPayer(
   invalid('paidBy', 'Choose someone on this trip');
 }
 
-/**
- * The trip's rough guess and what it still counts for: the guess minus every other cost, never below zero
- * (business rules, "the first trip"). Null without a guess.
- */
-function guessOf(expenses: readonly ExpenseRecord[], currency: string) {
-  const record = expenses.find((expense) => expense.guess);
-  if (!record) return null;
-  const others = expenses
-    .filter((expense) => !expense.guess)
-    .reduce((sum, expense) => add(sum, money(expense.tripAmountMinor, currency)), zero(currency));
-  const amount = money(record.tripAmountMinor, currency);
-  return { record, amount, counted: guessRemainder(amount, others) };
+/** A cost's stop must be one of the trip's stops; null puts it on the whole trip, undefined keeps it. */
+async function checkedStop(
+  destinations: Pick<Ports['destinations'], 'listByTrip'>,
+  trip: TripRecord,
+  destinationId: string | null | undefined,
+): Promise<string | null | undefined> {
+  if (destinationId === undefined || destinationId === null) return destinationId;
+  if ((await destinations.listByTrip(trip.id)).some((stop) => stop.id === destinationId)) {
+    return destinationId;
+  }
+  invalid('destinationId', 'Choose one of this trip’s stops');
 }
 
 /**
@@ -140,43 +140,6 @@ function priceExpense(fields: z.output<typeof expenseFields>, tripCurrency: stri
     fxAsOf: asOf,
   };
 }
-
-/** The domain's view of a trip. The budget needs only costs and savings; readiness also reads stops and lists. */
-export function planOf(
-  trip: TripRecord,
-  expenses: readonly ExpenseRecord[],
-  savings: SavingsRecord | null,
-  extra: { stops?: TripPlan['stops']; checklist?: TripPlan['checklist'] } = {},
-): TripPlan {
-  const guess = guessOf(expenses, trip.currency);
-  return {
-    currency: toCurrency(trip.currency),
-    startDate: trip.startDate === null ? null : toLocalDate(trip.startDate),
-    stops: extra.stops ?? [],
-    // Totals count the rough guess only for what the real costs have not covered yet.
-    expenses: expenses.flatMap((record) => {
-      const amount = record.guess
-        ? (guess?.counted ?? zero(trip.currency))
-        : money(record.tripAmountMinor, trip.currency);
-      if (amount.amountMinor === 0n) return [];
-      return [
-        {
-          id: record.id,
-          category: record.category as ExpenseCategory,
-          stopId: null,
-          status: record.status as ExpenseStatus,
-          amount,
-        },
-      ];
-    }),
-    checklist: extra.checklist ?? [],
-    savings: {
-      saved: money(savings?.savedMinor ?? 0n, trip.currency),
-      monthly: money(savings?.monthlyMinor ?? 0n, trip.currency),
-    },
-  };
-}
-const toCurrency = (code: string) => zero(code).currency;
 
 /** The budget of a trip: totals, and "can I afford it, and when?" from the savings plan rule. */
 export function budgetOf(
@@ -261,13 +224,15 @@ export function createCreateExpense(deps: Writes) {
     name: 'createExpense',
     kind: 'command',
     input: expenseCreateFields.extend({ tripId: tripIdSchema }),
-    output: expenseSchema,
+    output: expenseChangeSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
+        await recordStampsBefore(tx, trip, now);
         const priced = priceExpense(input, trip.currency, now);
         const paidBy = await checkedPayer(tx.trips, trip, input.paidBy);
+        const destinationId = await checkedStop(tx.destinations, trip, input.destinationId);
         const guess = input.guess === true;
         if (guess && (await tx.expenses.listByTrip(trip.id)).some((expense) => expense.guess)) {
           invalid('guess', 'This trip already has a rough guess');
@@ -281,6 +246,7 @@ export function createCreateExpense(deps: Writes) {
           currency: input.currency,
           guess,
           paidBy: paidBy ?? null,
+          destinationId: destinationId ?? null,
           createdAt: now,
           ...priced,
         });
@@ -294,7 +260,8 @@ export function createCreateExpense(deps: Writes) {
           // The category and the status are fixed words; amounts and descriptions are personal and stay out.
           metadata: { category: input.category, status: input.status },
         });
-        return toExpenseView(record, trip.currency);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
+        return { ...toExpenseView(record, trip.currency), stampsEarned: newlyEarned };
       });
     },
   });
@@ -316,14 +283,16 @@ export function createUpdateExpense(deps: Writes) {
     name: 'updateExpense',
     kind: 'command',
     input: expenseFields.extend({ tripId: tripIdSchema, expenseId: z.uuid() }),
-    output: expenseSchema,
+    output: expenseChangeSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         await loadOwnedExpense(tx, trip.id, input.expenseId);
+        await recordStampsBefore(tx, trip, now);
         const priced = priceExpense(input, trip.currency, now);
         const paidBy = await checkedPayer(tx.trips, trip, input.paidBy);
+        const destinationId = await checkedStop(tx.destinations, trip, input.destinationId);
         const record = await tx.expenses.update(
           input.expenseId,
           {
@@ -332,6 +301,8 @@ export function createUpdateExpense(deps: Writes) {
             description: input.description,
             currency: input.currency,
             ...(paidBy === undefined ? {} : { paidBy }),
+            // Left out, the cost keeps its stop.
+            ...(destinationId === undefined ? {} : { destinationId }),
             ...priced,
           },
           now,
@@ -345,7 +316,8 @@ export function createUpdateExpense(deps: Writes) {
           entityId: trip.id,
           metadata: { category: input.category, status: input.status },
         });
-        return toExpenseView(record, trip.currency);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
+        return { ...toExpenseView(record, trip.currency), stampsEarned: newlyEarned };
       });
     },
   });
@@ -356,12 +328,13 @@ export function createDeleteExpense(deps: Writes) {
     name: 'deleteExpense',
     kind: 'command',
     input: z.object({ tripId: tripIdSchema, expenseId: z.uuid() }),
-    output: z.object({}),
+    output: z.object({ stampsEarned: stampsEarnedSchema }),
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
         await loadOwnedExpense(tx, trip.id, input.expenseId);
+        await recordStampsBefore(tx, trip, now);
         await tx.expenses.delete(input.expenseId);
         await tx.audit.record({
           id: deps.ids.newId(),
@@ -372,7 +345,9 @@ export function createDeleteExpense(deps: Writes) {
           entityId: trip.id,
           metadata: {},
         });
-        return {};
+        // A smaller total can still earn a stamp (10% saved, or all of it); removing a cost never takes one back.
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
+        return { stampsEarned: newlyEarned };
       });
     },
   });
@@ -391,11 +366,12 @@ export function createUpdateSavings(deps: Writes) {
           error: 'Provide at least one field to change',
         },
       ),
-    output: budgetSchema,
+    output: budgetChangeSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
+        await recordStampsBefore(tx, trip, now);
         const savings = await tx.savings.upsert(
           trip.id,
           {
@@ -431,8 +407,9 @@ export function createUpdateSavings(deps: Writes) {
             ].filter(Boolean),
           },
         });
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         const expenses = await tx.expenses.listByTrip(trip.id);
-        return budgetOf(trip, expenses, savings, now);
+        return { ...budgetOf(trip, expenses, savings, now), stampsEarned: newlyEarned };
       });
     },
   });
