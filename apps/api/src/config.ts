@@ -1,4 +1,9 @@
-import type { PriceCurrency } from '@globetrot/domain';
+import {
+  internalAddressRule,
+  parseExcludedEmails,
+  type InternalAddressRule,
+  type PriceCurrency,
+} from '@globetrot/domain';
 import { loadDatabaseConfig } from '@globetrot/db';
 import { RESEND_MAX_PER_SECOND } from '@globetrot/mailer';
 import { storageConfigFromEnv, StorageConfigError, type StorageConfig } from '@globetrot/storage';
@@ -62,6 +67,7 @@ const envSchema = z.object({
   SENTRY_DSN: z.url().optional(),
   EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
   ADMIN_EMAILS: z.string().optional(),
+  METRICS_EXCLUDED_EMAILS: z.string().optional(),
   INTEREST_LIST_DAILY_EMAILS: number(50, 0, 10_000),
   // Read as the web reads it: on only for exactly `true`, so any other value (a typo included) keeps it off.
   FEATURE_INTEREST_LIST: z.string().optional(),
@@ -202,6 +208,11 @@ export interface ApiConfig {
   readonly expoAccessToken: string | null;
   /** Lower-case addresses that may see the internal dashboard (ADR-0031); empty for nobody. */
   readonly adminEmails: readonly string[];
+  /**
+   * Accounts and list entries that never count in the metrics (#202): `ADMIN_EMAILS` plus
+   * `METRICS_EXCLUDED_EMAILS`. The reserved test domains always apply on top.
+   */
+  readonly internalAccounts: InternalAddressRule;
   /**
    * The interest list (ADR-0037). `open`: joining is accepted (`FEATURE_INTEREST_LIST=true`, set with the web's);
    * while closed, `POST /v1/leads` answers 404, and confirm and unsubscribe keep working for emails already sent.
@@ -378,6 +389,18 @@ export function loadApiConfig(
     };
   }
 
+  const adminEmails = (values.ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  // Accounts and list entries that never count in the metrics (#202). The message never quotes the value.
+  const metricsExcluded = parseExcludedEmails(values.METRICS_EXCLUDED_EMAILS);
+  if (!metricsExcluded) {
+    throw new ApiConfigError(
+      'METRICS_EXCLUDED_EMAILS must be comma-separated exact addresses or *@domain',
+    );
+  }
+
   return {
     nodeEnv,
     isProduction,
@@ -419,10 +442,8 @@ export function loadApiConfig(
             local: values.INBOUND_EMAIL_LOCAL,
           }
         : null,
-    adminEmails: (values.ADMIN_EMAILS ?? '')
-      .split(',')
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean),
+    adminEmails,
+    internalAccounts: internalAddressRule(adminEmails, metricsExcluded),
     usingInsecureSecret: secret === INSECURE_DEV_SECRET,
     auth: {
       secret,

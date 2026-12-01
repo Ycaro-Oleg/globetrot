@@ -234,7 +234,7 @@ export function createServices(
         );
       },
     },
-    metrics: createMetricsRepository(db),
+    metrics: createMetricsRepository(db, config.internalAccounts),
   });
   // The interest list (ADR-0037). Links point at the web origin, which proxies `/v1/*` to this API.
   const web = config.auth.baseURL;
@@ -250,7 +250,7 @@ export function createServices(
       unsubscribePage: (token, locale) => `${web}/list/unsubscribe?${query(token)}&lang=${locale}`,
       oneClick: (token) => `${web}/v1/leads/unsubscribe?${query(token)}`,
     },
-    isInternal: (address) => isInternalAddress(address, config.adminEmails),
+    isInternal: (address) => isInternalAddress(address, config.internalAccounts),
     dailyEmailCap: config.interestList.dailyEmails,
     log: (message) => console.info(message),
   });

@@ -29526,6 +29526,689 @@
                         "verifyEmail",
                         "resetPassword"
                       ]
+                    },
+                    "presales": {
+                      "type": "object",
+                      "properties": {
+                        "leads": {
+                          "type": "object",
+                          "properties": {
+                            "last7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "confirmed": {
+                                      "type": "integer"
+                                    },
+                                    "pending": {
+                                      "type": "integer"
+                                    },
+                                    "unsubscribed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "confirmed",
+                                    "pending",
+                                    "unsubscribed"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "confirmed": {
+                                      "type": "integer"
+                                    },
+                                    "pending": {
+                                      "type": "integer"
+                                    },
+                                    "unsubscribed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "confirmed",
+                                    "pending",
+                                    "unsubscribed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            },
+                            "previous7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "confirmed": {
+                                      "type": "integer"
+                                    },
+                                    "pending": {
+                                      "type": "integer"
+                                    },
+                                    "unsubscribed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "confirmed",
+                                    "pending",
+                                    "unsubscribed"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "confirmed": {
+                                      "type": "integer"
+                                    },
+                                    "pending": {
+                                      "type": "integer"
+                                    },
+                                    "unsubscribed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "confirmed",
+                                    "pending",
+                                    "unsubscribed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "last7",
+                            "previous7"
+                          ]
+                        },
+                        "signups": {
+                          "type": "object",
+                          "properties": {
+                            "last7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer"
+                                    },
+                                    "confirmed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "confirmed"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer"
+                                    },
+                                    "confirmed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "confirmed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            },
+                            "previous7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer"
+                                    },
+                                    "confirmed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "confirmed"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "total": {
+                                      "type": "integer"
+                                    },
+                                    "confirmed": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "total",
+                                    "confirmed"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "last7",
+                            "previous7"
+                          ]
+                        },
+                        "activation": {
+                          "type": "object",
+                          "properties": {
+                            "last7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "measurable": {
+                                      "type": "integer"
+                                    },
+                                    "activated": {
+                                      "type": "integer"
+                                    },
+                                    "notYetMeasurable": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "measurable",
+                                    "activated",
+                                    "notYetMeasurable"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "measurable": {
+                                      "type": "integer"
+                                    },
+                                    "activated": {
+                                      "type": "integer"
+                                    },
+                                    "notYetMeasurable": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "measurable",
+                                    "activated",
+                                    "notYetMeasurable"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            },
+                            "previous7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "measurable": {
+                                      "type": "integer"
+                                    },
+                                    "activated": {
+                                      "type": "integer"
+                                    },
+                                    "notYetMeasurable": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "measurable",
+                                    "activated",
+                                    "notYetMeasurable"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "measurable": {
+                                      "type": "integer"
+                                    },
+                                    "activated": {
+                                      "type": "integer"
+                                    },
+                                    "notYetMeasurable": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "measurable",
+                                    "activated",
+                                    "notYetMeasurable"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "last7",
+                            "previous7"
+                          ]
+                        },
+                        "planningIntent": {
+                          "type": "object",
+                          "properties": {
+                            "last7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "trips": {
+                                      "type": "integer"
+                                    },
+                                    "withPlan": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "trips",
+                                    "withPlan"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "trips": {
+                                      "type": "integer"
+                                    },
+                                    "withPlan": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "trips",
+                                    "withPlan"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            },
+                            "previous7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "trips": {
+                                      "type": "integer"
+                                    },
+                                    "withPlan": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "trips",
+                                    "withPlan"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "trips": {
+                                      "type": "integer"
+                                    },
+                                    "withPlan": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "trips",
+                                    "withPlan"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "last7",
+                            "previous7"
+                          ]
+                        },
+                        "weekOneReturn": {
+                          "type": "object",
+                          "properties": {
+                            "last7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "cohort": {
+                                      "type": "integer"
+                                    },
+                                    "returned": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "cohort",
+                                    "returned"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "cohort": {
+                                      "type": "integer"
+                                    },
+                                    "returned": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "cohort",
+                                    "returned"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            },
+                            "previous7": {
+                              "type": "object",
+                              "properties": {
+                                "en": {
+                                  "type": "object",
+                                  "properties": {
+                                    "cohort": {
+                                      "type": "integer"
+                                    },
+                                    "returned": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "cohort",
+                                    "returned"
+                                  ]
+                                },
+                                "pt-BR": {
+                                  "type": "object",
+                                  "properties": {
+                                    "cohort": {
+                                      "type": "integer"
+                                    },
+                                    "returned": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "cohort",
+                                    "returned"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "en",
+                                "pt-BR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "last7",
+                            "previous7"
+                          ]
+                        },
+                        "byOrigin": {
+                          "type": "object",
+                          "properties": {
+                            "utmSource": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "last7": {
+                                    "type": "object",
+                                    "properties": {
+                                      "en": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      },
+                                      "pt-BR": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "en",
+                                      "pt-BR"
+                                    ]
+                                  },
+                                  "previous7": {
+                                    "type": "object",
+                                    "properties": {
+                                      "en": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      },
+                                      "pt-BR": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "en",
+                                      "pt-BR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "last7",
+                                  "previous7"
+                                ]
+                              }
+                            },
+                            "referrerDomain": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "last7": {
+                                    "type": "object",
+                                    "properties": {
+                                      "en": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      },
+                                      "pt-BR": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "en",
+                                      "pt-BR"
+                                    ]
+                                  },
+                                  "previous7": {
+                                    "type": "object",
+                                    "properties": {
+                                      "en": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      },
+                                      "pt-BR": {
+                                        "type": "object",
+                                        "properties": {
+                                          "leads": {
+                                            "type": "integer"
+                                          },
+                                          "signups": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "leads",
+                                          "signups"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "en",
+                                      "pt-BR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "last7",
+                                  "previous7"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "utmSource",
+                            "referrerDomain"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "leads",
+                        "signups",
+                        "activation",
+                        "planningIntent",
+                        "weekOneReturn",
+                        "byOrigin"
+                      ]
                     }
                   },
                   "required": [
@@ -29536,7 +30219,8 @@
                     "retention",
                     "money",
                     "paymentIssues",
-                    "emailFailures"
+                    "emailFailures",
+                    "presales"
                   ]
                 }
               }
