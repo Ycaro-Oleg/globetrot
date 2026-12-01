@@ -279,12 +279,15 @@ export interface ExpenseRecord {
   readonly guess: boolean;
   /** Who paid it, on a trip planned together (ADR-0025); null when nobody said. */
   readonly paidBy: string | null;
+  /** The stop it belongs to (a stay in Lisbon), or null for the whole trip. Cleared when the stop leaves the route. */
+  readonly destinationId: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
 
-export type NewExpense = Omit<ExpenseRecord, 'updatedAt' | 'paidBy'> & {
+export type NewExpense = Omit<ExpenseRecord, 'updatedAt' | 'paidBy' | 'destinationId'> & {
   readonly paidBy?: string | null;
+  readonly destinationId?: string | null;
 };
 /** A cost's role (guess or not) is set when it is created and never changed. */
 export type ExpensePatch = Partial<

@@ -14,6 +14,7 @@ export {
   earnedStamps,
   milestones,
   recordStamps,
+  stopsWithoutBed,
   type MilestoneKey,
   type MilestoneState,
   type StampRecord,

@@ -65,7 +65,7 @@ Implemented in #53, #54, #55, #57 and #58. Mechanics: [`../architecture/authenti
 - **Ideas to fill the days:** the itinerary suggests up to 6 places worth a visit near each of the first 6 stops, with a kind of visit and a typical time (45 minutes for a viewpoint, 3 hours for a beach, 8 hours for a day trip or a theme park), leaving out places already on the plan. They come from the places provider (Geoapify, with its credit) when it is configured, otherwise from Globetrot's own short list for the 12 most chosen cities (labelled as such, with "check opening times"). One tap puts an idea in "No day" with its typical time; nothing else is assumed (no prices, hours or bookings).
 - **Next steps:** up to 4, in this priority order:
   1. place the first pin;
-  2. the first stop (with nights) that has no stay expense;
+  2. the first stop (with nights) that has no bed: neither a stay cost on it nor a spot of kind `stay` (see `stays` below);
   3. the number of empty days;
   4. the first unchecked document;
   5. the monthly saving needed. This one appears only when not on time, a departure date exists and departure is still ahead.
@@ -76,7 +76,7 @@ Implemented in #53, #54, #55, #57 and #58. Mechanics: [`../architecture/authenti
 ## Budget
 
 - Every expense has a status: `estimate` (≈), `confirmed` (✓), `paid` (●), `unknown` (?). It is always shown as a glyph plus a word.
-- An expense belongs to the whole trip, a stop, a day or an activity.
+- An expense belongs to the whole trip or to **one stop** (a stay in Lisbon, say). On the Budget screen, "Add expense" offers an optional **Stop** select for every category, with nothing chosen (the whole trip) by default; replacing a cost without saying its stop keeps it. A stop must be one of the trip's stops. When a stop leaves the route, its costs become costs of the whole trip; reordering the route or changing its nights keeps them on their stop. A day or an activity as a cost's place comes later. _Decided by the agent on 2026-12-01 under the owner's standing authority, for the owner's review._
 - Categories (domain keys): `flights`, `stay`, `local_transport`, `intercity_transport`, `food`, `experiences`, `insurance`, `documents`, `taxes`, `shopping`, `buffer`, `other`. Custom categories come later.
 - Totals are computed by category, by status, by stop and for the whole trip, always in the trip currency. Expenses must be converted before totals are derived.
 - Estimates are labelled as typical ranges, never quotes: the Budget screen says "≈ Estimates are typical ranges."
@@ -105,7 +105,7 @@ Nine per trip, each recorded once with a date when it first becomes true:
 3. `budget`: at least 1 expense.
 4. `saved`: saved at least 10% of the total, and total > 0. This replaces the prototype's fixed "R$ 1,000" and is currency-neutral.
 5. `docs`: there is at least one document item, and all are done.
-6. `stays`: at least one planned stop has nights > 0, and every such stop has a stay expense. Day trips never need a bed.
+6. `stays`: at least one planned stop has nights > 0, and every such stop has **a bed**: a `stay`-category expense on that stop, **or** a spot of kind `stay` on that stop (where the person sleeps). Day trips never need a bed. A stay cost for the whole trip is no bed for any stop. While the stamp is missing, the screens name the first stop without a bed ("Add where you sleep in Lisbon"). _Amended by the agent on 2026-12-01 under the owner's standing authority, for the owner's review: before, only a stay expense counted, and since costs had no stop no trip could earn `stays` (nor `ready`)._
 7. `itin`: the trip has at least one day, and every day has at least 1 scheduled place.
 8. `check`: the checklist is not empty, and every item is done.
 9. `ready`: all of the above, and `left = 0`.
@@ -117,11 +117,11 @@ Stamps are recorded once, with the date they were first earned, and are **never 
 - **Undoing a Pip proposal** puts the plan back, not the stamps: one that applying earned stays.
 - **A change also records what the trip met just before it**, with the change's day. So a trip that met a condition before stamps were recorded this way keeps that stamp even when its first change breaks the condition; such a stamp is not celebrated, since the change did not earn it. Until that first change it shows as earned while the condition holds, without a date.
 
-Newly earned stamps, in display order, drive the celebration queue. A stamp is celebrated **only the first time** the trip earns it: unticking and ticking an item again shows no second celebration.
+Newly earned stamps, in display order, drive the celebration queue. A stamp is celebrated **only the first time** the trip earns it: unticking and ticking an item again shows no second celebration. **The celebration follows the stamp, not the screen** (2026-12-01): a change on the lists, the budget (a cost, its removal or its undo, the savings), the itinerary (moving a place onto a day), the map (the route, a stop's spots) or in Pip (applying or undoing a proposal) answers the stamps it earned for the first time (`stampsEarned`, `firstTime` on the lists), and the same celebration shows over the screen: the stamp drops in (it simply appears with reduced motion), one stamp after another when a change earned several, with Continue, Share my trip and See passport. Not yet celebrated where they are earned: the weekly check-in (Today), a trip made with stops (onboarding, a suggested plan, an example, a copied route) and bookings forwarded by email; those stamps are still recorded and show on the visa page.
 
 Financial readiness never implies travel readiness. Documents, reservations and entry rules are separate items.
 
-Implementation: `packages/domain/src/trip/` (`tripDays`, `emptyDays`, `tripTotals`, `savingsPlan`, `milestones`, `recordStamps`, `earnedStamps`, `journeyStage`, `nextSteps`). It is tested against the prototype's Japan demo board in `__fixtures__/japan-demo.ts`. The application records and reads stamps in `packages/application/src/checklists/stamps.ts` (`recordNewStamps`, `readinessOf`).
+Implementation: `packages/domain/src/trip/` (`tripDays`, `emptyDays`, `tripTotals`, `savingsPlan`, `milestones`, `stopsWithoutBed`, `recordStamps`, `earnedStamps`, `journeyStage`, `nextSteps`). It is tested against the prototype's Japan demo board in `__fixtures__/japan-demo.ts`. The application records and reads stamps in `packages/application/src/checklists/stamps.ts` (`recordNewStamps`, `readinessOf`).
 
 ## Passport
 

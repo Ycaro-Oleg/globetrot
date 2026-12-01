@@ -1,6 +1,7 @@
 import {
   milestones,
   recordStamps,
+  stopsWithoutBed,
   toLocalDate,
   tripDays,
   type ChecklistGroup,
@@ -23,6 +24,8 @@ export interface TripReadiness {
   readonly current: MilestoneState;
   /** The stamps on record, each with the day it was first earned. */
   readonly stamps: StampRecord;
+  /** The stops with nights that have no bed yet (neither a stay cost on them nor a stay spot), in route order. */
+  readonly bedsMissing: string[];
 }
 
 const localDay = (now: Date): LocalDate => toLocalDate(now.toISOString().slice(0, 10));
@@ -46,6 +49,8 @@ export async function readinessOf(
     id: d.id,
     nights: d.nights,
     state: 'planned' as const,
+    // A spot of kind `stay` is where the person sleeps: a bed for the `stays` stamp, like a stay cost on the stop.
+    staySpot: d.spots.some((spot) => spot.kind === 'stay'),
   }));
   const days = tripDays({ startDate: null, stops: route.map((stop) => ({ ...stop, places: [] })) });
   const stops: TripStop[] = route.map((stop) => ({
@@ -65,6 +70,7 @@ export async function readinessOf(
   return {
     items,
     current: milestones(plan, localDay(now)),
+    bedsMissing: stopsWithoutBed(plan).map((stop) => stop.id),
     stamps: Object.fromEntries(
       recorded.map((stamp) => [stamp.milestone, toLocalDate(stamp.earnedOn)]),
     ),

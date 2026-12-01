@@ -60,7 +60,7 @@ export async function decide(
   proposalId: string,
   action: 'apply' | 'discard' | 'undo',
   include: number[] = [],
-): Promise<ProposalData | null> {
+): Promise<(ProposalData & { readonly stampsEarned?: readonly string[] }) | null> {
   const client = await apiClient();
   if (!client) return null;
   const path = { params: { path: { proposalId } } };

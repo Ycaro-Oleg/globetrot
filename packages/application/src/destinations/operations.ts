@@ -118,10 +118,11 @@ export function createReplaceDestinations(deps: Pick<Ports, 'unitOfWork' | 'cloc
           });
         }
         // The route earns readiness stamps (a destination, a route); a stop removed later never takes one back.
-        await recordNewStamps(tx, trip, now);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         return {
           destinations: records.map(toDestinationView),
           stampedVisas: stamped.map(toVisaView),
+          stampsEarned: newlyEarned,
         };
       });
     },

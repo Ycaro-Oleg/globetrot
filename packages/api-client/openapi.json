@@ -5410,11 +5410,30 @@
                           "stampedAt"
                         ]
                       }
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
                     "destinations",
-                    "stampedVisas"
+                    "stampedVisas",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -6400,6 +6419,12 @@
                               "null"
                             ]
                           },
+                          "destinationId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -6415,6 +6440,7 @@
                           "fx",
                           "guess",
                           "paidBy",
+                          "destinationId",
                           "createdAt"
                         ]
                       }
@@ -6707,6 +6733,14 @@
                     "maxLength": 64,
                     "description": "On a trip planned together, who paid it: the owner’s or a member’s user id (ADR-0025). Null clears it."
                   },
+                  "destinationId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "The stop the cost belongs to (one of the trip’s stops), or null for the whole trip. Left out on a replace, the cost keeps its stop. A `stay` cost on a stop gives that stop a bed for the `stays` stamp."
+                  },
                   "guess": {
                     "type": "boolean",
                     "description": "True for the rough guess of the whole trip (at most one per trip). It counts minus every other cost, never below zero, so real costs replace it instead of adding on top."
@@ -6725,7 +6759,7 @@
         },
         "responses": {
           "201": {
-            "description": "The cost.",
+            "description": "The cost, with the readiness stamps adding it earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6829,9 +6863,33 @@
                         "null"
                       ]
                     },
+                    "destinationId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -6844,7 +6902,9 @@
                     "fx",
                     "guess",
                     "paidBy",
-                    "createdAt"
+                    "destinationId",
+                    "createdAt",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -7139,6 +7199,14 @@
                     "minLength": 1,
                     "maxLength": 64,
                     "description": "On a trip planned together, who paid it: the owner’s or a member’s user id (ADR-0025). Null clears it."
+                  },
+                  "destinationId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid",
+                    "description": "The stop the cost belongs to (one of the trip’s stops), or null for the whole trip. Left out on a replace, the cost keeps its stop. A `stay` cost on a stop gives that stop a bed for the `stays` stamp."
                   }
                 },
                 "required": [
@@ -7154,7 +7222,7 @@
         },
         "responses": {
           "200": {
-            "description": "The cost.",
+            "description": "The cost, with the readiness stamps the change earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7258,9 +7326,33 @@
                         "null"
                       ]
                     },
+                    "destinationId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -7273,7 +7365,9 @@
                     "fx",
                     "guess",
                     "paidBy",
-                    "createdAt"
+                    "destinationId",
+                    "createdAt",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -7490,12 +7584,34 @@
         ],
         "responses": {
           "200": {
-            "description": "Removed.",
+            "description": "Removed, with the readiness stamps the removal earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": {}
+                  "properties": {
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
+                    }
+                  },
+                  "required": [
+                    "stampsEarned"
+                  ]
                 }
               }
             }
@@ -7738,7 +7854,7 @@
         },
         "responses": {
           "200": {
-            "description": "The budget.",
+            "description": "The budget, with the readiness stamps the change earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8069,6 +8185,24 @@
                         "ceiling",
                         "ceilingSlack"
                       ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -8077,7 +8211,8 @@
                     "guess",
                     "byCategory",
                     "byStatus",
-                    "savings"
+                    "savings",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -8445,13 +8580,22 @@
                           "ready"
                         ]
                       }
+                    },
+                    "bedsMissing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "description": "The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear."
                     }
                   },
                   "required": [
                     "items",
                     "readiness",
                     "earnedOn",
-                    "firstTime"
+                    "firstTime",
+                    "bedsMissing"
                   ]
                 }
               }
@@ -8862,13 +9006,22 @@
                           "ready"
                         ]
                       }
+                    },
+                    "bedsMissing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "description": "The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear."
                     }
                   },
                   "required": [
                     "items",
                     "readiness",
                     "earnedOn",
-                    "firstTime"
+                    "firstTime",
+                    "bedsMissing"
                   ]
                 }
               }
@@ -9265,13 +9418,22 @@
                           "ready"
                         ]
                       }
+                    },
+                    "bedsMissing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "description": "The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear."
                     }
                   },
                   "required": [
                     "items",
                     "readiness",
                     "earnedOn",
-                    "firstTime"
+                    "firstTime",
+                    "bedsMissing"
                   ]
                 }
               }
@@ -9645,13 +9807,22 @@
                           "ready"
                         ]
                       }
+                    },
+                    "bedsMissing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "description": "The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear."
                     }
                   },
                   "required": [
                     "items",
                     "readiness",
                     "earnedOn",
-                    "firstTime"
+                    "firstTime",
+                    "bedsMissing"
                   ]
                 }
               }
@@ -10742,7 +10913,7 @@
         },
         "responses": {
           "200": {
-            "description": "The trip’s places to see, in trip order, each on a day or on \"No day\".",
+            "description": "The trip’s places to see, in trip order, each on a day or on \"No day\". With the readiness stamps the move earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10785,10 +10956,29 @@
                           "day"
                         ]
                       }
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
-                    "places"
+                    "places",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -25501,7 +25691,7 @@
         },
         "responses": {
           "200": {
-            "description": "The proposal as the person sees it.",
+            "description": "The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25895,6 +26085,24 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -25908,7 +26116,8 @@
                     "applied",
                     "undoable",
                     "createdAt",
-                    "decidedAt"
+                    "decidedAt",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -26117,7 +26326,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The proposal as the person sees it.",
+            "description": "The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26511,6 +26720,24 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -26524,7 +26751,8 @@
                     "applied",
                     "undoable",
                     "createdAt",
-                    "decidedAt"
+                    "decidedAt",
+                    "stampsEarned"
                   ]
                 }
               }
@@ -26733,7 +26961,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The proposal as the person sees it.",
+            "description": "The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -27127,6 +27355,24 @@
                         "null"
                       ],
                       "format": "date-time"
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -27140,7 +27386,8 @@
                     "applied",
                     "undoable",
                     "createdAt",
-                    "decidedAt"
+                    "decidedAt",
+                    "stampsEarned"
                   ]
                 }
               }

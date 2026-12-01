@@ -7,6 +7,7 @@ import {
   SPOT_KINDS,
 } from '@globetrot/domain';
 import { z } from 'zod';
+import { stampsEarnedSchema } from '../checklists/schemas';
 
 const reason = z.string().trim().max(240).default('');
 /** "Fill this pin": how many real places the map may offer Pip, and how far from the stop they may be. */
@@ -98,6 +99,12 @@ export const proposalSchema = z.object({
   decidedAt: z.iso.datetime().nullable(),
 });
 export type ProposalView = z.infer<typeof proposalSchema>;
+
+/**
+ * A proposal after the person decided it, with the readiness stamps applying or undoing it earned for the very
+ * first time (always empty for a discard).
+ */
+export const proposalDecisionSchema = proposalSchema.extend({ stampsEarned: stampsEarnedSchema });
 
 export const proposalListSchema = z.object({ proposals: z.array(proposalSchema) });
 

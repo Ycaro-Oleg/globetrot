@@ -53,6 +53,7 @@ import { MAP_STYLES, SWATCHES, type MapStyleName } from './map-styles';
 import { kitCounts, PinCard } from './pin-card';
 import { AskPipLink } from '../_components/ask-pip-link';
 import { openPipDock } from '../_components/pip-dock';
+import { celebrateStamps } from '../_components/stamp-celebration';
 import { VisaOverlay, type StampedVisa } from './visa-overlay';
 import { LegIcon } from './leg-icon';
 import styles from './world-map.module.css';
@@ -455,7 +456,10 @@ export function WorldMapBoard({
           return;
         }
         if (!response.ok) throw new Error('save failed');
-        const saved = (await response.json()) as { stampedVisas?: StampedVisa[] };
+        const saved = (await response.json()) as {
+          stampedVisas?: StampedVisa[];
+          stampsEarned?: string[];
+        };
         setFailed(false);
         setSavedBody(body);
         const stamped = saved.stampedVisas ?? [];
@@ -463,12 +467,14 @@ export function WorldMapBoard({
           setVisited((current) => [...new Set([...current, ...stamped.map((v) => v.countryCode)])]);
           setVisa(stamped[0]!);
         }
+        // A readiness stamp the route earned (a destination, a route, a bed for every night) gets its moment too.
+        celebrateStamps(saved.stampsEarned, { id: tripId, title: tripTitle ?? '' });
       } catch {
         setFailed(true);
       }
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [body, savedBody, tripId, retry]);
+  }, [body, savedBody, tripId, tripTitle, retry]);
 
   // Place search through the API: the provider key stays on the server.
   useEffect(() => {

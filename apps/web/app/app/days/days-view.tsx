@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { PipAvatar } from '../_components/pip-avatar';
 import { StartDateForm } from '../_components/start-date-form';
+import { celebrateStamps } from '../_components/stamp-celebration';
 import { addPlace, movePlace, removePlace, type DayIdea, type DayIdeas } from './actions';
 import { DAY_PLAN_EVENT } from './day-plan-event';
 import {
@@ -284,6 +285,8 @@ function Board({
         return;
       }
       setPlaces(plan.places);
+      // "Every day has a plan" earned by this move gets the same moment as on the lists.
+      celebrateStamps(plan.stampsEarned, { id: tripId, title: tripTitle });
       if (!quiet) {
         setToast({
           text: t('moved', { name: moving.name, target: dayName(day) }),

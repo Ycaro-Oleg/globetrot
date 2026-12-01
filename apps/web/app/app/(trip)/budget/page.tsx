@@ -5,6 +5,7 @@ import { apiInternalUrl } from '../../../../lib/api-proxy';
 import { createServerApiClient, sessionCookieHeader } from '../../../../lib/stored-preferences';
 import {
   fetchBudget,
+  fetchDestinations,
   fetchExpenses,
   fetchTrips,
   SELECTED_TRIP_COOKIE,
@@ -27,7 +28,7 @@ export default async function BudgetPage() {
   const trips = options ? ((await fetchTrips(options)) ?? []) : [];
   const savedId = store.get(SELECTED_TRIP_COOKIE)?.value;
   const trip = trips.find((candidate) => candidate.id === savedId) ?? trips[0] ?? null;
-  const [budget, expenses, group, miles, extras] =
+  const [budget, expenses, group, miles, extras, stops] =
     options && trip
       ? await Promise.all([
           fetchBudget(options, trip.id),
@@ -41,8 +42,9 @@ export default async function BudgetPage() {
             .then((response) => response.data ?? null)
             .catch(() => null),
           loadMoneyExtras(options, trip.id),
+          fetchDestinations(options, trip.id),
         ])
-      : [null, null, null, null, null];
+      : [null, null, null, null, null, null];
 
   return (
     <BudgetView
@@ -54,6 +56,8 @@ export default async function BudgetPage() {
       }
       budget={budget}
       expenses={expenses ?? []}
+      // The stops a cost can belong to, in route order.
+      stops={(stops ?? []).map((stop) => ({ id: stop.id, name: stop.name }))}
       currencies={currencyOptions(locale)}
       // The group's money shows only when someone else plans the trip too.
       group={group && group.people.length > 1 ? group : null}

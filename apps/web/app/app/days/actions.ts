@@ -12,6 +12,8 @@ const apiClient = actionApiClient;
 
 /** Each action answers with the whole plan after the change (or null when it did not work). */
 type Result = DayPlanData | null;
+/** A move also answers the readiness stamps it earned for the first time ("Every day has a plan"). */
+type MoveResult = (DayPlanData & { readonly stampsEarned?: readonly string[] }) | null;
 
 export async function addPlace(
   tripId: string,
@@ -31,7 +33,7 @@ export async function movePlace(
   placeId: string,
   day: number | null,
   beforeId?: string,
-): Promise<Result> {
+): Promise<MoveResult> {
   const client = await apiClient();
   if (!client) return null;
   const { data } = await client.PATCH('/v1/trips/{id}/day-places/{placeId}', {

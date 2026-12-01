@@ -317,7 +317,9 @@ export {
 export { idempotencyKeySchema } from './trips/operations';
 
 export {
+  budgetChangeSchema,
   budgetSchema,
+  expenseChangeSchema,
   expenseCreateFields,
   expenseFields,
   expenseListSchema,
@@ -351,6 +353,7 @@ export {
   CHECKLIST_MAX_ITEMS,
   checklistItemSchema,
   checklistSchema,
+  stampsEarnedSchema,
   updateChecklistItemFields,
   type ChecklistItemView,
   type ChecklistView,
@@ -360,6 +363,7 @@ export {
   addDayPlaceFields,
   DAY_PLACES_MAX,
   dayPlaceSchema,
+  dayPlanChangeSchema,
   dayPlanSchema,
   moveDayPlaceFields,
   type DayPlaceView,
@@ -439,6 +443,7 @@ export {
   askPipFields,
   pipChangeSchema,
   proposalListSchema,
+  proposalDecisionSchema,
   proposalSchema,
   type PipChange,
   type ProposalView,
