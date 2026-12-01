@@ -356,12 +356,17 @@ export function createInterestList(deps: InterestListDependencies) {
           if (!entry) return;
           await tx.suppress(suppressionHash(entry.email), now);
           await tx.remove(entry.id);
+          // The address is gone after this, so the counts (#202) read the language and whether the entry was
+          // internal from here: never the address.
           await tx.audit({
             id: deps.ids.newId(),
             occurredAt: now,
             action: 'interest.unsubscribe',
             entityId: entry.id,
-            metadata: {},
+            metadata: {
+              locale: entry.locale,
+              internal: entry.internal || deps.isInternal(entry.email),
+            },
           });
         });
       }

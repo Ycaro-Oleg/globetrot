@@ -17,3 +17,4 @@ export * from './share';
 export * from './member';
 export * from './interest';
 export * from './push';
+export * from './origin';

@@ -4,6 +4,8 @@
  * can always render something. Passwords only ever travel in the JSON body of these requests.
  */
 
+import type { LeadOrigin } from './leads';
+
 export type AuthFailure =
   | {
       readonly ok: false;
@@ -76,11 +78,19 @@ export function createAuthClient(fetchImpl: FetchLike = (input, init) => fetch(i
     signIn: (input: { email: string; password: string }) =>
       post<{ token?: string | null }>(fetchImpl, '/api/auth/sign-in/email', input),
 
-    /** `data.token` is `null` while the address still has to be verified: no session was opened. */
-    signUp: (input: { name: string; email: string; password: string }, next?: string) =>
+    /**
+     * `data.token` is `null` while the address still has to be verified: no session was opened. `origin` is the
+     * visit's first page and campaign (#202), stored once on the new account; left out when there is none.
+     */
+    signUp: (
+      input: { name: string; email: string; password: string },
+      next?: string,
+      origin?: LeadOrigin,
+    ) =>
       post<{ token?: string | null }>(fetchImpl, '/api/auth/sign-up/email', {
         ...input,
         callbackURL: verifiedPage(next),
+        ...(origin ? { origin } : {}),
       }),
 
     resendVerification: (input: { email: string }, next?: string) =>
@@ -101,11 +111,15 @@ export function createAuthClient(fetchImpl: FetchLike = (input, init) => fetch(i
 
     signOut: () => post(fetchImpl, '/api/auth/sign-out', {}),
 
-    /** Starts the Google flow. `data.url` is where the browser goes next. */
-    signInWithGoogle: (callbackURL: string) =>
+    /**
+     * Starts the Google flow. `data.url` is where the browser goes next. `origin` rides in the flow's state
+     * (`additionalData`) and is stored only if Google's answer creates a new account (#202).
+     */
+    signInWithGoogle: (callbackURL: string, origin?: LeadOrigin) =>
       post<{ url?: string }>(fetchImpl, '/api/auth/sign-in/social', {
         provider: 'google',
         callbackURL,
+        ...(origin ? { additionalData: { origin } } : {}),
       }),
   };
 }
