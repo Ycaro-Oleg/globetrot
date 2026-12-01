@@ -11,6 +11,7 @@ export {
 } from './journey';
 export {
   MILESTONES,
+  earnedStamps,
   milestones,
   recordStamps,
   type MilestoneKey,

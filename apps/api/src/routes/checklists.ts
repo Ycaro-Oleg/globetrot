@@ -25,7 +25,8 @@ const getChecklistRoute = createRoute({
   summary: 'The checklists of a trip and its readiness stamps',
   description:
     'Four groups (documents, money, bookings, packing) in the order the items were added, and the nine readiness ' +
-    'stamps as they stand now. Stamps are computed, not stored: they come and go with what the trip has today.',
+    'stamps. Each stamp is recorded the day the trip first earns it and is never taken back: it stays earned, with ' +
+    'that day, even if its condition no longer holds. Reading records nothing.',
   security,
   request: { params: tripParams },
   responses: {
