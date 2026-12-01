@@ -183,7 +183,9 @@ export async function report(
 
 /** Copies a shared route into a new trip and makes it the current trip. Answers its title, or null. */
 /** Copies a route post into the person's trips (or hands back the copy they already have) and opens it next. */
-export async function copyRoute(postId: string): Promise<{ id: string; title: string } | null> {
+export async function copyRoute(
+  postId: string,
+): Promise<{ id: string; title: string; stampsEarned: readonly string[] } | null> {
   const client = await apiClient();
   if (!client) return null;
   const { data } = await client.POST('/v1/community/posts/{postId}/copy-route', {
@@ -197,7 +199,7 @@ export async function copyRoute(postId: string): Promise<{ id: string; title: st
     path: '/',
     maxAge: 60 * 60 * 24 * 365,
   });
-  return { id: data.id, title: data.title };
+  return { id: data.id, title: data.title, stampsEarned: data.stampsEarned ?? [] };
 }
 
 /** Saves a post's place to the current trip's "No day". */

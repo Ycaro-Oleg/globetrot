@@ -1,5 +1,6 @@
 import {
   checkinStreak,
+  type MilestoneKey,
   fromDecimal,
   isoWeekOf,
   localDateIn,
@@ -13,6 +14,7 @@ import {
   type Money,
 } from '@globetrot/domain';
 import { z } from 'zod';
+import { stampsEarnedSchema } from '../checklists/schemas';
 import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { ValidationError } from '../errors';
 import { defineOperation } from '../operation';
@@ -120,7 +122,7 @@ export function createCheckIn(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids' |
     name: 'checkIn',
     kind: 'command',
     input: z.object({ tripId: tripIdSchema, amount: nonNegativeAmountSchema }),
-    output: z.object({ week: z.string(), amount: moneySchema }),
+    output: z.object({ week: z.string(), amount: moneySchema, stampsEarned: stampsEarnedSchema }),
     async handler(actor, input) {
       const now = deps.clock.now();
       const preferences = await deps.preferences.find(actor.userId);
@@ -146,6 +148,8 @@ export function createCheckIn(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids' |
           createdAt: now,
         });
         const delta = amountMinor - (before ?? 0n);
+        // A check-in on the trip's own savings can earn "10% saved" or "ready"; one on a shared trip never does.
+        let stampsEarned: MilestoneKey[] = [];
         if (await sharedTrip(tx, trip)) {
           const mine = (await tx.members.listMoney(trip.id)).find((e) => e.userId === actor.userId);
           const saved = (mine?.savedMinor ?? 0n) + delta;
@@ -161,7 +165,7 @@ export function createCheckIn(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids' |
           const current = (await tx.savings.find(trip.id))?.savedMinor ?? 0n;
           const saved = current + delta;
           await tx.savings.upsert(trip.id, { savedMinor: saved < 0n ? 0n : saved }, now);
-          await recordNewStamps(tx, trip, now);
+          stampsEarned = (await recordNewStamps(tx, trip, now)).newlyEarned;
         }
         await tx.audit.record({
           id: deps.ids.newId(),
@@ -172,7 +176,7 @@ export function createCheckIn(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids' |
           entityId: trip.id,
           metadata: { week },
         });
-        return { week, amount: view(money(amountMinor, trip.currency)) };
+        return { week, amount: view(money(amountMinor, trip.currency)), stampsEarned };
       });
     },
   });

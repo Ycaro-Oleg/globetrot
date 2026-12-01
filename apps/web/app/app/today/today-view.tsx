@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
 import { track } from '../../../lib/analytics';
+import { celebrateStamps } from '../_components/stamp-celebration';
 import { addPhaseTask, checkIn } from './actions';
 import { NO_PARTNERS, type Partners } from '../../../lib/partners';
 import styles from './today.module.css';
@@ -86,11 +87,13 @@ export function TodayView({
 
   const save = () =>
     startTransition(async () => {
-      const ok = await checkIn(trip.id, amount || '0');
+      const { ok, stampsEarned } = await checkIn(trip.id, amount || '0');
       setStatus(ok ? t('checkedIn') : t('checkInError'));
       if (ok) {
         track('savings_checkin');
         router.refresh();
+        // "First 10% saved" or "Trip ready" earned by this check-in gets the same moment as on the lists.
+        celebrateStamps(stampsEarned, { id: trip.id, title: trip.title });
       }
     });
   const add = (task: string) =>

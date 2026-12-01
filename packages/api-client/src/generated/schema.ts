@@ -2738,7 +2738,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The new trip. */
+            /** @description The new trip, with the readiness stamps making it earned. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -2768,6 +2768,11 @@ export interface operations {
                         updatedAt: string;
                         /** @enum {string} */
                         role: "owner" | "editor" | "viewer";
+                        /**
+                         * @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none.
+                         * @default []
+                         */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -2908,7 +2913,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The new trip. */
+            /** @description The new trip, with the readiness stamps making it earned. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -2938,6 +2943,11 @@ export interface operations {
                         updatedAt: string;
                         /** @enum {string} */
                         role: "owner" | "editor" | "viewer";
+                        /**
+                         * @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none.
+                         * @default []
+                         */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -9172,7 +9182,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The new trip. */
+            /** @description The new trip, with the readiness stamps making it earned. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -9202,6 +9212,11 @@ export interface operations {
                         updatedAt: string;
                         /** @enum {string} */
                         role: "owner" | "editor" | "viewer";
+                        /**
+                         * @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none.
+                         * @default []
+                         */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -14115,6 +14130,8 @@ export interface operations {
                             amount: string;
                             currency: string;
                         };
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };

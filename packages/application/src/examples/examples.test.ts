@@ -96,11 +96,14 @@ describe('example trips', () => {
       idempotencyKey: 'copy-japan-0001',
     });
     expect(first.title).toBe('Japan in two weeks');
+    // The example's stops earn the first stamps, answered once for the screen to celebrate.
+    expect(first.stampsEarned).toEqual(['dest', 'route']);
     const again = await app.createTripFromExample.execute(as(ana), {
       exampleId: 'japan',
       idempotencyKey: 'copy-japan-0001',
     });
     expect(again.id).toBe(first.id);
+    expect(again.stampsEarned).toEqual([]);
     expect((await app.listTrips.execute(as(ana), {})).trips).toHaveLength(1);
     expect(state.audit.filter((e) => e.action === 'trip.create')).toHaveLength(1);
     expect(state.audit[0]?.metadata).toEqual({ fromExample: 'japan' });

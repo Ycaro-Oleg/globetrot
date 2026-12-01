@@ -7,7 +7,7 @@ import { IdempotencyKeyReusedError, NotFoundError } from '../errors';
 import { defineOperation } from '../operation';
 import type { Ports } from '../ports';
 import { idempotencyKeySchema } from '../trips/operations';
-import { createTripFields, toTripView, tripSchema } from '../trips/schemas';
+import { createTripFields, toTripView, tripCreatedSchema } from '../trips/schemas';
 import { EXAMPLE_TRIP_IDS, exampleStopName, findExampleTrip } from './catalog';
 import { SUPPORTED_LOCALES } from '@globetrot/i18n';
 
@@ -32,7 +32,7 @@ export function createCreateTripFromExample(deps: Pick<Ports, 'unitOfWork' | 'cl
     name: 'createTripFromExample',
     kind: 'command',
     input: createTripFromExampleFields.extend({ idempotencyKey: idempotencyKeySchema.optional() }),
-    output: tripSchema,
+    output: tripCreatedSchema,
     async handler(actor, input) {
       const example = findExampleTrip(input.exampleId);
       if (!example) throw new NotFoundError();
@@ -49,7 +49,9 @@ export function createCreateTripFromExample(deps: Pick<Ports, 'unitOfWork' | 'cl
             createdAt: now,
           });
           if (start.state === 'mismatch') throw new IdempotencyKeyReusedError();
-          if (start.state === 'replay') return tripSchema.parse(start.response);
+          if (start.state === 'replay') {
+            return { ...tripCreatedSchema.parse(start.response), stampsEarned: [] };
+          }
         }
         await assertTripRoom(tx, actor, now);
         const trip = await tx.trips.insert({
@@ -83,7 +85,7 @@ export function createCreateTripFromExample(deps: Pick<Ports, 'unitOfWork' | 'cl
           })),
           now,
         );
-        await recordNewStamps(tx, trip, now);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         await tx.audit.record({
           id: deps.ids.newId(),
           occurredAt: now,
@@ -94,7 +96,7 @@ export function createCreateTripFromExample(deps: Pick<Ports, 'unitOfWork' | 'cl
           // Which public example was copied is not personal.
           metadata: { fromExample: example.id },
         });
-        const view = toTripView(trip);
+        const view = { ...toTripView(trip), stampsEarned: newlyEarned };
         if (key !== undefined) await tx.idempotency.complete(actor.userId, key, view);
         return view;
       });

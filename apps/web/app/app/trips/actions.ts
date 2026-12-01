@@ -6,6 +6,11 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { actionApiClient } from '../../../lib/action-client';
 import { queueEvents } from '../../../lib/analytics';
+import {
+  EARNED_STAMPS_COOKIE,
+  EARNED_STAMPS_OPTIONS,
+  earnedStampsValue,
+} from '../../../lib/earned-stamps';
 import { SELECTED_TRIP_COOKIE } from '../../../lib/trips';
 
 const cookieOptions = () => ({
@@ -125,5 +130,8 @@ export async function copyExampleTrip(formData: FormData): Promise<void> {
   });
   if (!data) redirect(`/app/trips?status=${planLimitStatus(error) ?? 'example-error'}`);
   store.set(SELECTED_TRIP_COOKIE, data.id, cookieOptions());
+  // The example's stops earn the first stamps: the board celebrates them when it opens.
+  const earned = earnedStampsValue(data.id, data.stampsEarned ?? []);
+  if (earned) store.set(EARNED_STAMPS_COOKIE, earned, EARNED_STAMPS_OPTIONS);
   redirect('/app/board');
 }
