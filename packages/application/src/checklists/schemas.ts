@@ -35,11 +35,19 @@ export const updateChecklistItemFields = z
 
 export const checklistSchema = z.object({
   items: z.array(checklistItemSchema),
-  /** The nine readiness stamps as they stand now, computed from what the trip has today. */
-  readiness: z.record(z.enum(MILESTONES), z.boolean()),
+  readiness: z.record(z.enum(MILESTONES), z.boolean()).meta({
+    description:
+      'The nine readiness stamps, true once earned. A stamp is never taken back: once recorded it stays true even ' +
+      'when its condition no longer holds (an item unticked, a cost or a stop removed).',
+  }),
+  earnedOn: z.record(z.enum(MILESTONES), z.iso.date().nullable()).meta({
+    description:
+      'The day each stamp was first earned (YYYY-MM-DD), or null while it is not on record (not earned yet, or ' +
+      'met before stamps were recorded and not changed since).',
+  }),
   /**
    * Stamps this change earned for the very first time (recorded now with today's date). Only these are
-   * celebrated: a stamp that comes off and back is not new. Always empty when only reading.
+   * celebrated: a stamp already on record is never new again. Always empty when only reading.
    */
   firstTime: z.array(z.enum(MILESTONES)),
 });

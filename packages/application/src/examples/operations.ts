@@ -2,6 +2,7 @@ import { assertTripRoom } from '../billing/rules';
 import { DEFAULT_CURRENCY, DEFAULT_TRIP_STATUS, DEFAULT_TRIP_VISIBILITY } from '@globetrot/domain';
 import { z } from 'zod';
 import { canonicalJson } from '../canonical-json';
+import { recordNewStamps } from '../checklists/stamps';
 import { IdempotencyKeyReusedError, NotFoundError } from '../errors';
 import { defineOperation } from '../operation';
 import type { Ports } from '../ports';
@@ -82,6 +83,7 @@ export function createCreateTripFromExample(deps: Pick<Ports, 'unitOfWork' | 'cl
           })),
           now,
         );
+        await recordNewStamps(tx, trip, now);
         await tx.audit.record({
           id: deps.ids.newId(),
           occurredAt: now,
