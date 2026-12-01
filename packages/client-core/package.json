@@ -14,5 +14,8 @@
   },
   "devDependencies": {
     "@globetrot/config": "workspace:*"
+  },
+  "dependencies": {
+    "@globetrot/domain": "workspace:*"
   }
 }
