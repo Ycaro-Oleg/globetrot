@@ -1,6 +1,6 @@
 # Spike #4: Managed geocoding evaluation
 
-- Status: Geoapify selected for the MVP adapter by the product owner on 2026-11-08. The adapter is built (#86: `GeocodingPort` with Geoapify for search and reverse lookup; #115: the Days ideas from its Places API). The quality benchmark and the privacy and data-processing review remain open (#4).
+- Status: Geoapify selected for the MVP adapter by the product owner on 2026-11-08. The adapter is built (#86: `GeocodingPort` with Geoapify for search and reverse lookup; #115: the Days ideas from its Places API). #4 was closed on 2026-12-01 with its exit criteria met; the quality benchmark and the privacy and data-processing review (DPA) with Geoapify stay open for the owner ([current state](../../agents/current-state.md#owner-dependent-items)).
 - Checked: 2026-11-07. Recheck prices and terms before implementation.
 - Scope: address and POI search behind GeocodingPort. City search remains the local GeoNames index; public Nominatim is prohibited.
 

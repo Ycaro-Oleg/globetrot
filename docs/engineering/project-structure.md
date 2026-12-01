@@ -31,7 +31,7 @@ packages/
 eslint.config.mjs   One flat ESLint config for the repo, including the architecture boundary rules
 turbo.json          Task graph: build, dev, lint, typecheck, test, test:int. apps/web/turbo.json makes the web build wait for the tokens build and for the web typecheck (they share `.next`), and dev wait for the tokens build; neither waits for the Storybook build of @globetrot/ui
 compose.yaml        Local services (Postgres + PostGIS, S3 storage, Mailpit). See local-development.md
-infra/              Local service init scripts, the services check, the docs check and the destination curation script
+infra/              Local service init scripts, the services check, the docs check, the destination curation script and the client address check for a live domain (check-client-address.mjs)
 ```
 
 ## What is in each app and package
@@ -47,7 +47,7 @@ Where to look, so you can find things without searching. Behaviour is documented
 | `src/config.ts` | The API's reader of the environment ([`configuration.md`](configuration.md)) |
 | `src/auth.ts` | Better Auth: email and password, Google, sessions (cookie, or bearer for the native apps, ADR-0039), verification and reset emails, the sign-up language hook (cookie or `X-Globetrot-Locale`), the email cooldown |
 | `src/app.ts` | The Hono app: Origin check, `/health` and `/ready`, public routes, the session middleware that creates the actor, error handling, the OpenAPI document |
-| `src/routes/*.ts` | One file per area (`trips`, `destinations`, `day-places`, `budget`, `checklists`, `members`, `shares`, `photos`, `places`, `pip`, `billing`, `miles`, `habit`, `community`, `media`, `account`, `leads`, `preferences`, `providers`). Handlers only call one operation |
+| `src/routes/*.ts` | One file per area (`trips`, `destinations`, `connections`, `day-places`, `budget`, `checklists`, `members`, `shares`, `photos`, `places`, `pip`, `billing`, `miles`, `habit`, `community`, `media`, `account`, `leads`, `preferences`, `push`, `providers`). Handlers only call one operation |
 | `src/wire.ts` | Composition root: database, repositories, clock, ids, the mailer, storage, the adapters below, Better Auth |
 | `src/ai.ts`, `src/places.ts`, `src/cities.ts`, `src/photos.ts`, `src/stripe.ts` | Adapters behind application ports: DeepSeek (and the dormant Anthropic backup), Geoapify place search, the GeoNames city index (`src/data/cities.json`, built by `scripts/build-cities.mjs`), Pexels and Wikipedia photos, Stripe |
 | `src/monitoring.ts` | Sends unexpected errors to Sentry when `SENTRY_DSN` is set |
@@ -76,6 +76,7 @@ Where to look, so you can find things without searching. Behaviour is documented
 | `app/_interest-list/`, `app/list/`, `lib/leads.ts` | The interest list (#192): the form on the landing and the public itineraries, `/list/confirm` and `/list/unsubscribe` (the pages the list emails link to, in the email's `lang`), and the client for the public `/v1/leads` routes |
 | `app/page.tsx`, `app/landing*.tsx`, `app/landing.module.css` | The public landing page |
 | `app/_itinerary/`, `app/itineraries/`, `app/roteiros/`, `app/t/[slug]/` | Public pages: the suggested itineraries in each language (ADR-0028) and the shared trip with its social image and story card |
+| `app/_imagery/` | The credited destination photo (#198) used by the public itineraries, Discover and the landing's example trips; the resized copies are in `public/imagery/` |
 | `app/onboarding/` | The first trip in four steps |
 | `app/settings/` | Settings: language and region, appearance, the weekly reminder, your data (export, delete) |
 | `app/app/` | The signed-in area: `layout.tsx` (session check, then the shell), `page.tsx`, `loading.tsx`, `error.tsx`, and `_components/` (the shell: TopBar, trip switcher, account menu, bottom bar, navigation model, Pip's mini chat `pip-dock.tsx`, the money panel `money/`, offline support) |
@@ -88,7 +89,7 @@ Where to look, so you can find things without searching. Behaviour is documented
 | `app/actions.ts` | Server actions: language cookie, appearance, save settings |
 | `i18n/` | next-intl request config (stored language wins, cookie fallback), locale helpers |
 | `lib/` | Helpers, among them `api-proxy`, `app-gate`, `flags` (feature flags), `auth-client` (browser calls to `/api/auth/*`), `auth-errors` (stable codes to messages), `safe-next`, `safe-url`, `current-user`, `stored-preferences`, `trips`, `billing`, `partners`, `offline`, `upload` |
-| `public/` | `fonts/` (self-hosted brand fonts with their OFL licences), `sw.js` (the service worker), `geo/` (the country shapes), `demo/` (example photos) and the halftone world illustrations |
+| `public/` | `fonts/` (self-hosted brand fonts with their OFL licences), `sw.js` (the service worker), `geo/` (the country shapes), `demo/` (example photos), `imagery/` (the destination photos from Wikimedia Commons) and the halftone world illustrations |
 | `instrumentation.ts`, `instrumentation-client.ts` | Sentry on the server and in the browser, each only with its DSN |
 | `scripts/check-auth-pages.mjs` | The real-browser check against a stand-in API (`pnpm --filter @globetrot/web test:a11y`): the account screens, the shell, the trip screens, the landing |
 | `e2e/journey.mjs` | The end-to-end journey against the real API, PostgreSQL and Mailpit (`pnpm --filter @globetrot/web test:e2e`); it starts the servers and then runs `e2e/workspace.mjs` |
@@ -107,6 +108,7 @@ Where to look, so you can find things without searching. Behaviour is documented
 | `ui` | `src/*.tsx` components and stories, `.storybook/`, `scripts/check-a11y.mjs` |
 | `storage` | `src/index.ts`: `storageConfigFromEnv`, the S3 adapter (SigV4 with `aws4fetch`) and an in-memory store for tests |
 | `mailer` | `src/index.ts`: the `EmailPort` over Resend's HTTPS API (paced, a `429` retried) or SMTP (nodemailer); `createEmail` picks one |
+| `push` | `src/index.ts`: `createExpoPush`, the `PushPort` over Expo Push (batches of 100; tokens Expo says are gone come back as invalid) |
 | `config` | `tsconfig/base.json`, `library.json`, `nextjs.json` |
 
 
