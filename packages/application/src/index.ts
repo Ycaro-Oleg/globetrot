@@ -217,6 +217,7 @@ export type {
   BillingReader,
   BillingWriter,
   CheckoutItem,
+  PaymentIssueKind,
   PaymentsPort,
   ShareReader,
   ShareWriter,

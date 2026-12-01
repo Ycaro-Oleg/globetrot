@@ -20,8 +20,8 @@ Status: **built** ([ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credi
 - Plans and prices are data in the domain (see "Prices" below), mapped to Stripe Price IDs in the `STRIPE_PRICE_*` settings. Components never hardcode prices.
 - **Webhooks:**
   - Verified signatures.
-  - Idempotent processing: a subscription event re-reads the subscription from Stripe, and each one-time payment is applied once (its payment reference is unique on the credit ledger and on the trip pass). There is no processed-events table.
-  - Events handled: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`. Refunds and disputes (`charge.refunded` and the like) are not handled yet (#195).
+  - Idempotent processing: a subscription event re-reads the subscription from Stripe, and each one-time payment is applied once (its payment reference is unique on the credit ledger and on the trip pass). Refunds and disputes are recorded once per Stripe event id (`payment_issue`); there is no general processed-events table.
+  - Events handled: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded` and `charge.dispute.created` (#195).
 - **Entitlements** are derived from the subscription state, the free week and trip passes, and checked by the application layer: Pip credits, active-trip limits, people per trip and offline reading. Nothing cosmetic is paid.
 - **Failed payments:** Stripe Smart Retries, a grace period, then a downgrade to the free entitlements. User data is never deleted.
 - Test mode only until the commercial milestone is approved.
@@ -43,6 +43,11 @@ Status: **built** ([ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credi
     - `checkout.session.completed` and `checkout.session.async_payment_succeeded` (Pix clears later): a subscription, a paid top-up (200 or 50 credits) added once per payment intent, or a trip pass granted once per payment intent with its 50 Pip credits.
     - `customer.subscription.*`
     - `invoice.paid` and `invoice.payment_failed`
+    - `charge.refunded` and `charge.dispute.created` (#195, the owner's rule of 2026-11-27), matched to the purchase by the charge's payment intent:
+      - A **full refund** (`refunded` is true, after one refund or several) revokes what that payment bought: the trip pass (`trip_pass.revoked_at`; the row stays, so a repeated checkout event grants nothing again) and the credits it added that are still unspent, as a `refund` line on the ledger (`refund:<payment id>`, at most the balance, so it never goes below zero). An audit event `billing.refund` records the item and the credits removed.
+      - A **partial refund** and a **dispute** change no entitlement (the owner has not decided on partial refunds).
+      - Every one is recorded in `payment_issue` (kind, payment id and Stripe event id; no account, no personal data), once per event. The owner is told on the admin dashboard (`/app/admin/metrics`, "Refunds and disputes": counts for the last 30 days), and a partial refund or a dispute also logs a warning with the event type only (`stripe charge.dispute.created: recorded for the owner, no entitlement changed`), never an id or an amount.
+      - A refund of a payment we granted nothing for (a plan's invoice) is only recorded. Plans follow Stripe's subscription state as above.
   - Everything else answers 200 and is ignored. A failure answers 500, so Stripe retries.
   - An event for an account that no longer exists (deleted, its subscription canceled first) answers 200 and records nothing (`unknown-account`).
 - **Status mapping:**
@@ -65,7 +70,7 @@ Status: **built** ([ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credi
 2. **Customer Portal:** allow cancel, card updates and switching between the plan Prices (four per currency).
 3. **Webhook endpoint:**
    - The URL is `https://<web domain>/v1/webhooks/stripe`.
-   - Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid` and `invoice.payment_failed`.
+   - Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded` and `charge.dispute.created`.
    - Its signing secret goes in `STRIPE_WEBHOOK_SECRET`.
 4. **Secret key:** `STRIPE_SECRET_KEY` (`sk_test_…`). Production accepts `sk_live_…` once you decide to charge.
 5. **Test a purchase:** buy with the test card `4242 4242 4242 4242`, check `/app/plan` shows the plan, then cancel from the portal.
