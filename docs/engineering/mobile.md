@@ -28,6 +28,11 @@ Until store billing lands (#237) the offer's trial button says purchases come in
 - The offer shows the store's price; signed out, the choice is kept and the sheet opens right after sign-up (the funnel returns to `/offer`). Profile shows who charges the plan, "Manage in Google Play" and the credit packs and trip pass.
 - Off until `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` / `_IOS_KEY` are set: the trial button then explains purchases come later. Setup: [`revenuecat.md`](../integrations/revenuecat.md).
 
+## Continue with Google (Android, #237)
+
+- `src/lib/google.ts` and `src/components/google-button.tsx`: on sign-in and sign-up, when the server offers Google and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set. The ID token goes to `/api/auth/sign-in/social`; Google counts as a confirmed email, so the funnel goes on at once.
+- Needs a development or store build (the native module is not in Expo Go) and the Android OAuth client in Google Cloud ([authentication](../architecture/authentication.md#native-apps-bearer-token)).
+
 ## Offline reading (#239, [ADR-0027](../architecture/adr/0027-offline-reading.md))
 
 - `src/lib/offline.ts`: the trip's reads (`trips`, `destinations`, `budget`, `expenses`, `checklist`, `habit`, `me`, `visas`) are kept on the phone with TanStack Query's persister (AsyncStorage), for a week, so the screens open without internet. Writes need a connection.
