@@ -284,7 +284,7 @@
       },
       "s5": {
         "h": "Who else handles it",
-        "p": "Railway hosts the app, the database and the photo storage (a Railway Bucket), in the United States (US East), for as long as we keep the data. Resend sends the account emails and the interest-list emails: it receives your email address and the email's content. Geoapify, for place search, receives the text you search for and the map coordinates involved. DeepSeek, when you ask Pip (optional): the plan of that trip (title, dates, stops, nights, places, checklist labels, cost totals and savings amounts) is sent to draft suggestions; never your name, email or other trips. Stripe, once payments are switched on, receives your email and handles your card; we never see card numbers. Sentry receives technical error reports: the error and its stack trace, with no IP address stored, its default filter for sensitive data on, and no user details. Some of these providers are outside Brazil, so your data may be processed abroad under their data protection terms."
+        "p": "Railway hosts the app, the database and the photo storage (a Railway Bucket), in the United States (US East), for as long as we keep the data. Resend sends the account emails and the interest-list emails: it receives your email address and the email's content. Geoapify, for place search, receives the text you search for and the map coordinates involved. DeepSeek, when you ask Pip (optional): the plan of that trip (title, dates, stops, nights, places, checklist labels, cost totals and savings amounts) is sent to draft suggestions; never your name, email or other trips. Stripe, once payments are switched on, receives your email and handles your card; we never see card numbers. Sentry receives technical error reports: the error and its stack trace, with no IP address stored, its default filter for sensitive data on, and no user details. Some of these providers are outside Brazil, so your data may be processed abroad under their data protection terms. In the phone app, Expo delivers notifications (through Google or Apple): it receives a device token and the text of the notification, and never your name or email. Purchases made in the app go through Google Play or the App Store and RevenueCat, which receive your account's random id, your purchases and your store account's details; we never see your card. The map in the app loads its tiles from Geoapify."
       },
       "s6": {
         "h": "Measurement and cookies",
@@ -304,11 +304,11 @@
       },
       "s10": {
         "h": "How long",
-        "p": "Until you delete it, or until you delete your account. Deleting the account removes your trips, photos, posts, comments, likes, follows, settings, sessions and the origin of your visit. Audit log rows stay, without personal values. Interest-list entries follow the rules above."
+        "p": "Until you delete it, or until you delete your account. Deleting the account removes your trips, photos, posts, comments, likes, follows, settings, sessions and the origin of your visit. Audit log rows stay, without personal values. Interest-list entries follow the rules above. Notification device tokens are deleted when you sign out of the app or turn notifications off. A subscription bought in an app store is not cancelled by deleting the account: cancel it in the store too."
       },
       "s11": {
         "h": "Your rights",
-        "p": "You can download everything in Settings → Your data (JSON, never passwords or tokens) and delete your account there. For anything else (correction, portability, objection, withdrawing consent, questions) write to ycaro.oleg@gmail.com. You can also complain to the ANPD, the Brazilian data protection authority."
+        "p": "You can download everything in Settings → Your data (JSON, never passwords or tokens) and delete your account there. For anything else (correction, portability, objection, withdrawing consent, questions) write to ycaro.oleg@gmail.com. You can also complain to the ANPD, the Brazilian data protection authority. In the app, Settings has the same download and the account deletion; you can also write to ycaro.oleg@gmail.com to have your account deleted."
       },
       "s12": {
         "h": "Children",

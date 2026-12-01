@@ -85,6 +85,10 @@ npx eas-cli update --channel production --message "…"     # JavaScript-only fi
 - Both stores need the published privacy policy (`/privacy`), the data-safety / App Privacy answers and a way to delete the account (Settings in the app, and the web's Settings).
 - `runtimeVersion` follows the native fingerprint, so an update only reaches builds with the same native code.
 
+## Store release
+
+Listings, store forms and the order of a first release: [`store-release.md`](store-release.md).
+
 ## Rules
 
 - No secret in the app: everything in `EXPO_PUBLIC_*` and `/client-config` is public by design.
