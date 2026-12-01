@@ -1,4 +1,8 @@
-import { EXPENSE_CATEGORIES, EXPENSE_STATUSES } from '@globetrot/domain';
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_STATUSES,
+  EXPENSE_DESCRIPTION_MAX_LENGTH,
+} from '@globetrot/domain';
 import { z } from 'zod';
 import { stampsEarnedSchema } from '../checklists/schemas';
 import { currencySchema, dateSchema } from '../trips/schemas';
@@ -19,7 +23,12 @@ export const nonNegativeAmountSchema = decimal.meta({
 });
 
 export const expenseFields = z.object({
-  description: z.string().trim().min(1).max(120).meta({ example: 'Flights to Tokyo' }),
+  description: z
+    .string()
+    .trim()
+    .min(1)
+    .max(EXPENSE_DESCRIPTION_MAX_LENGTH)
+    .meta({ example: 'Flights to Tokyo' }),
   category: z.enum(EXPENSE_CATEGORIES),
   status: z
     .enum(EXPENSE_STATUSES)

@@ -24,6 +24,13 @@ export const PIP_REQUEST_MAX = 500;
 export const PIP_CHANGES_MAX = 12;
 /** How long after applying a proposal it can be undone. */
 export const PIP_UNDO_HOURS = 24;
+/** "Fill this pin": how many real places the map may offer Pip, how far from the stop they may be, and how long
+ * each one's name and kind may be.
+ */
+export const PIP_SPOT_CANDIDATES_MAX = 40;
+export const PIP_SPOT_CANDIDATE_RADIUS_KM = 40;
+export const PIP_SPOT_NAME_MAX_LENGTH = 120;
+export const PIP_SPOT_KIND_MAX_LENGTH = 40;
 
 export interface ProposalState {
   readonly status: ProposalStatus;

@@ -12,6 +12,7 @@ import {
   STOP_SPOTS_MAX,
   type ProposalStatus,
   type SpotKind,
+  PIP_SPOT_CANDIDATE_RADIUS_KM,
 } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
@@ -45,7 +46,6 @@ import { systemPrompt, userPrompt, type PipContext } from './prompt';
 import {
   applyProposalFields,
   askPipFields,
-  PIP_SPOT_CANDIDATE_RADIUS_KM,
   pipChangeSchema,
   proposalListSchema,
   proposalDecisionSchema,

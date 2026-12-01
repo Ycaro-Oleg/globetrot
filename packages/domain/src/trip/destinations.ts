@@ -2,6 +2,9 @@
 export const MAX_DESTINATIONS = 100;
 export const MAX_NIGHTS_PER_DESTINATION = 365;
 export const DESTINATION_NAME_MAX_LENGTH = 200;
+/** The client's stable key for a stop's place, and the place's region (state or province). */
+export const DESTINATION_PLACE_KEY_MAX_LENGTH = 200;
+export const DESTINATION_REGION_MAX_LENGTH = 200;
 export const DESTINATION_NOTE_MAX_LENGTH = 500;
 /** How you travel from a stop to the next one (the leg after it). */
 export const LEG_MODES = ['flight', 'train', 'bus', 'car', 'boat', 'walk', 'other'] as const;

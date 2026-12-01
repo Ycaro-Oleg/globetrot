@@ -13,6 +13,9 @@ import {
   SPOT_KINDS,
   type LegMode,
   type SpotKind,
+  DESTINATION_NAME_MAX_LENGTH,
+  DESTINATION_PLACE_KEY_MAX_LENGTH,
+  DESTINATION_REGION_MAX_LENGTH,
 } from '@globetrot/domain';
 
 export { DEFAULT_SPOT_KIND, SPOT_KINDS, type SpotKind };
@@ -99,10 +102,11 @@ const clip = (text: string, max: number) => text.trim().slice(0, max);
 /** What the API stores for one stop. The last stop has no leg (there is no next stop to reach). */
 export function toDestination(stop: RouteStop, isLast: boolean) {
   return {
-    placeKey: stop.id.slice(0, 200),
-    name: clip(stop.name, 200) || stop.id.slice(0, 200),
+    placeKey: stop.id.slice(0, DESTINATION_PLACE_KEY_MAX_LENGTH),
+    name:
+      clip(stop.name, DESTINATION_NAME_MAX_LENGTH) || stop.id.slice(0, DESTINATION_NAME_MAX_LENGTH),
     countryCode: /^[A-Z]{2}$/.test(stop.countryCode) ? stop.countryCode : null,
-    region: clip(stop.region, 200) || null,
+    region: clip(stop.region, DESTINATION_REGION_MAX_LENGTH) || null,
     latitude: stop.latitude,
     longitude: stop.longitude,
     nights: stop.nights,

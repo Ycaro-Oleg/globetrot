@@ -1,6 +1,6 @@
 'use client';
 
-import { isMotionChoice, isThemeChoice } from '@globetrot/domain';
+import { isMotionChoice, isThemeChoice, HOME_CITY_MAX_LENGTH } from '@globetrot/domain';
 import { Banner, Button, SegmentedControl, SelectField, TextField } from '@globetrot/ui';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -152,7 +152,7 @@ export function SettingsView({
             name="homeCity"
             label={t('homeCity')}
             description={t('homeCityHelp')}
-            maxLength={120}
+            maxLength={HOME_CITY_MAX_LENGTH}
             autoComplete="address-level2"
             defaultValue={values.homeCity ?? ''}
           />
