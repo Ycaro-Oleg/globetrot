@@ -1,6 +1,11 @@
 'use client';
 
-import { CHECKLIST_GROUPS, MILESTONES, type ChecklistGroup } from '@globetrot/domain';
+import {
+  CHECKLIST_GROUPS,
+  MILESTONES,
+  type ChecklistGroup,
+  CHECKLIST_LABEL_MAX_LENGTH,
+} from '@globetrot/domain';
 import { Banner } from '@globetrot/ui';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -276,7 +281,7 @@ function Lists({
                 <form className={styles.addForm} onSubmit={add}>
                   <input
                     value={draft}
-                    maxLength={120}
+                    maxLength={CHECKLIST_LABEL_MAX_LENGTH}
                     autoComplete="off"
                     placeholder={t(`placeholders.${group}`)}
                     aria-label={t('addLabel', { group: name })}

@@ -14,6 +14,7 @@ import {
   type ExpenseStatus,
   type LocalDate,
   type Money,
+  EXPENSE_DESCRIPTION_MAX_LENGTH,
 } from '@globetrot/domain';
 import { formatLocalDate, formatYearMonth, type SupportedLocale } from '@globetrot/i18n';
 import { Banner } from '@globetrot/ui';
@@ -799,7 +800,7 @@ function ExpenseDrawer({
             ref={first}
             id="expense-description"
             value={description}
-            maxLength={120}
+            maxLength={EXPENSE_DESCRIPTION_MAX_LENGTH}
             autoComplete="off"
             placeholder={t('descPlaceholder')}
             onChange={(event) => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { tripCalendar, type TripDay } from '@globetrot/domain';
+import { tripCalendar, type TripDay, DAY_PLACE_NAME_MAX_LENGTH } from '@globetrot/domain';
 import { formatLocalDate, type SupportedLocale } from '@globetrot/i18n';
 import { Banner } from '@globetrot/ui';
 import Link from 'next/link';
@@ -875,7 +875,7 @@ function AddPlaceDialog({
             ref={first}
             id="place-name"
             value={name}
-            maxLength={120}
+            maxLength={DAY_PLACE_NAME_MAX_LENGTH}
             autoComplete="off"
             placeholder={t('fNamePh')}
             onChange={(event) => {

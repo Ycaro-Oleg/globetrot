@@ -6,13 +6,20 @@ import {
   PIP_REQUEST_MAX,
   PROPOSAL_STATUSES,
   SPOT_KINDS,
+  CHECKLIST_LABEL_MAX_LENGTH,
+  DAY_PLACE_MINUTES_MAX,
+  DAY_PLACE_MINUTES_MIN,
+  DAY_PLACE_NAME_MAX_LENGTH,
+  DESTINATION_PLACE_KEY_MAX_LENGTH,
+  EXPENSE_DESCRIPTION_MAX_LENGTH,
+  PIP_SPOT_CANDIDATE_RADIUS_KM,
+  PIP_SPOT_CANDIDATES_MAX,
+  PIP_SPOT_KIND_MAX_LENGTH,
+  PIP_SPOT_NAME_MAX_LENGTH,
 } from '@globetrot/domain';
 import { z } from 'zod';
 
 const reason = z.string().trim().max(240).default('');
-/** "Fill this pin": how many real places the map may offer Pip, and how far from the stop they may be. */
-export const PIP_SPOT_CANDIDATES_MAX = 40;
-export const PIP_SPOT_CANDIDATE_RADIUS_KM = 40;
 const amount = z
   .string()
   .trim()
@@ -49,8 +56,8 @@ export const pipChangeSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('addPlace'),
     stopId: z.string().nullable().default(null),
-    name: z.string().trim().min(1).max(120),
-    minutes: z.number().int().min(15).max(720).default(90),
+    name: z.string().trim().min(1).max(DAY_PLACE_NAME_MAX_LENGTH),
+    minutes: z.number().int().min(DAY_PLACE_MINUTES_MIN).max(DAY_PLACE_MINUTES_MAX).default(90),
     reason,
   }),
   /**
@@ -69,13 +76,13 @@ export const pipChangeSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('addChecklistItem'),
     group: z.enum(CHECKLIST_GROUPS),
-    label: z.string().trim().min(1).max(120),
+    label: z.string().trim().min(1).max(CHECKLIST_LABEL_MAX_LENGTH),
     reason,
   }),
   z.object({
     kind: z.literal('addExpense'),
     category: z.enum(EXPENSE_CATEGORIES),
-    description: z.string().trim().min(1).max(120),
+    description: z.string().trim().min(1).max(EXPENSE_DESCRIPTION_MAX_LENGTH),
     amount,
     reason,
   }),
@@ -104,8 +111,8 @@ export const proposalListSchema = z.object({ proposals: z.array(proposalSchema) 
 
 /** A real place near a stop, from the person's map, that Pip may pick as a spot. */
 const spotCandidate = z.object({
-  name: z.string().trim().min(1).max(120),
-  kind: z.string().trim().max(40).default(''),
+  name: z.string().trim().min(1).max(PIP_SPOT_NAME_MAX_LENGTH),
+  kind: z.string().trim().max(PIP_SPOT_KIND_MAX_LENGTH).default(''),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
 });
@@ -118,7 +125,7 @@ export const askPipFields = z.object({
   spotCandidates: z
     .object({
       /** The stop, by the `placeKey` it was saved with (unique within the trip). */
-      placeKey: z.string().trim().min(1).max(200),
+      placeKey: z.string().trim().min(1).max(DESTINATION_PLACE_KEY_MAX_LENGTH),
       places: z.array(spotCandidate).min(1).max(PIP_SPOT_CANDIDATES_MAX),
     })
     .optional()

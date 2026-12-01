@@ -1,6 +1,12 @@
 'use client';
 
-import { LEG_MODES, type LegMode } from '@globetrot/domain';
+import {
+  LEG_MODES,
+  type LegMode,
+  PIP_SPOT_CANDIDATES_MAX,
+  PIP_SPOT_KIND_MAX_LENGTH,
+  PIP_SPOT_NAME_MAX_LENGTH,
+} from '@globetrot/domain';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import {
@@ -648,12 +654,14 @@ export function WorldMapBoard({
 
   const askPipFill = async (stop: RouteStop) => {
     if (!tripId) return;
-    const places = (nearby?.id === stop.id ? nearby.places : []).slice(0, 40).map((place) => ({
-      name: place.name.slice(0, 120),
-      kind: place.kind.slice(0, 40),
-      latitude: place.latitude,
-      longitude: place.longitude,
-    }));
+    const places = (nearby?.id === stop.id ? nearby.places : [])
+      .slice(0, PIP_SPOT_CANDIDATES_MAX)
+      .map((place) => ({
+        name: place.name.slice(0, PIP_SPOT_NAME_MAX_LENGTH),
+        kind: place.kind.slice(0, PIP_SPOT_KIND_MAX_LENGTH),
+        latitude: place.latitude,
+        longitude: place.longitude,
+      }));
     const base = { placeKey: stop.id, proposalId: null, changes: [], picked: [] };
     if (!places.length) return setPipFill({ ...base, state: 'error', error: 'NO_PLACES' });
     // The route must be saved first: Pip reads the stop from the server.

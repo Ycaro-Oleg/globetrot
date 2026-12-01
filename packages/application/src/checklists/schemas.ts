@@ -1,4 +1,4 @@
-import { CHECKLIST_GROUPS, MILESTONES } from '@globetrot/domain';
+import { CHECKLIST_GROUPS, MILESTONES, CHECKLIST_LABEL_MAX_LENGTH } from '@globetrot/domain';
 import { z } from 'zod';
 
 /** A trip keeps at most this many checklist items, so a list stays something a person can read. */
@@ -8,7 +8,7 @@ const labelSchema = z
   .string()
   .trim()
   .min(1)
-  .max(120)
+  .max(CHECKLIST_LABEL_MAX_LENGTH)
   .meta({ example: 'Passport valid for 6 months' });
 
 export const checklistItemSchema = z.object({

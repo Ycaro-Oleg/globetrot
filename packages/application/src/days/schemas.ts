@@ -1,3 +1,8 @@
+import {
+  DAY_PLACE_MINUTES_MAX,
+  DAY_PLACE_MINUTES_MIN,
+  DAY_PLACE_NAME_MAX_LENGTH,
+} from '@globetrot/domain';
 import { z } from 'zod';
 
 /** A trip keeps at most this many places to see, so the day plan stays readable. */
@@ -22,13 +27,13 @@ export const dayPlanSchema = z.object({
 export type DayPlanView = z.infer<typeof dayPlanSchema>;
 
 export const addDayPlaceFields = z.object({
-  name: z.string().trim().min(1).max(120).meta({ example: 'Fushimi Inari' }),
+  name: z.string().trim().min(1).max(DAY_PLACE_NAME_MAX_LENGTH).meta({ example: 'Fushimi Inari' }),
   destinationId: z.uuid().nullable().optional(),
   minutes: z
     .number()
     .int()
-    .min(15)
-    .max(720)
+    .min(DAY_PLACE_MINUTES_MIN)
+    .max(DAY_PLACE_MINUTES_MAX)
     .meta({ description: 'Estimated time there, 15 minutes to 12 hours.', example: 120 }),
 });
 

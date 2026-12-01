@@ -2,7 +2,13 @@
 
 import { idempotencyKeySchema } from '@globetrot/application';
 import { getTranslations } from 'next-intl/server';
-import { CHECKLIST_GROUPS } from '@globetrot/domain';
+import {
+  CHECKLIST_GROUPS,
+  DESTINATION_NAME_MAX_LENGTH,
+  DESTINATION_PLACE_KEY_MAX_LENGTH,
+  HOME_CITY_MAX_LENGTH,
+  TRIP_TITLE_MAX_LENGTH,
+} from '@globetrot/domain';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { queueEvents } from '../../lib/analytics';
@@ -56,7 +62,10 @@ export async function finishOnboarding(input: OnboardingInput): Promise<{ error:
   const preferences = await client.PATCH('/v1/me/preferences', {
     body: {
       ...(input.homeCity.trim()
-        ? { homeCity: input.homeCity.trim().slice(0, 120), homePoint: input.homePoint }
+        ? {
+            homeCity: input.homeCity.trim().slice(0, HOME_CITY_MAX_LENGTH),
+            homePoint: input.homePoint,
+          }
         : {}),
       pipOptIn: input.pipOptIn,
     },
@@ -65,7 +74,7 @@ export async function finishOnboarding(input: OnboardingInput): Promise<{ error:
 
   const trip = await client.POST('/v1/trips', {
     body: {
-      title: input.destination.name.slice(0, 120),
+      title: input.destination.name.slice(0, TRIP_TITLE_MAX_LENGTH),
       currency: /^[A-Z]{3}$/.test(input.currency) ? input.currency : preferences.data.currency,
       startDate: input.startDate,
     },
@@ -89,8 +98,8 @@ export async function finishOnboarding(input: OnboardingInput): Promise<{ error:
           body: {
             destinations: [
               {
-                placeKey: place.key.slice(0, 200),
-                name: place.name.slice(0, 200),
+                placeKey: place.key.slice(0, DESTINATION_PLACE_KEY_MAX_LENGTH),
+                name: place.name.slice(0, DESTINATION_NAME_MAX_LENGTH),
                 countryCode: place.countryCode,
                 region: place.region,
                 latitude: place.latitude,
