@@ -19,6 +19,7 @@ import { createAuthApi, type AuthApi } from './auth';
 import { API_ORIGIN } from './env';
 import { getCurrentLocale } from './i18n';
 import { forgetPushToken } from './notifications';
+import { clearOffline } from './offline';
 import { forget as forgetPurchases } from './purchases';
 import { secureDelete, secureGet, secureSet } from './secure-storage';
 
@@ -48,6 +49,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     token.current = null;
     await secureDelete(TOKEN_KEY);
     queryClient.clear();
+    await clearOffline();
     setStatus('signedOut');
   }, [queryClient]);
 
