@@ -69,8 +69,11 @@
 }
 
 /* --- The map --- */
+/* MapLibre's own `.maplibregl-map { position: relative }` ties with `.mapCanvas` and wins whenever its sheet loads
+   later: the map then collapsed to 0px tall on a phone, the fit was refused and the pins stayed off screen. */
 .mapHost,
-.mapCanvas {
+.mapCanvas,
+.mapCanvas:global(.maplibregl-map) {
   position: absolute;
   inset: 0;
 }
