@@ -51,6 +51,14 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
   NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: {
+    configure: jest.fn(),
+    hasPlayServices: jest.fn(async () => true),
+    signIn: jest.fn(),
+  },
+  isSuccessResponse: (r) => r?.type === 'success',
+}));
 jest.mock('@maplibre/maplibre-react-native', () => {
   const { View } = require('react-native');
   const Pass = ({ children }) => children ?? null;

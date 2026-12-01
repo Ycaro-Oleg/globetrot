@@ -95,6 +95,20 @@ export function createAuthApi(
       });
       return result.ok ? { ok: true, value: result.value.token } : result;
     },
+    /**
+     * "Continue with Google" on Android: the ID token from the native sign-in, verified by the server against the
+     * web client id. Google counts as a confirmed email, so there is no waiting for a link.
+     */
+    async signInWithGoogle(idToken: string): Promise<AuthResult<string>> {
+      const result = await post('/sign-in/social', {
+        provider: 'google',
+        idToken: { token: idToken },
+      });
+      if (!result.ok) return result;
+      return result.value.token
+        ? { ok: true, value: result.value.token }
+        : { ok: false, error: 'unknown' };
+    },
     async resendVerification(email: string): Promise<AuthResult<null>> {
       const result = await post('/send-verification-email', {
         email: email.trim(),

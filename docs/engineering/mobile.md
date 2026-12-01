@@ -28,6 +28,11 @@ Until store billing lands (#237) the offer's trial button says purchases come in
 - The offer shows the store's price; signed out, the choice is kept and the sheet opens right after sign-up (the funnel returns to `/offer`). Profile shows who charges the plan, "Manage in Google Play" and the credit packs and trip pass.
 - Off until `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` / `_IOS_KEY` are set: the trial button then explains purchases come later. Setup: [`revenuecat.md`](../integrations/revenuecat.md).
 
+## Continue with Google (Android, #237)
+
+- `src/lib/google.ts` and `src/components/google-button.tsx`: on sign-in and sign-up, when the server offers Google and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set. The ID token goes to `/api/auth/sign-in/social`; Google counts as a confirmed email, so the funnel goes on at once.
+- Needs a development or store build (the native module is not in Expo Go) and the Android OAuth client in Google Cloud ([authentication](../architecture/authentication.md#native-apps-bearer-token)).
+
 ## The trip and the map board (#238)
 
 - `src/app/board.tsx`: a native map (MapLibre, `src/components/board/map-view.tsx`) with the board's Atlas style recoloured by `restyleSpec` from `@globetrot/client-core` (the same palettes as the web), airmail arcs (`arcBetween`) as a line layer and a pin per stop. Below it the route as a list, which is the non-map path: nights, move up/down (instead of dragging), visited, notes, remove, **undo** (the last 50 edits) and saving by itself when you pause (`PUT /v1/trips/{id}/destinations`). Search adds a stop (`/v1/places/search`); "Pin here" uses the crosshair at the map's centre (`/v1/places/reverse`). A newly stamped visa opens a celebration.
