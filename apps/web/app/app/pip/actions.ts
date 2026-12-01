@@ -1,6 +1,7 @@
 'use server';
 
 import type { paths } from '@globetrot/api-client';
+import { PIP_REQUEST_MAX } from '@globetrot/domain';
 import { cookies } from 'next/headers';
 import { apiInternalUrl } from '../../../lib/api-proxy';
 import { createServerApiClient, sessionCookieHeader } from '../../../lib/stored-preferences';
@@ -47,7 +48,7 @@ export async function askPip(tripId: string, request: string): Promise<ProposalD
   try {
     const { data, error } = await client.POST('/v1/trips/{id}/pip/proposals', {
       params: { path: { id: tripId } },
-      body: { request: request.trim().slice(0, 500) },
+      body: { request: request.trim().slice(0, PIP_REQUEST_MAX) },
     });
     return data ?? failure(error);
   } catch {

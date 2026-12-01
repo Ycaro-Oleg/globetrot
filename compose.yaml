@@ -24,7 +24,7 @@ services:
       timeout: 3s
       retries: 30
 
-  # S3-compatible object storage (stand-in for Hetzner Object Storage).
+  # S3-compatible object storage (stand-in for the Railway Bucket used in production).
   # SeaweedFS is used because the official MinIO images are no longer published on Docker Hub.
   storage:
     image: chrislusf/seaweedfs:4.51

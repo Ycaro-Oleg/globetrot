@@ -3,7 +3,7 @@ import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const config: NextConfig = {
-  // Self-contained server output for the Docker image (Hetzner + Coolify, ADR-0002).
+  // Self-contained server output for the Docker image (Railway, ADR-0034).
   output: 'standalone',
   devIndicators: false,
   // Trace files from the monorepo root so workspace packages are included in the standalone output.

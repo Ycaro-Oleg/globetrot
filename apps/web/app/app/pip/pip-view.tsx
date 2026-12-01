@@ -1,5 +1,6 @@
 'use client';
 
+import { PIP_REQUEST_MAX } from '@globetrot/domain';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -206,7 +207,7 @@ export function PipView({
           id={`${id}-request`}
           value={request}
           rows={3}
-          maxLength={500}
+          maxLength={PIP_REQUEST_MAX}
           placeholder={t('placeholder')}
           onChange={(event) => setRequest(event.target.value)}
         />
