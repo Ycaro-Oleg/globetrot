@@ -2748,7 +2748,7 @@
         },
         "responses": {
           "201": {
-            "description": "The new trip.",
+            "description": "The new trip, with the readiness stamps making it earned.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2804,6 +2804,25 @@
                         "editor",
                         "viewer"
                       ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "default": [],
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -3175,7 +3194,7 @@
         },
         "responses": {
           "201": {
-            "description": "The new trip.",
+            "description": "The new trip, with the readiness stamps making it earned.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3231,6 +3250,25 @@
                         "editor",
                         "viewer"
                       ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "default": [],
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -20644,7 +20682,7 @@
         ],
         "responses": {
           "201": {
-            "description": "The new trip.",
+            "description": "The new trip, with the readiness stamps making it earned.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20700,6 +20738,25 @@
                         "editor",
                         "viewer"
                       ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "default": [],
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
@@ -34179,11 +34236,30 @@
                         "amount",
                         "currency"
                       ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
                     }
                   },
                   "required": [
                     "week",
-                    "amount"
+                    "amount",
+                    "stampsEarned"
                   ]
                 }
               }

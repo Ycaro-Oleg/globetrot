@@ -319,6 +319,7 @@ export {
   tripIdSchema,
   tripSchema,
   updateTripBodySchema,
+  tripCreatedSchema,
   type TripView,
 } from './trips/schemas';
 export { idempotencyKeySchema } from './trips/operations';

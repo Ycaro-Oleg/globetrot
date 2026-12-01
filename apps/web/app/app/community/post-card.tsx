@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState, useTransition, type FormEvent } fro
 import type { CommentData, PostData } from '../../../lib/community';
 import { mediaUrl } from '../../../lib/upload';
 import { PipAvatar } from '../_components/pip-avatar';
+import { celebrateStamps } from '../_components/stamp-celebration';
 import { openTripAt } from '../_components/trip-actions';
 import {
   addComment,
@@ -409,6 +410,8 @@ export function PostCard({
                     if (!copy) return failed();
                     setCopiedTripId(copy.id);
                     toast(t('toasts.copied', { title: copy.title }));
+                    // The copied stops earn the new trip's first stamps: celebrated right here.
+                    celebrateStamps(copy.stampsEarned, { id: copy.id, title: copy.title });
                   });
                 }}
               >
