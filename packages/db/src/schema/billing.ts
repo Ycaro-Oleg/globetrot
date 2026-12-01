@@ -38,7 +38,10 @@ export const subscription = pgTable(
     updatedAt: instant('updated_at').defaultNow().notNull(),
   },
   (table) => [
-    check('subscription_provider_valid', sql`${table.provider} in ('stripe', 'app_store', 'play_store')`),
+    check(
+      'subscription_provider_valid',
+      sql`${table.provider} in ('stripe', 'app_store', 'play_store')`,
+    ),
     check('subscription_plan_valid', sql`${table.plan} in (${list(PAID_PLANS)})`),
     check('subscription_interval_valid', sql`${table.interval} in (${list(BILLING_INTERVALS)})`),
     check('subscription_status_valid', sql`${table.status} in (${list(SUBSCRIPTION_STATUSES)})`),

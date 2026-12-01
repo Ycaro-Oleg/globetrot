@@ -326,7 +326,9 @@ export function loadApiConfig(
     throw new ApiConfigError(`Stripe needs every setting; missing: ${missing.join(', ')}`);
   }
   if (Boolean(values.REVENUECAT_SECRET_KEY) !== Boolean(values.REVENUECAT_WEBHOOK_AUTH)) {
-    throw new ApiConfigError('RevenueCat needs both REVENUECAT_SECRET_KEY and REVENUECAT_WEBHOOK_AUTH');
+    throw new ApiConfigError(
+      'RevenueCat needs both REVENUECAT_SECRET_KEY and REVENUECAT_WEBHOOK_AUTH',
+    );
   }
   const revenueCat =
     values.REVENUECAT_SECRET_KEY && values.REVENUECAT_WEBHOOK_AUTH

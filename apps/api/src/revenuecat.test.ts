@@ -62,7 +62,9 @@ describe('RevenueCat', () => {
       },
       NOW,
     );
-    expect(events[0]).toMatchObject({ record: { plan: 'voyager', status: 'canceled', provider: 'app_store' } });
+    expect(events[0]).toMatchObject({
+      record: { plan: 'voyager', status: 'canceled', provider: 'app_store' },
+    });
     expect(events.slice(1)).toEqual([
       { kind: 'top-up', userId: 'u-ana', pack: 'small', paymentId: 'rc:gpa.1' },
       { kind: 'pass-credit', userId: 'u-ana', paymentId: 'rc:rc2' },
@@ -70,7 +72,9 @@ describe('RevenueCat', () => {
   });
 
   it('skips anonymous ids for an alias that is ours', () => {
-    expect(userIdOf({ app_user_id: '$RCAnonymousID:abc', aliases: ['$RCAnonymousID:abc', 'u-ana'] })).toBe('u-ana');
+    expect(
+      userIdOf({ app_user_id: '$RCAnonymousID:abc', aliases: ['$RCAnonymousID:abc', 'u-ana'] }),
+    ).toBe('u-ana');
     expect(userIdOf({ app_user_id: '$RCAnonymousID:abc' })).toBeNull();
   });
 
@@ -83,13 +87,23 @@ describe('RevenueCat', () => {
         fetch: (async (url: string, init: RequestInit) => {
           expect(url).toBe('https://api.revenuecat.com/v1/subscribers/u-ana');
           expect((init.headers as Record<string, string>).authorization).toBe('Bearer sk_test');
-          return new Response(JSON.stringify({ subscriber: { non_subscriptions: { credits_200: [{ id: 'x', purchase_date: earlier }] } } }));
+          return new Response(
+            JSON.stringify({
+              subscriber: {
+                non_subscriptions: { credits_200: [{ id: 'x', purchase_date: earlier }] },
+              },
+            }),
+          );
         }) as typeof fetch,
       },
     );
     const events = { apply: async (e: unknown) => (applied.push(e), 'applied' as const) };
     expect(await rc.handle('wrong', { event: { app_user_id: 'u-ana' } }, events)).toBe(401);
-    expect(await rc.handle('a-long-shared-secret', { event: { app_user_id: 'u-ana' } }, events)).toBe(200);
-    expect(applied).toEqual([{ kind: 'top-up', userId: 'u-ana', pack: 'large', paymentId: 'rc:x' }]);
+    expect(
+      await rc.handle('a-long-shared-secret', { event: { app_user_id: 'u-ana' } }, events),
+    ).toBe(200);
+    expect(applied).toEqual([
+      { kind: 'top-up', userId: 'u-ana', pack: 'large', paymentId: 'rc:x' },
+    ]);
   });
 });

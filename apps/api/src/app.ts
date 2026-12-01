@@ -61,8 +61,7 @@ export interface AppDependencies {
   readonly onUnexpectedError?: ((error: Error) => void) | undefined;
   /** RevenueCat's webhook (ADR-0041): the `Authorization` header and the JSON body. */
   readonly storeWebhook?:
-    | ((authorization: string | null, body: unknown) => Promise<200 | 401 | 500>)
-    | undefined;
+    ((authorization: string | null, body: unknown) => Promise<200 | 401 | 500>) | undefined;
   readonly paymentWebhook?:
     ((rawBody: string, signature: string | null) => Promise<number>) | undefined;
   /** Forwarded booking emails (ADR-0032). Absent: the inbound route is 404 and no address is offered. */

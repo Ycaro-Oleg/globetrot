@@ -660,7 +660,9 @@ export function createFakePorts(options: FakeOptions = {}) {
           .filter((pass) => pass.userId === userId)
           .map(({ tripId, validUntil }) => ({ tripId, validUntil })),
         passCredits: state.passCredits.filter((c) => c.userId === userId && !c.usedTripId).length,
-        provider: state.subscriptions.get(userId)?.provider ?? (state.subscriptions.has(userId) ? 'stripe' : null),
+        provider:
+          state.subscriptions.get(userId)?.provider ??
+          (state.subscriptions.has(userId) ? 'stripe' : null),
       };
     },
     async findProviderCustomer(userId) {

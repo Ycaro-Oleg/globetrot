@@ -10,7 +10,12 @@
  * - one-time `credits_200`, `credits_50`, `trip_pass`.
  */
 import { timingSafeEqual } from 'node:crypto';
-import type { PaymentEvent, PaymentEvents, StoreBillingPort, SubscriptionRecord } from '@globetrot/application';
+import type {
+  PaymentEvent,
+  PaymentEvents,
+  StoreBillingPort,
+  SubscriptionRecord,
+} from '@globetrot/application';
 
 export interface RevenueCatConfig {
   /** RevenueCat's secret API key (`sk_…`), for reading subscribers. */
@@ -43,11 +48,14 @@ export interface Subscriber {
 }
 
 /** `explorer_monthly`, `explorer:monthly` or `explorer_monthly:base` → the plan and interval, or null. */
-export function planOf(productId: string): { plan: 'explorer' | 'voyager'; interval: 'month' | 'year' } | null {
+export function planOf(
+  productId: string,
+): { plan: 'explorer' | 'voyager'; interval: 'month' | 'year' } | null {
   const [name, period] = productId.toLowerCase().split(/[:_.]/);
   if (name !== 'explorer' && name !== 'voyager') return null;
   if (period === 'monthly' || period === 'month') return { plan: name, interval: 'month' };
-  if (period === 'yearly' || period === 'annual' || period === 'year') return { plan: name, interval: 'year' };
+  if (period === 'yearly' || period === 'annual' || period === 'year')
+    return { plan: name, interval: 'year' };
   return null;
 }
 
@@ -58,10 +66,19 @@ const providerOf = (store: string): 'app_store' | 'play_store' | null =>
  * What to apply for one subscriber: the subscription that runs longest (Voyager first when both run), and every
  * one-time purchase (each applied once, by its transaction id).
  */
-export function eventsFromSubscriber(userId: string, subscriber: Subscriber, now: Date): PaymentEvent[] {
+export function eventsFromSubscriber(
+  userId: string,
+  subscriber: Subscriber,
+  now: Date,
+): PaymentEvent[] {
   const events: PaymentEvent[] = [];
   const candidates = Object.entries(subscriber.subscriptions ?? {})
-    .map(([productId, sub]) => ({ productId, sub, plan: planOf(productId), provider: providerOf(sub.store) }))
+    .map(([productId, sub]) => ({
+      productId,
+      sub,
+      plan: planOf(productId),
+      provider: providerOf(sub.store),
+    }))
     .filter((c) => c.plan && c.provider && c.sub.expires_date)
     .sort((a, b) => {
       const running = (x: typeof a) => Date.parse(x.sub.expires_date!) > now.getTime();
@@ -93,8 +110,10 @@ export function eventsFromSubscriber(userId: string, subscriber: Subscriber, now
     for (const purchase of purchases) {
       const paymentId = `rc:${purchase.store_transaction_id ?? purchase.id}`;
       const id = productId.toLowerCase();
-      if (id.startsWith('credits_200')) events.push({ kind: 'top-up', userId, pack: 'large', paymentId });
-      else if (id.startsWith('credits_50')) events.push({ kind: 'top-up', userId, pack: 'small', paymentId });
+      if (id.startsWith('credits_200'))
+        events.push({ kind: 'top-up', userId, pack: 'large', paymentId });
+      else if (id.startsWith('credits_50'))
+        events.push({ kind: 'top-up', userId, pack: 'small', paymentId });
       else if (id.startsWith('trip_pass')) events.push({ kind: 'pass-credit', userId, paymentId });
     }
   }
@@ -121,7 +140,9 @@ export function createRevenueCat(
       headers: { authorization: `Bearer ${config.secretKey}`, accept: 'application/json' },
     });
     if (!response.ok) {
-      throw Object.assign(new Error('RevenueCat refused the request'), { code: `REVENUECAT_${response.status}` });
+      throw Object.assign(new Error('RevenueCat refused the request'), {
+        code: `REVENUECAT_${response.status}`,
+      });
     }
     return ((await response.json()) as { subscriber?: Subscriber }).subscriber ?? {};
   }
@@ -135,7 +156,11 @@ export function createRevenueCat(
   return {
     store,
     /** The webhook: 401 without the shared secret; otherwise applies the subscriber's state and answers 200. */
-    async handle(authorization: string | null, body: unknown, events: PaymentEvents): Promise<200 | 401 | 500> {
+    async handle(
+      authorization: string | null,
+      body: unknown,
+      events: PaymentEvents,
+    ): Promise<200 | 401 | 500> {
       const given = Buffer.from(authorization ?? '');
       const expected = Buffer.from(config.webhookAuth);
       if (given.length !== expected.length || !timingSafeEqual(given, expected)) return 401;
@@ -147,7 +172,9 @@ export function createRevenueCat(
         for (const change of await store.eventsFor(userId)) await events.apply(change);
         return 200;
       } catch (error) {
-        console.error(`revenuecat webhook failed (${(error as { code?: string }).code ?? 'error'})`);
+        console.error(
+          `revenuecat webhook failed (${(error as { code?: string }).code ?? 'error'})`,
+        );
         return 500;
       }
     },

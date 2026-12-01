@@ -152,15 +152,21 @@ export function createServices(
   };
   const trips = createTripRepository(db);
   const destinations = createDestinationRepository(db);
-  const paymentEvents = createPaymentEvents({ users, billing, trips, destinations, unitOfWork, clock, ids });
+  const paymentEvents = createPaymentEvents({
+    users,
+    billing,
+    trips,
+    destinations,
+    unitOfWork,
+    clock,
+    ids,
+  });
   const revenueCat = config.revenueCat
     ? createRevenueCat(config.revenueCat, { fetch: overrides.revenueCatFetch, clock })
     : null;
-  const webhook = createStripeWebhook(
-    config.stripe,
-    paymentEvents,
-    { fetch: overrides.stripeFetch },
-  );
+  const webhook = createStripeWebhook(config.stripe, paymentEvents, {
+    fetch: overrides.stripeFetch,
+  });
   const report = overrides.reportError ?? reportError;
   const audit = createAuditLog(db);
   // A confirmation or reset email that failed (#204): reported to monitoring (when on) and counted for the

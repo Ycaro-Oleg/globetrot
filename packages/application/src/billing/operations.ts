@@ -203,7 +203,8 @@ export function createSyncStorePurchases(
       for (const event of await deps.store.eventsFor(actor.userId)) {
         // Only ever the caller's own purchases, whatever the store answered.
         if ('userId' in event && event.userId !== null && event.userId !== actor.userId) continue;
-        if ((await events.apply({ ...event, userId: actor.userId } as typeof event)) === 'applied') applied += 1;
+        if ((await events.apply({ ...event, userId: actor.userId } as typeof event)) === 'applied')
+          applied += 1;
       }
       return { applied };
     },
