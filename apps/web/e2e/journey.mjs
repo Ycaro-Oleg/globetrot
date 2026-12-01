@@ -141,14 +141,16 @@ async function journey(browser, { width, height, locale }) {
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
-  // A change that earns a readiness stamp (the first stops on the board, say) celebrates it over the screen, as a
-  // person would see it; like a person, the journey continues past it.
-  await page.addLocatorHandler(
-    page.getByRole('dialog', { name: copy.listsPage.celebrationTitle }),
-    async (dialog) => {
-      await dialog.getByRole('button', { name: copy.listsPage.continue }).click();
-    },
-  );
+  // A change that earns readiness stamps (the first stops on the board, say) celebrates them over the screen, one
+  // after another, as a person would see them; like a person, the journey continues past each one.
+  const stampCelebration = page.getByRole('dialog', {
+    name: copy.listsPage.celebrationTitle,
+    exact: true,
+  });
+  await page.addLocatorHandler(stampCelebration, async (dialog) => {
+    const next = dialog.getByRole('button', { name: copy.listsPage.continue });
+    for (let shown = 0; shown < 9 && (await dialog.isVisible()); shown++) await next.click();
+  });
 
   /** Opens a page and waits until it has hydrated (a click before that would submit a form natively). */
   async function go(path) {
@@ -634,6 +636,8 @@ async function journey(browser, { width, height, locale }) {
       (await page.getByText(CATALOGS[locale].plans.voyager.name, { exact: true }).count()) >= 1,
       'the plan page offers Voyager',
     );
+    // From here the journey looks at the lists' celebration itself, so it no longer steps past it.
+    await page.removeLocatorHandler(stampCelebration);
     await go('/app/lists');
     await axe('lists (empty)');
     await page.getByRole('button', { name: listsCopy.startButton, exact: true }).click();

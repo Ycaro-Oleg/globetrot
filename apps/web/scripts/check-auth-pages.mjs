@@ -2400,7 +2400,10 @@ try {
         await page.locator('#expense-description').fill('Hotel in Kyoto');
         await page.locator('#expense-amount').fill('300');
         await page.getByRole('button', { name: CATALOGS.en.budgetPage.submit }).click();
-        const dialog = page.getByRole('dialog', { name: CATALOGS.en.listsPage.celebrationTitle });
+        const dialog = page.getByRole('dialog', {
+          name: CATALOGS.en.listsPage.celebrationTitle,
+          exact: true,
+        });
         await dialog.waitFor({ timeout: 10_000 }).catch(() => {});
         check(await dialog.isVisible(), `no stamp celebration on the budget (${theme})`);
         if (await dialog.isVisible()) {
