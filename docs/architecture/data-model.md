@@ -322,7 +322,7 @@ Migrations `0033_push_token` and `0034_push_notifications`. [ADR-0039](adr/0039-
 
 ## Account origin
 
-Migration `0035_account_origin` (#202). Rules: [business rules](../product/business-rules.md#privacy-applies-from-day-one), [authentication](authentication.md#the-sign-up-origin).
+Migration `0037_account_origin` (#202). Rules: [business rules](../product/business-rules.md#privacy-applies-from-day-one), [authentication](authentication.md#the-sign-up-origin).
 
 | Table | What | Rules |
 |---|---|---|
