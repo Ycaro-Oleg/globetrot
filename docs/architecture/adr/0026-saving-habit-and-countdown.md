@@ -26,3 +26,4 @@ A trip is planned and saved for over months, but the product gave no reason to c
 ## Later changes
 - #166 ([ADR-0027](0027-offline-reading.md)): offline reading is built.
 - #216: production sends email through Resend's HTTPS API ([ADR-0012](0012-email-delivery-and-verified-sign-in.md)), so the weekly reminder reaches people; #220 paces it with the other worker emails.
+- 2026-12-01 (#252, [ADR-0040](0040-push-notifications.md)): the phone app also gets the weekly saving nudge as a push, with the weekly email and under the same `weekly_reminder` setting, plus the trip countdown (30, 7 and 1 day before). The email stays the record.

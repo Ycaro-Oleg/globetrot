@@ -1,6 +1,6 @@
 # M3 app foundation: work breakdown
 
-**Status: complete.** The issues were created on 2026-11-07 with the owner's authorization, and all 13 are closed: the last, #55, on 2026-11-30, when the owner confirmed that Google sign-in works in production. The GitHub milestone M3 closed the same day. This document keeps the slices and their reasoning as a model for breaking down a milestone; the table in "Issues" maps each slice to its issue and PR. M3 depended on M1 and M2; M1 still has open items that need the owner (the work that did not need them went ahead). The [roadmap](../product/roadmap.md) defines M3 as authentication, i18n, preferences, responsive shell, themes and trip CRUD.
+**Status: complete.** The issues were created on 2026-11-07 with the owner's authorization, and all 13 are closed: the last, #55, on 2026-11-30, when the owner confirmed that Google sign-in works in production. The GitHub milestone M3 closed the same day. This document keeps the slices and their reasoning as a model for breaking down a milestone; the table in "Issues" maps each slice to its issue and PR. M3 depended on M1 and M2; M1 still has two open items that need the owner, #8 and #9 (the work that did not need them went ahead). The [roadmap](../product/roadmap.md) defines M3 as authentication, i18n, preferences, responsive shell, themes and trip CRUD.
 
 ## Boundaries and dependencies
 
@@ -35,8 +35,8 @@ Each slice became one issue (see "Issues"), worked on its own branch and PR. Ord
 
 - **Email provider:** Resend vs Postmark is undecided; selection needs an owner decision before production integration. Mailpit is only a local test sink. _Resolved: Resend, over its HTTPS API in production (#216); Mailpit stays the local sink._
 - **Google OAuth:** credentials, authorized callback URLs and a test account must be provisioned before a real-provider smoke test. Do not commit secrets or require them for ordinary CI. _Resolved: the owner confirmed Google sign-in in production on 2026-11-30 (#55)._
-- **Screen approval:** #7's studies need expanded states and owner review before they become final implementation direction. #6 still needs complete manual screen-reader and interaction review. _#7 was approved and closed on 2026-11-13; #6's manual review is still open (owner)._
-- **M1 experiments:** real-device MapLibre FPS, the managed geocoder quality/terms comparison, and five moderated usability sessions have distinct completion criteria. An M3 skeleton can be prototyped independently, but these remain visible milestone gates. _Still open (#4, #8 and the device test, all the owner's)._
+- **Screen approval:** #7's studies need expanded states and owner review before they become final implementation direction. #6 still needs complete manual screen-reader and interaction review. _#7 was approved and closed on 2026-11-13; #6 closed on 2026-12-01 with the components delivered, and the manual screen-reader review still needs a person (owner)._
+- **M1 experiments:** real-device MapLibre FPS, the managed geocoder quality/terms comparison, and five moderated usability sessions have distinct completion criteria. An M3 skeleton can be prototyped independently, but these remain visible milestone gates. _#4 closed on 2026-12-01 (Geoapify, chosen and built; its measured benchmark stays with the owner). Still open: #8 and the device test, both the owner's._
 - **Trip lifecycle and deletion:** the existing explicit status rules are authoritative; retention and destructive deletion behavior must not be invented in a CRUD PR. _Deletion was specified separately afterwards (ADR-0015): a trip is deleted only after it is archived._
 
 ## Issues

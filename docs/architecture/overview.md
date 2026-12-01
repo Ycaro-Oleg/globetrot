@@ -1,6 +1,6 @@
 # Architecture overview
 
-Status: **approved direction, built and live** on Railway ([ADR-0034](adr/0034-hosting-on-railway.md)); the mobile app and the MCP server are still to come. Decisions are recorded in [`adr/`](adr/). "What exists today" below says which boxes of the diagram are real.
+Status: **approved direction, built and live** on Railway ([ADR-0034](adr/0034-hosting-on-railway.md)); the Expo app is in progress (its foundation is on `develop`, [`mobile.md`](../engineering/mobile.md)) and the MCP server is still to come. Decisions are recorded in [`adr/`](adr/). "What exists today" below says which boxes of the diagram are real.
 
 ## Shape
 
@@ -8,7 +8,7 @@ Status: **approved direction, built and live** on Railway ([ADR-0034](adr/0034-h
 flowchart LR
   subgraph Clients
     W[apps/web<br/>Next.js: landing + app]
-    M[apps/mobile<br/>Expo, post-MVP]
+    M[apps/mobile<br/>Expo, in progress]
     P[Pip companion]
     X[apps/mcp<br/>MCP server, M12+]
   end
@@ -17,7 +17,7 @@ flowchart LR
   JOBS[apps/worker<br/>hourly housekeeping and emails] --> APP
   APP --> DOM[packages/domain<br/>pure rules: Money, dates,<br/>totals, savings, plans, milestones]
   APP --> DB[(PostgreSQL + PostGIS)]
-  APP --> PORTS[Ports: Geocoding · Photos · AI ·<br/>Storage · Payments · Email]
+  APP --> PORTS[Ports: Geocoding · Photos · AI ·<br/>Storage · Payments · Email · Push]
 ```
 
 **The core rule:** web, mobile, Pip, the MCP server, background jobs and admin tools all call the **same** application commands and queries. UI components hold no business rules.
@@ -28,15 +28,16 @@ flowchart LR
 |---|---|
 | `apps/web` | Built and live: the landing with its trip planner, the public itineraries (`/roteiros`, `/itineraries`) and shared trips (`/t/{slug}`), the account screens, onboarding, and the app: the trip workspace (`/app/trip`, budget, checklist), the full map (`/app/board`), Today, Pip, the plan page, profile, passport, discover, invites, the admin metrics and the community (behind `FEATURE_COMMUNITY`). Also the proxy to the API, an offline service worker for paid trips, and consent-gated analytics |
 | `apps/api` | Built: Hono + OpenAPI, Better Auth, every operation under `/v1` ([`api-contracts.md`](api-contracts.md)), and the Stripe and inbound-email webhooks |
-| `apps/worker` | Built: an hourly round behind a Postgres advisory lock: housekeeping, the trial emails and the weekly reminders ([ADR-0017](adr/0017-worker-housekeeping.md)). No queue |
-| `apps/mobile`, `apps/mcp` | Not started (post-MVP) |
+| `apps/worker` | Built: an hourly round behind a Postgres advisory lock: housekeeping, the trial emails, the weekly reminders and the phone pushes ([ADR-0017](adr/0017-worker-housekeeping.md), [ADR-0040](adr/0040-push-notifications.md)). No queue |
+| `apps/mobile` | In progress (milestone "Native apps (Expo)"): the Expo app's foundation, onboarding, the offer, account screens, the notification prompt, trips and settings, on bearer sessions ([ADR-0039](adr/0039-native-clients-bearer-sessions.md), [`mobile.md`](../engineering/mobile.md)). No store build yet |
+| `apps/mcp` | Not started (M12+) |
 | `packages/domain` | Built: money, dates, trip derivations, savings and the saving habit, members' money, milestones, plans and billing rules, suggested plans and their reference rates, miles, community visibility, image cleaning, countries and popular places, time zones, ids |
 | `packages/application` | Built: the operation convention, the ports and every feature's operations, the email templates, the worker's jobs and the error reporter |
-| `packages/db` | Built: the Drizzle schema (56 tables), 33 migrations (`0000` to `0032`) and the repositories ([`data-model.md`](data-model.md)) |
-| `packages/api-client`, `tokens`, `ui`, `i18n`, `config`, `mailer`, `storage` | Built (the UI library keeps growing with #6) |
+| `packages/db` | Built: the Drizzle schema (52 tables), 39 migrations (`0000` to `0038`) and the repositories ([`data-model.md`](data-model.md)) |
+| `packages/api-client`, `tokens`, `ui`, `i18n`, `config`, `mailer`, `storage`, `push` | Built (`push` sends through Expo Push, [ADR-0040](adr/0040-push-notifications.md)) |
 | Libraries in use | MapLibre GL JS (on Geoapify's hosted tiles), Recharts, React Aria Components, `next-intl`, Lucide, GSAP (the landing's scrolling), open-bot-avatar (Pip), `@sentry/nextjs`, `posthog-js`, `nodemailer`, `aws4fetch` |
 | Chosen once, **not installed** | TanStack Query, Zustand, `motion`, Rive, `pg-boss`, the Vercel AI SDK, d3. Each arrives only with a feature that needs it, with the justification the dependency rules ask for ([`coding-standards.md`](../engineering/coding-standards.md#dependencies-and-comments)) |
-| Ports with an adapter | PostgreSQL repositories for every table; geocoding and place ideas (Geoapify) with a built-in city index; destination photos (Pexels, Wikipedia); AI (DeepSeek, with Claude Haiku as a dormant backup); object storage (S3-compatible); payments (Stripe); email (Resend over HTTPS, or SMTP). Not yet: live exchange rates (a cost's rate is typed by the person; suggested plans use recorded reference rates) |
+| Ports with an adapter | PostgreSQL repositories for every table; geocoding and place ideas (Geoapify) with a built-in city index; destination photos (Pexels, Wikipedia); AI (DeepSeek, with Claude Haiku as a dormant backup); object storage (S3-compatible); payments (Stripe); email (Resend over HTTPS, or SMTP); push notifications (Expo Push). Not yet: live exchange rates (a cost's rate is typed by the person; suggested plans use recorded reference rates) |
 | Local services | PostgreSQL + PostGIS, S3-compatible storage (SeaweedFS), Mailpit (`compose.yaml`) |
 | Deployment | Railway: `web`, `api` and `worker` built from `main`, PostgreSQL + PostGIS on a volume, a Railway Bucket ([ADR-0034](adr/0034-hosting-on-railway.md)) |
 
@@ -49,7 +50,7 @@ apps/
   web/        Next.js App Router: marketing (SSG/SSR) + app under /app
   api/        Hono + @hono/zod-openapi (REST, OpenAPI contract)
   worker/     Scheduled jobs: housekeeping and emails
-  mobile/     Expo (post-MVP)
+  mobile/     Expo (Android first, then iOS)
   mcp/        Remote MCP server (M12+)
 packages/
   domain/       Pure TypeScript domain: entities, value objects (Money), rules. No I/O
@@ -61,6 +62,7 @@ packages/
   i18n/         ICU message catalogs + formatting helpers
   mailer/       Email adapters (Resend over HTTPS, SMTP) for the API and the worker
   storage/      S3-compatible storage adapter for the API and the worker
+  push/         Expo Push adapter for the API and the worker
   config/       Shared TypeScript configuration
 ```
 
@@ -76,7 +78,7 @@ packages/
 | Auth | Better Auth (email/password, Google, sessions; OAuth 2.1 provider later for MCP). The web app proxies the API so the cookie is first-party | 0005, 0010 |
 | Map | MapLibre GL JS on Geoapify's hosted OSM vector tiles, recoloured at runtime; Natural Earth country shapes; Geoapify geocoding behind a port, with a built-in GeoNames city index | 0003 |
 | Money | Integer minor units + ISO 4217, the conversion's provenance kept on each cost; prices in USD or BRL | 0004, 0023 |
-| i18n | ICU messages, `next-intl` (web), `use-intl` (RN, later) | 0008 |
+| i18n | ICU messages, `next-intl` (web), `use-intl` (the Expo app) | 0008 |
 | UI | React Aria Components + Tailwind v4 + tokens in `packages/ui`, Storybook; the app's screens use CSS modules on the tokens | — ([design-system](../design/design-system.md)) |
 | Charts | Recharts, styled like shadcn/ui's charts | 0036 |
 | Motion | CSS, GSAP (the landing's scrolling), open-bot-avatar (Pip) | — |

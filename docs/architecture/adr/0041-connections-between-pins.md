@@ -38,3 +38,7 @@ How it is built:
 - The account export lists them per trip (`trips[].connections`, [ADR-0015](0015-account-export-and-deletion.md)).
 - The board has no viewer mode yet: a viewer sees the editing controls and gets the save error, as for every other change on the board (the API refuses with `403`).
 - Follow-ups: the connections on the trip workspace's map and the public itinerary if the owner wants them; spots as ends; Pip proposing connections.
+
+## Later changes
+
+- 2026-12-01 (#260): built as decided: `GET` and `PUT /v1/trips/{id}/connections`, the `pin_connection` table (migration `0036_pin_connection`), the stop panel's form and the list under the route on the full map, the account export.

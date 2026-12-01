@@ -2,7 +2,7 @@
 
 Globetrot is an international travel-planning app with a social layer. It turns "someday" into a plan people can actually reach. Users plan a trip on an interactive world-map board, get a realistic budget and a savings plan that answers *"when can I afford this?"*, and can ask an optional AI companion (Pip). Real milestones are rewarded with stamps in a digital passport.
 
-> **Status:** live in production at [globetrot.com.br](https://globetrot.com.br), on Railway, deployed from `main`; the latest release is v0.5.0 (2026-11-30). Milestones M0, M2 and M3 are complete, and M4's exit criteria are met in code. Built: accounts (email and password, Google), preferences, the trip workspace and the map board, the itinerary, the budget and the savings answer, checklists and stamps, Pip (behind `FEATURE_PIP`), the landing, sharing, planning together, plans and Stripe (off until the owner's Stripe settings) and the community (hidden behind `FEATURE_COMMUNITY`). The living status is in [`docs/agents/current-state.md`](docs/agents/current-state.md) and per feature in [`docs/product/progress.md`](docs/product/progress.md).
+> **Status:** live in production at [globetrot.com.br](https://globetrot.com.br), on Railway, deployed from `main`; the latest release is v0.5.0 (2026-11-30). Milestones M0 and M2 to M7 are closed; M1 waits on two owner items and M8 on the closed beta, and the native apps (Expo) are in progress. Built: accounts (email and password, Google), preferences, the trip workspace and the map board, the itinerary, the budget and the savings answer, checklists and stamps, Pip (behind `FEATURE_PIP`), the landing, sharing, planning together, plans and Stripe (off until the owner's Stripe settings) and the community (hidden behind `FEATURE_COMMUNITY`). The living status is in [`docs/agents/current-state.md`](docs/agents/current-state.md) and per feature in [`docs/product/progress.md`](docs/product/progress.md).
 
 ## Start here
 
@@ -31,9 +31,9 @@ AGENTS.md              Canonical entry point for coding agents
 CLAUDE.md              Claude Code entry point (imports AGENTS.md)
 docs/                  Canonical project knowledge (product, design, architecture, engineering, agents)
 design/                Frozen design references (Claude Design handoff v1), the logo, screen studies
-apps/                  web (Next.js), api (Hono), worker (hourly housekeeping and emails); a Dockerfile each
-packages/              domain, application, db, api-client, tokens, ui, i18n, mailer, storage, config
-infra/                 Local Postgres init, the services and docs checks, the destination draft script
+apps/                  web (Next.js), api (Hono), worker (hourly housekeeping, emails and pushes), each with a Dockerfile; mobile (Expo, in progress)
+packages/              domain, application, db, api-client, tokens, ui, i18n, mailer, storage, push, config
+infra/                 Local Postgres init, the services and docs checks, the destination draft script, the client address check
 compose.yaml           Local services: Postgres + PostGIS, S3 storage (SeaweedFS), Mailpit
 .env.example           Local defaults for every setting (see docs/engineering/configuration.md)
 .github/               Issue and PR templates, CI workflow
@@ -60,6 +60,6 @@ pnpm test:int       # integration tests, needs `pnpm services:up`
 pnpm docs:check     # documentation links, index and settings coverage
 ```
 
-CI also runs the end-to-end journey (Playwright) and the axe checks: [`docs/engineering/testing-strategy.md`](docs/engineering/testing-strategy.md).
+CI also runs the end-to-end journeys (Playwright) and the axe checks: [`docs/engineering/testing-strategy.md`](docs/engineering/testing-strategy.md).
 
 More: [`docs/engineering/local-development.md`](docs/engineering/local-development.md), [`docs/engineering/project-structure.md`](docs/engineering/project-structure.md), [`docs/engineering/configuration.md`](docs/engineering/configuration.md).
