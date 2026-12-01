@@ -460,6 +460,19 @@ const CHECKLIST = {
     check: false,
     ready: false,
   },
+  // The day each stamp was first earned; the passport tab prints it on the stamp.
+  earnedOn: {
+    dest: '2026-11-07',
+    route: '2026-11-07',
+    budget: '2026-11-12',
+    saved: null,
+    docs: null,
+    stays: null,
+    itin: null,
+    check: null,
+    ready: null,
+  },
+  firstTime: [],
 };
 
 function reply(response, status, body, headers = {}) {
@@ -1306,6 +1319,27 @@ try {
         try {
           await reach(page);
           await page.waitForLoadState('networkidle');
+          // Let entrance animations finish before measuring contrast: CSS ones (`getAnimations`) and the
+          // onboarding's GSAP slide-in, which fades opacity through an inline style and clears it at the end.
+          // Under load (several pages at once) axe otherwise read text halfway through its fade.
+          await page
+            .waitForFunction(
+              () =>
+                document
+                  .getAnimations()
+                  .every(
+                    (a) =>
+                      a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity,
+                  ) &&
+                [...document.querySelectorAll('[style*="opacity"]')].every(
+                  (el) =>
+                    Number(getComputedStyle(el).opacity) >= 1 ||
+                    getComputedStyle(el).opacity === '0',
+                ),
+              null,
+              { timeout: 5_000 },
+            )
+            .catch(() => undefined);
           // Debugging aid: DUMP_SCENARIO=<name> prints the page's HTML for that state.
           if (process.env.DUMP_SCENARIO === name && locale === 'en') {
             console.log(await page.evaluate(() => document.body.innerHTML));

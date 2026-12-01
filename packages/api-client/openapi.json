@@ -307,7 +307,7 @@
           "Interest list"
         ],
         "summary": "Join the interest list (no session)",
-        "description": "Stores the address with its language, source, first-visit origin and consent, and sends a confirmation email in the background (ADR-0037). Always `202` for a valid request, whether the address is new, repeated, already confirmed, unsubscribed or capped: the answer never says which.",
+        "description": "Stores the address with its language, source, first-visit origin and consent, and sends a confirmation email in the background (ADR-0037). Always `202` for a valid request, whether the address is new, repeated, already confirmed, unsubscribed or capped: the answer never says which. `404` while the list is closed (`FEATURE_INTEREST_LIST` is not `true`).",
         "requestBody": {
           "required": true,
           "content": {
@@ -411,6 +411,64 @@
                   },
                   "required": [
                     "accepted"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The list is closed: nothing is stored or sent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
                   ]
                 }
               }
@@ -8267,7 +8325,7 @@
           "Checklists"
         ],
         "summary": "The checklists of a trip and its readiness stamps",
-        "description": "Four groups (documents, money, bookings, packing) in the order the items were added, and the nine readiness stamps as they stand now. Stamps are computed, not stored: they come and go with what the trip has today.",
+        "description": "Four groups (documents, money, bookings, packing) in the order the items were added, and the nine readiness stamps. Each stamp is recorded the day the trip first earns it and is never taken back: it stays earned, with that day, even if its condition no longer holds. Reading records nothing.",
         "security": [
           {
             "cookieAuth": []
@@ -8357,7 +8415,77 @@
                         "ready": {
                           "type": "boolean"
                         }
-                      }
+                      },
+                      "description": "The nine readiness stamps, true once earned. A stamp is never taken back: once recorded it stays true even when its condition no longer holds (an item unticked, a cost or a stop removed)."
+                    },
+                    "earnedOn": {
+                      "type": "object",
+                      "properties": {
+                        "dest": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "route": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "budget": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "saved": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "docs": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "stays": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "itin": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "check": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "ready": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        }
+                      },
+                      "description": "The day each stamp was first earned (YYYY-MM-DD), or null while it is not on record (not earned yet, or met before stamps were recorded and not changed since)."
                     },
                     "firstTime": {
                       "type": "array",
@@ -8380,6 +8508,7 @@
                   "required": [
                     "items",
                     "readiness",
+                    "earnedOn",
                     "firstTime"
                   ]
                 }
@@ -8703,7 +8832,77 @@
                         "ready": {
                           "type": "boolean"
                         }
-                      }
+                      },
+                      "description": "The nine readiness stamps, true once earned. A stamp is never taken back: once recorded it stays true even when its condition no longer holds (an item unticked, a cost or a stop removed)."
+                    },
+                    "earnedOn": {
+                      "type": "object",
+                      "properties": {
+                        "dest": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "route": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "budget": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "saved": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "docs": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "stays": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "itin": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "check": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "ready": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        }
+                      },
+                      "description": "The day each stamp was first earned (YYYY-MM-DD), or null while it is not on record (not earned yet, or met before stamps were recorded and not changed since)."
                     },
                     "firstTime": {
                       "type": "array",
@@ -8726,6 +8925,7 @@
                   "required": [
                     "items",
                     "readiness",
+                    "earnedOn",
                     "firstTime"
                   ]
                 }
@@ -9035,7 +9235,77 @@
                         "ready": {
                           "type": "boolean"
                         }
-                      }
+                      },
+                      "description": "The nine readiness stamps, true once earned. A stamp is never taken back: once recorded it stays true even when its condition no longer holds (an item unticked, a cost or a stop removed)."
+                    },
+                    "earnedOn": {
+                      "type": "object",
+                      "properties": {
+                        "dest": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "route": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "budget": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "saved": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "docs": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "stays": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "itin": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "check": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "ready": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        }
+                      },
+                      "description": "The day each stamp was first earned (YYYY-MM-DD), or null while it is not on record (not earned yet, or met before stamps were recorded and not changed since)."
                     },
                     "firstTime": {
                       "type": "array",
@@ -9058,6 +9328,7 @@
                   "required": [
                     "items",
                     "readiness",
+                    "earnedOn",
                     "firstTime"
                   ]
                 }
@@ -9344,7 +9615,77 @@
                         "ready": {
                           "type": "boolean"
                         }
-                      }
+                      },
+                      "description": "The nine readiness stamps, true once earned. A stamp is never taken back: once recorded it stays true even when its condition no longer holds (an item unticked, a cost or a stop removed)."
+                    },
+                    "earnedOn": {
+                      "type": "object",
+                      "properties": {
+                        "dest": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "route": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "budget": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "saved": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "docs": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "stays": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "itin": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "check": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        },
+                        "ready": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date"
+                        }
+                      },
+                      "description": "The day each stamp was first earned (YYYY-MM-DD), or null while it is not on record (not earned yet, or met before stamps were recorded and not changed since)."
                     },
                     "firstTime": {
                       "type": "array",
@@ -9367,6 +9708,7 @@
                   "required": [
                     "items",
                     "readiness",
+                    "earnedOn",
                     "firstTime"
                   ]
                 }
@@ -28375,6 +28717,25 @@
                         "referrals"
                       ]
                     },
+                    "paymentIssues": {
+                      "type": "object",
+                      "properties": {
+                        "refunds": {
+                          "type": "integer"
+                        },
+                        "partialRefunds": {
+                          "type": "integer"
+                        },
+                        "disputes": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "refunds",
+                        "partialRefunds",
+                        "disputes"
+                      ]
+                    },
                     "emailFailures": {
                       "type": "object",
                       "properties": {
@@ -28422,6 +28783,7 @@
                     "sharing",
                     "retention",
                     "money",
+                    "paymentIssues",
                     "emailFailures"
                   ]
                 }

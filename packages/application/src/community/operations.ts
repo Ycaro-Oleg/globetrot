@@ -14,6 +14,7 @@ import {
 import { z } from 'zod';
 import type { Actor } from '../actor';
 import { budgetOf } from '../budget/operations';
+import { recordNewStamps } from '../checklists/stamps';
 import { ownedPhotos } from '../media/operations';
 import { canonicalJson } from '../canonical-json';
 import {
@@ -836,6 +837,7 @@ export function createCopyRoute(deps: Writes) {
           })),
           now,
         );
+        await recordNewStamps(tx, trip, now);
         await record(tx, deps, actor, now, 'trip.create', 'trip', trip.id, { fromPost: true });
         const view = toTripView(trip);
         if (key !== undefined) await tx.idempotency.complete(actor.userId, key, view);

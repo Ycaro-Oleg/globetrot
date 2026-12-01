@@ -19,6 +19,7 @@ import { SUPPORTED_LOCALES } from '@globetrot/i18n';
 import { z } from 'zod';
 import { assertTripRoom } from '../billing/rules';
 import { canonicalJson } from '../canonical-json';
+import { recordNewStamps } from '../checklists/stamps';
 import { IdempotencyKeyReusedError, NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type { Ports } from '../ports';
@@ -178,6 +179,8 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
         if (monthlyMinor !== undefined) {
           await tx.savings.upsert(trip.id, { monthlyMinor }, now);
         }
+        // The plan's stops and estimate earn the first stamps the day the trip is made.
+        await recordNewStamps(tx, trip, now);
         await tx.audit.record({
           id: deps.ids.newId(),
           occurredAt: now,
