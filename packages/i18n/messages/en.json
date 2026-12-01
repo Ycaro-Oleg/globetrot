@@ -911,6 +911,7 @@
     "noDate": "No date yet",
     "moveTo": "Move to",
     "moveLabel": "Move {name} to",
+    "moveHint": "Pick a day with the arrow keys, then press Enter.",
     "full": "full day",
     "light": "light",
     "ok": "ok",

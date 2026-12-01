@@ -164,7 +164,7 @@ Money figures use the display face with tabular digits (`font-variant-numeric: t
 ## Accessibility
 
 - WCAG 2.2 AA in both themes. Hit targets ≥ 44px. 3px focus rings in `focus` (near-black in Day, `#F2F2F2` in Red-eye); the map board's dark panels use light blue (`#93C5FD`).
-- Every drag has a keyboard path: the drawer's edge and the edge between the page and the map are focusable separators (arrows, Shift for bigger steps, Home, End); Pip's title bar moves the window with the arrows and resizes it with Shift + arrows.
+- Every drag has a keyboard path: the drawer's edge and the edge between the page and the map are focusable separators (arrows, Shift for bigger steps, Home, End); Pip's title bar moves the window with the arrows and resizes it with Shift + arrows. In the itinerary each place's "Move to" select is the path for drag and drop (#255): the arrow keys only pick a day, Enter (or leaving the control) moves the place, Escape puts the pick back, and a pointer or touch choice moves at once. Focus stays on the place's control in its new day (and comes back to it after Undo), and the move is announced in a status region that is always on the page.
 - Pins are `<button>` elements with labels such as "Kyoto, stop 3".
 - Pip status uses `aria-live="polite"`. Celebrations (the commemorative visa, the stamps) are modal dialogs that take the focus.
 - Status is never colour-only. Mint is never used for text. Dark ink on `thread` only as large text (see [Using and extending tokens](#using-and-extending-tokens)).
