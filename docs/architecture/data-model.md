@@ -1,6 +1,6 @@
 # Data model and migrations
 
-Status: **built: 52 tables in 38 migrations (`0000_extensions` to `0037_account_origin`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
+Status: **built: 52 tables in 39 migrations (`0000_extensions` to `0038_expense_stop`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
 
 ## Where things live
 
@@ -45,7 +45,7 @@ Every table, in the order it was introduced. `pnpm --filter @globetrot/db genera
 | `trip` | `0002_trips`, `0022_stamps_and_route_copies` | `schema/trip.ts` | A user's trip with an explicit status | `owner_id` | [below](#trips-idempotency-and-audit) |
 | `idempotency_key` | `0002_trips` | `schema/trip.ts` | A mutation already done, to replay it | `owner_id` | [below](#trips-idempotency-and-audit) |
 | `audit_event` | `0002_trips`, `0003_audit_event_append_only` | `schema/trip.ts` | Append-only history of mutations | the actor (no foreign key) | [below](#trips-idempotency-and-audit) |
-| `user_preference` | `0004_user_preferences`, `0005_theme_and_motion_preferences`, `0013_home_city_and_pip`, `0014_pip_look`, `0023_home_point`, `0028_weekly_checkin` | `schema/preference.ts` | One row of settings per user | `user_id` | [below](#user-preferences) |
+| `user_preference` | `0004_user_preferences`, `0005_theme_and_motion_preferences`, `0013_home_city_and_pip`, `0014_pip_look`, `0023_home_point`, `0028_weekly_checkin`, `0034_push_notifications` | `schema/preference.ts` | One row of settings per user | `user_id` | [below](#user-preferences) |
 | `destination` | `0006_trip_destinations`, `0009_stop_notes_and_legs`, `0010_stop_kit_and_visas`, `0016_photos`, `0024_spot_route` | `schema/destination.ts` | The ordered stops of a trip's route | the trip (through `trip_id`) | [below](#destinations-a-trips-route) |
 | `expense`, `trip_savings` | `0007_budget_and_savings`, `0011_trip_ceiling`, `0021_expense_guess`, `0027_group_money`, `0038_expense_stop` | `schema/budget.ts` | A trip's costs (with the conversion provenance) and what it has set aside | the trip (through `trip_id`) | [below](#budget-expenses-and-savings) |
 | `checklist_item` | `0008_checklists` | `schema/checklist.ts` | A trip's checklist items in four groups, each done or not | the trip (through `trip_id`) | [below](#checklists) |
@@ -67,6 +67,7 @@ Every table, in the order it was introduced. `pnpm --filter @globetrot/db genera
 | `inbound_address` | `0031_inbound_address` | `schema/assistant.ts` | Each account's private address for forwarding bookings | `user_id` | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `interest_list_entry`, `interest_list_suppression`, `interest_email_day` | `0032_interest_list` | `schema/interest.ts` | The interest list: addresses, unsubscribed hashes and the daily email count | nobody's account | [below](#interest-list) |
 | `push_token` | `0033_push_token` | `schema/push.ts` | Devices that may receive the person's push notifications | `user_id` | [below](#notification-devices) |
+| `push_notice` | `0034_push_notifications` | `schema/push.ts` | Pushes that go out only once (the trip countdown), already sent | `user_id` | [below](#notification-devices) |
 | `payment_issue` | `0035_refunds_disputes` | `schema/billing.ts` | Refunds and disputes Stripe reported on one-off payments, for the owner | nobody's account | [below](#plans-and-credits) |
 | `pin_connection` | `0036_pin_connection` | `schema/connection.ts` | The connections a person drew between two stops of a trip (a plan B or a free link) | the trip (through `trip_id`) | [below](#connections-between-stops) |
 | `account_origin` | `0037_account_origin` | `schema/origin.ts` | Where an account's first visit came from, sent with the sign-up | `user_id` | [below](#account-origin) |
@@ -95,7 +96,7 @@ Migration `0002_trips` (and `0003_audit_event_append_only`). Code: `packages/db/
 
 ## User preferences
 
-Migrations `0004_user_preferences`, `0005_theme_and_motion_preferences`, `0013_home_city_and_pip`, `0014_pip_look`, `0023_home_point` and `0028_weekly_checkin`. One row per user in `user_preference` (primary key `user_id`, `ON DELETE CASCADE`: it is settings, not history).
+Migrations `0004_user_preferences`, `0005_theme_and_motion_preferences`, `0013_home_city_and_pip`, `0014_pip_look`, `0023_home_point`, `0028_weekly_checkin` and `0034_push_notifications`. One row per user in `user_preference` (primary key `user_id`, `ON DELETE CASCADE`: it is settings, not history).
 
 | Column | Rule |
 |---|---|
@@ -178,7 +179,7 @@ Migration `0010_stop_kit_and_visas`. Table `visa`, primary key `(user_id, countr
 
 ## Budget: expenses and savings
 
-Migration `0007_budget_and_savings`. Both tables reference `trip` with `ON DELETE CASCADE`. Amounts are `bigint` **minor units** (`mode: 'bigint'`), never floats, and cross the API as exact decimal strings ([money.md](money.md)).
+Migration `0007_budget_and_savings` (and `0011`, `0021`, `0027`, `0038` for the columns named below). Both tables reference `trip` with `ON DELETE CASCADE`. Amounts are `bigint` **minor units** (`mode: 'bigint'`), never floats, and cross the API as exact decimal strings ([money.md](money.md)).
 
 | `expense` column | Rule |
 |---|---|

@@ -68,7 +68,7 @@ On the first page of a visit the web keeps its origin in the tab's `sessionStora
 
 Defined by the CEO for the phase before sales (issue [#190](https://github.com/Ycaro-Oleg/globetrot/issues/190)). Default period: **the last 7 days, compared with the 7 days before**. Every metric can be split by `locale`. "Database" means the owner's dashboard at `/app/admin/metrics`, which is the source of truth for people and accounts; PostHog is the source for visits and clicks.
 
-**Not built yet:** the database side of metrics 2, 3 and 5 to 8 (with the period comparison and the language split) is #202 (open). Today `/app/admin/metrics` shows ADR-0031's counts instead: accounts (the last 7 and 30 days, and how many are verified in all), trips, check-ins by week, sharing, a retention cohort (accounts that signed up 8 to 16 weeks ago, active in weeks 1, 4 and 8), plans and passes, and the emails that could not be sent. No lead appears on it.
+**The database side is built** (#202): `/app/admin/metrics` shows the pre-sales tables for metrics 2, 3 and 5 to 8, the last 7 days against the 7 before and split by language (`presales` in `GET /v1/admin/metrics`, defined field by field in [api-contracts](../architecture/api-contracts.md#the-pre-sales-counts-presales)): confirmed, pending and unsubscribed leads, sign-ups and the share with a confirmed email, activation, planning intent, week-1 return, and leads and sign-ups by `utm_source` and by referring domain. Internal and test accounts never count (`ADMIN_EMAILS`, `METRICS_EXCLUDED_EMAILS`, reserved test domains, entries sent as internal). ADR-0031's counts stay below them: accounts, trips, check-ins by week, sharing, a retention cohort (accounts that signed up 8 to 16 weeks ago, active in weeks 1, 4 and 8), plans and passes, refunds and disputes, and the emails that could not be sent.
 
 | # | Metric | Question it answers | Exact definition | Source |
 |---|---|---|---|---|
@@ -85,7 +85,7 @@ Also on the dashboard:
 
 - **Funnel** (PostHog, unique users, 14-day window): landing `$pageview` → `plan_built` → `sign_up` → `trip_created` → `pass_bought`.
 - **Retention** (PostHog, weekly): `savings_checkin` as both the start and the return event.
-- **The interest list:** `lead_captured` per week (PostHog) shown next to the confirmed count from the database (#191; on the dashboard with #202), which wins when they differ.
+- **The interest list:** `lead_captured` per week (PostHog) shown next to the confirmed count from the database (#191; on `/app/admin/metrics` since #202), which wins when they differ.
 
 ## Steps for whoever has PostHog access
 
@@ -98,4 +98,4 @@ Menu names below are PostHog's at the time of writing; they were not checked aga
 5. The team's devices, admin accounts and QA or bot browsers send nothing (see above), so they need no PostHog filter. Make sure each team device opened `?interno=1` once.
    Heatmaps, exception capture, web vitals and dead clicks switched on in the project settings have no effect: the app turns them off and drops their events ([what leaves](#what-leaves-in-an-address)). Session recording stays off too, and feature flags are never requested.
 6. Build metrics 1 to 4 as insights with the filter from step 4 on: 1 as a Trends insight on `$pageview`, unique users, daily and weekly; 2 as the same insight broken down by `utm_source` and by `$referring_domain`; 3 and 4 as formulas over unique users of `lead_captured`, `cta_click`, `plan_saved` and `lead_submitted` against metric 1. Add the funnel and the retention above. Compare with the previous period, and add `locale` as a breakdown.
-7. Put them on one dashboard named for the phase. Metrics 5 to 8 come from the database, on `/app/admin/metrics` once #202 adds them.
+7. Put them on one dashboard named for the phase. Metrics 5 to 8, and the database side of 2 and 3, come from `/app/admin/metrics` (#202).
