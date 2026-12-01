@@ -1113,10 +1113,16 @@ try {
           .addCookies([{ name: 'globetrot.session_token', value: ADMIN_SESSION_TOKEN, url: base }]);
         await go(page, `${base}/app/admin/metrics`);
         await page.getByRole('heading', { name: metrics.presales.title }).waitFor();
+        // Confirmed leads, last 7 days, both languages: 5 + 12.
         await page
           .getByRole('table', { name: metrics.presales.leadsTitle })
           .getByRole('cell', { name: '17', exact: true })
+          .first()
           .waitFor();
+        check(
+          (await page.getByRole('cell', { name: '3 (75%)', exact: true }).count()) >= 1,
+          `admin metrics: the share of sign-ups with a confirmed email is missing (${layout})`,
+        );
         check(
           (await page.getByRole('table').count()) === 6 &&
             (await page.getByText(metrics.presales.originEmpty).count()) === 1,
