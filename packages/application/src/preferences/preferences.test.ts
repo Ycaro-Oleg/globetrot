@@ -24,6 +24,7 @@ const FULL = {
   homePoint: null,
   pipOptIn: true,
   weeklyReminder: false,
+  tripNotifications: true,
   pipLook: { hat: 'cap', outfit: 'vest', bag: 'backpack', bagColor: 'cyan' },
   pipName: 'Pipoca',
 } as const;
@@ -58,6 +59,7 @@ describe('getPreferences', () => {
       homePoint: null,
       pipOptIn: false,
       weeklyReminder: true,
+      tripNotifications: true,
       pipLook: { hat: 'straw', outfit: 'none', bag: 'trolley', bagColor: 'amber' },
       pipName: null,
     });
@@ -105,6 +107,7 @@ describe('updatePreferences changes one field and nothing else', () => {
       homePoint: null,
       pipOptIn: false,
       weeklyReminder: true,
+      tripNotifications: true,
       pipLook: { hat: 'straw', outfit: 'none', bag: 'trolley', bagColor: 'amber' },
       pipName: null,
     });

@@ -65,6 +65,9 @@ importers:
       '@globetrot/mailer':
         specifier: workspace:*
         version: link:../../packages/mailer
+      '@globetrot/push':
+        specifier: workspace:*
+        version: link:../../packages/push
       '@globetrot/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -350,6 +353,9 @@ importers:
       '@globetrot/mailer':
         specifier: workspace:*
         version: link:../../packages/mailer
+      '@globetrot/push':
+        specifier: workspace:*
+        version: link:../../packages/push
       '@globetrot/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -466,6 +472,16 @@ importers:
       '@types/nodemailer':
         specifier: 8.0.2
         version: 8.0.2
+
+  packages/push:
+    dependencies:
+      '@globetrot/application':
+        specifier: workspace:*
+        version: link:../application
+    devDependencies:
+      '@globetrot/config':
+        specifier: workspace:*
+        version: link:../config
 
   packages/storage:
     dependencies:

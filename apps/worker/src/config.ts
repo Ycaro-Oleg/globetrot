@@ -13,6 +13,8 @@ export interface WorkerConfig {
   readonly appUrl: string;
   /** Where unexpected errors are reported (Sentry, ADR-0021); `null` keeps them in the logs only. */
   readonly sentryDsn: string | null;
+  /** Expo's access token, only when enhanced push security is on (ADR-0040); pushes work without it otherwise. */
+  readonly expoAccessToken: string | null;
 }
 
 /** Reads the worker's settings. Messages name a setting, never its value. */
@@ -58,6 +60,7 @@ export function loadWorkerConfig(
     intervalMinutes,
     appUrl: origin.origin,
     sentryDsn: value('SENTRY_DSN') ?? null,
+    expoAccessToken: value('EXPO_ACCESS_TOKEN') ?? null,
     email: {
       host: value('SMTP_HOST') ?? 'localhost',
       port,

@@ -65,6 +65,10 @@ export const userPreference = pgTable(
     weeklyReminder: boolean('weekly_reminder')
       .notNull()
       .default(sql`true`),
+    /** Push notifications about the trips from the phone app: countdown, someone joined (ADR-0040). */
+    tripNotifications: boolean('trip_notifications')
+      .notNull()
+      .default(sql`true`),
     /** The person's own Pip (handoff v2, "Meu Pip"): its look and an optional name. */
     pipHat: text('pip_hat').notNull().default(DEFAULT_PIP_LOOK.hat),
     pipOutfit: text('pip_outfit').notNull().default(DEFAULT_PIP_LOOK.outfit),

@@ -1,6 +1,8 @@
 import {
+  createCountdownNotices,
   createErrorReporter,
   createMaintenance,
+  createNotifier,
   createTrialReminders,
   createWeeklyReminders,
   emailErrorCode,
@@ -11,9 +13,11 @@ import {
   createEmailFailureLog,
   createMaintenanceRepository,
   createNoticeRepository,
+  createPushRepository,
   createWeeklyNoticeRepository,
 } from '@globetrot/db';
 import { createEmail } from '@globetrot/mailer';
+import { createExpoPush } from '@globetrot/push';
 import { createS3Storage } from '@globetrot/storage';
 import { loadWorkerConfig } from './config';
 import { startWorker } from './worker';
@@ -60,12 +64,25 @@ const onFailure = async (failure: EmailSendFailure) => {
   }
 };
 
+// Pushes to the phone app (ADR-0040): with the emails below and the trip countdown.
+const pushes = createPushRepository(database.db);
+const notifier = createNotifier({
+  push: createExpoPush(config.expoAccessToken ? { accessToken: config.expoAccessToken } : {}),
+  devices: pushes,
+});
+const countdown = createCountdownNotices({
+  store: pushes,
+  notifier,
+  clock: { now: () => new Date() },
+});
+
 const reminders = createTrialReminders({
   store: createNoticeRepository(database.db),
   email,
   clock: { now: () => new Date() },
   appUrl: config.appUrl,
   onFailure,
+  notifier,
 });
 
 const weekly = createWeeklyReminders({
@@ -74,6 +91,7 @@ const weekly = createWeeklyReminders({
   clock: { now: () => new Date() },
   appUrl: config.appUrl,
   onFailure,
+  notifier,
 });
 
 const worker = startWorker({
@@ -108,6 +126,9 @@ const worker = startWorker({
             `weekly reminders: ${checkins.sent} sent, ${checkins.failed} not sent${stop(checkins.stopped)}`,
           );
         }
+        // Pushes only: the email provider's limits do not apply.
+        const counted = await countdown.run();
+        console.log(`trip countdown: ${counted.sent} pushes sent`);
       } finally {
         await client.query('select pg_advisory_unlock($1)', [MAINTENANCE_LOCK]);
       }

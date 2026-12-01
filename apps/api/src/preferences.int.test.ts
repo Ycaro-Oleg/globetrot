@@ -31,6 +31,7 @@ const DEFAULTS = {
   homePoint: null,
   pipOptIn: false,
   weeklyReminder: true,
+  tripNotifications: true,
   pipLook: { hat: 'straw', outfit: 'none', bag: 'trolley', bagColor: 'amber' },
   pipName: null,
 };
@@ -173,6 +174,7 @@ describe('preferences against a real database', () => {
       homePoint: { latitude: -23.548, longitude: -46.636 },
       pipOptIn: true,
       weeklyReminder: false,
+      tripNotifications: true,
       pipLook: { hat: 'cap', outfit: 'vest', bag: 'backpack', bagColor: 'cyan' },
       pipName: 'Pipoca',
     };

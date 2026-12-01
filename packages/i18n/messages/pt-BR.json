@@ -2461,7 +2461,9 @@
       "legal": "Jurídico",
       "terms": "Termos de uso",
       "privacy": "Política de privacidade",
-      "version": "Versão {version}"
+      "version": "Versão {version}",
+      "weekly": "Lembrete semanal de economia",
+      "tripNotices": "Contagem da viagem e quem entrou"
     },
     "illustrations": {
       "nights": "{count, plural, one {# noite} other {# noites}}",
@@ -2476,6 +2478,24 @@
       "stampMoney": "Dinheiro",
       "stampBag": "Mala",
       "passport": "Passaporte"
+    }
+  },
+  "push": {
+    "weekly": {
+      "title": "Hora de guardar um pouco",
+      "body": "Um valor pequeno nesta semana mantém {trip} nos trilhos. Faça o check-in e mantenha a sequência."
+    },
+    "trialEnding": {
+      "title": "Sua semana grátis está acabando",
+      "body": "{days, plural, one {Falta # dia} other {Faltam # dias}} com tudo liberado. Veja os planos para continuar."
+    },
+    "countdown": {
+      "title": "{days, plural, =1 {Amanhã você embarca para {trip}} other {Faltam # dias para {trip}}}",
+      "body": "{days, plural, =1 {Confira a lista e os documentos. Boa viagem!} other {Dê uma olhada na lista e no que falta reservar.}}"
+    },
+    "memberJoined": {
+      "title": "Alguém entrou em {trip}",
+      "body": "Agora vocês planejam juntos. Abra a viagem para ver quem entrou."
     }
   }
 }

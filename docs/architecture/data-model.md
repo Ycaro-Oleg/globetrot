@@ -107,7 +107,8 @@ Migrations `0004_user_preferences`, `0005_theme_and_motion_preferences`, `0013_h
 | `pip_opt_in` | Whether the person asked for Pip's suggestions (onboarding), default false. Pip itself stays behind `FEATURE_PIP` |
 | `pip_hat`, `pip_outfit`, `pip_bag`, `pip_bag_color` | The person's Pip look ("My Pip"). Not null, defaults from `DEFAULT_PIP_LOOK` (straw hat, no outfit, amber trolley), each CHECKed against its domain list (`PIP_HATS`, `PIP_OUTFITS`, `PIP_BAGS`, `PIP_BAG_COLORS`). Read through `toPipLook`, so an unknown value falls back to the default for that part |
 | `pip_name` | The name the person gave their Pip: trimmed, 1 to 16 characters, or null (shown as "Pip") |
-| `weekly_reminder` | Whether the weekly saving reminder email goes out (migration `0028_weekly_checkin`, [ADR-0026](adr/0026-saving-habit-and-countdown.md)), default true. Turned off in Settings |
+| `weekly_reminder` | Whether the weekly saving reminder email goes out (migration `0028_weekly_checkin`, [ADR-0026](adr/0026-saving-habit-and-countdown.md)), default true. Turned off in Settings. The weekly push follows it too ([ADR-0040](adr/0040-push-notifications.md)) |
+| `trip_notifications` | Whether the phone app gets pushes about the trips: the countdown and someone joining (migration `0034_push_notifications`, [ADR-0040](adr/0040-push-notifications.md)), default true. Turned off in the app's Settings |
 
 - **Independent by construction.** Nothing derives one column from another, and the update writes only the columns it is given (`INSERT ... ON CONFLICT DO UPDATE SET <given columns>`). Choosing Portuguese cannot move the currency or the country.
 - **The row is created at sign-up** with the language the person was using: the `globetrot_locale` cookie when they chose one (or the native app's `X-Globetrot-Locale` header), else the language detected from the sign-up request ([`authentication.md`](authentication.md#the-sign-up-language)). If it is missing (the hook failed, or an account predates #58), `getPreferences` answers with the defaults and the first save creates the row.
@@ -288,11 +289,12 @@ Migration `0032_interest_list`. Rules: [business rules](../product/business-rule
 
 ## Notification devices
 
-Migration `0033_push_token`. [ADR-0039](adr/0039-native-clients-bearer-sessions.md).
+Migrations `0033_push_token` and `0034_push_notifications`. [ADR-0039](adr/0039-native-clients-bearer-sessions.md), [ADR-0040](adr/0040-push-notifications.md).
 
 | Table | What | Rules |
 |---|---|---|
 | `push_token` | Devices that may receive the person's push notifications | `token` (primary key, the Expo push token, 10 to 255 characters; a device identifier, never logged, audited or exported), `user_id` (cascade, indexed), `platform` (`android`, `ios`), `created_at`, `seen_at` (refreshed on each registration). A token registered by another account moves to it. The export lists the devices (platform, date) without the token |
+| `push_notice` | Pushes that go out once (the trip countdown: `countdown-30`, `countdown-7`, `countdown-1`) | `user_id` (cascade), `ref` (the trip id) and `kind` as the primary key, `sent_at`. Claimed before sending |
 
 ## Extensions
 
