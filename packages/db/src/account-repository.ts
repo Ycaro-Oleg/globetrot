@@ -119,6 +119,8 @@ export const EXPORT_COVERAGE = {
       'replays of recent requests, deleted after 7 days; what they changed is exported',
     interest_list_suppression: 'a one-way hash of an address that unsubscribed, tied to no account',
     interest_email_day: 'a daily count of interest-list emails, nobody’s data',
+    payment_issue:
+      'refunds and disputes the payment provider reported: the kind and its payment id, tied to no account (what a refund revoked is in billing and history)',
     push_notice:
       'which countdown pushes already went out, so none goes twice; the pushes held only the trip title',
   },
@@ -468,6 +470,7 @@ export function createAccountRepository(executor: Executor) {
             tripId: tripPass.tripId,
             purchasedAt: tripPass.purchasedAt,
             validUntil: tripPass.validUntil,
+            revokedAt: tripPass.revokedAt,
           })
           .from(tripPass)
           .where(eq(tripPass.userId, userId))

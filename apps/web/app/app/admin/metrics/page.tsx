@@ -78,6 +78,14 @@ export default async function AdminMetricsPage() {
       ],
     },
     {
+      title: t('paymentIssues'),
+      rows: [
+        [t('refunds'), data.paymentIssues.refunds],
+        [t('partialRefunds'), data.paymentIssues.partialRefunds],
+        [t('disputes'), data.paymentIssues.disputes],
+      ],
+    },
+    {
       title: t('emailFailures'),
       rows: [
         [t('failedVerify7'), data.emailFailures.verifyEmail.last7],

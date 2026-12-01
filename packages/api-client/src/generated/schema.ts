@@ -12041,6 +12041,11 @@ export interface operations {
                             activePasses: number;
                             referrals: number;
                         };
+                        paymentIssues: {
+                            refunds: number;
+                            partialRefunds: number;
+                            disputes: number;
+                        };
                         emailFailures: {
                             verifyEmail: {
                                 last7: number;

@@ -4,6 +4,7 @@ import type { Database } from './client';
 import {
   creditLedger,
   passCredit,
+  paymentIssue,
   referral,
   referralCode,
   subscription,
@@ -30,7 +31,7 @@ export function createBillingRepository(executor: Executor) {
       const passes = await executor
         .select({ tripId: tripPass.tripId, validUntil: tripPass.validUntil })
         .from(tripPass)
-        .where(eq(tripPass.userId, userId));
+        .where(and(eq(tripPass.userId, userId), isNull(tripPass.revokedAt)));
       const [ledger] = await executor
         .select({ balance: sql<string>`coalesce(sum(${creditLedger.delta}), 0)` })
         .from(creditLedger)
@@ -89,7 +90,7 @@ export function createBillingRepository(executor: Executor) {
       readonly id: string;
       readonly userId: string;
       readonly delta: number;
-      readonly reason: 'top-up' | 'pip' | 'grant';
+      readonly reason: 'top-up' | 'pip' | 'grant' | 'refund';
       readonly ref: string | null;
       readonly createdAt: Date;
     }) {
@@ -181,6 +182,35 @@ export function createBillingRepository(executor: Executor) {
         .values(row)
         .onConflictDoNothing({ target: tripPass.providerRef })
         .returning({ id: tripPass.id });
+      return inserted.length > 0;
+    },
+    async revokeTripPass(providerRef: string, at: Date) {
+      const [row] = await executor
+        .update(tripPass)
+        .set({ revokedAt: at })
+        .where(and(eq(tripPass.providerRef, providerRef), isNull(tripPass.revokedAt)))
+        .returning({ userId: tripPass.userId, tripId: tripPass.tripId });
+      return row ?? null;
+    },
+    async findCreditLine(ref: string) {
+      const [row] = await executor
+        .select({ userId: creditLedger.userId, delta: creditLedger.delta })
+        .from(creditLedger)
+        .where(eq(creditLedger.ref, ref));
+      return row ?? null;
+    },
+    async recordPaymentIssue(row: {
+      readonly id: string;
+      readonly kind: 'refund' | 'partial-refund' | 'dispute';
+      readonly paymentRef: string;
+      readonly providerEventId: string;
+      readonly createdAt: Date;
+    }) {
+      const inserted = await executor
+        .insert(paymentIssue)
+        .values(row)
+        .onConflictDoNothing({ target: paymentIssue.providerEventId })
+        .returning({ id: paymentIssue.id });
       return inserted.length > 0;
     },
     async saveSubscription(

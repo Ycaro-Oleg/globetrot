@@ -66,6 +66,7 @@ Every table, in the order it was introduced. `pnpm --filter @globetrot/db genera
 | `miles_balance`, `trip_miles` | `0030_miles` | `schema/budget.ts` | Miles per programme, and miles put towards a trip | the person | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `inbound_address` | `0031_inbound_address` | `schema/assistant.ts` | Each account's private address for forwarding bookings | `user_id` | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `interest_list_entry`, `interest_list_suppression`, `interest_email_day` | `0032_interest_list` | `schema/interest.ts` | The interest list: addresses, unsubscribed hashes and the daily email count | nobody's account | [below](#interest-list) |
+| `payment_issue` | `0035_refunds_disputes` | `schema/billing.ts` | Refunds and disputes Stripe reported on one-off payments, for the owner | nobody's account | [below](#plans-and-credits) |
 
 `0000_extensions` enables `postgis`, `pg_trgm` and `unaccent` and creates no table. Not built as tables: map pins and their connections (a stop's spots are jsonb on `destination`, a leg is the stop's `leg_mode`), a places table (search uses Geoapify and a built-in city index, [ADR-0003](adr/0003-map-stack.md)), exchange-rate records (a cost keeps its own provenance), XP and ranks.
 
@@ -254,13 +255,15 @@ Migration `0018_billing`. Rules: [business rules](../product/business-rules.md#p
 |---|---|---|
 | `subscription` | The paid plan, one per account at most | `user_id` (primary key, `user`, cascade), `plan` in `PAID_PLANS`, `interval` (`month`, `year`), `status` (`active`, `past_due`, `canceled`), `started_at` (monthly credits count from here), `current_period_end`, `provider_customer_id`, `provider_subscription_id` (unique) |
 | `account_notice` | One-time account emails already sent (migration `0019_account_notice`) | `user_id` (cascade) and `kind` (`trial-ending`, `trial-ended`) as the primary key, `sent_at`. Claimed before sending, removed if sending failed |
-| `credit_ledger` | Bought Pip credits in, credits spent from them out | `user_id` (cascade), `delta` (non-zero), `reason` (`top-up`, `pip`, `grant`), `ref` (unique, so a payment is applied once). The balance is the sum |
-| `trip_pass` | A trip pass bought for one trip (migration `0025_trip_pass`, [ADR-0023](adr/0023-free-plan-trip-pass-and-prices-in-reais.md)) | `trip_id` and `user_id` (both cascade), `purchased_at`, `valid_until`, `provider_ref` (unique: the payment, so a webhook delivered twice grants once). A pass holds while `valid_until` is in the future |
+| `credit_ledger` | Bought Pip credits in, credits spent from them out | `user_id` (cascade), `delta` (non-zero), `reason` (`top-up`, `pip`, `grant`, `refund`), `ref` (unique, so a payment is applied once). The balance is the sum |
+| `trip_pass` | A trip pass bought for one trip (migration `0025_trip_pass`, [ADR-0023](adr/0023-free-plan-trip-pass-and-prices-in-reais.md)) | `trip_id` and `user_id` (both cascade), `purchased_at`, `valid_until`, `provider_ref` (unique: the payment, so a webhook delivered twice grants once), `revoked_at` (a full refund, migration `0035_refunds_disputes`). A pass holds while `valid_until` is in the future and it is not revoked |
 | `referral_code` | Each account's referral code (migration `0029_referrals`, [ADR-0029](adr/0029-referrals.md)) | `user_id` (primary key, cascade), `code` (unique), `created_at` |
 | `referral` | Who came through whose link | `referred_user_id` (primary key, cascade), `referrer_user_id` (cascade), `created_at`, `rewarded_at` (set once, at the friend's first payment) |
 | `pass_credit` | Free trip passes earned by referring | `id`, `user_id` (cascade), `reason` (`referral`), `ref` (unique, `referral:{referred id}`), `created_at`, `used_trip_id` (set null), `used_at` |
+| `payment_issue` | Refunds and disputes Stripe reported (migration `0035_refunds_disputes`, #195) | `id`, `kind` (`refund`, `partial-refund`, `dispute`), `payment_ref` (the payment intent), `provider_event_id` (unique, so an event is recorded once), `created_at`. No account and no personal data; counted on the admin dashboard |
 
 - A trip pass adds 50 bought credits as a `grant` row with the reference `trip-pass:<payment id>` ([ADR-0033](adr/0033-pricing-adjustments-before-launch.md)).
+- A full refund takes the purchase's unspent credits off as one `refund` row with the reference `refund:<payment id>` (at most the balance), and sets the pass's `revoked_at` (#195).
 
 ## Members, shared money, the saving habit, miles and forwarding
 

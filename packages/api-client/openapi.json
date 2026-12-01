@@ -28717,6 +28717,25 @@
                         "referrals"
                       ]
                     },
+                    "paymentIssues": {
+                      "type": "object",
+                      "properties": {
+                        "refunds": {
+                          "type": "integer"
+                        },
+                        "partialRefunds": {
+                          "type": "integer"
+                        },
+                        "disputes": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "refunds",
+                        "partialRefunds",
+                        "disputes"
+                      ]
+                    },
                     "emailFailures": {
                       "type": "object",
                       "properties": {
@@ -28764,6 +28783,7 @@
                     "sharing",
                     "retention",
                     "money",
+                    "paymentIssues",
                     "emailFailures"
                   ]
                 }
