@@ -8,6 +8,7 @@ import {
   isExcluded,
   isInternal,
   parsePendingEvents,
+  posthogConfig,
   prepareEvent,
   queueEvents,
   readVisitOrigin,
@@ -37,15 +38,15 @@ describe('the internal mark', () => {
     expect(internalParam('')).toBeNull();
   });
 
-  it('is kept on the device, with Plausible told to skip it too, until cleared', () => {
+  it('is kept on the device until cleared', () => {
     const store = memoryStore();
     expect(isInternal(store)).toBe(false);
     setInternal(true, store);
     expect(isInternal(store)).toBe(true);
-    expect(store.values.get('plausible_ignore')).toBe('true');
+    expect(store.values.get('globetrot.internal')).toBe('1');
     setInternal(false, store);
     expect(isInternal(store)).toBe(false);
-    expect(store.values.has('plausible_ignore')).toBe(false);
+    expect(store.values.size).toBe(0);
   });
 
   it('excludes the page that sets the mark before it is written, and lets ?interno=0 through at once', () => {
@@ -108,6 +109,52 @@ describe('PostHog events before they leave', () => {
       prepareEvent({ event: 'sign_up', properties: { $current_url: '/x' } }, false, 'pt-BR'),
     ).toEqual({ event: 'sign_up', properties: { $current_url: '/x', locale: 'pt-BR' } });
   });
+
+  it('lets through pageviews, page leaves and the named events only', () => {
+    for (const event of ['$pageview', '$pageleave', 'trip_created']) {
+      expect(prepareEvent({ event, properties: {} }, false, 'en')).not.toBeNull();
+    }
+    // What a project setting can switch on: a heatmap is keyed by the raw address.
+    for (const event of ['$$heatmap', '$exception', '$web_vitals', '$dead_click', '$opt_in']) {
+      expect(prepareEvent({ event, properties: {} }, false, 'en')).toBeNull();
+    }
+  });
+
+  it('drops the page title (a shared trip page is titled with the trip)', () => {
+    expect(
+      prepareEvent(
+        { event: '$pageview', properties: { title: 'Lisbon with Ana · Globetrot' } },
+        false,
+        'en',
+      )?.properties,
+    ).toEqual({ locale: 'en' });
+  });
+
+  it('builds PostHog with every event through this step, and its address-carrying extras off', () => {
+    const config = posthogConfig('https://eu.i.posthog.com', false);
+    expect(config).toMatchObject({
+      api_host: 'https://eu.i.posthog.com',
+      persistence: 'memory',
+      cookieless_mode: 'on_reject',
+      opt_out_capturing_by_default: true,
+      // The feature-flag request carries the raw first address and skips before_send; the app has no flags.
+      advanced_disable_flags: true,
+      autocapture: false,
+      disable_session_recording: true,
+      capture_heatmaps: false,
+      capture_exceptions: false,
+      capture_performance: false,
+      capture_dead_clicks: false,
+    });
+    const before = config.before_send as (event: unknown) => unknown;
+    expect(before({ event: '$$heatmap', properties: {} })).toBeNull();
+    expect(
+      before({
+        event: '$pageview',
+        properties: { $pathname: '/app/trips/0190b7e2-3c4d-7e5f-8a9b-0c1d2e3f4a5b' },
+      }),
+    ).toEqual({ event: '$pageview', properties: { $pathname: '/app/trips/:id', locale: 'en' } });
+  });
 });
 
 describe('once per action', () => {
@@ -129,32 +176,47 @@ describe('track', () => {
   let plausible: ReturnType<typeof vi.fn>;
   let capture: ReturnType<typeof vi.fn>;
   let fbq: ReturnType<typeof vi.fn>;
+  let path: string;
   let search: string;
+  let referrer: string;
   let cookie: string;
+  /** What Plausible received, one body per request. */
+  const sentToPlausible = () =>
+    plausible.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string));
 
   beforeEach(() => {
     local = memoryStore();
     session = memoryStore();
-    plausible = vi.fn();
+    plausible = vi.fn(() => Promise.resolve(new Response(null, { status: 202 })));
     capture = vi.fn();
     fbq = vi.fn();
+    path = '/';
     search = '';
+    referrer = '';
     cookie = 'globetrot.consent=granted';
+    vi.stubEnv('NEXT_PUBLIC_PLAUSIBLE_DOMAIN', 'globetrot.com.br');
+    vi.stubGlobal('fetch', plausible);
     vi.stubGlobal('window', {
       localStorage: local,
       sessionStorage: session,
-      plausible,
       posthog: { capture },
       fbq,
       location: {
+        hostname: 'globetrot.com.br',
         get search() {
           return search;
+        },
+        get href() {
+          return `https://globetrot.com.br${path}${search}`;
         },
       },
       dispatchEvent: () => true,
     });
     vi.stubGlobal('document', {
       documentElement: { lang: 'pt-BR' },
+      get referrer() {
+        return referrer;
+      },
       get cookie() {
         return cookie;
       },
@@ -170,11 +232,24 @@ describe('track', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it('sends the event with the page locale to Plausible, PostHog and (with consent) the Pixel', () => {
     track('sign_up', 'account');
-    expect(plausible).toHaveBeenCalledWith('sign_up', { props: { locale: 'pt-BR' } });
+    expect(plausible).toHaveBeenCalledWith(
+      'https://plausible.io/api/event',
+      expect.objectContaining({ method: 'POST', keepalive: true }),
+    );
+    expect(sentToPlausible()).toEqual([
+      {
+        n: 'sign_up',
+        u: 'https://globetrot.com.br/',
+        d: 'globetrot.com.br',
+        r: null,
+        p: { locale: 'pt-BR' },
+      },
+    ]);
     expect(capture).toHaveBeenCalledWith('sign_up');
     expect(fbq).toHaveBeenCalledWith('track', 'CompleteRegistration');
   });
@@ -185,6 +260,48 @@ describe('track', () => {
     expect(plausible).toHaveBeenCalledTimes(1);
     expect(capture).toHaveBeenCalledTimes(1);
     expect(fbq).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives Plausible the scrubbed address and referrer, never an invite token or a trip id', () => {
+    const token = 'aB3dE5fG7hJ9kL1mN3pQ5r';
+    const trip = '0190b7e2-3c4d-7e5f-8a9b-0c1d2e3f4a5b';
+    path = `/app/invite/${token}`;
+    referrer = `https://globetrot.com.br/app/trips/${trip}?paid=trip-pass`;
+    track('member_joined');
+    path = '/signup';
+    search = `?next=${encodeURIComponent(`/app/invite/${token}`)}`;
+    track('sign_up', 'account');
+    const sent = sentToPlausible();
+    expect(JSON.stringify(sent)).not.toMatch(new RegExp(`${token}|${trip}`));
+    expect(sent.map(({ u, r }) => [u, r])).toEqual([
+      ['https://globetrot.com.br/app/invite/:token', 'https://globetrot.com.br/app/trips/:id'],
+      [
+        'https://globetrot.com.br/signup?next=/app/invite/:token',
+        'https://globetrot.com.br/app/trips/:id',
+      ],
+    ]);
+  });
+
+  it('keeps the Pixel silent while the address or the referrer shows a secret', () => {
+    path = '/signup';
+    search = `?next=${encodeURIComponent('/app/invite/aB3dE5fG7hJ9kL1mN3pQ5r')}`;
+    track('sign_up', 'account');
+    path = '/';
+    search = '';
+    referrer = 'https://globetrot.com.br/t/aB3dE5fG7hJ9kL1mN3pQ5r';
+    track('cta_click');
+    expect(capture.mock.calls).toEqual([['sign_up'], ['cta_click']]);
+    expect(fbq).not.toHaveBeenCalled();
+  });
+
+  it('counts nothing in Plausible from a local address', () => {
+    vi.stubGlobal('window', {
+      ...window,
+      location: { hostname: 'localhost', search: '', href: 'http://localhost:3000/' },
+    });
+    track('cta_click');
+    expect(plausible).not.toHaveBeenCalled();
+    expect(capture).toHaveBeenCalledWith('cta_click');
   });
 
   it('counts trip_created once per trip, even when the next page sends it twice', () => {
@@ -215,9 +332,14 @@ describe('track', () => {
 
   it('keeps the interest list events out of the Pixel, even with consent', () => {
     track('lead_submitted');
+    path = '/list/confirm';
+    search = '?token=abcdefghijklmnopqrstuvwxyz0123&lang=pt-BR';
     track('lead_captured', 'confirm');
     expect(capture.mock.calls).toEqual([['lead_submitted'], ['lead_captured']]);
-    expect(plausible).toHaveBeenCalledWith('lead_captured', { props: { locale: 'pt-BR' } });
+    expect(sentToPlausible().map(({ n, u }) => [n, u])).toEqual([
+      ['lead_submitted', 'https://globetrot.com.br/'],
+      ['lead_captured', 'https://globetrot.com.br/list/confirm'],
+    ]);
     expect(fbq).not.toHaveBeenCalled();
   });
 
@@ -298,6 +420,10 @@ describe('the origin of a visit', () => {
     });
     expect(origin.referrer).toBe('');
     expect(origin.landing).toBe('/app/invite');
+    // A shared trip's link is two segments long: its slug is the key that opens the trip.
+    expect(visitOrigin({ ...base, pathname: '/t/aB3dE5fG7hJ9kL1mN3pQ5r' }).landing).toBe(
+      '/t/:slug',
+    );
   });
 
   it('cuts long values short', () => {
