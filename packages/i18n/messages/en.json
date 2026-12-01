@@ -92,7 +92,7 @@
     "data": {
       "title": "Your data",
       "exportTitle": "Download your data",
-      "exportBody": "A JSON file with your account, settings, trips (stops, costs, savings, lists, day plans), visas, community posts and comments, the list of your photos and your own history. It never includes your password.",
+      "exportBody": "A JSON file with your account and sign-ins, settings, the trips you own (stops, costs, savings, lists, day plans, stamps, links), your part, savings and miles on trips you share, visas, community posts and comments, the list of your photos, Pip, your plan and credits, and your own history. It never includes your password or anyone else’s data.",
       "exportAction": "Download (JSON)",
       "deleteTitle": "Delete your account",
       "deleteBody": "Deletes your account and everything in it, for good. It cannot be undone.",
