@@ -51,3 +51,8 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
   NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }));
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const { View } = require('react-native');
+  const Pass = ({ children }) => children ?? null;
+  return { Map: View, Camera: () => null, GeoJSONSource: Pass, Layer: () => null, Marker: Pass };
+});

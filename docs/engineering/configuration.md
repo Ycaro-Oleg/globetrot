@@ -106,6 +106,7 @@ Read by `app.config.ts` at build time; set as EAS environment variables. All pub
 | `EXPO_PUBLIC_API_ORIGIN` | `https://globetrot.com.br` | set in `eas.json` | The public web origin the app calls |
 | `EAS_PROJECT_ID` | unset | **required** for push and updates | The EAS project id (`eas init`) |
 | `EXPO_OWNER` | unset | optional | The Expo account that owns the project |
+| `EXPO_PUBLIC_GEOAPIFY_API_KEY` | unset | for the map in the app | A Geoapify key of its own for the app's map tiles (public: it ends up in the app; the site's key is restricted to its domain, which a native app cannot satisfy). Without it the map uses MapLibre's demo tiles ([mobile](mobile.md#the-trip-and-the-map-board-238)) |
 
 ## Database tooling (`packages/db`)
 

@@ -55,11 +55,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     ['expo-notifications', { color: '#D63F24' }],
+    '@maplibre/maplibre-react-native',
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
   extra: {
     /** The public web origin: the app calls `/api/auth/*` and `/v1/*` there, like the browser (ADR-0039). */
     apiOrigin: process.env.EXPO_PUBLIC_API_ORIGIN || 'https://globetrot.com.br',
+    /** The Geoapify key for the map tiles in the app (a key of its own: the site's is held to its domain). */
+    geoapifyKey: process.env.EXPO_PUBLIC_GEOAPIFY_API_KEY || undefined,
     eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined,
   },
 });

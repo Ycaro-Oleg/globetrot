@@ -2479,6 +2479,42 @@
       "stampMoney": "Money",
       "stampBag": "Bag",
       "passport": "Passport"
+    },
+    "board": {
+      "title": "Map",
+      "search": "Search a city or place",
+      "noResults": "Nothing found. Try another name.",
+      "pinHere": "Pin here",
+      "pinMode": "Move the map to the place, then pin it",
+      "add": "Add",
+      "stops": "Your route",
+      "empty": "No stops yet. Search a place or pin one on the map.",
+      "nights": "{count, plural, =0 {Day trip} one {# night} other {# nights}}",
+      "moreNights": "One more night in {place}",
+      "fewerNights": "One night less in {place}",
+      "up": "Move {place} up",
+      "down": "Move {place} down",
+      "remove": "Remove {place}",
+      "visited": "Visited",
+      "markVisited": "Mark {place} visited",
+      "undo": "Undo",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveFailed": "Not saved. Check your connection.",
+      "note": "Note",
+      "stamp": "Visa stamped: {country}",
+      "stampBody": "A keepsake in your passport, not an official document.",
+      "close": "Close",
+      "openMap": "Open the map",
+      "listOnly": "The map opens in the app installed from the store. Here is your route as a list."
+    },
+    "today": {
+      "title": "This week",
+      "streak": "{count, plural, =0 {No streak yet} one {# week in a row} other {# weeks in a row}}",
+      "suggested": "Put aside {amount} this week",
+      "checkIn": "I put it aside",
+      "checkedIn": "Checked in: {amount}",
+      "daysLeft": "{count, plural, =0 {You leave today} one {# day to go} other {# days to go}}"
     }
   },
   "push": {
