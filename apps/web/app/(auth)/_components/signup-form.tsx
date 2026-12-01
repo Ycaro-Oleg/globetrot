@@ -4,7 +4,8 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@globetrot/domain';
 import { Button, TextField } from '@globetrot/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { track } from '../../../lib/analytics';
+import { readVisitOrigin, track } from '../../../lib/analytics';
+import { leadOrigin } from '../../../lib/leads';
 import { useTranslations } from 'next-intl';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { createAuthClient } from '../../../lib/auth-client';
@@ -76,7 +77,12 @@ export function SignupForm({
     }
 
     setPending(true);
-    const result = await client.signUp({ name: name.trim(), email: email.trim(), password }, next);
+    // The visit's first page and campaign, as the interest list sends it (#202); nothing when there is none.
+    const result = await client.signUp(
+      { name: name.trim(), email: email.trim(), password },
+      next,
+      leadOrigin(readVisitOrigin()),
+    );
     setPending(false);
     if (!result.ok) {
       const view = describeFailure(result, 'signup');

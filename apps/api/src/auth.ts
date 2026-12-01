@@ -17,9 +17,22 @@ import {
 } from '@globetrot/i18n';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getOAuthState } from 'better-auth/api';
 import { bearer } from 'better-auth/plugins';
 import type { AuthConfig } from './config';
+
+/**
+ * The `origin` a Google sign-up carried through the flow (`additionalData` on `/sign-in/social`, #202), read from
+ * the OAuth state of the callback that creates the account. `undefined` outside an OAuth callback.
+ */
+async function oauthOrigin(): Promise<unknown> {
+  try {
+    const state = (await getOAuthState()) as { origin?: unknown } | null;
+    return state?.origin;
+  } catch {
+    return undefined;
+  }
+}
 
 export const MIN_PASSWORD_LENGTH = PASSWORD_MIN_LENGTH;
 export const MAX_PASSWORD_LENGTH = PASSWORD_MAX_LENGTH;
@@ -270,9 +283,11 @@ export function createAuth(
               console.error(`could not record the sign-up language (${errorCode(error)})`);
             }
             // Where the first visit came from (#202): the sign-up's optional `origin`, with the same rules as the
-            // interest list's. One that breaks them is dropped, never a reason to refuse the sign-up.
+            // interest list's, or, for a Google sign-up, the `origin` the flow carried in its state
+            // (`additionalData`, client-supplied like the body, so it is checked the same way). One that breaks the
+            // rules is dropped, never a reason to refuse the sign-up.
             const origin = interestOriginSchema.safeParse(
-              (context?.body as { origin?: unknown } | undefined)?.origin,
+              (context?.body as { origin?: unknown } | undefined)?.origin ?? (await oauthOrigin()),
             );
             if (origin.success) {
               try {

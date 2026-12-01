@@ -57,3 +57,75 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
+
+/* The pre-sales tables (#202): one table per count, a column per week and language. */
+.presales {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--gt-semantic-color-hairline);
+  border-radius: 20px;
+  background: var(--gt-semantic-color-surface-card);
+}
+
+.presales h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.subTitle {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+
+.tableScroll {
+  overflow-x: auto;
+  border-radius: 12px;
+}
+
+.tableScroll:focus-visible {
+  outline: 2px solid var(--gt-semantic-color-focus);
+  outline-offset: 2px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table caption {
+  margin-bottom: 8px;
+  text-align: left;
+  font-weight: 800;
+}
+
+.table th,
+.table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--gt-semantic-color-hairline);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead th {
+  color: var(--gt-semantic-color-text-secondary);
+  font-weight: 700;
+}
+
+.table th[scope='row'],
+.table thead th:first-child {
+  text-align: left;
+  white-space: normal;
+}
+
+.table th[scope='row'] {
+  color: var(--gt-semantic-color-text-secondary);
+  font-weight: 500;
+}
+
+.table td {
+  font-weight: 800;
+}

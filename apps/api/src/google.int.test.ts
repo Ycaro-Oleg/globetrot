@@ -90,14 +90,18 @@ async function harness(withGoogle = true) {
   }
 
   /** Starts the flow and comes back from "Google" with a profile: the whole round trip. */
-  async function signInWithGoogle(googleProfile: Record<string, unknown>, locale = 'en') {
+  async function signInWithGoogle(
+    googleProfile: Record<string, unknown>,
+    locale = 'en',
+    extra: Record<string, unknown> = {},
+  ) {
     profile = googleProfile;
     const cookie = `globetrot_locale=${locale}`;
     const start = await request('/api/auth/sign-in/social', {
       method: 'POST',
       cookie,
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ provider: 'google', callbackURL: '/app' }),
+      body: JSON.stringify({ provider: 'google', callbackURL: '/app', ...extra }),
     });
     const body = (await start.json()) as { url?: string };
     const state = new URL(body.url ?? 'http://x').searchParams.get('state') ?? '';
@@ -161,6 +165,25 @@ describe('Google sign-in against a real database', () => {
       nationality: null,
       timeZone: null,
     });
+  });
+
+  it('stores the visit’s origin sent through the flow on a new account only (#202)', async () => {
+    const { signInWithGoogle, database } = await harness();
+    const origin = { utm_source: 'x', referrer_domain: 'T.co', landing_path: '/roteiros/japao' };
+    await signInWithGoogle(GOOGLE_ANA, 'en', { additionalData: { origin } });
+    expect(await database.db.select().from(schema.accountOrigin)).toEqual([
+      expect.objectContaining({
+        utmSource: 'x',
+        referrerDomain: 't.co',
+        landingPath: '/roteiros/japao',
+      }),
+    ]);
+    // Signing in again later changes nothing: the origin is the first visit's, stored once.
+    await signInWithGoogle(GOOGLE_ANA, 'en', {
+      additionalData: { origin: { utm_source: 'later' } },
+    });
+    const rows = await database.db.select().from(schema.accountOrigin);
+    expect(rows.map((row) => row.utmSource)).toEqual(['x']);
   });
 
   it('links to an existing account when both sides have verified the same address', async () => {
