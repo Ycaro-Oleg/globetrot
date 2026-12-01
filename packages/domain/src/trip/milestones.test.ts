@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { fromDecimal } from '../money';
 import { toLocalDate } from '../time';
 import { JAPAN_TODAY, japanDemo, japanReady } from './__fixtures__/japan-demo';
-import { MILESTONES, milestones, recordStamps, type MilestoneState } from './milestones';
+import {
+  MILESTONES,
+  earnedStamps,
+  milestones,
+  recordStamps,
+  type MilestoneState,
+} from './milestones';
 import type { TripPlan } from './types';
 
 const earned = (m: MilestoneState) => MILESTONES.filter((k) => m[k]);
@@ -106,5 +112,25 @@ describe('recordStamps', () => {
     // Tokyo-only trip: route drops to false, but docs, stays, itinerary and checklist are newly complete.
     expect(second.newlyEarned).toEqual(['docs', 'stays', 'itin', 'check']);
     expect(second.stamps.docs).toBe(day2);
+  });
+});
+
+describe('earnedStamps', () => {
+  const day1 = toLocalDate('2026-11-07');
+
+  it('keeps a recorded stamp earned when its condition no longer holds', () => {
+    const { stamps } = recordStamps(milestones(japanDemo(), day1), {}, day1);
+    // Every stop and cost removed: the trip meets none of its milestones any more.
+    const now = milestones({ ...japanDemo(), stops: [], expenses: [] }, day1);
+    expect(earned(now)).toEqual([]);
+    expect(earned(earnedStamps(now, stamps))).toEqual(['dest', 'route', 'budget', 'saved']);
+  });
+
+  it('counts what the trip meets now, even before it is recorded', () => {
+    expect(earned(earnedStamps(milestones(japanReady(), day1), {}))).toEqual([...MILESTONES]);
+    expect(earned(earnedStamps(milestones({ ...japanDemo(), stops: [] }, day1), {}))).toEqual([
+      'budget',
+      'saved',
+    ]);
   });
 });
