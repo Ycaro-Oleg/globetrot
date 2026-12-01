@@ -1,7 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { CHECKLIST_GROUPS, type ChecklistGroup } from '@globetrot/domain';
+import {
+  CHECKLIST_GROUPS,
+  type ChecklistGroup,
+  CHECKLIST_LABEL_MAX_LENGTH,
+} from '@globetrot/domain';
 import { actionApiClient } from '../../../lib/action-client';
 
 /** "I set this aside this week". Whether it saved, and the stamps it earned for the first time. */
@@ -34,7 +38,7 @@ export async function addPhaseTask(
   if (!client || !label.trim() || !CHECKLIST_GROUPS.includes(group)) return false;
   const { data } = await client.POST('/v1/trips/{id}/checklist', {
     params: { path: { id: tripId } },
-    body: { items: [{ group, label: label.trim().slice(0, 120) }] },
+    body: { items: [{ group, label: label.trim().slice(0, CHECKLIST_LABEL_MAX_LENGTH) }] },
   });
   return Boolean(data);
 }

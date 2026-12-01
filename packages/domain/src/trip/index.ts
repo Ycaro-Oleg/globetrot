@@ -1,5 +1,13 @@
 export { escapeCalendarText, foldCalendarLine, tripCalendar, type CalendarDay } from './calendar';
-export { emptyDays, plannedStops, tripDays, type TripDay } from './days';
+export {
+  DAY_PLACE_MINUTES_MAX,
+  DAY_PLACE_MINUTES_MIN,
+  DAY_PLACE_NAME_MAX_LENGTH,
+  emptyDays,
+  plannedStops,
+  tripDays,
+  type TripDay,
+} from './days';
 export {
   JOURNEY_STAGES,
   MAX_NEXT_STEPS,
@@ -24,7 +32,9 @@ export { roundUpFriendly, savingsPlan, type SavingsPlan, type SavingsStatus } fr
 export { guessRemainder, tripTotals, type TripTotals } from './totals';
 export {
   CHECKLIST_GROUPS,
+  CHECKLIST_LABEL_MAX_LENGTH,
   EXPENSE_CATEGORIES,
+  EXPENSE_DESCRIPTION_MAX_LENGTH,
   EXPENSE_STATUSES,
   InvalidTripError,
   type ChecklistGroup,

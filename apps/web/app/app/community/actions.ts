@@ -1,5 +1,6 @@
 'use server';
 
+import { DAY_PLACE_NAME_MAX_LENGTH } from '@globetrot/domain';
 import { cookies } from 'next/headers';
 import type {
   CommentData,
@@ -208,7 +209,7 @@ export async function savePlace(tripId: string, name: string): Promise<boolean> 
   if (!client) return false;
   const { data } = await client.POST('/v1/trips/{id}/day-places', {
     params: { path: { id: tripId } },
-    body: { name: name.slice(0, 120), minutes: 60 },
+    body: { name: name.slice(0, DAY_PLACE_NAME_MAX_LENGTH), minutes: 60 },
   });
   return data !== undefined;
 }
