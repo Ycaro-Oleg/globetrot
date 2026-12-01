@@ -66,7 +66,7 @@ Every table, in the order it was introduced. `pnpm --filter @globetrot/db genera
 | `miles_balance`, `trip_miles` | `0030_miles` | `schema/budget.ts` | Miles per programme, and miles put towards a trip | the person | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `inbound_address` | `0031_inbound_address` | `schema/assistant.ts` | Each account's private address for forwarding bookings | `user_id` | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `interest_list_entry`, `interest_list_suppression`, `interest_email_day` | `0032_interest_list` | `schema/interest.ts` | The interest list: addresses, unsubscribed hashes and the daily email count | nobody's account | [below](#interest-list) |
-| `payment_issue` | `0034_refunds_disputes` | `schema/billing.ts` | Refunds and disputes Stripe reported on one-off payments, for the owner | nobody's account | [below](#plans-and-credits) |
+| `payment_issue` | `0035_refunds_disputes` | `schema/billing.ts` | Refunds and disputes Stripe reported on one-off payments, for the owner | nobody's account | [below](#plans-and-credits) |
 
 `0000_extensions` enables `postgis`, `pg_trgm` and `unaccent` and creates no table. Not built as tables: map pins and their connections (a stop's spots are jsonb on `destination`, a leg is the stop's `leg_mode`), a places table (search uses Geoapify and a built-in city index, [ADR-0003](adr/0003-map-stack.md)), exchange-rate records (a cost keeps its own provenance), XP and ranks.
 
@@ -108,7 +108,8 @@ Migrations `0004_user_preferences`, `0005_theme_and_motion_preferences`, `0013_h
 | `pip_opt_in` | Whether the person asked for Pip's suggestions (onboarding), default false. Pip itself stays behind `FEATURE_PIP` |
 | `pip_hat`, `pip_outfit`, `pip_bag`, `pip_bag_color` | The person's Pip look ("My Pip"). Not null, defaults from `DEFAULT_PIP_LOOK` (straw hat, no outfit, amber trolley), each CHECKed against its domain list (`PIP_HATS`, `PIP_OUTFITS`, `PIP_BAGS`, `PIP_BAG_COLORS`). Read through `toPipLook`, so an unknown value falls back to the default for that part |
 | `pip_name` | The name the person gave their Pip: trimmed, 1 to 16 characters, or null (shown as "Pip") |
-| `weekly_reminder` | Whether the weekly saving reminder email goes out (migration `0028_weekly_checkin`, [ADR-0026](adr/0026-saving-habit-and-countdown.md)), default true. Turned off in Settings |
+| `weekly_reminder` | Whether the weekly saving reminder email goes out (migration `0028_weekly_checkin`, [ADR-0026](adr/0026-saving-habit-and-countdown.md)), default true. Turned off in Settings. The weekly push follows it too ([ADR-0040](adr/0040-push-notifications.md)) |
+| `trip_notifications` | Whether the phone app gets pushes about the trips: the countdown and someone joining (migration `0034_push_notifications`, [ADR-0040](adr/0040-push-notifications.md)), default true. Turned off in the app's Settings |
 
 - **Independent by construction.** Nothing derives one column from another, and the update writes only the columns it is given (`INSERT ... ON CONFLICT DO UPDATE SET <given columns>`). Choosing Portuguese cannot move the currency or the country.
 - **The row is created at sign-up** with the language the person was using: the `globetrot_locale` cookie when they chose one (or the native app's `X-Globetrot-Locale` header), else the language detected from the sign-up request ([`authentication.md`](authentication.md#the-sign-up-language)). If it is missing (the hook failed, or an account predates #58), `getPreferences` answers with the defaults and the first save creates the row.
@@ -255,11 +256,11 @@ Migration `0018_billing`. Rules: [business rules](../product/business-rules.md#p
 | `subscription` | The paid plan, one per account at most | `user_id` (primary key, `user`, cascade), `plan` in `PAID_PLANS`, `interval` (`month`, `year`), `status` (`active`, `past_due`, `canceled`), `started_at` (monthly credits count from here), `current_period_end`, `provider_customer_id`, `provider_subscription_id` (unique) |
 | `account_notice` | One-time account emails already sent (migration `0019_account_notice`) | `user_id` (cascade) and `kind` (`trial-ending`, `trial-ended`) as the primary key, `sent_at`. Claimed before sending, removed if sending failed |
 | `credit_ledger` | Bought Pip credits in, credits spent from them out | `user_id` (cascade), `delta` (non-zero), `reason` (`top-up`, `pip`, `grant`, `refund`), `ref` (unique, so a payment is applied once). The balance is the sum |
-| `trip_pass` | A trip pass bought for one trip (migration `0025_trip_pass`, [ADR-0023](adr/0023-free-plan-trip-pass-and-prices-in-reais.md)) | `trip_id` and `user_id` (both cascade), `purchased_at`, `valid_until`, `provider_ref` (unique: the payment, so a webhook delivered twice grants once), `revoked_at` (a full refund, migration `0034_refunds_disputes`). A pass holds while `valid_until` is in the future and it is not revoked |
+| `trip_pass` | A trip pass bought for one trip (migration `0025_trip_pass`, [ADR-0023](adr/0023-free-plan-trip-pass-and-prices-in-reais.md)) | `trip_id` and `user_id` (both cascade), `purchased_at`, `valid_until`, `provider_ref` (unique: the payment, so a webhook delivered twice grants once), `revoked_at` (a full refund, migration `0035_refunds_disputes`). A pass holds while `valid_until` is in the future and it is not revoked |
 | `referral_code` | Each account's referral code (migration `0029_referrals`, [ADR-0029](adr/0029-referrals.md)) | `user_id` (primary key, cascade), `code` (unique), `created_at` |
 | `referral` | Who came through whose link | `referred_user_id` (primary key, cascade), `referrer_user_id` (cascade), `created_at`, `rewarded_at` (set once, at the friend's first payment) |
 | `pass_credit` | Free trip passes earned by referring | `id`, `user_id` (cascade), `reason` (`referral`), `ref` (unique, `referral:{referred id}`), `created_at`, `used_trip_id` (set null), `used_at` |
-| `payment_issue` | Refunds and disputes Stripe reported (migration `0034_refunds_disputes`, #195) | `id`, `kind` (`refund`, `partial-refund`, `dispute`), `payment_ref` (the payment intent), `provider_event_id` (unique, so an event is recorded once), `created_at`. No account and no personal data; counted on the admin dashboard |
+| `payment_issue` | Refunds and disputes Stripe reported (migration `0035_refunds_disputes`, #195) | `id`, `kind` (`refund`, `partial-refund`, `dispute`), `payment_ref` (the payment intent), `provider_event_id` (unique, so an event is recorded once), `created_at`. No account and no personal data; counted on the admin dashboard |
 
 - A trip pass adds 50 bought credits as a `grant` row with the reference `trip-pass:<payment id>` ([ADR-0033](adr/0033-pricing-adjustments-before-launch.md)).
 - A full refund takes the purchase's unspent credits off as one `refund` row with the reference `refund:<payment id>` (at most the balance), and sets the pass's `revoked_at` (#195).
@@ -291,11 +292,12 @@ Migration `0032_interest_list`. Rules: [business rules](../product/business-rule
 
 ## Notification devices
 
-Migration `0033_push_token`. [ADR-0039](adr/0039-native-clients-bearer-sessions.md).
+Migrations `0033_push_token` and `0034_push_notifications`. [ADR-0039](adr/0039-native-clients-bearer-sessions.md), [ADR-0040](adr/0040-push-notifications.md).
 
 | Table | What | Rules |
 |---|---|---|
 | `push_token` | Devices that may receive the person's push notifications | `token` (primary key, the Expo push token, 10 to 255 characters; a device identifier, never logged, audited or exported), `user_id` (cascade, indexed), `platform` (`android`, `ios`), `created_at`, `seen_at` (refreshed on each registration). A token registered by another account moves to it. The export lists the devices (platform, date) without the token |
+| `push_notice` | Pushes that go out once (the trip countdown: `countdown-30`, `countdown-7`, `countdown-1`) | `user_id` (cascade), `ref` (the trip id) and `kind` as the primary key, `sent_at`. Claimed before sending |
 
 ## Extensions
 

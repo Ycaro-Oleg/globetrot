@@ -60,6 +60,7 @@ const envSchema = z.object({
   DEEPSEEK_BASE_URL: z.url().default('https://api.deepseek.com'),
   DEEPSEEK_MODEL: z.string().default('deepseek-flash'),
   SENTRY_DSN: z.url().optional(),
+  EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
   ADMIN_EMAILS: z.string().optional(),
   INTEREST_LIST_DAILY_EMAILS: number(50, 0, 10_000),
   INBOUND_EMAIL_SECRET: z.string().min(24).optional(),
@@ -195,6 +196,8 @@ export interface ApiConfig {
   readonly stripe: StripeConfig | null;
   /** Where unexpected errors are reported (Sentry, ADR-0021); `null` keeps them in the logs only. */
   readonly sentryDsn: string | null;
+  /** Expo's access token, only when enhanced push security is on (ADR-0040). */
+  readonly expoAccessToken: string | null;
   /** Lower-case addresses that may see the internal dashboard (ADR-0031); empty for nobody. */
   readonly adminEmails: readonly string[];
   /** The interest list (ADR-0037): confirmation emails it may send in one UTC day, for the whole list. */
@@ -397,6 +400,7 @@ export function loadApiConfig(
     storage,
     stripe,
     sentryDsn: values.SENTRY_DSN ?? null,
+    expoAccessToken: values.EXPO_ACCESS_TOKEN ?? null,
     interestList: { dailyEmails: values.INTEREST_LIST_DAILY_EMAILS },
     inboundEmail:
       values.INBOUND_EMAIL_SECRET && values.INBOUND_EMAIL_DOMAIN

@@ -121,6 +121,8 @@ export const EXPORT_COVERAGE = {
     interest_email_day: 'a daily count of interest-list emails, nobody’s data',
     payment_issue:
       'refunds and disputes the payment provider reported: the kind and its payment id, tied to no account (what a refund revoked is in billing and history)',
+    push_notice:
+      'which countdown pushes already went out, so none goes twice; the pushes held only the trip title',
   },
 } as const;
 
