@@ -47,11 +47,20 @@ async function harness() {
   const { app } = createServices(database.db, config, { email: createFakeEmail().port });
   const origin = config.auth.baseURL;
 
-  /** Signs up the way the browser does through the web proxy, including the language cookie if any. */
-  async function signUp(name: string, email: string, languageCookie?: string) {
+  /**
+   * Signs up the way the browser does through the web proxy, including the language cookie if any and the other
+   * headers the proxy passes along (the browser's `Accept-Language`, the edge's `cf-ipcountry`).
+   */
+  async function signUp(
+    name: string,
+    email: string,
+    languageCookie?: string,
+    headers: Record<string, string> = {},
+  ) {
     const response = await app.request(`${origin}/api/auth/sign-up/email`, {
       method: 'POST',
       headers: {
+        ...headers,
         origin,
         'content-type': 'application/json',
         'x-forwarded-for': nextAddress(),
@@ -106,6 +115,36 @@ describe('preferences against a real database', () => {
     const { signUp, call } = await harness();
     const ana = await signUp('Ana', 'ana@example.com', 'fr');
     expect((await call(ana.cookie, 'GET')).json.locale).toBe('en');
+  });
+
+  it('without a language cookie, records the language the web app detected for the same request', async () => {
+    const { signUp, call } = await harness();
+    // The browser's language first, even against the country; the country only when the browser names no
+    // supported language; English otherwise. A cookie (an explicit choice) wins over all of it.
+    const cases: [string, Record<string, string>, string | undefined, string][] = [
+      ['browser', { 'accept-language': 'pt-BR,pt;q=0.9,en;q=0.8' }, undefined, 'pt-BR'],
+      [
+        'browser-over-country',
+        { 'accept-language': 'en-US', 'cf-ipcountry': 'BR' },
+        undefined,
+        'en',
+      ],
+      [
+        'country',
+        { 'accept-language': 'es-AR,es;q=0.9', 'cf-ipcountry': 'BR' },
+        undefined,
+        'pt-BR',
+      ],
+      ['nothing', { 'accept-language': 'de-DE' }, undefined, 'en'],
+      ['cookie', { 'accept-language': 'pt-BR', 'cf-ipcountry': 'BR' }, 'en', 'en'],
+    ];
+    for (const [who, headers, cookie, expected] of cases) {
+      const person = await signUp(who, `${who}@example.com`, cookie, headers);
+      expect({ who, locale: (await call(person.cookie, 'GET')).json.locale }).toEqual({
+        who,
+        locale: expected,
+      });
+    }
   });
 
   it('does not let the sign-up language decide the currency or the country', async () => {
