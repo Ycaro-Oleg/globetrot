@@ -12,6 +12,7 @@ import {
   STOP_SPOTS_MAX,
   type ProposalStatus,
   type SpotKind,
+  PIP_SPOT_CANDIDATE_RADIUS_KM,
 } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
@@ -20,6 +21,7 @@ import { CHECKLIST_MAX_ITEMS } from '../checklists/schemas';
 import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { DAY_PLACES_MAX } from '../days/schemas';
 import { loadRights } from '../billing/rules';
+import { pruneConnections, restoreConnections } from '../connections/operations';
 import {
   NotFoundError,
   PlanLimitError,
@@ -29,6 +31,7 @@ import {
 } from '../errors';
 import { defineOperation } from '../operation';
 import type {
+  ConnectionRecord,
   DestinationRecord,
   NewDestination,
   Ports,
@@ -43,9 +46,9 @@ import { systemPrompt, userPrompt, type PipContext } from './prompt';
 import {
   applyProposalFields,
   askPipFields,
-  PIP_SPOT_CANDIDATE_RADIUS_KM,
   pipChangeSchema,
   proposalListSchema,
+  proposalDecisionSchema,
   proposalSchema,
   type PipChange,
   type ProposalView,
@@ -62,6 +65,8 @@ const MAX_OUTPUT_TOKENS = 6000;
 /** What applying created and what it replaced, so "Undo" can put the trip back. */
 interface UndoData {
   readonly route: DestinationRecord[] | null;
+  /** Connections that went with the stops applying removed (missing on proposals applied before connections). */
+  readonly connections?: ConnectionRecord[];
   readonly monthlyMinor: string | null;
   readonly placeIds: string[];
   readonly checklistIds: string[];
@@ -498,7 +503,12 @@ async function apply(
       routeChanged = true;
     }
   }
-  if (routeChanged) await tx.destinations.replaceForTrip(trip.id, route, now);
+  let connections: ConnectionRecord[] = [];
+  if (routeChanged) {
+    await tx.destinations.replaceForTrip(trip.id, route, now);
+    // A connection goes with its stop; Undo puts both back.
+    connections = await pruneConnections(tx, trip.id, route, now);
+  }
 
   const placeIds: string[] = [];
   const checklistIds: string[] = [];
@@ -573,7 +583,14 @@ async function apply(
     }
   }
 
-  return { route: routeChanged ? before : null, monthlyMinor, placeIds, checklistIds, expenseIds };
+  return {
+    route: routeChanged ? before : null,
+    connections,
+    monthlyMinor,
+    placeIds,
+    checklistIds,
+    expenseIds,
+  };
 }
 
 export function createApplyProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids'>) {
@@ -581,7 +598,7 @@ export function createApplyProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | '
     name: 'applyProposal',
     kind: 'command',
     input: applyProposalFields.extend({ proposalId: z.uuid() }),
-    output: proposalSchema,
+    output: proposalDecisionSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -607,7 +624,7 @@ export function createApplyProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | '
           applied: chosen,
           undo,
         });
-        await recordNewStamps(tx, trip, now);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         await tx.audit.record({
           id: deps.ids.newId(),
           occurredAt: now,
@@ -617,7 +634,10 @@ export function createApplyProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | '
           entityId: trip.id,
           metadata: { applied: chosen.length, offered: all.length },
         });
-        return toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now);
+        return {
+          ...toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now),
+          stampsEarned: newlyEarned,
+        };
       });
     },
   });
@@ -628,7 +648,7 @@ export function createDiscardProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' |
     name: 'discardProposal',
     kind: 'command',
     input: z.object({ proposalId: z.uuid() }),
-    output: proposalSchema,
+    output: proposalDecisionSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -648,7 +668,10 @@ export function createDiscardProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' |
           entityId: trip.id,
           metadata: {},
         });
-        return toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now);
+        return {
+          ...toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now),
+          stampsEarned: [],
+        };
       });
     },
   });
@@ -663,7 +686,7 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
     name: 'undoProposal',
     kind: 'command',
     input: z.object({ proposalId: z.uuid() }),
-    output: proposalSchema,
+    output: proposalDecisionSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
@@ -680,6 +703,8 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
             asNew({ ...stop, photos: stop.photos ?? [] } as DestinationRecord),
           );
           await tx.destinations.replaceForTrip(trip.id, restored, now);
+          // The stops come back with their ids, and the connections that went with them come back too.
+          await restoreConnections(tx, trip.id, undo.connections ?? [], restored, now);
         }
         for (const id of undo?.placeIds ?? []) {
           if (await tx.dayPlaces.findById(id)) await tx.dayPlaces.delete(id);
@@ -696,7 +721,7 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
         await tx.assistant.updateProposal(proposal.id, { status: 'undone', decidedAt: now });
         // Undo puts the plan back, never the stamps: one earned by applying stays, and the trip as it was may earn
         // one (an unticked item Pip added is gone).
-        await recordNewStamps(tx, trip, now);
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         await tx.audit.record({
           id: deps.ids.newId(),
           occurredAt: now,
@@ -706,7 +731,10 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
           entityId: trip.id,
           metadata: {},
         });
-        return toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now);
+        return {
+          ...toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now),
+          stampsEarned: newlyEarned,
+        };
       });
     },
   });

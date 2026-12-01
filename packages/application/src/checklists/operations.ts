@@ -44,6 +44,7 @@ function toChecklistView(
       MILESTONES.map((key) => [key, readiness.stamps[key] ?? null]),
     ) as ChecklistView['earnedOn'],
     firstTime: [...firstTime],
+    bedsMissing: [...readiness.bedsMissing],
   };
 }
 

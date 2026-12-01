@@ -23,6 +23,10 @@ The API keeps at most two requests to Wikipedia in flight and, when Wikipedia an
 
 Each recommended place's photo is credited with its author and licence (CC BY-SA and the like) under "Photo credits" on the trip's page.
 
+## Curated destination images (no request at all)
+
+The suggested destinations and the example trips use a fixed set of photos picked from Wikimedia Commons by hand (#198), not this integration: the app serves its own resized copies from `apps/web/public/imagery/`, so neither the API nor the visitor's browser asks Wikimedia for anything, and `WIKIPEDIA_PLACES=off` does not affect them. The list, licences and credits are in [suggested-plans](../product/research/suggested-plans.md#images).
+
 ## Without a key or offline
 
 - No Pexels key: the cover, the stops' photos and the "Explore" gallery (the trip's most beautiful places, three or more) come from Wikipedia's places.

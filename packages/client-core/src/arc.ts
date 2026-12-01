@@ -10,12 +10,13 @@ const fromMercator = (x: number, y: number) =>
 
 /**
  * A gentle arc between two places, drawn as a quadratic curve in Mercator space (so it looks the same at every
- * zoom). It always bows "up" on the map. Returns `steps + 1` [lng, lat] points, from `a` to `b`.
+ * zoom). It bows "up" on the map by `bow` of its length (a negative `bow` bows it down: a connection drawn beside the route's own leg). Returns `steps + 1` [lng, lat] points, from `a` to `b`.
  */
 export function arcBetween(
   a: { latitude: number; longitude: number },
   b: { latitude: number; longitude: number },
   steps = 64,
+  bow = 0.2,
 ): [number, number][] {
   const [ax, ay] = toMercator(a.longitude, a.latitude);
   const [bx, by] = toMercator(b.longitude, b.latitude);
@@ -28,8 +29,8 @@ export function arcBetween(
     nx = -nx;
     ny = -ny;
   }
-  const cx = (ax + bx) / 2 + nx * length * 0.2;
-  const cy = (ay + by) / 2 + ny * length * 0.2;
+  const cx = (ax + bx) / 2 + nx * length * bow;
+  const cy = (ay + by) / 2 + ny * length * bow;
   const points: [number, number][] = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;

@@ -1,4 +1,4 @@
-import { FREE_TERMS } from '@globetrot/domain';
+import { FREE_TERMS, TRIP_TITLE_MAX_LENGTH } from '@globetrot/domain';
 import { randomUUID } from 'node:crypto';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -159,7 +159,12 @@ export default async function TripsPage({
                 <input type="hidden" name="idempotencyKey" value={randomUUID()} />
                 <label className={styles.field}>
                   <span>{t('tripName')}</span>
-                  <input name="title" required maxLength={120} autoComplete="off" />
+                  <input
+                    name="title"
+                    required
+                    maxLength={TRIP_TITLE_MAX_LENGTH}
+                    autoComplete="off"
+                  />
                 </label>
                 <div className={styles.createFields}>
                   <label className={styles.field}>

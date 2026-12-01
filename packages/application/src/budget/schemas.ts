@@ -1,5 +1,10 @@
-import { EXPENSE_CATEGORIES, EXPENSE_STATUSES } from '@globetrot/domain';
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_STATUSES,
+  EXPENSE_DESCRIPTION_MAX_LENGTH,
+} from '@globetrot/domain';
 import { z } from 'zod';
+import { stampsEarnedSchema } from '../checklists/schemas';
 import { currencySchema, dateSchema } from '../trips/schemas';
 
 /** A plain positive decimal in major units ("12.50"). Precision per currency is checked when it is used. */
@@ -18,7 +23,12 @@ export const nonNegativeAmountSchema = decimal.meta({
 });
 
 export const expenseFields = z.object({
-  description: z.string().trim().min(1).max(120).meta({ example: 'Flights to Tokyo' }),
+  description: z
+    .string()
+    .trim()
+    .min(1)
+    .max(EXPENSE_DESCRIPTION_MAX_LENGTH)
+    .meta({ example: 'Flights to Tokyo' }),
   category: z.enum(EXPENSE_CATEGORIES),
   status: z
     .enum(EXPENSE_STATUSES)
@@ -42,6 +52,15 @@ export const expenseFields = z.object({
     description:
       'On a trip planned together, who paid it: the owner’s or a member’s user id (ADR-0025). Null clears it.',
   }),
+  destinationId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .meta({
+      description:
+        'The stop the cost belongs to (one of the trip’s stops), or null for the whole trip. Left out on a replace, ' +
+        'the cost keeps its stop. A `stay` cost on a stop gives that stop a bed for the `stays` stamp.',
+    }),
 });
 
 /** Adding a cost: the same fields, plus whether it is the trip's rough guess (the onboarding sends it). */
@@ -76,9 +95,14 @@ export const expenseSchema = z.object({
   guess: z.boolean(),
   /** Who paid it (a user id), or null. */
   paidBy: z.string().nullable(),
+  /** The stop it belongs to, or null for the whole trip. */
+  destinationId: z.string().nullable(),
   createdAt: z.iso.datetime(),
 });
 export type ExpenseView = z.infer<typeof expenseSchema>;
+
+/** A cost after a change, with the readiness stamps the change earned for the very first time. */
+export const expenseChangeSchema = expenseSchema.extend({ stampsEarned: stampsEarnedSchema });
 
 export const expenseListSchema = z.object({ expenses: z.array(expenseSchema) });
 
@@ -126,3 +150,6 @@ export const budgetSchema = z.object({
   }),
 });
 export type BudgetView = z.infer<typeof budgetSchema>;
+
+/** The budget after a savings change, with the stamps the change earned for the very first time. */
+export const budgetChangeSchema = budgetSchema.extend({ stampsEarned: stampsEarnedSchema });

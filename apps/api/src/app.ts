@@ -28,6 +28,7 @@ import { registerPipRoutes } from './routes/pip';
 import { registerDayPlaceRoutes } from './routes/day-places';
 import { registerPhotoRoutes } from './routes/photos';
 import { registerDestinationRoutes } from './routes/destinations';
+import { registerConnectionRoutes } from './routes/connections';
 import { registerPlaceRoutes } from './routes/places';
 import { registerPreferencesRoutes } from './routes/preferences';
 import { registerProviderRoutes } from './routes/providers';
@@ -278,6 +279,7 @@ export function createApp({
   registerPreferencesRoutes(app, application);
   registerTripRoutes(app, application);
   registerDestinationRoutes(app, application);
+  registerConnectionRoutes(app, application);
   registerBudgetRoutes(app, application);
   registerChecklistRoutes(app, application);
   registerDayPlaceRoutes(app, application);

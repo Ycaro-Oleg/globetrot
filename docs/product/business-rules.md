@@ -65,18 +65,18 @@ Implemented in #53, #54, #55, #57 and #58. Mechanics: [`../architecture/authenti
 - **Ideas to fill the days:** the itinerary suggests up to 6 places worth a visit near each of the first 6 stops, with a kind of visit and a typical time (45 minutes for a viewpoint, 3 hours for a beach, 8 hours for a day trip or a theme park), leaving out places already on the plan. They come from the places provider (Geoapify, with its credit) when it is configured, otherwise from Globetrot's own short list for the 12 most chosen cities (labelled as such, with "check opening times"). One tap puts an idea in "No day" with its typical time; nothing else is assumed (no prices, hours or bookings).
 - **Next steps:** up to 4, in this priority order:
   1. place the first pin;
-  2. the first stop (with nights) that has no stay expense;
+  2. the first stop (with nights) that has no bed: neither a stay cost on it nor a spot of kind `stay` (see `stays` below);
   3. the number of empty days;
   4. the first unchecked document;
   5. the monthly saving needed. This one appears only when not on time, a departure date exists and departure is still ahead.
 
   The domain returns structured steps for the UI to localize (the `nextSteps` catalog). No screen shows them yet: the trip's page lists the next three stamps to earn instead (stamps never earned, since a stamp is never taken back).
-- **Connections** between pins are first-class (`sequence`, `alternate`, `custom`). The route order is the sequence of stops. A drawn connection is conceptual, not a geographically accurate route. **Not built yet:** today the app has the stops' order and one way of travel per leg (`legMode`); the owner decided on 2026-11-30 to build connections as written.
+- **Connections** between pins are first-class (`sequence`, `alternate`, `custom`; each point decided by the owner on 2026-11-30, [ADR-0041](../architecture/adr/0041-connections-between-pins.md)). A connection is conceptual, never a geographically accurate route, and joins two different **stops** (spots and day places are not ends). **`sequence`** is the route order: each stop to the next, with the leg's way of travel; it is derived, never stored. **`alternate`** is another possible way between two stops (a plan B) and **`custom`** a free link in the person's own words ("day trip", "same hotel"); each takes an optional label (1 to 60 characters) and an optional way of travel, and neither changes the order, the nights, the days or the distances. The same connection twice is refused (two plans B by different ways are two); at most 100 per trip. The owner and editors draw, change and remove them; viewers see them; the public link does not show them. **A connection goes with its stop:** removing a stop removes its connections in the same save, and Undo brings both back.
 
 ## Budget
 
 - Every expense has a status: `estimate` (≈), `confirmed` (✓), `paid` (●), `unknown` (?). It is always shown as a glyph plus a word.
-- An expense belongs to the whole trip, a stop, a day or an activity.
+- An expense belongs to the whole trip or to **one stop** (a stay in Lisbon, say). On the Budget screen, "Add expense" offers an optional **Stop** select for every category, with nothing chosen (the whole trip) by default; replacing a cost without saying its stop keeps it. A stop must be one of the trip's stops. When a stop leaves the route, its costs become costs of the whole trip; reordering the route or changing its nights keeps them on their stop. A day or an activity as a cost's place comes later. _Decided by the agent on 2026-12-01 (#263); waiting for the owner's review._
 - Categories (domain keys): `flights`, `stay`, `local_transport`, `intercity_transport`, `food`, `experiences`, `insurance`, `documents`, `taxes`, `shopping`, `buffer`, `other`. Custom categories come later.
 - Totals are computed by category, by status, by stop and for the whole trip, always in the trip currency. Expenses must be converted before totals are derived.
 - Estimates are labelled as typical ranges, never quotes: the Budget screen says "≈ Estimates are typical ranges."
@@ -105,7 +105,7 @@ Nine per trip, each recorded once with a date when it first becomes true:
 3. `budget`: at least 1 expense.
 4. `saved`: saved at least 10% of the total, and total > 0. This replaces the prototype's fixed "R$ 1,000" and is currency-neutral.
 5. `docs`: there is at least one document item, and all are done.
-6. `stays`: at least one planned stop has nights > 0, and every such stop has a stay expense. Day trips never need a bed.
+6. `stays`: at least one planned stop has nights > 0, and every such stop has **a bed**: a `stay`-category expense on that stop, **or** a spot of kind `stay` on that stop (where the person sleeps). Day trips never need a bed. A stay cost for the whole trip is no bed for any stop. While the stamp is missing, the screens name the first stop without a bed ("Add where you sleep in Lisbon"). _Amended by the agent on 2026-12-01 (#263); waiting for the owner's review. Before, only a stay expense counted, and since costs had no stop no trip could earn `stays` (nor `ready`)._
 7. `itin`: the trip has at least one day, and every day has at least 1 scheduled place.
 8. `check`: the checklist is not empty, and every item is done.
 9. `ready`: all of the above, and `left = 0`.
@@ -117,11 +117,11 @@ Stamps are recorded once, with the date they were first earned, and are **never 
 - **Undoing a Pip proposal** puts the plan back, not the stamps: one that applying earned stays.
 - **A change also records what the trip met just before it**, with the change's day. So a trip that met a condition before stamps were recorded this way keeps that stamp even when its first change breaks the condition; such a stamp is not celebrated, since the change did not earn it. Until that first change it shows as earned while the condition holds, without a date.
 
-Newly earned stamps, in display order, drive the celebration queue. A stamp is celebrated **only the first time** the trip earns it: unticking and ticking an item again shows no second celebration.
+Newly earned stamps, in display order, drive the celebration queue. A stamp is celebrated **only the first time** the trip earns it: unticking and ticking an item again shows no second celebration. **The celebration follows the stamp, not the screen** (2026-12-01): a change on the lists, the budget (a cost, its removal or its undo, the savings), the itinerary (moving a place onto a day), the map (the route, a stop's spots) or in Pip (applying or undoing a proposal) answers the stamps it earned for the first time (`stampsEarned`, `firstTime` on the lists), and the same celebration shows over the screen: the stamp drops in (it simply appears with reduced motion), one stamp after another when a change earned several, with Continue, Share my trip and See passport. The weekly check-in on Today celebrates the stamps it earns too ("First 10% saved", "Trip ready"; a check-in on a trip planned together goes to the person's own savings and earns none). A trip made with stops celebrates its first stamps ("Destination chosen", "First route drawn", "Budget estimated") on its first page: the map, after an example or a suggested plan (from Discover or the plan built on the landing), handed over by a short-lived cookie, never the address, so a link cannot show a celebration; a copied route on the community post, at once. Repeating the same request (the same key) celebrates nothing again. Not celebrated: the first trip made in onboarding (it ends on its own answer screen, and its stamps show on the visa page) and bookings forwarded by email, which earn no stamp themselves: they become a Pip proposal, and applying it celebrates what it earns.
 
 Financial readiness never implies travel readiness. Documents, reservations and entry rules are separate items.
 
-Implementation: `packages/domain/src/trip/` (`tripDays`, `emptyDays`, `tripTotals`, `savingsPlan`, `milestones`, `recordStamps`, `earnedStamps`, `journeyStage`, `nextSteps`). It is tested against the prototype's Japan demo board in `__fixtures__/japan-demo.ts`. The application records and reads stamps in `packages/application/src/checklists/stamps.ts` (`recordNewStamps`, `readinessOf`).
+Implementation: `packages/domain/src/trip/` (`tripDays`, `emptyDays`, `tripTotals`, `savingsPlan`, `milestones`, `stopsWithoutBed`, `recordStamps`, `earnedStamps`, `journeyStage`, `nextSteps`). It is tested against the prototype's Japan demo board in `__fixtures__/japan-demo.ts`. The application records and reads stamps in `packages/application/src/checklists/stamps.ts` (`recordNewStamps`, `readinessOf`).
 
 ## Passport
 
@@ -294,6 +294,11 @@ Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), 
 - The app shows the days left in the free week on every signed-in page, and the plan, credits, counted trips and passes on **Plan & credits** (`/app/plan`).
 - **Emails about the free week:** two days before it ends, and once after it ended ("one trip stays free"), in the person's language and price currency, only to a verified address without a paid plan. Each is sent at most once.
 - Payment is by Stripe's hosted checkout (card; Pix for one-time payments in reais once switched on in the dashboard). Until payments are switched on, choosing a plan or a pass says so and charges nothing.
+- **Refunds and disputes on one-off payments** (the owner's rule of 2026-11-27, #195). Refunds are issued by the owner in Stripe, never from the app.
+  - A **full refund** revokes the pass and the unspent credits of that purchase: the pass stops counting at once, and the credits it added are taken off the bought balance, never below zero (credits already spent stay spent).
+  - A **dispute** changes no entitlement. It is recorded (kind and payment id, never personal data) and the owner is told.
+  - A **partial refund** changes no entitlement and is recorded the same way, until the owner decides otherwise (open question).
+  - Plans are not refunded by the app: they follow the subscription's state in Stripe.
 
 ## Privacy (applies from day one)
 
@@ -303,6 +308,8 @@ Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), 
 - Location and camera data (EXIF, GPS, XMP) are always stripped from uploaded photos; there is no option to keep them ([ADR-0014](../architecture/adr/0014-photos-and-storage.md), [Photos](#photos)).
 - **Export:** Settings → "Your data" downloads everything the account holds as JSON (never passwords or tokens).
 - **Account deletion:** after typing their email again, the person's account and everything in it go for good: trips, visas, community profile, posts and comments (also on others' posts), likes, follows, photos (with their stored files), settings and sessions. It cannot be undone. A paid plan that still renews is canceled at once, before anything is deleted, so nothing more is charged; the unused period is not refunded. If the cancellation fails, nothing is deleted and the person is told to try again. The screen says this before they confirm.
+- **Where a sign-up came from** (#202): the sign-up may carry the first visit's origin, the same fields as the interest list's: campaign tags (`utm_source`, `utm_medium`, `utm_campaign`), the referring site's host name and the first page's path, each short and trimmed. It is stored once on the account and never changed. **No IP address and no full URL** (no query string, no referrer path). It is in the account export and goes with the account when it is deleted. The internal dashboard shows it only as counts per source, never per person ([ADR-0031](../architecture/adr/0031-partner-links-and-metrics.md)).
+- **The internal dashboard** counts people, never shows them: no email, name or trip content. The team's and test accounts and entries (`ADMIN_EMAILS`, `METRICS_EXCLUDED_EMAILS`, reserved test domains, entries marked internal) never count, and that rule runs inside the database queries, so no address leaves the database for it.
 
 - **Measurement:** cookieless counts (Plausible) when configured; the Meta Pixel only after the visitor accepts marketing cookies, with Accept and Reject equally easy and the choice changeable; conversion events never carry personal data ([ADR-0018](../architecture/adr/0018-launch-measurement-and-consent.md)). *Amended 2026-11-28 (owner decision, #190):* PostHog, when configured, counts anonymous visitors without any cookie or browser storage before the visitor answers the banner and after Reject, and remembers the browser with a cookie only after Accept; every event carries only the page's language; the team's own browsers (`?interno=1`, admin accounts) send nothing ([ADR-0021](../architecture/adr/0021-error-monitoring-and-product-analytics.md), [`analytics.md`](../engineering/analytics.md)).
 

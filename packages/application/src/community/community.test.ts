@@ -92,6 +92,8 @@ describe('posting', () => {
     const copy = await app.copyRoute.execute(as(leo), { postId: shared.id });
     expect(copy.title).toBe('Portugal');
     expect(copy.currency).toBe('USD');
+    // The copied stops earn the new trip's first stamps, for the screen to celebrate.
+    expect(copy.stampsEarned).toEqual(['dest', 'route']);
     const stops = await app.listDestinations.execute(as(leo), { tripId: copy.id });
     expect(stops.destinations.map((d) => d.name)).toEqual(['Lisbon', 'Porto']);
 
@@ -102,6 +104,7 @@ describe('posting', () => {
     expect(seen?.copiedTripId).toBe(copy.id);
     const again = await app.copyRoute.execute(as(leo), { postId: shared.id });
     expect(again.id).toBe(copy.id);
+    expect(again.stampsEarned).toEqual([]);
     expect(
       (await app.listTrips.execute(as(leo), { includeArchived: true })).trips.filter(
         (t) => t.title === 'Portugal',

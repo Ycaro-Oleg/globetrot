@@ -302,6 +302,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/trips/{id}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The connections between a trip’s stops
+         * @description Conceptual lines between two stops, never a route on the ground (ADR-0041). The `sequence` connections come first: each stop to the next, with the leg’s way of travel, derived from the route (their `id` is null). Then the ones the person drew: `alternate` (another possible way between two stops, a plan B) and `custom` (a free link with their own label). Anyone on the trip may read them.
+         */
+        get: operations["listConnections"];
+        /**
+         * Replace the connections drawn on a trip
+         * @description Sends every `alternate` and `custom` connection as it should be, in order (at most 100), each between two different stops of the trip. Sending the same list twice changes nothing; an empty list removes them all. A connection goes with its stop: saving a route without a stop removes its connections. The owner and editors only.
+         */
+        put: operations["replaceConnections"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/trips/{id}/budget": {
         parameters: {
             query?: never;
@@ -2714,7 +2738,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The new trip. */
+            /** @description The new trip, with the readiness stamps making it earned. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -2744,6 +2768,11 @@ export interface operations {
                         updatedAt: string;
                         /** @enum {string} */
                         role: "owner" | "editor" | "viewer";
+                        /**
+                         * @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none.
+                         * @default []
+                         */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -2884,7 +2913,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The new trip. */
+            /** @description The new trip, with the readiness stamps making it earned. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -2914,6 +2943,11 @@ export interface operations {
                         updatedAt: string;
                         /** @enum {string} */
                         role: "owner" | "editor" | "viewer";
+                        /**
+                         * @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none.
+                         * @default []
+                         */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -3782,6 +3816,8 @@ export interface operations {
                             /** Format: date-time */
                             stampedAt: string;
                         }[];
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -3889,6 +3925,305 @@ export interface operations {
             };
             /** @description No valid session. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    listConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Trip id (UUID). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connections. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The route’s own `sequence` connections first (each stop to the next), then the ones the person drew, in their order. Conceptual lines, never a route on the ground. */
+                        connections: {
+                            /**
+                             * Format: uuid
+                             * @description Null for `sequence`: derived from the stops’ order and each leg’s way of travel, never stored.
+                             */
+                            id: string | null;
+                            /** @enum {string} */
+                            kind: "sequence" | "alternate" | "custom";
+                            /** Format: uuid */
+                            fromStopId: string;
+                            /** Format: uuid */
+                            toStopId: string;
+                            /** @enum {string|null} */
+                            mode: "flight" | "train" | "bus" | "car" | "boat" | "walk" | "other" | null;
+                            label: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such trip, or it belongs to someone else. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The id is not valid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    replaceConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Trip id (UUID). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Every connection the person drew on the trip, in order (at most 100). An empty list removes them all. */
+                    connections: {
+                        /**
+                         * Format: uuid
+                         * @description The stop it starts from: a stop id from `GET /v1/trips/{id}/destinations`.
+                         */
+                        fromStopId: string;
+                        /**
+                         * Format: uuid
+                         * @description The stop it leads to: another stop of the same trip.
+                         */
+                        toStopId: string;
+                        /**
+                         * @description `alternate`: another possible way between the two stops (a plan B). `custom`: a free link with your own label. The `sequence` is the route itself and is never sent.
+                         * @enum {string}
+                         */
+                        kind: "alternate" | "custom";
+                        /**
+                         * @description How they would travel, if known.
+                         * @enum {string|null}
+                         */
+                        mode?: "flight" | "train" | "bus" | "car" | "boat" | "walk" | "other" | null;
+                        /**
+                         * @description A short label (at most 60 characters). Blank is no label.
+                         * @example Night train
+                         */
+                        label?: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description The connections as stored, with the route’s own sequence first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The route’s own `sequence` connections first (each stop to the next), then the ones the person drew, in their order. Conceptual lines, never a route on the ground. */
+                        connections: {
+                            /**
+                             * Format: uuid
+                             * @description Null for `sequence`: derived from the stops’ order and each leg’s way of travel, never stored.
+                             */
+                            id: string | null;
+                            /** @enum {string} */
+                            kind: "sequence" | "alternate" | "custom";
+                            /** Format: uuid */
+                            fromStopId: string;
+                            /** Format: uuid */
+                            toStopId: string;
+                            /** @enum {string|null} */
+                            mode: "flight" | "train" | "bus" | "car" | "boat" | "walk" | "other" | null;
+                            label: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description No valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description More trips are active than the plan keeps (`PLAN_REQUIRED`): archive one, add a pass or choose a plan. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description A viewer of the trip: only the owner and editors change it. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such trip, or it belongs to someone else. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The id or the body is not valid: a stop that is not on the trip (`unknown_stop`), a connection from a stop to itself (`same_stop`) or the same connection twice (`duplicate_connection`). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4165,6 +4500,7 @@ export interface operations {
                             } | null;
                             guess: boolean;
                             paidBy: string | null;
+                            destinationId: string | null;
                             /** Format: date-time */
                             createdAt: string;
                         }[];
@@ -4287,13 +4623,18 @@ export interface operations {
                     fxAsOf?: string | null;
                     /** @description On a trip planned together, who paid it: the owner’s or a member’s user id (ADR-0025). Null clears it. */
                     paidBy?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description The stop the cost belongs to (one of the trip’s stops), or null for the whole trip. Left out on a replace, the cost keeps its stop. A `stay` cost on a stop gives that stop a bed for the `stays` stamp.
+                     */
+                    destinationId?: string | null;
                     /** @description True for the rough guess of the whole trip (at most one per trip). It counts minus every other cost, never below zero, so real costs replace it instead of adding on top. */
                     guess?: boolean;
                 };
             };
         };
         responses: {
-            /** @description The cost. */
+            /** @description The cost, with the readiness stamps adding it earned for the first time. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -4330,8 +4671,11 @@ export interface operations {
                         } | null;
                         guess: boolean;
                         paidBy: string | null;
+                        destinationId: string | null;
                         /** Format: date-time */
                         createdAt: string;
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -4452,11 +4796,16 @@ export interface operations {
                     fxAsOf?: string | null;
                     /** @description On a trip planned together, who paid it: the owner’s or a member’s user id (ADR-0025). Null clears it. */
                     paidBy?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description The stop the cost belongs to (one of the trip’s stops), or null for the whole trip. Left out on a replace, the cost keeps its stop. A `stay` cost on a stop gives that stop a bed for the `stays` stamp.
+                     */
+                    destinationId?: string | null;
                 };
             };
         };
         responses: {
-            /** @description The cost. */
+            /** @description The cost, with the readiness stamps the change earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4493,8 +4842,11 @@ export interface operations {
                         } | null;
                         guess: boolean;
                         paidBy: string | null;
+                        destinationId: string | null;
                         /** Format: date-time */
                         createdAt: string;
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -4582,13 +4934,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Removed. */
+            /** @description Removed, with the readiness stamps the removal earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
+                    };
                 };
             };
             /** @description No valid session. */
@@ -4694,7 +5049,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The budget. */
+            /** @description The budget, with the readiness stamps the change earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4811,6 +5166,8 @@ export interface operations {
                                 currency: string;
                             } | null;
                         };
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -4946,6 +5303,8 @@ export interface operations {
                             ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
+                        /** @description The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear. */
+                        bedsMissing: string[];
                     };
                 };
             };
@@ -5093,6 +5452,8 @@ export interface operations {
                             ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
+                        /** @description The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear. */
+                        bedsMissing: string[];
                     };
                 };
             };
@@ -5229,6 +5590,8 @@ export interface operations {
                             ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
+                        /** @description The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear. */
+                        bedsMissing: string[];
                     };
                 };
             };
@@ -5373,6 +5736,8 @@ export interface operations {
                             ready?: string | null;
                         };
                         firstTime: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
+                        /** @description The stops (destination ids, in route order) with nights that have no bed yet: neither a `stay` cost on the stop nor a spot of kind `stay`. What the `stays` stamp still needs; day trips never appear. */
+                        bedsMissing: string[];
                     };
                 };
             };
@@ -5896,7 +6261,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The trip’s places to see, in trip order, each on a day or on "No day". */
+            /** @description The trip’s places to see, in trip order, each on a day or on "No day". With the readiness stamps the move earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -5912,6 +6277,8 @@ export interface operations {
                             minutes: number;
                             day: number | null;
                         }[];
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -8815,7 +9182,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The new trip. */
+            /** @description The new trip, with the readiness stamps making it earned. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -8845,6 +9212,11 @@ export interface operations {
                         updatedAt: string;
                         /** @enum {string} */
                         role: "owner" | "editor" | "viewer";
+                        /**
+                         * @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none.
+                         * @default []
+                         */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -10965,7 +11337,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The proposal as the person sees it. */
+            /** @description The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11064,6 +11436,8 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         decidedAt: string | null;
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -11149,7 +11523,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The proposal as the person sees it. */
+            /** @description The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11248,6 +11622,8 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         decidedAt: string | null;
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -11333,7 +11709,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The proposal as the person sees it. */
+            /** @description The proposal as the person sees it, with the readiness stamps applying or undoing it earned for the first time. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -11432,6 +11808,8 @@ export interface operations {
                         createdAt: string;
                         /** Format: date-time */
                         decidedAt: string | null;
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };
@@ -12041,6 +12419,11 @@ export interface operations {
                             activePasses: number;
                             referrals: number;
                         };
+                        paymentIssues: {
+                            refunds: number;
+                            partialRefunds: number;
+                            disputes: number;
+                        };
                         emailFailures: {
                             verifyEmail: {
                                 last7: number;
@@ -12049,6 +12432,174 @@ export interface operations {
                             resetPassword: {
                                 last7: number;
                                 last30: number;
+                            };
+                        };
+                        presales: {
+                            leads: {
+                                last7: {
+                                    en: {
+                                        confirmed: number;
+                                        pending: number;
+                                        unsubscribed: number;
+                                    };
+                                    "pt-BR": {
+                                        confirmed: number;
+                                        pending: number;
+                                        unsubscribed: number;
+                                    };
+                                };
+                                previous7: {
+                                    en: {
+                                        confirmed: number;
+                                        pending: number;
+                                        unsubscribed: number;
+                                    };
+                                    "pt-BR": {
+                                        confirmed: number;
+                                        pending: number;
+                                        unsubscribed: number;
+                                    };
+                                };
+                            };
+                            signups: {
+                                last7: {
+                                    en: {
+                                        total: number;
+                                        confirmed: number;
+                                    };
+                                    "pt-BR": {
+                                        total: number;
+                                        confirmed: number;
+                                    };
+                                };
+                                previous7: {
+                                    en: {
+                                        total: number;
+                                        confirmed: number;
+                                    };
+                                    "pt-BR": {
+                                        total: number;
+                                        confirmed: number;
+                                    };
+                                };
+                            };
+                            activation: {
+                                last7: {
+                                    en: {
+                                        measurable: number;
+                                        activated: number;
+                                        notYetMeasurable: number;
+                                    };
+                                    "pt-BR": {
+                                        measurable: number;
+                                        activated: number;
+                                        notYetMeasurable: number;
+                                    };
+                                };
+                                previous7: {
+                                    en: {
+                                        measurable: number;
+                                        activated: number;
+                                        notYetMeasurable: number;
+                                    };
+                                    "pt-BR": {
+                                        measurable: number;
+                                        activated: number;
+                                        notYetMeasurable: number;
+                                    };
+                                };
+                            };
+                            planningIntent: {
+                                last7: {
+                                    en: {
+                                        trips: number;
+                                        withPlan: number;
+                                    };
+                                    "pt-BR": {
+                                        trips: number;
+                                        withPlan: number;
+                                    };
+                                };
+                                previous7: {
+                                    en: {
+                                        trips: number;
+                                        withPlan: number;
+                                    };
+                                    "pt-BR": {
+                                        trips: number;
+                                        withPlan: number;
+                                    };
+                                };
+                            };
+                            weekOneReturn: {
+                                last7: {
+                                    en: {
+                                        cohort: number;
+                                        returned: number;
+                                    };
+                                    "pt-BR": {
+                                        cohort: number;
+                                        returned: number;
+                                    };
+                                };
+                                previous7: {
+                                    en: {
+                                        cohort: number;
+                                        returned: number;
+                                    };
+                                    "pt-BR": {
+                                        cohort: number;
+                                        returned: number;
+                                    };
+                                };
+                            };
+                            byOrigin: {
+                                utmSource: {
+                                    value: string | null;
+                                    last7: {
+                                        en: {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                        "pt-BR": {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                    };
+                                    previous7: {
+                                        en: {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                        "pt-BR": {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                    };
+                                }[];
+                                referrerDomain: {
+                                    value: string | null;
+                                    last7: {
+                                        en: {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                        "pt-BR": {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                    };
+                                    previous7: {
+                                        en: {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                        "pt-BR": {
+                                            leads: number;
+                                            signups: number;
+                                        };
+                                    };
+                                }[];
                             };
                         };
                     };
@@ -13579,6 +14130,8 @@ export interface operations {
                             amount: string;
                             currency: string;
                         };
+                        /** @description Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none. */
+                        stampsEarned: ("dest" | "route" | "budget" | "saved" | "docs" | "stays" | "itin" | "check" | "ready")[];
                     };
                 };
             };

@@ -28,6 +28,7 @@ export function buildOpenApiDocument() {
         listMoney: unreachable,
       },
       destinations: { listByTrip: unreachable, tripIdsWithPhoto: unreachable },
+      connections: { listByTrip: unreachable },
       expenses: { listByTrip: unreachable, findById: unreachable },
       checklist: { listByTrip: unreachable, findById: unreachable, stamps: unreachable },
       dayPlaces: { listByTrip: unreachable, findById: unreachable },

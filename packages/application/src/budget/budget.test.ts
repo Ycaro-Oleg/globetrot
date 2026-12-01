@@ -52,9 +52,13 @@ describe('expenses', () => {
       original: { amount: '1250.00', currency: 'USD' },
       inTripCurrency: { amount: '1250.00', currency: 'USD' },
       fx: null,
+      destinationId: null,
     });
+    // The first cost earns "budget estimated", and the answer says so for the screen to celebrate.
+    const { stampsEarned, ...cost } = created;
+    expect(stampsEarned).toEqual(['budget']);
     expect(await app.listExpenses.execute(as(ana), { tripId: trip.id })).toEqual({
-      expenses: [created],
+      expenses: [cost],
     });
   });
 

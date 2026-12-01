@@ -10,14 +10,22 @@ Tests are part of every issue's definition of done, and each issue states its te
 | **Property-based** | fast-check (in Vitest) | Invariants over many generated inputs: arithmetic, rounding, allocation, date math, savings | Same files | Active |
 | **Integration** | Vitest + local services | Adapters against real Postgres/PostGIS and SMTP (Mailpit), and S3 against the local SeaweedFS when it is up (skipped otherwise, as in CI). Run with `pnpm test:int` after `pnpm services:up`; each test gets a throwaway database ([`data-model.md`](../architecture/data-model.md#testing-against-a-real-database)) | `*.int.test.ts` in the adapter package | **Active** for `@globetrot/db` and `@globetrot/api` (CI job `Integration (Postgres)`, with Postgres and Mailpit as services); other adapters as they arrive |
 | **Contract** | Vitest + OpenAPI/Zod | The committed OpenAPI file equals the one the app produces, the generated client types equal the file, and typed calls against real routes compile and pass | `apps/api` (`openapi.test.ts`, `*.int.test.ts`), `packages/api-client` (`contract.test.ts`) | **Active** since #56 |
-| **Component** | Vitest with `react-dom/server`; Storybook + axe in Playwright | Markup and states in both locales (Vitest, `*.test.tsx`); every `@globetrot/ui` component's stories in both themes and locales, with axe and keyboard checks in a real browser (`packages/ui/scripts/check-a11y.mjs`) | `packages/ui`, `apps/web` | **Active**. The manual screen-reader and interaction review is #6 (owner) |
+| **Component** | Vitest with `react-dom/server`; Storybook + axe in Playwright | Markup and states in both locales (Vitest, `*.test.tsx`); every `@globetrot/ui` component's stories in both themes and locales, with axe and keyboard checks in a real browser (`packages/ui/scripts/check-a11y.mjs`) | `packages/ui`, `apps/web` | **Active**. The manual screen-reader and interaction review needs a person (owner; #6 closed on 2026-12-01 with the components delivered) |
 | **Mobile** | Jest (`jest-expo`) + React Native Testing Library | The app's logic (auth calls, onboarding plan, offer prices, language) and screens queried by role and accessible name, in en and pt-BR. Native builds are checked on EAS and on a real Android phone ([`mobile.md`](mobile.md)) | `apps/mobile/src/**/*.test.ts(x)` | **Active** since #236 |
-| **End-to-end** | Playwright | Critical journeys in a real browser, at desktop and phone viewports, in en and pt-BR | `apps/web/e2e/journey.mjs` | **Active** since #63: one journey, sign-up to a trip (below). The board, itinerary and budget journeys are #197 |
-| **Accessibility** | axe (Storybook + Playwright) + manual WCAG 2.2 AA review | No automated violations, plus keyboard and screen-reader paths | With component, browser-check and E2E tests | Automated checks **active** in both themes and languages. The manual review (screen readers, real devices) has not been done (#6, owner) |
+| **End-to-end** | Playwright | Critical journeys in a real browser, at desktop and phone viewports, in en and pt-BR | `apps/web/e2e/journey.mjs`, `apps/web/e2e/workspace.mjs` | **Active** since #63: sign-up to a trip, then (#197) the non-map path, the trip workspace and the budget (below) |
+| **Accessibility** | axe (Storybook + Playwright) + manual WCAG 2.2 AA review | No automated violations, plus keyboard and screen-reader paths | With component, browser-check and E2E tests | Automated checks **active** in both themes and languages. The manual review (screen readers, real devices) has not been done (owner) |
 | **Browser check of the web app** | Playwright + axe, against the built web app and a stand-in API | The account screens (every screen and state reachable, keyboard-only log-in, a failed submit announced and focused, safe redirects), the shell, the trip screens and the landing; axe in both themes and languages | `apps/web/scripts/check-auth-pages.mjs` (`pnpm verify:web`), CI job `Accessibility (axe)` | **Active** since #57 |
 | **Performance** | Lighthouse CI budgets | Landing and board load and interaction budgets | CI | M8 |
 
 The domain is pure, so most confidence comes from fast unit and property tests. E2E tests stay few and cover journeys, not every edge case. The first one is live (#63): `apps/web/e2e/journey.mjs` drives a real browser against the real web app, API, PostgreSQL and Mailpit (no stand-ins) at 1440 and 390 px wide in English and Portuguese, with axe on every page it visits and a keyboard-only pass. It starts the servers itself, needs no secrets and runs in about half a minute locally.
+
+Since #197 the same run goes on to `apps/web/e2e/workspace.mjs`, on a fresh account per width and language, with axe on every state in **both themes** (day and red-eye, through the device's colour scheme):
+
+- **The non-map path:** on the board, two stops are added through the place search and the route panel's "Add a stop", by keyboard only and without touching the map (countries, so no place provider is needed); they are saved in order and listed in the trip's document.
+- **The trip workspace** (`/app/trip`): two places are added, put on day 1 and one moved to day 2 with the keyboard ("Move to": an arrow key alone moves nothing, Enter moves, Escape cancels, focus stays on the place, #255), the move is undone from the keyboard with focus back on the place, and the order survives a reload.
+- **The budget:** a cost is added and the savings answer changes with it: no costs, then "set how much you can save", then "yes, by …" after one keyboard step of the monthly slider, then "you already have enough" once the whole cost is saved, kept after a reload.
+
+The whole run takes about three minutes locally. Like any build, run it one at a time on a machine (`E2E_WEB_PORT` and `E2E_API_PORT` move it off ports a dev server uses; `E2E_ONLY=workspace` runs only the second file's journeys). Not covered: the board's map interactions themselves (out of scope, the non-map path is the point) and billing (#196).
 
 ## What each change must test
 
@@ -62,7 +70,10 @@ pnpm test                                  # all workspaces (Turborepo-cached)
 pnpm --filter @globetrot/domain test       # one package (domain runs with coverage)
 pnpm --filter @globetrot/domain exec vitest   # watch mode while developing
 pnpm format:check && pnpm turbo run lint typecheck test build   # what CI's first job runs (plus docs:check; other jobs: test:int, the journey, axe)
+pnpm --filter @globetrot/web perf          # lab performance of the built app (LCP, CLS, blocking time); not in CI
 ```
+
+`perf` needs the same setup as the journey (PostgreSQL migrated, Mailpit, the web and API built) and is a tool, not a gate: timings move with the machine. See [`qa-mvp-rc.md`](qa-mvp-rc.md) for what it measures and the last results.
 
 ## Flaky tests
 

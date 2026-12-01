@@ -104,6 +104,8 @@ export const PIN = {
   ink: '#0F172A',
   route: '#3B82F6',
   comet: [6, 182, 212] as const,
+  /** A connection drawn as a plan B (ADR-0041): a violet dash beside the route's blue. */
+  alternate: '#7C3AED',
 };
 
 type Layer = {
