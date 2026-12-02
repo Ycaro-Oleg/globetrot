@@ -6726,11 +6726,76 @@
                             "amount",
                             "currency"
                           ]
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "flights",
+                                  "stay",
+                                  "local_transport",
+                                  "intercity_transport",
+                                  "food",
+                                  "experiences",
+                                  "insurance",
+                                  "documents",
+                                  "taxes",
+                                  "shopping",
+                                  "buffer",
+                                  "other"
+                                ]
+                              },
+                              "amount": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "description": "Major units, exact.",
+                                    "example": "1250.00"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ]
+                              },
+                              "counted": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "description": "Major units, exact.",
+                                    "example": "1250.00"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "amount",
+                              "counted"
+                            ]
+                          }
                         }
                       },
                       "required": [
                         "amount",
-                        "counted"
+                        "counted",
+                        "lines"
                       ]
                     },
                     "byCategory": {
@@ -7644,6 +7709,44 @@
                   "guess": {
                     "type": "boolean",
                     "description": "True for the rough guess of the whole trip (at most one per trip). It counts minus every other cost, never below zero, so real costs replace it instead of adding on top."
+                  },
+                  "guessLines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "category": {
+                          "type": "string",
+                          "enum": [
+                            "flights",
+                            "stay",
+                            "local_transport",
+                            "intercity_transport",
+                            "food",
+                            "experiences",
+                            "insurance",
+                            "documents",
+                            "taxes",
+                            "shopping",
+                            "buffer",
+                            "other"
+                          ]
+                        },
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d{1,15}(\\.\\d{1,8})?$",
+                          "description": "Major units as a decimal string.",
+                          "example": "1250.00"
+                        }
+                      },
+                      "required": [
+                        "category",
+                        "amount"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "description": "Only with `guess: true` and in the trip’s currency: the parts of the guess, one per category, adding up exactly to `amount`. The budget then shows them, and the totals by category count them."
                   }
                 },
                 "required": [
@@ -8819,11 +8922,76 @@
                             "amount",
                             "currency"
                           ]
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "flights",
+                                  "stay",
+                                  "local_transport",
+                                  "intercity_transport",
+                                  "food",
+                                  "experiences",
+                                  "insurance",
+                                  "documents",
+                                  "taxes",
+                                  "shopping",
+                                  "buffer",
+                                  "other"
+                                ]
+                              },
+                              "amount": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "description": "Major units, exact.",
+                                    "example": "1250.00"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ]
+                              },
+                              "counted": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "description": "Major units, exact.",
+                                    "example": "1250.00"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "amount",
+                              "counted"
+                            ]
+                          }
                         }
                       },
                       "required": [
                         "amount",
-                        "counted"
+                        "counted",
+                        "lines"
                       ]
                     },
                     "byCategory": {

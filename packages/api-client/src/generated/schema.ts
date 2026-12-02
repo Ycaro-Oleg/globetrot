@@ -4317,6 +4317,26 @@ export interface operations {
                                 amount: string;
                                 currency: string;
                             };
+                            lines: {
+                                /** @enum {string} */
+                                category: "flights" | "stay" | "local_transport" | "intercity_transport" | "food" | "experiences" | "insurance" | "documents" | "taxes" | "shopping" | "buffer" | "other";
+                                amount: {
+                                    /**
+                                     * @description Major units, exact.
+                                     * @example 1250.00
+                                     */
+                                    amount: string;
+                                    currency: string;
+                                };
+                                counted: {
+                                    /**
+                                     * @description Major units, exact.
+                                     * @example 1250.00
+                                     */
+                                    amount: string;
+                                    currency: string;
+                                };
+                            }[];
                         } | null;
                         byCategory: {
                             /** @enum {string} */
@@ -4655,6 +4675,16 @@ export interface operations {
                     destinationId?: string | null;
                     /** @description True for the rough guess of the whole trip (at most one per trip). It counts minus every other cost, never below zero, so real costs replace it instead of adding on top. */
                     guess?: boolean;
+                    /** @description Only with `guess: true` and in the trip’s currency: the parts of the guess, one per category, adding up exactly to `amount`. The budget then shows them, and the totals by category count them. */
+                    guessLines?: {
+                        /** @enum {string} */
+                        category: "flights" | "stay" | "local_transport" | "intercity_transport" | "food" | "experiences" | "insurance" | "documents" | "taxes" | "shopping" | "buffer" | "other";
+                        /**
+                         * @description Major units as a decimal string.
+                         * @example 1250.00
+                         */
+                        amount: string;
+                    }[];
                 };
             };
         };
@@ -5107,6 +5137,26 @@ export interface operations {
                                 amount: string;
                                 currency: string;
                             };
+                            lines: {
+                                /** @enum {string} */
+                                category: "flights" | "stay" | "local_transport" | "intercity_transport" | "food" | "experiences" | "insurance" | "documents" | "taxes" | "shopping" | "buffer" | "other";
+                                amount: {
+                                    /**
+                                     * @description Major units, exact.
+                                     * @example 1250.00
+                                     */
+                                    amount: string;
+                                    currency: string;
+                                };
+                                counted: {
+                                    /**
+                                     * @description Major units, exact.
+                                     * @example 1250.00
+                                     */
+                                    amount: string;
+                                    currency: string;
+                                };
+                            }[];
                         } | null;
                         byCategory: {
                             /** @enum {string} */

@@ -533,6 +533,29 @@
   list-style: none;
 }
 
+.estimateLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 112px;
+  gap: 4px 14px;
+  align-items: center;
+  min-height: 48px;
+  border-top: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+}
+
+.estimateLine button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--gt-primitive-type-app-caption);
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

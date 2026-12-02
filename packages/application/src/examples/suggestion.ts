@@ -2,6 +2,7 @@ import {
   DEFAULT_TRIP_STATUS,
   DEFAULT_TRIP_VISIBILITY,
   distanceKm,
+  ESTIMATE_LINE_CATEGORY,
   estimatePlan,
   fromDecimal,
   HOME_CITIES,
@@ -98,9 +99,10 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
       const currency = toCurrencyCode(input.currency);
       const key = input.idempotencyKey;
 
-      const estimate = estimatePlan(plan, homeCity(input.origin), currency)?.middle;
+      const estimated = estimatePlan(plan, homeCity(input.origin), currency);
       // The input's currencies all have a recorded rate.
-      if (!estimate) throw new Error(`No reference rate for ${currency}`);
+      if (!estimated) throw new Error(`No reference rate for ${currency}`);
+      const estimate = estimated.middle;
       let monthlyMinor: bigint | undefined;
       if (input.monthly !== undefined) {
         try {
@@ -175,6 +177,12 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
           description: input.estimateLabel ?? (pt ? 'Estimativa do plano' : 'Plan estimate'),
           currency: estimate.currency,
           guess: true,
+          guessLines: estimated.lines
+            .filter((line) => line.middle.amountMinor > 0n)
+            .map((line) => ({
+              category: ESTIMATE_LINE_CATEGORY[line.kind],
+              amountMinor: line.middle.amountMinor.toString(),
+            })),
           createdAt: now,
           amountMinor: estimate.amountMinor,
           tripAmountMinor: estimate.amountMinor,

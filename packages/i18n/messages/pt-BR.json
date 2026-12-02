@@ -1117,7 +1117,12 @@
     "paidByName": "pago por {name}",
     "stop": "Parada",
     "stopNone": "A viagem toda",
-    "stopHelp": "Uma hospedagem numa parada é a cama dela para o carimbo “Toda noite tem cama”."
+    "stopHelp": "Uma hospedagem numa parada é a cama dela para o carimbo “Toda noite tem cama”.",
+    "linesTitle": "De onde vem o total",
+    "linesBody": "O custo típico de cada parte. Achou o preço real? Adicione, e ele entra no lugar da estimativa.",
+    "linePrice": "Pôr preço real",
+    "linePriceLabel": "Pôr preço real: {category}",
+    "lineCovered": "coberto"
   },
   "passportPage": {
     "title": "Passaporte",

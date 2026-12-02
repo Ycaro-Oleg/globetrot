@@ -217,6 +217,7 @@ describe('the rough guess', () => {
     expect(budget.guess).toEqual({
       amount: { amount: '2500.00', currency: 'USD' },
       counted: { amount: '2500.00', currency: 'USD' },
+      lines: [],
     });
 
     // Flights for 800 are part of the 2,500 guessed: the total stays 2,500, the guess counts 1,700.
@@ -240,6 +241,66 @@ describe('the rough guess', () => {
     budget = await app.getBudget.execute(as(ana), { tripId: trip.id });
     expect(budget.total.amount).toBe('2800.00');
     expect(budget.guess?.counted.amount).toBe('0.00');
+  });
+
+  it('keeps its parts: the categories count them, and a real cost comes out of its own part first', async () => {
+    const { app, trip } = await setup();
+    await app.createExpense.execute(as(ana), {
+      tripId: trip.id,
+      ...GUESS,
+      guessLines: [
+        { category: 'flights', amount: '1000.00' },
+        { category: 'stay', amount: '1000.00' },
+        { category: 'buffer', amount: '500.00' },
+      ],
+    });
+    const read = async () => {
+      const budget = await app.getBudget.execute(as(ana), { tripId: trip.id });
+      const of = (category: string) =>
+        budget.byCategory.find((entry) => entry.category === category)?.amount.amount;
+      return {
+        total: budget.total.amount,
+        left: budget.guess?.lines.map((line) => line.counted.amount),
+        categories: [of('flights'), of('stay'), of('buffer'), of('other')],
+      };
+    };
+    expect(await read()).toEqual({
+      total: '2500.00',
+      left: ['1000.00', '1000.00', '500.00'],
+      categories: ['1000.00', '1000.00', '500.00', '0.00'],
+    });
+
+    // 200 past the flight's part comes out of the buffer: the total stays, as the rule says.
+    await app.createExpense.execute(as(ana), { tripId: trip.id, ...FLIGHTS, amount: '1200.00' });
+    expect(await read()).toEqual({
+      total: '2500.00',
+      left: ['0.00', '1000.00', '300.00'],
+      categories: ['1200.00', '1000.00', '300.00', '0.00'],
+    });
+
+    // 900 with no part of its own empties the buffer, then comes out of what is left.
+    await app.createExpense.execute(as(ana), {
+      tripId: trip.id,
+      ...FLIGHTS,
+      category: 'insurance',
+      amount: '900.00',
+    });
+    expect((await read()).left).toEqual(['0.00', '400.00', '0.00']);
+    expect((await read()).total).toBe('2500.00');
+  });
+
+  it('refuses parts that do not add up, repeat a category or are not the guess’s', async () => {
+    const { app, trip } = await setup();
+    const add = (guessLines: { category: 'flights' | 'stay'; amount: string }[], guess = true) =>
+      app.createExpense.execute(as(ana), { tripId: trip.id, ...GUESS, guess, guessLines });
+    await issues(add([{ category: 'flights', amount: '1.00' }]));
+    await issues(
+      add([
+        { category: 'stay', amount: '1250.00' },
+        { category: 'stay', amount: '1250.00' },
+      ]),
+    );
+    await issues(add([{ category: 'stay', amount: '2500.00' }], false));
   });
 
   it('is a plain cost unless marked, and a trip keeps at most one guess', async () => {

@@ -9,6 +9,7 @@ import {
   firstSights,
   HOME_CITY_MAX_LENGTH,
   TRIP_TITLE_MAX_LENGTH,
+  type ExpenseCategory,
 } from '@globetrot/domain';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -41,6 +42,8 @@ export interface OnboardingInput {
   readonly currency: string;
   /** The whole trip's cost, estimated or typed (a plain decimal): stored as the trip's guess. */
   readonly estimate: string;
+  /** The estimate's parts by budget category, adding up to it; empty when the person typed the total. */
+  readonly lines: readonly { readonly category: ExpenseCategory; readonly amount: string }[];
   readonly saved: string;
   readonly monthly: string;
   /** Within the person's own country: the lists start without the passport, the visa and the bank abroad. */
@@ -139,6 +142,7 @@ export async function finishOnboarding(input: OnboardingInput): Promise<{ error:
       currency: trip.data.currency,
       // The guess stands for the whole trip: real costs added later come out of it.
       guess: true,
+      ...(input.lines.length > 0 ? { guessLines: [...input.lines] } : {}),
     },
   });
   const savings = await client.PUT('/v1/trips/{id}/savings', {

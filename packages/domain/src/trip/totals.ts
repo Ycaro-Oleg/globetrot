@@ -1,4 +1,4 @@
-import { add, subtract, zero, type Money } from '../money';
+import { add, allocate, money, subtract, sum, zero, type Money } from '../money';
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_STATUSES,
@@ -55,4 +55,33 @@ export function tripTotals(trip: TripPlan): TripTotals {
 export function guessRemainder(guess: Money, others: Money): Money {
   const left = subtract(guess, others);
   return left.amountMinor > 0n ? left : zero(guess.currency);
+}
+
+/** One part of the guess: how much of it is the flight, the stay and so on. */
+export interface GuessLine {
+  readonly category: ExpenseCategory;
+  readonly amount: Money;
+}
+
+/**
+ * What each part of the guess still counts for; the parts always add up to `counted` (`guessRemainder`). A real cost
+ * comes out of its own category first. What goes past it, or has no line, comes out of the buffer, then out of the
+ * other lines in proportion.
+ */
+export function guessLinesLeft(
+  lines: readonly GuessLine[],
+  spent: (category: ExpenseCategory) => Money,
+  counted: Money,
+): Money[] {
+  const left = lines.map((line) => guessRemainder(line.amount, spent(line.category)));
+  const over = guessRemainder(sum(left, counted.currency), counted);
+  const weights = lines.map((line, index) =>
+    Number(
+      (line.category === 'buffer' ? guessRemainder(left[index]!, over) : left[index]!).amountMinor,
+    ),
+  );
+  if (counted.amountMinor === 0n || weights.every((weight) => weight === 0)) {
+    return lines.map(() => money(0n, counted.currency));
+  }
+  return allocate(counted, weights);
 }

@@ -9,6 +9,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -48,6 +49,11 @@ export const expense = pgTable(
      * other cost, never below zero. At most one per trip.
      */
     guess: boolean('guess').default(false).notNull(),
+    /**
+     * The parts of the guess (flight, stay, food…) in minor units of the trip's currency, as text; they add up to it.
+     * Null when only the total is known. Read with the row and never queried, so it is one value, not a table.
+     */
+    guessLines: jsonb('guess_lines').$type<{ category: string; amountMinor: string }[]>(),
     /** Who paid it, on a trip planned together (ADR-0025); null when nobody said. Kept null if they leave. */
     paidBy: text('paid_by').references(() => user.id, { onDelete: 'set null' }),
     /**
@@ -74,6 +80,7 @@ export const expense = pgTable(
       'expense_amount_positive',
       sql`${table.amountMinor} > 0 and ${table.tripAmountMinor} > 0`,
     ),
+    check('expense_guess_lines_on_guess', sql`${table.guessLines} is null or ${table.guess}`),
     check('expense_currency_format', sql`${table.currency} ~ '^[A-Z]{3}$'`),
     check(
       'expense_fx_provenance',

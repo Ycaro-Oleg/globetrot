@@ -1117,7 +1117,12 @@
     "paidByName": "paid by {name}",
     "stop": "Stop",
     "stopNone": "The whole trip",
-    "stopHelp": "A stay on a stop is that stop’s bed for the “Every night has a bed” stamp."
+    "stopHelp": "A stay on a stop is that stop’s bed for the “Every night has a bed” stamp.",
+    "linesTitle": "Where the total comes from",
+    "linesBody": "The typical cost of each part. Found the real price? Add it, and it takes the place of the estimate.",
+    "linePrice": "Add real price",
+    "linePriceLabel": "Add real price: {category}",
+    "lineCovered": "covered"
   },
   "passportPage": {
     "title": "Passport",
