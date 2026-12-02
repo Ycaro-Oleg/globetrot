@@ -1,4 +1,4 @@
-import { tripDays } from '@globetrot/domain';
+import { spreadSpots, tripDays } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
 import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
@@ -107,6 +107,60 @@ export function createAddDayPlace(deps: WritePorts) {
         });
         await record(tx, deps, actor, now, 'day_place.add', trip.id, {});
         return planOf(await tx.dayPlaces.listByTrip(trip.id), destinations);
+      });
+    },
+  });
+}
+
+/** The first day plan of a trip: the spots on its map, laid out by the domain rule (`spreadSpots`). */
+export async function insertSpotPlan(
+  tx: Pick<Transaction, 'dayPlaces' | 'destinations'>,
+  ids: Ports['ids'],
+  tripId: string,
+  now: Date,
+): Promise<void> {
+  const destinations = await tx.destinations.listByTrip(tripId);
+  const route = [...destinations].sort((a, b) => a.position - b.position);
+  const places = spreadSpots(route).slice(0, DAY_PLACES_MAX);
+  for (const [position, { stopId, ...place }] of places.entries()) {
+    await tx.dayPlaces.insert({
+      ...place,
+      id: ids.newId(),
+      tripId,
+      destinationId: stopId,
+      position,
+      createdAt: now,
+    });
+  }
+}
+
+/**
+ * Lays the spots marked on the map out on the days, as a plan to start from. Only for a trip with nothing on its day
+ * plan: otherwise it changes nothing, so asking twice is safe and nobody's own plan is touched.
+ */
+export function createPlanMapSpots(deps: WritePorts) {
+  return defineOperation({
+    name: 'planMapSpots',
+    kind: 'command',
+    input: z.object({ tripId: tripIdSchema }),
+    output: dayPlanChangeSchema,
+    async handler(actor, input) {
+      const now = deps.clock.now();
+      return deps.unitOfWork.run(async (tx) => {
+        const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
+        const destinations = await tx.destinations.listByTrip(trip.id);
+        const before = await tx.dayPlaces.listByTrip(trip.id);
+        if (before.length > 0) return { ...planOf(before, destinations), stampsEarned: [] };
+        await recordStampsBefore(tx, trip, now);
+        await insertSpotPlan(tx, deps.ids, trip.id, now);
+        const places = await tx.dayPlaces.listByTrip(trip.id);
+        if (places.length > 0) {
+          await record(tx, deps, actor, now, 'day_place.plan_spots', trip.id, {
+            places: places.length,
+          });
+        }
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
+        return { ...planOf(places, destinations), stampsEarned: newlyEarned };
       });
     },
   });

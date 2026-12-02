@@ -132,6 +132,12 @@ export async function finishOnboarding(input: OnboardingInput): Promise<{ error:
           },
         })
       : { data: true };
+  // The sights start on the days too. Only a convenience: the itinerary offers it again when this fails.
+  if (route.data && place.key !== null) {
+    await client
+      .POST('/v1/trips/{id}/day-places/from-map', { params: { path: { id: tripId } } })
+      .catch(() => null);
+  }
   const cost = await client.POST('/v1/trips/{id}/expenses', {
     params: { path: { id: tripId } },
     body: {

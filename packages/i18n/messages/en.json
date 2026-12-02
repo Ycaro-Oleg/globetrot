@@ -999,6 +999,8 @@
     "calendarSummary": "Day {index} · {stop} · {trip}",
     "calendarDone": "Calendar file ready: open it to add the days to your calendar.",
     "startPick": "Start with one of these: one tap puts it in “No day”, and you choose its day after.",
+    "startSpread": "Put my map’s places on the days",
+    "spreadDone": "Your places are on the days. Move what you like.",
     "startOwn": "Add another place",
     "freeDay": "Free day",
     "ideasFromMap": "From your map in {stop}"

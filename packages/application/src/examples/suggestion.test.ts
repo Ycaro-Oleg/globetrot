@@ -57,6 +57,47 @@ describe('a trip from the landing’s suggested plan', () => {
     );
   });
 
+  it('puts the plan’s sights on the days, each at its stop, and leaves the last day to the person', async () => {
+    const { app } = setup();
+    const trip = await app.createTripFromSuggestion.execute(as(ana), {
+      destination: 'sao-paulo',
+      likes: [],
+      days: 5,
+      comfort: 'budget',
+      currency: 'BRL',
+      locale: 'pt-BR',
+    });
+    const { destinations } = await app.listDestinations.execute(as(ana), { tripId: trip.id });
+    const { places } = await app.listDayPlaces.execute(as(ana), { tripId: trip.id });
+    expect(places.map((place) => place.name).sort()).toEqual(
+      destinations.flatMap((stop) => stop.spots.map((spot) => spot.name)).sort(),
+    );
+    expect(new Set(places.map((place) => place.day))).toEqual(new Set([1, 2, 3]));
+    expect(places.every((place) => place.destinationId === destinations[0]!.id)).toBe(true);
+    // "Every day has a plan" is still the person's to earn.
+    expect(trip.stampsEarned).not.toContain('itin');
+
+    // Asking again changes nothing, and another person cannot ask.
+    const again = await app.planMapSpots.execute(as(ana), { tripId: trip.id });
+    expect(again.places).toEqual(places);
+    await expect(app.planMapSpots.execute(as(bruno), { tripId: trip.id })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+  });
+
+  it('lays the spots out again for a trip whose day plan is empty', async () => {
+    const { app } = setup();
+    const trip = await app.createTripFromSuggestion.execute(as(ana), { ...japan, currency: 'USD' });
+    const { places } = await app.listDayPlaces.execute(as(ana), { tripId: trip.id });
+    for (const place of places) {
+      await app.removeDayPlace.execute(as(ana), { tripId: trip.id, placeId: place.id });
+    }
+    const plan = await app.planMapSpots.execute(as(ana), { tripId: trip.id });
+    expect(plan.places.map(({ name, day }) => [name, day])).toEqual(
+      places.map(({ name, day }) => [name, day]),
+    );
+  });
+
   it('adds the flight to the estimate when the person said where they leave from', async () => {
     const { app } = setup();
     const trip = await app.createTripFromSuggestion.execute(as(ana), {
