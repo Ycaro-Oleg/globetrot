@@ -2003,6 +2003,11 @@
   .destinations :is(button, a) {
     min-height: 0;
   }
+
+  /* It leaves the calculator and needs an account: said on the phone too. */
+  .destinations a small {
+    display: block;
+  }
 }
 
 .resultLines {
