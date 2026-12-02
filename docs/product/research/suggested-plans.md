@@ -92,6 +92,22 @@ Researched on 2026-12-02 in reais, read from search summaries of the pages below
 - **Sampa Sky:** R$100 to R$180 in undated listings ([São Paulo para Crianças](https://saopauloparacriancas.com.br/?p=237774)): approximate.
 - **Approximate:** the Mercadão sandwich, the Liberdade fair, Vila Madalena and the roda de samba. Avenida Paulista, Ibirapuera and Pico do Jaraguá are free to enter.
 
+## The whole trip estimate
+
+Researched on 2026-12-02 for `packages/domain/src/suggest/estimate.ts` ([ADR-0043](../../architecture/adr/0043-trip-cost-estimates-and-starting-currency.md)). Most figures were read in search summaries of the pages below. One person; converted at the recorded rate. **The owner reviews the approximate ones first.**
+
+- **Flights within Brazil, round trip:**
+  - ANAC's average domestic fare was R$746.62 one way in September 2026, without boarding fees ([Aeroin](https://aeroin.net/passagens-aereas-custam-em-media-r-746-em-setembro-enquanto-qav-sobe-544-em-um-ano-informa-anac/)), and about 47% of seats sold under R$500 in June ([Mercado & Eventos](https://www.mercadoeeventos.com.br/noticias/aviacao/passagem-aerea-no-brasil-custa-r-660-em-junho-veja-o-que-revelam-os-novos-dados-da-anac/)).
+  - Fortaleza to São Paulo: R$1,015 in the cheapest month ([KAYAK](https://www.kayak.com.br/voos/Fortaleza-Pinto-Martins-FOR/Sao-Paulo-SAO)), R$1,537 to R$1,595 on average ([Mundi](https://www.mundi.com.br/voos/Fortaleza-Pinto-Martins-FOR/Sao-Paulo-SAO.ksp)).
+  - The bands in reais: up to 700 km R$500 to R$1,200; up to 1,500 km R$700 to R$1,600; up to 3,000 km R$900 to R$1,900; farther R$1,200 to R$2,600. The split by distance is **approximate**: no source gave the fare by distance.
+- **Flights elsewhere, round trip:** from Brazil in 2026, Buenos Aires R$1,778, New York R$3,043 and Madrid R$3,169 ([Skyscanner](https://www.skyscanner.com.br/tendencias-de-viagens/barato)); Orlando R$2,835, Lisbon R$3,829 and Paris R$4,978 ([Melhores Destinos](https://www.melhoresdestinos.com.br/passagens-aereas-baratas-eua-europa-2026.html)). The bands by distance are **approximate**, and so is every route that does not touch Brazil.
+- **Bus, up to 400 km:** **approximate**.
+- **Apartment:** R$240 to R$282 a night on average in São Paulo ([Airbtics](https://airbtics.com/annual-airbnb-revenue-in-sao-paulo-brazil), [BnbCalc](https://www.bnbcalc.com/pt/markets/br/sao-paulo-center)). In a researched city the estimate takes halfway between a hostel bed and a hotel room (R$213 to R$406 in São Paulo).
+- **Rental car:** R$110 to R$149 a day for a small one in Brazil ([Mundi](https://www.mundi.com.br/carros/brasil.33.crc.ksp), [KAYAK](https://www.kayak.com.br/Brasil-Aluguel-de-carros.33.crc.html)), plus insurance and fuel (approximate).
+- **Sights:** about one a day, at the median cost of the city's suggested experiences.
+- **Buffer:** a tenth of everything else.
+- **Country cost levels** (`country-costs.ts`): five levels of daily costs. The order of countries and the totals follow published daily budgets ([daily budget by country](https://withautopilot.com/blog/daily-travel-budget-by-country), [backpacker cost index](https://backpackingislife.com/backpacker-cost-index/)); the split into stay, food and transport is **approximate**. A country on no list gets no estimate.
+
 ## Images
 
 The owner decided on 2026-11-27 (#198) that destination images come from free stock libraries, under a licence that allows commercial use on a website, with credit when the licence asks for it. Each suggested destination and each example trip has one photo from Wikimedia Commons, of nature or a historic monument, with no identifiable people. Source page, author, licence, licence address and whether credit is required are recorded in `packages/domain/src/suggest/images.ts` (`DESTINATION_IMAGES`); a test fails when an image has no allowed licence. Allowed: CC0, public domain, CC BY and CC BY-SA. Not allowed: NC, ND, "editorial use only", or an unclear source.
