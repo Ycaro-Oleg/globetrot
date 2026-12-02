@@ -26,6 +26,7 @@ import {
   type SuggestedPlan,
   type SuggestLike,
 } from '@globetrot/domain';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { LazyPipAvatar as PipAvatar } from './app/_components/lazy-pip-avatar';
@@ -268,6 +269,11 @@ export function LandingSuggest({
                 ) : null}
               </button>
             ))}
+            {/* Anywhere else: the first-trip flow works out any city, with an account. */}
+            <Link href="/signup?next=%2Fonboarding">
+              <strong>{t('elsewhere')}</strong>
+              <small>{t('elsewhereHint')}</small>
+            </Link>
           </div>
         ) : null}
 

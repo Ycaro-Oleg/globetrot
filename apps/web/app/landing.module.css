@@ -1871,7 +1871,7 @@
   gap: 12px;
 }
 
-.destinations button {
+.destinations :is(button, a) {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1883,13 +1883,14 @@
   color: var(--ink);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition:
     border-color 160ms ease,
     transform 160ms ease;
 }
 
-.destinations button:hover {
+.destinations :is(button, a):hover {
   transform: translateY(-2px);
 }
 
@@ -1999,8 +2000,13 @@
 }
 
 @media (max-width: 719px) {
-  .destinations button {
+  .destinations :is(button, a) {
     min-height: 0;
+  }
+
+  /* It leaves the calculator and needs an account: said on the phone too. */
+  .destinations a small {
+    display: block;
   }
 }
 
@@ -2102,7 +2108,7 @@
   }
 
   .planningBar::after,
-  .destinations button {
+  .destinations :is(button, a) {
     transition: none;
   }
 }
@@ -2168,14 +2174,14 @@
   text-decoration: underline;
 }
 
-.destinations button:hover:not([aria-pressed='true']) {
+.destinations :is(button, a):hover:not([aria-pressed='true']) {
   border-color: #a1a1a6;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .navCta:hover,
   .planCta:hover,
-  .destinations button:hover {
+  .destinations :is(button, a):hover {
     transform: none;
   }
 }
@@ -2258,7 +2264,7 @@
     gap: 8px;
   }
 
-  .destinations button {
+  .destinations :is(button, a) {
     justify-content: center;
     min-height: 56px;
     padding: 10px 12px;
