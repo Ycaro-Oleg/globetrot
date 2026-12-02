@@ -47,7 +47,6 @@ describe('Globetrot landing page', () => {
     for (const key of ['step1Title', 'step2Title', 'step3Title', 'pipTitle', 'faq5Q'] as const) {
       expect(visibleText(html)).toContain(copy[key]);
     }
-    expect(visibleText(html)).toContain(copy.trip3Body);
     expect(html).not.toMatch(/landing\.[a-zA-Z.]+/);
   });
 
@@ -68,7 +67,7 @@ describe('Globetrot landing page', () => {
   it('has one coral call to action in the hero, the Pip demo and the FAQ as native disclosures', () => {
     const html = render('en');
     expect(visibleText(html)).toContain(catalogs.en.landing.approve);
-    expect(html.match(/<details/g)).toHaveLength(4);
+    expect(html.match(/<details/g)).toHaveLength(6);
     expect(html).toContain('/world-halftone-sea.svg');
   });
 
@@ -96,18 +95,25 @@ describe('Globetrot landing page', () => {
     (locale) => {
       const text = visibleText(render(locale));
       const copy = catalogs[locale].landing;
-      for (const key of ['closeTitle', 'faq5Q', 'faq6Q', 'faq7Q', 'faq8Q'] as const) {
+      for (const key of ['closeTitle', 'faq1Q', 'faq2Q', 'faq3Q', 'faq6Q'] as const) {
         expect(text).toContain(copy[key]);
       }
       expect(text).not.toContain('Most popular');
     },
   );
 
-  it('sends each example card through sign-up, keeping the example', () => {
-    const html = render('en');
-    for (const id of ['portugal', 'japan', 'rio-de-la-plata']) {
-      expect(html).toContain(`href="/signup?next=%2Fapp%2Ftrips%3Fexample%3D${id}"`);
-    }
+  it('prices three trips, each leading to its public itinerary, with one in Brazil in Portuguese', () => {
+    for (const address of ['portugal', 'japan', 'paris'])
+      expect(render('en')).toContain(`href="/itineraries/${address}"`);
+    const html = render('pt-BR', 'BRL');
+    expect(html).toContain('href="/roteiros/sao-paulo"');
+    expect(visibleText(html)).toMatch(/≈ R\$\s?[\d.]+ por pessoa/);
+  });
+
+  it('shows how it works on a real estimate: Fortaleza to São Paulo, saving R$600 a month', () => {
+    const text = visibleText(render('pt-BR', 'BRL'));
+    expect(text).toContain('Fortaleza');
+    expect(text).toMatch(/Total R\$\s?2\.780/);
   });
 
   it.each(SUPPORTED_LOCALES)(

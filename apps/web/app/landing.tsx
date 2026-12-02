@@ -1,18 +1,29 @@
 import {
   destinationImage,
+  estimatePlan,
   formatMoney,
+  homeCity,
   FREE_TERMS,
   money,
   PLAN_PRICES,
   POPULAR_PLACES,
   priceCurrencyFor,
+  SUGGEST_RESEARCHED_ON,
+  suggestedDestination,
+  suggestPlan,
+  sum,
+  toCurrencyCode,
+  toLocalDate,
   TRIAL_TERMS,
   TRIP_PASS,
+  usualDays,
+  type Money,
 } from '@globetrot/domain';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { isInterestListEnabled } from '../lib/flags';
 import { setScaffoldLocale } from './actions';
+import { livePlan } from './app/(trip)/budget/budget-plan';
 import { DestinationPhoto } from './_imagery/destination-photo';
 import { LandingLiveMap } from './landing-live-map';
 import { LandingSuggest } from './landing-suggest';
@@ -30,12 +41,11 @@ import { Logomark } from './logomark';
 import { SITE_NAME } from './site';
 import styles from './landing.module.css';
 
-/** Which copyable example trip each card opens (application/examples). */
-const EXAMPLES = [
-  { n: 1, id: 'portugal' },
-  { n: 2, id: 'japan' },
-  { n: 3, id: 'rio-de-la-plata' },
-] as const;
+/** The three trips priced on the page: near first in Portuguese, far in English. */
+const PRICED = {
+  'pt-BR': ['sao-paulo', 'rio-de-la-plata', 'portugal'],
+  en: ['portugal', 'japan', 'paris'],
+} as const;
 
 /** The flight over "how it works": from above step 1's card to step 2's to step 3's (centres at 1/6, 1/2, 5/6). */
 const STEP_PINS = [
@@ -73,15 +83,15 @@ const MARQUEE = [
   'Fernando de Noronha',
 ];
 
-/** The illustrative Japan trip of "how it works", in round amounts of each price currency. */
-const DEMO_AMOUNTS = {
-  USD: { paid: 1380, confirmed: 647, estimate: 1775, saved: 1450, monthly: 900 },
-  BRL: { paid: 7950, confirmed: 3730, estimate: 10230, saved: 13900, monthly: 2000 },
+/** The trip "how it works" walks through, worked out by the same estimate as a real one. */
+const DEMO_TRIP = {
+  BRL: { from: 'fortaleza', to: 'sao-paulo', days: 4, monthly: 600n },
+  USD: { from: 'new-york', to: 'portugal', days: 8, monthly: 300n },
 } as const;
 
 /**
  * The public landing page (white palette, ADR-0035): a light hero over the blue halftone world, how it works in
- * three steps, Pip with a live approve / dismiss demo, copyable example trips, placeholder pricing and a FAQ.
+ * three steps on a real estimate, Pip with a live approve / dismiss demo, three priced destinations, pricing and a FAQ.
  * Amounts start in `currency` (ADR-0043): the calculator in it when it offers it, examples and prices in reais or
  * US dollars.
  */
@@ -89,8 +99,9 @@ export function Landing({ currency }: { currency: string }) {
   const t = useTranslations('landing');
   const auth = useTranslations('auth');
   const imagery = useTranslations('imagery');
+  const lineNames = useTranslations('onboarding.costs.lines');
   const locale = useLocale();
-  const exampleImages = EXAMPLES.map(({ id }) => destinationImage('example', id)!);
+  const pt = locale === 'pt-BR';
   // Destinations for the scrolling band, in the page's language (proper names, not copy).
   const placeName = (en: string) => {
     const place = POPULAR_PLACES.find((candidate) => candidate.en === en);
@@ -109,9 +120,46 @@ export function Landing({ currency }: { currency: string }) {
     return place ? [locale === 'pt-BR' ? place.pt : place.en] : [];
   });
   const prices = priceCurrencyFor(currency);
-  const demo = DEMO_AMOUNTS[prices];
-  const whole = (amount: number) =>
-    formatMoney(money(BigInt(amount) * 100n, prices), locale, { precision: 'whole' });
+  const priceCurrency = toCurrencyCode(prices);
+  const whole = (amount: Money) => formatMoney(amount, locale, { precision: 'whole' });
+  const demo = DEMO_TRIP[prices];
+  const demoHome = homeCity(demo.from)!;
+  const demoPlace = suggestedDestination(demo.to)!;
+  const demoCost = estimatePlan(
+    suggestPlan({ destination: demo.to, likes: [], days: demo.days, comfort: 'budget' })!,
+    demoHome,
+    priceCurrency,
+  )!;
+  const demoMonthly = money(demo.monthly * 100n, priceCurrency);
+  const demoAnswer = livePlan({
+    total: demoCost.middle,
+    saved: money(0n, priceCurrency),
+    monthly: demoMonthly,
+    startDate: null,
+    today: toLocalDate(new Date().toISOString().slice(0, 10)),
+  });
+  const monthYear = (iso: string, month: 'short' | 'long') =>
+    new Intl.DateTimeFormat(locale, { month, year: 'numeric', timeZone: 'UTC' }).format(
+      new Date(`${iso.slice(0, 7)}-15T12:00:00Z`),
+    );
+  const priced = PRICED[pt ? 'pt-BR' : 'en'].map((id) => {
+    const destination = suggestedDestination(id)!;
+    const days = usualDays(destination);
+    const plan = suggestPlan({ destination: id, likes: [], days, comfort: 'budget' })!;
+    return {
+      id,
+      days,
+      name: pt ? destination.namePt : destination.name,
+      // A one-city trip would only repeat its name.
+      stops:
+        plan.stops.length > 1
+          ? plan.stops.map(({ stop }) => (pt ? stop.namePt : stop.name)).join(' · ')
+          : null,
+      cost: estimatePlan(plan, null, priceCurrency)!.middle,
+      href: pt ? `/roteiros/${destination.slugPt}` : `/itineraries/${destination.slug}`,
+      image: destinationImage('destination', id)!,
+    };
+  });
   const price = (minor: bigint) => formatMoney(money(minor, prices), locale, { precision: 'full' });
   // Prices and the trial length come from the domain, so the answer cannot drift from the pricing table.
   const faqValues = {
@@ -132,9 +180,9 @@ export function Landing({ currency }: { currency: string }) {
       body: t('step1Body'),
       tone: 'light',
       demo: [
-        ['1', t('demoCity1'), t('demoNights', { count: 4 })],
-        ['2', t('demoCity2'), t('demoNights', { count: 4 })],
-        ['3', t('demoCity3'), t('demoNights', { count: 3 })],
+        ['A', t('demoFrom'), pt ? demoHome.pt : demoHome.en],
+        ['B', t('demoTo'), pt ? demoPlace.namePt : demoPlace.name],
+        ['↔', t('demoLength'), t('suggest.days', { count: demo.days })],
       ],
     },
     {
@@ -143,9 +191,19 @@ export function Landing({ currency }: { currency: string }) {
       body: t('step2Body'),
       tone: 'dark',
       demo: [
-        ['●', t('demoPaid'), whole(demo.paid)],
-        ['✓', t('demoConfirmed'), whole(demo.confirmed)],
-        ['≈', t('demoEstimate'), whole(demo.estimate)],
+        ...demoCost.lines
+          .slice(0, 2)
+          .map((line) => ['≈', lineNames(line.kind), whole(line.middle)] as const),
+        [
+          '+',
+          t('demoRest'),
+          whole(
+            sum(
+              demoCost.lines.slice(2).map((line) => line.middle),
+              priceCurrency,
+            ),
+          ),
+        ],
       ],
     },
     {
@@ -154,17 +212,9 @@ export function Landing({ currency }: { currency: string }) {
       body: t('step3Body'),
       tone: 'blue',
       demo: [
-        ['$', t('demoSaved'), whole(demo.saved)],
-        ['+', t('demoMonthly'), whole(demo.monthly)],
-        [
-          '✓',
-          t('demoReady'),
-          new Intl.DateTimeFormat(locale, {
-            month: 'short',
-            year: 'numeric',
-            timeZone: 'UTC',
-          }).format(new Date('2027-03-15T12:00:00Z')),
-        ],
+        ['=', t('demoTotal'), whole(demoCost.middle)],
+        ['+', t('demoMonthly'), whole(demoMonthly)],
+        ['✓', t('demoReady'), monthYear(demoAnswer.readyMonth!, 'short')],
       ],
     },
   ] as const;
@@ -206,7 +256,7 @@ export function Landing({ currency }: { currency: string }) {
           <h1 id="hero-title">{t.rich('heroTitle', { accent })}</h1>
           <p>{t('heroLead')}</p>
           <div className={styles.heroActions}>
-            <TrackedLink href="/signup" className={styles.cta} event="cta_click">
+            <TrackedLink href="#planner" className={styles.cta} event="cta_click">
               {t('heroCta')} <span aria-hidden="true">→</span>
             </TrackedLink>
             <a href="#how" className={styles.heroGhost}>
@@ -337,32 +387,31 @@ export function Landing({ currency }: { currency: string }) {
             <h2 id="trips-title">{t('examplesTitle')}</h2>
           </div>
           <ul className={styles.examples}>
-            {EXAMPLES.map(({ n, id }, index) => (
-              <li key={id}>
-                <Link
-                  href={`/signup?next=${encodeURIComponent(`/app/trips?example=${id}`)}`}
-                  className={styles.example}
-                  data-reveal
-                >
+            {priced.map((trip) => (
+              <li key={trip.id}>
+                <Link href={trip.href} className={styles.example} data-reveal>
                   <DestinationPhoto
-                    image={exampleImages[index]!}
-                    alt={imagery(`alt.${exampleImages[index]!.id}` as 'alt.example-japan')}
+                    image={trip.image}
+                    alt={imagery(`alt.${trip.image.id}` as 'alt.destination-japan')}
                     sizes="(min-width: 900px) 340px, calc(100vw - 80px)"
                     className={styles.examplePhoto}
                   />
-                  <span className={styles.exampleLength}>{t(`trip${n}Length`)}</span>
-                  <strong>{t.rich(`trip${n}Title`, { accent })}</strong>
-                  <span>{t(`trip${n}Body`)}</span>
+                  <span className={styles.exampleLength}>
+                    {t('suggest.days', { count: trip.days })}
+                  </span>
+                  <strong>{trip.name}</strong>
+                  {trip.stops ? <span>{trip.stops}</span> : null}
                   <b>
-                    {t('examplesUse')} <span aria-hidden="true">→</span>
+                    {t('tripPrice', { amount: whole(trip.cost) })} <span aria-hidden="true">→</span>
                   </b>
                 </Link>
               </li>
             ))}
           </ul>
           <p className={styles.examplesCredits}>
+            {t('tripsNote', { date: monthYear(SUGGEST_RESEARCHED_ON, 'long') })}{' '}
             {imagery('credits')}{' '}
-            {exampleImages.map((image, index) => (
+            {priced.map(({ image }, index) => (
               <span key={image.id}>
                 {index > 0 ? ' · ' : ''}
                 <a href={image.sourceUrl} rel="noopener noreferrer" target="_blank">
@@ -385,7 +434,7 @@ export function Landing({ currency }: { currency: string }) {
         <section className={styles.band} id="faq" aria-labelledby="faq-title">
           <div className={styles.faq}>
             <h2 id="faq-title">{t('faqTitle')}</h2>
-            {([5, 6, 7, 8] as const).map((n) => (
+            {([1, 2, 3, 5, 6, 7] as const).map((n) => (
               <details key={n} className={styles.question}>
                 <summary>
                   {t(`faq${n}Q`)}
@@ -403,7 +452,7 @@ export function Landing({ currency }: { currency: string }) {
           </h2>
           <p>{t('closeBody')}</p>
           <div className={styles.heroActions}>
-            <TrackedLink href="/signup" className={styles.cta} event="cta_click">
+            <TrackedLink href="#planner" className={styles.cta} event="cta_click">
               {t('heroCta')} <span aria-hidden="true">→</span>
             </TrackedLink>
             <Link href="/login" className={styles.heroGhost}>
