@@ -66,6 +66,7 @@ export {
 export * from './destinations';
 export * from './connections';
 export { shortestSpotOrder, spotLegs, type RoutableSpot } from './spot-route';
+export { spotMinutes, spreadSpots, type SpreadPlace } from './spread-spots';
 export * from './group';
 export * from './habit';
 export * from './timeline';

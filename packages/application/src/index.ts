@@ -168,6 +168,7 @@ import {
   createAddDayPlace,
   createListDayPlaces,
   createMoveDayPlace,
+  createPlanMapSpots,
   createRemoveDayPlace,
 } from './days/operations';
 import { createCreateTripFromExample } from './examples/operations';
@@ -498,6 +499,7 @@ export function createApplication(ports: Ports) {
     deleteChecklistItem: createDeleteChecklistItem(ports),
     listDayPlaces: createListDayPlaces(ports),
     addDayPlace: createAddDayPlace(ports),
+    planMapSpots: createPlanMapSpots(ports),
     moveDayPlace: createMoveDayPlace(ports),
     removeDayPlace: createRemoveDayPlace(ports),
     getBudget: createGetBudget(ports),

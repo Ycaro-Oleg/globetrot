@@ -22,6 +22,7 @@ import { assertTripRoom } from '../billing/rules';
 import { canonicalJson } from '../canonical-json';
 import { recordNewStamps } from '../checklists/stamps';
 import { IdempotencyKeyReusedError, NotFoundError, ValidationError } from '../errors';
+import { insertSpotPlan } from '../days/operations';
 import { defineOperation } from '../operation';
 import type { Ports } from '../ports';
 import { idempotencyKeySchema } from '../trips/operations';
@@ -78,7 +79,7 @@ export const createTripFromSuggestionFields = z.object({
 
 /**
  * Turns the plan someone built on the landing into their first trip (ADR-0020): the stops with their nights and the
- * way on, the suggested experiences as places on the map, the plan's typical cost (with the way there when the
+ * way on, the suggested experiences as places on the map and on the days, the plan's typical cost (with the way there when the
  * person said where they leave from) as the trip's estimate, in the trip's currency, and the monthly amount they chose.
  */
 export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids'>) {
@@ -169,6 +170,8 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
           })),
           now,
         );
+        // The suggested sights start on the days, so the trip opens with an itinerary to change.
+        await insertSpotPlan(tx, deps.ids, trip.id, now);
         await tx.expenses.insert({
           id: deps.ids.newId(),
           tripId: trip.id,
