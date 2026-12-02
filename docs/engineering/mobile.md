@@ -42,6 +42,19 @@ Until store billing lands (#237) the offer's trial button says purchases come in
 - Shared view logic lives in `packages/client-core`: the web board and the app import `arcBetween` and the map palettes from it.
 - Still to come in later phases: the stop card's photos, spots and to-dos, the itinerary by day, Discover's example trips.
 
+## Money, lists, passport and Pip (#239)
+
+- `src/app/budget.tsx`: the savings answer recomputed with the domain's rule as the monthly amount changes (`livePlan` and `chartBars` from `@globetrot/client-core`, moved out of the web's `budget-plan.ts`), six-month bars with a text summary for screen readers, totals by status and by category, costs with an add form (other currencies need a rate) and remove.
+- `src/app/lists.tsx`: the four checklists (tick, add, remove, a suggested starter list from the shared `listsPage.suggestions`), the nine readiness stamps with their state (never by colour alone), a celebration with a haptic when a stamp is earned, and the passport (commemorative visas, decorative).
+- `src/app/pip.tsx`: optional, behind the server's `pip` flag (`/client-config`). Ask in your own words, tick which changes to apply, apply, discard or undo; strings are the web's `pipPage`. A request waits up to 90 s.
+- Still to come: charts like the web's Recharts panel, group money and miles, the story card, offline reading, the stop card's photos.
+
+## Offline reading (#239, [ADR-0027](../architecture/adr/0027-offline-reading.md))
+
+- `src/lib/offline.ts`: the trip's reads (`trips`, `destinations`, `budget`, `expenses`, `checklist`, `habit`, `me`, `visas`) are kept on the phone with TanStack Query's persister (AsyncStorage), for a week, so the screens open without internet. Writes need a connection.
+- Only while the plan includes it: the free week and paid plans (`billing.access` is not `free`); on the free plan nothing is kept and what was kept is removed. Everything is wiped on sign-out. The session token is never in this cache (it stays in secure storage).
+- A trip pass on a free account is not counted here yet (the web's service worker is).
+
 ## Notifications (#237, [ADR-0040](../architecture/adr/0040-push-notifications.md))
 
 - The prompt comes after the onboarding; a granted permission registers the device (`PUT /v1/me/push-tokens`), sign-out removes it.

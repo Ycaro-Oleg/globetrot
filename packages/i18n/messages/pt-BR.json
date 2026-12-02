@@ -2510,7 +2510,8 @@
     "tabs": {
       "trip": "Viagem",
       "discover": "Descobrir",
-      "profile": "Perfil"
+      "profile": "Perfil",
+      "budget": "Orçamento"
     },
     "trip": {
       "empty": "Nenhuma viagem ainda",
@@ -2631,6 +2632,88 @@
       "checkIn": "Já guardei",
       "checkedIn": "Check-in feito: {amount}",
       "daysLeft": "{count, plural, =0 {Você embarca hoje} one {Falta # dia} other {Faltam # dias}}"
+    },
+    "budget": {
+      "title": "Orçamento",
+      "total": "Total da viagem",
+      "estimate": "≈ estimativa",
+      "saved": "Guardado",
+      "monthly": "Por mês",
+      "answer": "Guarde {monthly} por mês e você tem tudo em {month}.",
+      "answerFully": "Você já guardou tudo.",
+      "answerNoCosts": "Coloque os custos da viagem e o Globetrot calcula quanto guardar por mês.",
+      "answerNoMonthly": "Escolha um valor por mês para ver quando você terá tudo.",
+      "left": "Falta guardar",
+      "byStatus": "Por situação",
+      "byCategory": "Para onde vai",
+      "costs": "Custos",
+      "addCost": "Adicionar um custo",
+      "description": "O que é",
+      "amount": "Valor",
+      "category": "Categoria",
+      "status": "Situação",
+      "currency": "Moeda",
+      "fxRate": "Cotação (1 {currency} em {trip})",
+      "add": "Adicionar",
+      "remove": "Remover {name}",
+      "undo": "Desfazer",
+      "removed": "Removido",
+      "saveSavings": "Salvar",
+      "statuses": {
+        "estimate": "Estimativa",
+        "confirmed": "Confirmado",
+        "paid": "Pago",
+        "unknown": "Não sei"
+      },
+      "categories": {
+        "flights": "Voos",
+        "stay": "Hospedagem",
+        "local_transport": "Transporte local",
+        "intercity_transport": "Entre cidades",
+        "food": "Comida",
+        "experiences": "Experiências",
+        "insurance": "Seguro",
+        "documents": "Documentos",
+        "taxes": "Taxas",
+        "shopping": "Compras",
+        "buffer": "Reserva",
+        "other": "Outros"
+      },
+      "months": "{count, plural, one {# mês} other {# meses}}",
+      "noCosts": "Nenhum custo ainda.",
+      "bars": "Economia por mês"
+    },
+    "lists": {
+      "title": "Listas e carimbos",
+      "groups": {
+        "documents": "Documentos",
+        "money": "Dinheiro",
+        "bookings": "Reservas",
+        "packing": "Mala"
+      },
+      "newItem": "Adicionar um item",
+      "add": "Adicionar",
+      "remove": "Remover {name}",
+      "stamps": "Carimbos de preparo",
+      "earned": "Conquistado",
+      "notYet": "Ainda não",
+      "stampNames": {
+        "dest": "Destino",
+        "route": "Rota",
+        "budget": "Orçamento",
+        "saved": "Economia",
+        "docs": "Documentos",
+        "stays": "Hospedagens",
+        "itin": "Roteiro",
+        "check": "Check-in",
+        "ready": "Pronto para ir"
+      },
+      "passport": "Passaporte",
+      "passportBody": "Seus vistos comemorativos. Uma lembrança, não um documento oficial.",
+      "noVisas": "Nenhum visto ainda. Marque uma parada como visitada no mapa para carimbar o primeiro.",
+      "visaOn": "{country} · {city}",
+      "newStamp": "Novo carimbo: {name}",
+      "starter": "Adicionar uma lista inicial"
     }
   },
   "push": {

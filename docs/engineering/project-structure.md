@@ -27,7 +27,7 @@ packages/
   i18n/         @globetrot/i18n         ICU message catalogs (en, pt-BR) and locale helpers
   storage/      @globetrot/storage      S3-compatible StoragePort adapter and settings reader (API and worker)
   mailer/       @globetrot/mailer       EmailPort adapter over Resend's HTTPS API or SMTP (API and worker)
-  client-core/  @globetrot/client-core  Framework-free view logic shared by the web and the apps: map arcs and map styles
+  client-core/  @globetrot/client-core  Framework-free view logic shared by the web and the apps: map arcs, map styles and the budget plan
   push/         @globetrot/push         PushPort adapter over Expo Push (API and worker, ADR-0040)
 eslint.config.mjs   One flat ESLint config for the repo, including the architecture boundary rules
 turbo.json          Task graph: build, dev, lint, typecheck, test, test:int. apps/web/turbo.json makes the web build wait for the tokens build and for the web typecheck (they share `.next`), and dev wait for the tokens build; neither waits for the Storybook build of @globetrot/ui

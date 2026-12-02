@@ -9,7 +9,9 @@ import {
   InstrumentSans_600SemiBold,
 } from '@expo-google-fonts/instrument-sans';
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
@@ -20,8 +22,15 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LocaleProvider } from '../lib/i18n';
 import { configureForeground, pathOf } from '../lib/notifications';
+import {
+  clearOffline,
+  OFFLINE_MAX_AGE,
+  persister,
+  setOfflineAllowed,
+  shouldKeep,
+} from '../lib/offline';
 import { identify } from '../lib/purchases';
-import { useMe } from '../lib/queries';
+import { useBilling, useMe } from '../lib/queries';
 import { SessionProvider, useSession } from '../lib/session';
 import { ThemeProvider, useTheme } from '../lib/theme';
 
@@ -45,6 +54,12 @@ function Navigation() {
   }, [ready]);
   // Store purchases belong to the signed-in account: RevenueCat knows it by our user id (ADR-0042).
   const me = useMe(status === 'signedIn');
+  // Offline reading follows the plan (ADR-0027): nothing is kept on the free plan.
+  const billing = useBilling(status === 'signedIn');
+  useEffect(() => {
+    setOfflineAllowed(billing.data?.access);
+    if (billing.data?.access === 'free') void clearOffline();
+  }, [billing.data?.access]);
   useEffect(() => {
     if (me.data?.id) void identify(me.data.id);
   }, [me.data?.id]);
@@ -70,12 +85,23 @@ function Navigation() {
 
 export default function RootLayout() {
   const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }),
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { retry: 1, staleTime: 30_000, gcTime: OFFLINE_MAX_AGE } },
+      }),
   );
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
+        <PersistQueryClientProvider
+          client={queryClient}
+          persistOptions={{
+            persister,
+            maxAge: OFFLINE_MAX_AGE,
+            buster: Constants.expoConfig?.version ?? '0',
+            dehydrateOptions: { shouldDehydrateQuery: shouldKeep },
+          }}
+        >
           <ThemeProvider>
             <LocaleProvider>
               <SessionProvider>
@@ -83,7 +109,7 @@ export default function RootLayout() {
               </SessionProvider>
             </LocaleProvider>
           </ThemeProvider>
-        </QueryClientProvider>
+        </PersistQueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

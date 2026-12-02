@@ -2510,7 +2510,8 @@
     "tabs": {
       "trip": "Trip",
       "discover": "Discover",
-      "profile": "Profile"
+      "profile": "Profile",
+      "budget": "Budget"
     },
     "trip": {
       "empty": "No trip yet",
@@ -2631,6 +2632,88 @@
       "checkIn": "I put it aside",
       "checkedIn": "Checked in: {amount}",
       "daysLeft": "{count, plural, =0 {You leave today} one {# day to go} other {# days to go}}"
+    },
+    "budget": {
+      "title": "Budget",
+      "total": "Trip total",
+      "estimate": "≈ estimate",
+      "saved": "Saved",
+      "monthly": "Per month",
+      "answer": "Put aside {monthly} a month and you have it by {month}.",
+      "answerFully": "You have saved all of it.",
+      "answerNoCosts": "Add the trip’s costs and Globetrot works out what to save each month.",
+      "answerNoMonthly": "Choose a monthly amount to see when you will have it.",
+      "left": "Left to save",
+      "byStatus": "By status",
+      "byCategory": "Where it goes",
+      "costs": "Costs",
+      "addCost": "Add a cost",
+      "description": "What is it",
+      "amount": "Amount",
+      "category": "Category",
+      "status": "Status",
+      "currency": "Currency",
+      "fxRate": "Rate (1 {currency} in {trip})",
+      "add": "Add",
+      "remove": "Remove {name}",
+      "undo": "Undo",
+      "removed": "Removed",
+      "saveSavings": "Save",
+      "statuses": {
+        "estimate": "Estimate",
+        "confirmed": "Confirmed",
+        "paid": "Paid",
+        "unknown": "Unknown"
+      },
+      "categories": {
+        "flights": "Flights",
+        "stay": "Stay",
+        "local_transport": "Local transport",
+        "intercity_transport": "Between cities",
+        "food": "Food",
+        "experiences": "Experiences",
+        "insurance": "Insurance",
+        "documents": "Documents",
+        "taxes": "Taxes",
+        "shopping": "Shopping",
+        "buffer": "Buffer",
+        "other": "Other"
+      },
+      "months": "{count, plural, one {# month} other {# months}}",
+      "noCosts": "No costs yet.",
+      "bars": "Savings by month"
+    },
+    "lists": {
+      "title": "Lists and stamps",
+      "groups": {
+        "documents": "Documents",
+        "money": "Money",
+        "bookings": "Bookings",
+        "packing": "Packing"
+      },
+      "newItem": "Add an item",
+      "add": "Add",
+      "remove": "Remove {name}",
+      "stamps": "Readiness stamps",
+      "earned": "Earned",
+      "notYet": "Not yet",
+      "stampNames": {
+        "dest": "Destination",
+        "route": "Route",
+        "budget": "Budget",
+        "saved": "Savings",
+        "docs": "Documents",
+        "stays": "Stays",
+        "itin": "Itinerary",
+        "check": "Check-in",
+        "ready": "Ready to go"
+      },
+      "passport": "Passport",
+      "passportBody": "Your commemorative visas. A keepsake, not an official document.",
+      "noVisas": "No visas yet. Mark a stop visited on the map to stamp your first.",
+      "visaOn": "{country} · {city}",
+      "newStamp": "New stamp: {name}",
+      "starter": "Add a starter list"
     }
   },
   "push": {
