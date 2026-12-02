@@ -375,6 +375,7 @@
 
 .calcCurrency {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   color: var(--ink-2);
@@ -401,6 +402,8 @@
 
 .calcFields {
   display: grid;
+  /* A long option in a selector must not widen the card. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 18px;
 }
