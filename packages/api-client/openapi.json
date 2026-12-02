@@ -3119,7 +3119,8 @@
                       "chile",
                       "mexico",
                       "paris",
-                      "new-york"
+                      "new-york",
+                      "sao-paulo"
                     ],
                     "description": "Which suggested destination."
                   },

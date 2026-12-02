@@ -2907,7 +2907,7 @@ export interface operations {
                      * @description Which suggested destination.
                      * @enum {string}
                      */
-                    destination: "japan" | "portugal" | "rio-de-la-plata" | "italy" | "chile" | "mexico" | "paris" | "new-york";
+                    destination: "japan" | "portugal" | "rio-de-la-plata" | "italy" | "chile" | "mexico" | "paris" | "new-york" | "sao-paulo";
                     /** @description What the person enjoys; empty means everything. */
                     likes: ("adrenaline" | "food" | "culture" | "nature" | "nightlife")[];
                     days: number;

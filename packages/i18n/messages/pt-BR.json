@@ -2042,7 +2042,17 @@
       "nyc-harlem-jazz": "Salas pequenas, grandes músicos e o bairro onde boa parte disso nasceu.",
       "nyc-ferry": "A Estátua da Liberdade e os prédios vistos da água, sem pagar passeio.",
       "nyc-slices": "Uma fatia em cada balcão, dobrada ao meio, da clássica à moderna.",
-      "nyc-kayak": "Voluntários emprestam os caiaques: vinte minutos no rio com Manhattan atrás de você."
+      "nyc-kayak": "Voluntários emprestam os caiaques: vinte minutos no rio com Manhattan atrás de você.",
+      "sp-paulista-sunday": "Aos domingos a avenida fecha para os carros e enche de música, bicicletas e comida de rua.",
+      "sp-masp": "Quadros em cavaletes de vidro, num prédio que flutua sobre a avenida. Grátis às terças: reserve antes.",
+      "sp-ibirapuera": "Lagos, sombra e prédios de Niemeyer, com os edifícios atrás das árvores.",
+      "sp-mercadao": "Um sanduíche mais alto do que deveria, sob os vitrais. Divida, e recuse fruta que você não pediu.",
+      "sp-pinacoteca": "Arte brasileira ao lado da estação da Luz. Grátis aos sábados.",
+      "sp-liberdade": "Guioza, tempurá e lanternas na feira de fim de semana, na saída do metrô.",
+      "sp-beco-batman": "Um beco que está sempre sendo repintado e bares na esquina para a noite.",
+      "sp-sampa-sky": "Pise num chão de vidro e olhe a cidade bem embaixo dos seus pés.",
+      "sp-jaragua": "O ponto mais alto da cidade, a pé pela Mata Atlântica.",
+      "sp-samba": "Gente em volta da mesa cantando até tarde, no bairro da escola de samba Vai-Vai."
     }
   },
   "tripPass": {
@@ -2222,7 +2232,8 @@
       "destination-new-york": "A ponte do Brooklyn cruzando o East River até os arranha-céus de Lower Manhattan",
       "example-japan": "O grande torii vermelho do santuário de Itsukushima, dentro do mar em Miyajima, com montanhas ao fundo",
       "example-portugal": "O arco de ferro da ponte Dom Luís I sobre o rio Douro, no Porto, com barcos rabelos atracados embaixo",
-      "example-rio-de-la-plata": "O Palácio Legislativo de Montevidéu, em mármore, sede do parlamento uruguaio"
+      "example-rio-de-la-plata": "O Palácio Legislativo de Montevidéu, em mármore, sede do parlamento uruguaio",
+      "destination-sao-paulo": "A Ponte Estaiada Octávio Frias sobre o rio Pinheiros, com os prédios de vidro de São Paulo ao fundo"
     }
   },
   "referral": {

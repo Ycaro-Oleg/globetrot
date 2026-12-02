@@ -3,12 +3,12 @@ import {
   destinationImage,
   formatMoney,
   money,
-  SUGGEST_MAX_DAYS,
   SUGGEST_RATE_CURRENCIES,
-  SUGGESTED_DESTINATIONS,
+  suggestedDestinationsIn,
   suggestPlan,
   suggestReferenceRate,
   toCurrencyCode,
+  usualDays,
   type Money,
   type SuggestedDestination,
 } from '@globetrot/domain';
@@ -39,11 +39,10 @@ export const itineraryPath = (destination: SuggestedDestination, language: Itine
 
 /** The reference plan: every stop at its usual nights, everything the person might like. */
 export function referencePlan(destination: SuggestedDestination, comfort: 'budget' | 'comfort') {
-  const nights = destination.stops.reduce((sum, stop) => sum + stop.nights, 0);
   return suggestPlan({
     destination: destination.id,
     likes: [],
-    days: Math.min(SUGGEST_MAX_DAYS, nights + 1),
+    days: usualDays(destination),
     comfort,
   })!;
 }
@@ -118,7 +117,7 @@ export async function Itinerary({
   const researched = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
     new Date(`${plan.researchedOn}T12:00:00Z`),
   );
-  const others = SUGGESTED_DESTINATIONS.filter((other) => other.id !== destination.id);
+  const others = suggestedDestinationsIn(language).filter((other) => other.id !== destination.id);
   const image = destinationImage('destination', destination.id);
   const imagery = await getTranslations({ locale, namespace: 'imagery' });
 

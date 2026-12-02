@@ -1,6 +1,6 @@
 # Suggested plans: where the ranges come from
 
-Researched on **2026-11-26** (Italy, Chile, Mexico, Paris and New York on 2026-11-27) from public listings. Every figure is a typical range for one person and an estimate, never a quote. Amounts in the catalog are in whole US dollars, converted at the ECB reference rate of 2026-11-26 (1 USD = 159.26 JPY, 0.91116 EUR). Check this note and `SUGGEST_RESEARCHED_ON` together whenever the catalog changes ([ADR-0020](../../architecture/adr/0020-suggested-plans-and-curated-cost-ranges.md)).
+Researched on **2026-11-26** (Italy, Chile, Mexico, Paris and New York on 2026-11-27; São Paulo on 2026-12-02) from public listings. Every figure is a typical range for one person and an estimate, never a quote. Amounts in the catalog are in whole US dollars, converted at the ECB reference rate of 2026-11-26 (1 USD = 159.26 JPY, 0.91116 EUR). Check this note and `SUGGEST_RESEARCHED_ON` together whenever the catalog changes ([ADR-0020](../../architecture/adr/0020-suggested-plans-and-curated-cost-ranges.md)).
 
 Items marked **approximate** had no single current listing. The range is a conservative judgement from similar listings; the owner reviews these first.
 
@@ -78,6 +78,20 @@ Items marked **approximate** had no single current listing. The range is a conse
 - **Free:** the Staten Island Ferry and the summer kayaking on the Hudson.
 - **Approximate:** everything except the free items; the owner reviews this destination first.
 
+## São Paulo
+
+Researched on 2026-12-02 in reais, read from search summaries of the pages below, and converted at the recorded rate (1 USD = 5.7651 BRL).
+
+- **Daily costs, one person:**
+  - Budget: hostel bed R$110 to R$210 ([gotripzi](https://gotripzi.com/destinations/sao-paulo-br/cost): R$114; [Momondo](https://www.momondo.com.br/hoteis/hostels-in-sao-paulo-10988.ksp): from R$164, average R$206), food R$70 to R$130 (approximate), public transport R$20 to R$35.
+  - Comfort: mid-range hotel room for one R$320 to R$600 (approximate; the national average daily rate was R$469 in February 2026, [FOHB in PANROTAS](https://www.panrotas.com.br/tudo-sobre/fohb)), food R$150 to R$280 (approximate), ride apps R$60 to R$120 (approximate).
+  - Totals agree with a published R$180 to R$250 a day on a budget and R$300 to R$500 in between ([Grupo Dicas](https://www.grupodicas.com/america-do-sul/brasil/sao-paulo/quanto-levar-de-dinheiro-para-sao-paulo)).
+- **Fares:** metro and train R$5.40, bus R$5.30 since 2026-01-06 ([ABC do ABC](https://abcdoabc.com.br/sp-aumenta-passagem-de-metro-trem-5-40-em-2026/)).
+- **MASP:** R$85, free on Tuesdays ([O Liberal](https://www.oliberal.com/cultura/vai-para-sao-paulo-e-quer-visitar-o-masp-saiba-quanto-custa-e-os-dias-de-gratuidade-em-2026-1.1080046), [MASP](https://www.masp.org.br/visite)).
+- **Pinacoteca:** R$30 to R$40, free on Saturdays ([guide](https://blog.blablacar.com.br/?p=21419)); sources disagree on the price, so the range keeps the higher one.
+- **Sampa Sky:** R$100 to R$180 in undated listings ([São Paulo para Crianças](https://saopauloparacriancas.com.br/?p=237774)): approximate.
+- **Approximate:** the Mercadão sandwich, the Liberdade fair, Vila Madalena and the roda de samba. Avenida Paulista, Ibirapuera and Pico do Jaraguá are free to enter.
+
 ## Images
 
 The owner decided on 2026-11-27 (#198) that destination images come from free stock libraries, under a licence that allows commercial use on a website, with credit when the licence asks for it. Each suggested destination and each example trip has one photo from Wikimedia Commons, of nature or a historic monument, with no identifiable people. Source page, author, licence, licence address and whether credit is required are recorded in `packages/domain/src/suggest/images.ts` (`DESTINATION_IMAGES`); a test fails when an image has no allowed licence. Allowed: CC0, public domain, CC BY and CC BY-SA. Not allowed: NC, ND, "editorial use only", or an unclear source.
@@ -94,6 +108,7 @@ The app serves its own copies (`apps/web/public/imagery/{id}-480.webp` and `-960
 | `destination-mexico` | [El Castillo, Tulum](https://commons.wikimedia.org/wiki/File:El_Castillo,_Tulum_Ruinas,_2023.jpg) | Erik Cleves Kristensen | CC BY 2.0 | Yes |
 | `destination-paris` | [Notre-Dame de Paris](https://commons.wikimedia.org/wiki/File:Paris_Notre-Dame_Southeast_View_01.JPG) | Uoaei1 | CC BY-SA 4.0 | Yes |
 | `destination-new-york` | [Brooklyn Bridge and Lower Manhattan](https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge,_view_from_Brooklyn_Bridge_Park,_New_York_City,_20231002_0909_1574.jpg) | Jakub Hałun | CC BY 4.0 | Yes |
+| `destination-sao-paulo` | [Octávio Frias de Oliveira Bridge](https://commons.wikimedia.org/wiki/File:Oct%C3%A1vio_Frias_de_Oliveira_Bridge,_2014.jpg) | Wilfredo Rodríguez | CC0 | No |
 | `example-japan` | [Itsukushima Shrine torii, Miyajima](https://commons.wikimedia.org/wiki/File:20181111_Itsukushima_Shrine_torii-2.jpg) | Balon Greyjoy | CC0 | No |
 | `example-portugal` | [Dom Luís I Bridge, Porto](https://commons.wikimedia.org/wiki/File:Ponte_Dom_Luis_I.jpg) | Małgorzata Kaczor | CC BY 3.0 | Yes |
 | `example-rio-de-la-plata` | [Legislative Palace, Montevideo](https://commons.wikimedia.org/wiki/File:Palacio_Legislativo_Montevideo_1.jpg) | GameOfLight | CC BY-SA 3.0 | Yes |

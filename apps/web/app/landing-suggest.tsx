@@ -11,6 +11,9 @@ import {
   SUGGEST_MIN_DAYS,
   SUGGEST_RESEARCHED_ON,
   SUGGESTED_DESTINATIONS,
+  suggestedDestination,
+  suggestedDestinationsIn,
+  usualDays,
   suggestPlan,
   suggestReferenceRate,
   toCurrencyCode,
@@ -89,9 +92,13 @@ export function LandingSuggest({
   const pt = locale.startsWith('pt');
   const [phase, setPhase] = useState<Phase>(0);
   const [planning, setPlanning] = useState(0);
-  const [destination, setDestination] = useState<string>(SUGGESTED_DESTINATIONS[0]!.id);
+  const [destination, setDestination] = useState<string>(
+    suggestedDestinationsIn(pt ? 'pt' : 'en')[0]!.id,
+  );
   const [likes, setLikes] = useState<SuggestLike[]>(['adrenaline', 'food']);
-  const [days, setDays] = useState(12);
+  // The days follow the destination until the person moves the slider.
+  const [pickedDays, setPickedDays] = useState<number | null>(null);
+  const days = pickedDays ?? usualDays(suggestedDestination(destination)!);
   const [comfort, setComfort] = useState<SuggestComfort>('budget');
   const [code, setCode] = useState<Code>(isCode(starting) ? starting : 'USD');
   const [monthly, setMonthly] = useState(scaleOf(code) / 10);
@@ -219,7 +226,7 @@ export function LandingSuggest({
       <div key={step} className={styles.stepBody}>
         {step === 0 ? (
           <div className={styles.destinations} role="group" aria-labelledby={`${id}-title`}>
-            {SUGGESTED_DESTINATIONS.map((option) => (
+            {suggestedDestinationsIn(pt ? 'pt' : 'en').map((option) => (
               <button
                 key={option.id}
                 type="button"
@@ -274,7 +281,7 @@ export function LandingSuggest({
                 min={SUGGEST_MIN_DAYS}
                 max={SUGGEST_MAX_DAYS}
                 value={days}
-                onChange={(event) => setDays(Number(event.target.value))}
+                onChange={(event) => setPickedDays(Number(event.target.value))}
               />
             </div>
             <div className={styles.calcField}>
