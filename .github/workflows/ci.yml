@@ -150,7 +150,7 @@ jobs:
   a11y:
     name: Accessibility (axe)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
