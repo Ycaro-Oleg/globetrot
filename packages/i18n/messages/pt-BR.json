@@ -997,6 +997,8 @@
     "calendarSummary": "Dia {index} · {stop} · {trip}",
     "calendarDone": "Arquivo da agenda pronto: abra para adicionar os dias à sua agenda.",
     "startPick": "Comece por um destes: um toque e ele entra em “Sem dia”, depois você escolhe o dia.",
+    "startSpread": "Distribuir os lugares do mapa nos dias",
+    "spreadDone": "Seus lugares estão nos dias. Mova o que quiser.",
     "startOwn": "Adicionar outro lugar",
     "freeDay": "Dia livre",
     "ideasFromMap": "Do seu mapa em {stop}"
