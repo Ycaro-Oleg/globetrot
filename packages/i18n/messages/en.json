@@ -2042,7 +2042,17 @@
       "nyc-harlem-jazz": "Small rooms, great musicians and the neighbourhood where much of it was born.",
       "nyc-ferry": "The Statue of Liberty and the skyline from the water, without paying for a tour.",
       "nyc-slices": "One slice at each counter, folded in half, from the classic to the new.",
-      "nyc-kayak": "Volunteers lend the kayaks: twenty minutes on the river with Manhattan behind you."
+      "nyc-kayak": "Volunteers lend the kayaks: twenty minutes on the river with Manhattan behind you.",
+      "sp-paulista-sunday": "The city's main avenue closes to cars on Sundays and fills with music, bikes and street food.",
+      "sp-masp": "Paintings hang on glass easels in a building that floats over the street. Free on Tuesdays: book ahead.",
+      "sp-ibirapuera": "Lakes, shade and Niemeyer's buildings, with the towers behind the trees.",
+      "sp-mercadao": "A sandwich taller than it should be, under stained glass. Share it, and say no to fruit you did not ask for.",
+      "sp-pinacoteca": "Brazilian art next to the Luz station. Free on Saturdays.",
+      "sp-liberdade": "Gyoza, tempura and lanterns at the weekend fair, right outside the metro.",
+      "sp-beco-batman": "An alley repainted all the time, and bars around the corner for the evening.",
+      "sp-sampa-sky": "Step onto a glass floor and look straight down at the city.",
+      "sp-jaragua": "The highest point of the city, reached on foot through Atlantic forest.",
+      "sp-samba": "People around a table singing until late, in the neighbourhood of the Vai-Vai samba school."
     }
   },
   "tripPass": {
@@ -2222,7 +2232,8 @@
       "destination-new-york": "The Brooklyn Bridge crossing the East River to the towers of Lower Manhattan",
       "example-japan": "The great red torii of Itsukushima Shrine standing in the sea at Miyajima, with mountains behind",
       "example-portugal": "The iron arch of the Dom Luís I Bridge over the Douro river in Porto, with rabelo boats moored below",
-      "example-rio-de-la-plata": "The marble Legislative Palace in Montevideo, home of Uruguay’s parliament"
+      "example-rio-de-la-plata": "The marble Legislative Palace in Montevideo, home of Uruguay’s parliament",
+      "destination-sao-paulo": "The Octávio Frias cable-stayed bridge over the Pinheiros river, with São Paulo's glass towers behind"
     }
   },
   "referral": {

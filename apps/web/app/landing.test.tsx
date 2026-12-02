@@ -82,7 +82,12 @@ describe('Globetrot landing page', () => {
       expect(text).toContain(copy.step.replace('{n}', '1').replace('{total}', '4'));
       expect(text).toContain(copy.next);
       expect(text).not.toContain(copy.stepMoney);
-      expect(html).toMatch(/aria-pressed="true"[^>]*><strong>(Japan|Japão)<\/strong>/);
+      // In Portuguese the destinations in Brazil come first.
+      expect(html).toMatch(
+        locale === 'en'
+          ? /aria-pressed="true"[^>]*><strong>Japan<\/strong>/
+          : /aria-pressed="true"[^>]*><strong>São Paulo<\/strong>/,
+      );
     },
   );
 

@@ -4,6 +4,7 @@ import {
   SUGGEST_RESEARCHED_ON,
   suggestedDestination,
   type SuggestComfort,
+  type SuggestedDestination,
   type SuggestedExperience,
   type SuggestedStop,
   type SuggestLike,
@@ -45,6 +46,12 @@ export interface SuggestedPlan {
   readonly estimate: CostEstimate;
   /** The day the ranges were researched (shown with the estimate). */
   readonly researchedOn: string;
+}
+
+/** How many days a destination usually takes: every stop at its reference nights, within what a plan can have. */
+export function usualDays(destination: SuggestedDestination): number {
+  const nights = destination.stops.reduce((sum, stop) => sum + stop.nights, 0);
+  return clamp(nights + 1, SUGGEST_MIN_DAYS, SUGGEST_MAX_DAYS);
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));

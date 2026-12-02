@@ -27,3 +27,4 @@ The first two points ship first; the estimate, the onboarding built on it and th
 - Typical ranges show outside suggested plans, so the country table needs the same dated research as the catalog.
 
 ## Later changes
+- 2026-12-02: São Paulo is in the catalog, and lists in Portuguese show the destinations in Brazil first (`suggestedDestinationsIn`).

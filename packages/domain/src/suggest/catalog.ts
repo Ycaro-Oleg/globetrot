@@ -683,6 +683,46 @@ const NEW_YORK: SuggestedDestination = {
   legs: [],
 };
 
+const SAO_PAULO: SuggestedDestination = {
+  id: 'sao-paulo',
+  name: 'São Paulo',
+  namePt: 'São Paulo',
+  slug: 'sao-paulo',
+  slugPt: 'sao-paulo',
+  stops: [
+    {
+      key: 'sao-paulo',
+      name: 'São Paulo',
+      namePt: 'São Paulo',
+      countryCode: 'BR',
+      region: 'São Paulo',
+      latitude: -23.5505,
+      longitude: -46.6333,
+      nights: 4,
+      minNights: 2,
+      priority: 1,
+      daily: {
+        budget: { stay: [19, 36], food: [12, 23], local: [3, 6] },
+        comfort: { stay: [55, 105], food: [26, 49], local: [10, 21] },
+      },
+      // prettier-ignore
+      experiences: experiences([
+        ['sp-paulista-sunday', 'Avenida Paulista on a Sunday', 'A Avenida Paulista num domingo', 'sight', ['culture', 'nature'], false, [0, 0], -23.5632, -46.6542],
+        ['sp-masp', 'MASP, the art museum on stilts', 'O MASP', 'sight', ['culture'], false, [0, 15], -23.5614, -46.6559],
+        ['sp-ibirapuera', 'Ibirapuera Park', 'O Parque Ibirapuera', 'sight', ['nature'], false, [0, 0], -23.5874, -46.6576],
+        ['sp-mercadao', 'The mortadella sandwich at the Municipal Market', 'O sanduíche de mortadela do Mercadão', 'food', ['food'], false, [7, 14], -23.5418, -46.6295],
+        ['sp-pinacoteca', 'The Pinacoteca and the Luz garden', 'A Pinacoteca e o Jardim da Luz', 'sight', ['culture'], false, [0, 7], -23.5343, -46.6339],
+        ['sp-liberdade', 'Street food at the Liberdade fair', 'Comida de rua na feira da Liberdade', 'food', ['food', 'culture'], false, [5, 12], -23.5558, -46.6352],
+        ['sp-beco-batman', 'Murals and bars in Vila Madalena', 'Murais e bares na Vila Madalena', 'other', ['nightlife', 'culture'], false, [0, 20], -23.5566, -46.6867],
+        ['sp-sampa-sky', 'A glass box high above the centre', 'Um mirante de vidro no alto do centro', 'sight', ['adrenaline'], false, [17, 31], -23.5434, -46.6358],
+        ['sp-jaragua', 'Hiking up Pico do Jaraguá', 'A trilha do Pico do Jaraguá', 'sight', ['nature', 'adrenaline'], true, [0, 0], -23.4569, -46.7665],
+        ['sp-samba', 'A roda de samba in Bixiga', 'Uma roda de samba no Bixiga', 'other', ['nightlife', 'culture'], true, [5, 15], -23.5587, -46.6438],
+      ]),
+    },
+  ],
+  legs: [],
+};
+
 export const SUGGESTED_DESTINATIONS: readonly SuggestedDestination[] = [
   JAPAN,
   PORTUGAL,
@@ -692,7 +732,19 @@ export const SUGGESTED_DESTINATIONS: readonly SuggestedDestination[] = [
   MEXICO,
   PARIS,
   NEW_YORK,
+  SAO_PAULO,
 ];
+
+/** The destinations in the order a reader of that language sees them: in Portuguese, the ones in Brazil come first. */
+export function suggestedDestinationsIn(language: 'en' | 'pt'): readonly SuggestedDestination[] {
+  if (language === 'en') return SUGGESTED_DESTINATIONS;
+  const inBrazil = (destination: SuggestedDestination) =>
+    destination.stops.every((stop) => stop.countryCode === 'BR');
+  return [
+    ...SUGGESTED_DESTINATIONS.filter(inBrazil),
+    ...SUGGESTED_DESTINATIONS.filter((destination) => !inBrazil(destination)),
+  ];
+}
 
 export function suggestedDestination(id: string): SuggestedDestination | null {
   return SUGGESTED_DESTINATIONS.find((destination) => destination.id === id) ?? null;
