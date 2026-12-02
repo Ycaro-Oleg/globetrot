@@ -131,7 +131,7 @@ Today:
 | `listComments` / `addComment` | `GET`/`POST /v1/community/posts/{postId}/comments` | Oldest first, without deleted ones or muted people's. `429` after 200 comments a day |
 | `deleteComment` / `restoreComment`, `addCommentLike` / `removeCommentLike` | `DELETE /v1/community/comments/{commentId}`, `POST …/restore`, `PUT`/`DELETE …/like` | Remove: the comment's or the post's author |
 | `reportPost` | `POST /v1/community/posts/{postId}/report` | `reason`: `spam`, `abuse`, `unsafe`, `other`. Once per person; three distinct reports hide the post |
-| `copyRoute` | `POST /v1/community/posts/{postId}/copy-route` | A new private USD trip from a route post, or the caller's existing copy (not archived) when they already made one. `Idempotency-Key` supported. The trip comes with `stampsEarned` (empty for the existing copy). Posts show `copiedTripId`: the caller's copy, or null |
+| `copyRoute` | `POST /v1/community/posts/{postId}/copy-route` | A new private trip in the caller's preferred currency from a route post, or the caller's existing copy (not archived) when they already made one. `Idempotency-Key` supported. The trip comes with `stampsEarned` (empty for the existing copy). Posts show `copiedTripId`: the caller's copy, or null |
 | `getPerson` / `listPersonPosts` | `GET /v1/community/people/{handle}`, `…/posts` | The person's name, handle, Pip and counts, and their posts the caller may see |
 | `followPerson` / `unfollowPerson`, `mutePerson` / `unmutePerson` | `PUT`/`DELETE /v1/community/people/{handle}/follow`, `/mute` | Never oneself (`422`) |
 | `getCommunityMe` / `updateHandle` | `GET`/`PATCH /v1/community/me` | The caller's handle (null until they first act) and counts; change the handle (`422 handle_taken`) |

@@ -20,6 +20,6 @@ export async function generateMetadata({ params }: Props) {
 export default async function ItineraryPage({ params, searchParams }: Props) {
   const destination = destinationBySlug((await params).destination, 'en');
   if (!destination) notFound();
-  const currency = pickedCurrency((await searchParams).currency);
+  const currency = pickedCurrency((await searchParams).currency, 'en');
   return <Itinerary destination={destination} language="en" currency={currency} />;
 }

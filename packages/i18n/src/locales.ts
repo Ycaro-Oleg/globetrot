@@ -106,13 +106,29 @@ export interface LocaleHints {
 /**
  * The language for someone who has not chosen one (business rules: Locale and currency): the browser's languages
  * first, because they are the person's own preference; when they name no supported language, the country the edge
- * reports; otherwise the default. Like `negotiateLocale`, it chooses only the interface language, never a currency or
- * a country.
+ * reports; otherwise the default. Like `negotiateLocale`, it chooses only the interface language, never a
+ * country (`startingCurrency` reads it for the first currency shown).
  */
 export function detectLocale({ acceptLanguage, country }: LocaleHints): SupportedLocale {
   return (
     matchLocale(parseAcceptLanguage(acceptLanguage)) ?? localeForCountry(country) ?? DEFAULT_LOCALE
   );
+}
+
+/**
+ * The currency someone starts with before choosing one (owner decision of 2026-12-02, ADR-0043): reais for whoever
+ * reads the site in Brazilian Portuguese or visits from Brazil, US dollars for everyone else. Only a starting point:
+ * a currency the person picked, on the page or in their settings, always wins.
+ */
+export function startingCurrency({
+  locale,
+  country,
+}: {
+  readonly locale: SupportedLocale;
+  /** The edge's country header (`COUNTRY_HEADER`), when traffic passes through Cloudflare. */
+  readonly country?: string | null | undefined;
+}): 'BRL' | 'USD' {
+  return locale === 'pt-BR' || country?.trim().toUpperCase() === 'BR' ? 'BRL' : 'USD';
 }
 
 /**

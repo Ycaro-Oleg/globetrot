@@ -32,7 +32,7 @@ import { sharePlan } from './landing-plan';
 
 /**
  * The currencies offered, each with the top of its monthly slider (a round number in that currency, not a
- * conversion). USD first because it is the product default, never because of the visitor's language or country.
+ * conversion). Which one is picked at first is the page's starting currency (ADR-0043).
  */
 const CURRENCIES = [
   ['USD', 3000],
@@ -47,6 +47,7 @@ const CURRENCIES = [
   ['INR', 300000],
 ] as const;
 type Code = (typeof CURRENCIES)[number][0];
+const isCode = (value: string): value is Code => CURRENCIES.some(([code]) => code === value);
 const scaleOf = (code: Code) => CURRENCIES.find(([candidate]) => candidate === code)![1];
 /** One-tap monthly amounts under the slider, as shares of its top. */
 const QUICK_SHARES = [30, 10, 6, 3];
@@ -75,7 +76,13 @@ type Phase = number | 'planning' | 'done';
  * nights, experiences worth it (some that few people talk about), legs, a typical cost per person and the month
  * the visitor can go. Nothing is sent anywhere; "Save this plan" carries the numbers into sign-up.
  */
-export function LandingSuggest({ signupHref }: { signupHref: string }) {
+export function LandingSuggest({
+  currency: starting,
+  signupHref,
+}: {
+  currency: string;
+  signupHref: string;
+}) {
   const t = useTranslations('landing.suggest');
   const locale = useLocale();
   const id = useId();
@@ -86,8 +93,8 @@ export function LandingSuggest({ signupHref }: { signupHref: string }) {
   const [likes, setLikes] = useState<SuggestLike[]>(['adrenaline', 'food']);
   const [days, setDays] = useState(12);
   const [comfort, setComfort] = useState<SuggestComfort>('budget');
-  const [code, setCode] = useState<Code>('USD');
-  const [monthly, setMonthly] = useState(scaleOf('USD') / 10);
+  const [code, setCode] = useState<Code>(isCode(starting) ? starting : 'USD');
+  const [monthly, setMonthly] = useState(scaleOf(code) / 10);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 

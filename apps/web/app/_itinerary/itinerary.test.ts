@@ -24,10 +24,12 @@ describe('public itineraries (ADR-0028)', () => {
     }
   });
 
-  it('show US dollars until the visitor picks another currency the plans can show', () => {
-    expect(pickedCurrency(undefined)).toBe('USD');
-    expect(pickedCurrency('BRL')).toBe('BRL');
-    expect(pickedCurrency('XYZ')).toBe('USD');
+  it('start in reais in Portuguese and US dollars in English, until the visitor picks another', () => {
+    expect(pickedCurrency(undefined, 'pt')).toBe('BRL');
+    expect(pickedCurrency(undefined, 'en')).toBe('USD');
+    expect(pickedCurrency('EUR', 'pt')).toBe('EUR');
+    expect(pickedCurrency('BRL', 'en')).toBe('BRL');
+    expect(pickedCurrency('XYZ', 'en')).toBe('USD');
   });
 
   it('are listed in the sitemap in both languages', async () => {

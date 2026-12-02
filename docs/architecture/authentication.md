@@ -150,7 +150,7 @@ Better Auth's Google provider, on **only** when `GOOGLE_CLIENT_ID` and `GOOGLE_C
 1. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in your git-ignored `.env`, allow the redirect URI above in the Google console, and start the stack (`pnpm services:up`, `pnpm dev`).
 2. `GET http://localhost:3000/v1/auth/providers` answers `{"providers":["google"]}` and `/login` shows "Continue with Google".
 3. Click it: Google's consent screen opens for your client; accept. You land in the app, signed in (a new account starts at the first-trip onboarding), with your Google name in the account menu.
-4. Settings: the language is the one you had before signing in; currency is USD; country, nationality and time zone are not set.
+4. Settings: the language is the one you had before signing in; currency is the starting one (reais in Brazilian Portuguese or from Brazil, else US dollars); country, nationality and time zone are not set.
 5. Log out, then sign in with Google again: same account, no duplicate (check `user` has one row for your address).
 6. Deny consent on the Google screen: you return to `/login` with the Google error message and no session.
 7. With an email-and-password account for the same address that you **have verified**, sign in with Google: it links to that account (one `user` row, two `account` rows).

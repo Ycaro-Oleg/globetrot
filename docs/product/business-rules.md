@@ -4,11 +4,11 @@ This is the authoritative list. The prototype's executable spec is `design/refer
 
 ## Locale and currency
 
-- The user's **language**, **home country**, **nationality**, **time zone** and **preferred currency** are independent settings (Globetrot keeps no current location). None is inferred from another, and nothing detected is stored as a setting.
-- **The site understands the person's language without asking** (the owner's decision of 2026-11-30). Someone who has not chosen a language sees the site in their browser's language (`Accept-Language`) when Globetrot has it. When the browser names no language Globetrot has, the country they are visiting from decides, if the hosting edge reports it: a Portuguese-speaking country (Brazil, Portugal, Angola, Mozambique, Cape Verde, Guinea-Bissau, São Tomé and Príncipe, Timor-Leste) gives Portuguese. Otherwise the site is in English. The detected language is not stored, so a later change of the browser's language applies, and it decides only the interface language: never the currency, the home country or anything else.
+- The user's **language**, **home country**, **nationality**, **time zone** and **preferred currency** are independent settings (Globetrot keeps no current location). None is inferred from another, with one exception: the currency someone starts with (below).
+- **The site understands the person's language without asking** (the owner's decision of 2026-11-30). Someone who has not chosen a language sees the site in their browser's language (`Accept-Language`) when Globetrot has it. When the browser names no language Globetrot has, the country they are visiting from decides, if the hosting edge reports it: a Portuguese-speaking country (Brazil, Portugal, Angola, Mozambique, Cape Verde, Guinea-Bissau, São Tomé and Príncipe, Timor-Leste) gives Portuguese. Otherwise the site is in English. The detected language is not stored, so a later change of the browser's language applies, and besides the interface language it decides only the starting currency (below): never the home country or anything else.
 - **An explicit choice always wins and is kept:** the language switch on the public pages, a link that names its language (`?lang=pt-BR`, for ads and posts aimed at one language), and a signed-in user's stored language. The language switch changes the language of someone signed in too: it saves their stored language, which otherwise wins over anything detected. Pages that name their language keep it: a public itinerary is in the language of its address, and a shared trip's preview image is in its owner's language.
-- The default preferred currency is **USD**.
-- Each trip has a **trip currency** (budgeting currency). It defaults to the user's preferred currency and can be changed. **In the onboarding** it is suggested from the destination: the currency of the destination's country (Paris → EUR), shown with a selector to pick another. This reads the destination, never the person's own language, country or nationality.
+- **Starting currency** (the owner's decision of 2026-12-02, [ADR-0043](../architecture/adr/0043-trip-cost-estimates-and-starting-currency.md)): someone who reads the site in Brazilian Portuguese, or visits from Brazil, starts in **reais**; everyone else starts in **US dollars**. It applies to the landing's calculator, examples and prices, and to a new account's preferred currency. Whatever currency the person picks wins, later language changes never change it, and existing accounts keep theirs. Without any of this (an account with no settings row) the default is USD.
+- Each trip has a **trip currency** (budgeting currency). It defaults to the user's preferred currency and can be changed. **In the onboarding** it starts in the person's preferred currency too, because people save in the money they earn, with a selector to pick another.
 - Each expense keeps its **original currency and amount**. Totals are computed in the trip currency using a recorded exchange rate. See [`../architecture/money.md`](../architecture/money.md).
 - No silent conversion: wherever a converted amount appears, its rate, source and date are available.
 - The payment currency (what Stripe charges for a subscription) is unrelated to trip currencies.
@@ -157,7 +157,7 @@ Decision record: [ADR-0013](../architecture/adr/0013-community.md).
 - **People appear only when they act.** The first post, comment, like or follow gives the person a handle made from their name (with a number when taken; they can change it). Until then nobody sees them. "Who to follow" lists only people with public posts in the last 30 days; "Trending destinations" counts countries tagged on public posts in that time.
 - **Following is open**, muting and saving are private. Comments can be removed by their author or by the post's author; deleting a post or a comment can be undone.
 - **Reports:** once per person and post; the post disappears for the reporter at once and for everyone but its author after **3** distinct reports, until it is reviewed. Limits: **30 posts and 200 comments a day**.
-- **Copying a route** makes a new private trip in USD with the stops and nights, which is the person's own from then on. **One copy per person:** once they have it (not archived), the post offers "Open on my map" instead, and copying again hands back the same trip. "+ Save to my trip" puts a tip's or moment's place into the current trip's "No day".
+- **Copying a route** makes a new private trip in the person's preferred currency with the stops and nights, which is the person's own from then on. **One copy per person:** once they have it (not archived), the post offers "Open on my map" instead, and copying again hands back the same trip. "+ Save to my trip" puts a tip's or moment's place into the current trip's "No day".
 - Never share someone else's live location; there is no live location in Globetrot.
 
 ## AI (Pip)
@@ -199,7 +199,7 @@ Decided in [ADR-0024](../architecture/adr/0024-trip-members.md).
 Decided in [ADR-0028](../architecture/adr/0028-public-itineraries-and-story-card.md).
 
 - Each suggested destination has a public itinerary page in Portuguese (`/roteiros/...`) and English (`/itineraries/...`): the reference route, the experiences (the little-known ones marked), the typical cost per person on a budget and in comfort with the research date, and what to set aside each month for 6 or 12 months. "Make this trip mine" opens the planner with that destination.
-- Prices are in US dollars until the visitor picks another currency on the page; the conversion says its source.
+- Prices start in reais at the Portuguese address and in US dollars at the English one, until the visitor picks another currency on the page; the conversion says its source.
 - The trip's page offers a progress image for stories from the trip's public link: amounts only when the link shows amounts, otherwise the percentage saved.
 
 ## Bookings by email
@@ -276,7 +276,7 @@ Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), 
 | Active trips | 10 in the first 7 days, then 1 | 10 | Unlimited | does not count |
 | People to plan with | 1 (unlimited in the first 7 days) | unlimited | unlimited | unlimited on that trip |
 
-- **Price currency:** reais for someone whose chosen currency is BRL, US dollars for everyone else. Never inferred from language, country or nationality. The landing shows US dollars until the visitor picks reais.
+- **Price currency:** reais for someone whose chosen currency is BRL, US dollars for everyone else. The landing starts in the visitor's starting currency (above) and has a switch.
 - **The first 7 days** (the free week) have everything open: 15 credits and up to 10 active trips. After them the account stays on the **free plan for good**.
 - **One credit is one answered Pip request.** Monthly credits reset each month (from the plan's start, or from the end of the free week on the free plan) and do not roll over.
 - **Top-ups:** 200 credits for US$2.99 or R$14,90, or 50 credits for US$0.99 or R$4,90. They never expire and are spent after the monthly ones.

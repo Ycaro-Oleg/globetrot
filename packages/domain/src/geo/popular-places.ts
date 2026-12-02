@@ -157,14 +157,14 @@ export const POPULAR_PICKS: Readonly<Record<'en' | 'pt-BR', readonly string[]>> 
     'gt:bali',
   ],
   'pt-BR': [
-    'gt:lisbon',
-    'gt:paris',
-    'gt:orlando',
+    'gt:sao-paulo',
+    'gt:rio-de-janeiro',
+    'gt:salvador',
+    'gt:gramado',
     'gt:buenos-aires',
-    'gt:rome',
-    'gt:santiago',
-    'gt:cancun',
-    'gt:tokyo',
+    'gt:lisbon',
+    'gt:orlando',
+    'gt:paris',
   ],
 };
 
