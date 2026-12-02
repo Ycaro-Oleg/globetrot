@@ -30,3 +30,4 @@ ADR-0007 chose structured, approvable proposals behind a provider-agnostic port,
 - #171 ([ADR-0032](0032-bookings-by-email.md)): a booking email forwarded to the person's private address becomes a Pip request on their most recent active trip.
 - #176 ([ADR-0022](0022-backup-ai-provider.md)): Pip runs on DeepSeek only (`deepseek-flash` by default); the backup provider stays off.
 - #226: the output budget is 6,000 tokens (the model reasons inside it) and DeepSeek's timeout 100 seconds. An answer cut off keeps every change that arrived whole; an answer with nothing usable says Pip is not available and costs no credit.
+- 2026-12-02 ([ADR-0043](0043-trip-cost-estimates-and-starting-currency.md)): Pip sees the parts of the trip estimate and is told to use them, and to add a cost only for a price the person wrote or that is in a booking they sent. It never replaces the calculation.

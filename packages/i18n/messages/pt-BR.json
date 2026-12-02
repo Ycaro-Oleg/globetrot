@@ -1669,7 +1669,7 @@
       "slower": "Deixe a viagem com um ritmo mais calmo",
       "places": "Adicione lugares imperdíveis em cada parada",
       "packing": "Sugira uma lista de mala",
-      "costs": "Estime os principais custos"
+      "costs": "Como gastar menos nesta viagem?"
     },
     "privacy": "O Pip envia o plano desta viagem (paradas, noites, lugares, listas e totais de custos) para a DeepSeek, um provedor de IA, para rascunhar sugestões. Nunca seu nome, e-mail, cidade ou outras viagens.",
     "ask": "Perguntar ao Pip",
@@ -1728,7 +1728,7 @@
     "askFrom": {
       "board": "Pergunte ao Pip sobre a rota",
       "days": "Peça lugares ao Pip",
-      "budget": "Peça uma estimativa ao Pip",
+      "budget": "Pergunte ao Pip sobre os custos",
       "lists": "Pergunte ao Pip o que levar"
     },
     "creditsLeft": "{count, plural, one {# crédito do Pip restante} other {# créditos do Pip restantes}}",

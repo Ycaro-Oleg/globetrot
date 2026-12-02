@@ -152,6 +152,18 @@ async function contextFor(
             .map((entry) => [entry.category, entry.amount.amount]),
         ),
       },
+      ...(budget.guess && budget.guess.lines.length > 0
+        ? {
+            estimate: {
+              total: budget.guess.amount.amount,
+              parts: budget.guess.lines.map((line) => ({
+                category: line.category,
+                typical: line.amount.amount,
+                stillEstimated: line.counted.amount,
+              })),
+            },
+          }
+        : {}),
       savings: { saved: budget.savings.saved.amount, monthly: budget.savings.monthly.amount },
     },
   };

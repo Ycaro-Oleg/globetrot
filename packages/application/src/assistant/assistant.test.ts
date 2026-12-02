@@ -59,6 +59,44 @@ describe('asking Pip', () => {
     expect(sent.system).toContain('never live prices');
   });
 
+  it('knows the trip’s own estimate, part by part, and is told not to replace it', async () => {
+    const { ai, app, ask, trip } = await setup();
+    await ask('What will it cost?');
+    expect(ai.requests[0]!.user).not.toContain('"estimate":{');
+
+    await app.createExpense.execute(as(ana), {
+      tripId: trip.id,
+      description: 'Whole-trip estimate',
+      category: 'other',
+      status: 'estimate',
+      amount: '2000.00',
+      currency: trip.currency,
+      guess: true,
+      guessLines: [
+        { category: 'flights', amount: '1400.00' },
+        { category: 'stay', amount: '600.00' },
+      ],
+    });
+    await app.createExpense.execute(as(ana), {
+      tripId: trip.id,
+      description: 'Hostel',
+      category: 'stay',
+      status: 'confirmed',
+      amount: '500.00',
+      currency: trip.currency,
+    });
+    await ask('And now?');
+    const { user, system } = ai.requests[1]!;
+    expect(JSON.parse(user).trip.estimate).toEqual({
+      total: '2000.00',
+      parts: [
+        { category: 'flights', typical: '1400.00', stillEstimated: '1400.00' },
+        { category: 'stay', typical: '600.00', stillEstimated: '100.00' },
+      ],
+    });
+    expect(system).toContain('only for a price the traveller wrote');
+  });
+
   it('keeps only valid changes, with stop references turned into ids', async () => {
     const { answer, ask, app, trip } = await setup();
     answer({
