@@ -1,6 +1,6 @@
 # Spike #4: Managed geocoding evaluation
 
-- Status: Geoapify selected for the MVP adapter by the product owner on 2026-11-08; implementation and benchmark remain open.
+- Status: Geoapify selected for the MVP adapter by the product owner on 2026-11-08. The adapter is built (#86: `GeocodingPort` with Geoapify for search and reverse lookup; #115: the Days ideas from its Places API). #4 was closed on 2026-12-01 with its exit criteria met; the quality benchmark and the privacy and data-processing review (DPA) with Geoapify stay open for the owner ([current state](../../agents/current-state.md#owner-dependent-items)).
 - Checked: 2026-11-07. Recheck prices and terms before implementation.
 - Scope: address and POI search behind GeocodingPort. City search remains the local GeoNames index; public Nominatim is prohibited.
 
@@ -54,4 +54,4 @@ Sources: [Geoapify pricing](https://www.geoapify.com/pricing/), [pricing details
 1. Build a fixed, privacy-safe corpus with expected coordinates: Brazilian and Portuguese addresses and POIs, plus locations across Europe, Asia, Africa and the Americas; include accents, typos, partial input, ambiguous names, rural addresses and small islands. Exercise en and pt-BR with identical bias, limits and request stages. Do not use real user searches.
 2. With accounts and keys, record top-1/top-5 correctness, localization, no-result rate, p50/p95 latency, rate limiting and actual credit consumption. Record sample size, date, endpoint and known gaps.
 3. Confirm selected-place storage separately from shared query cache, attribution, rate limits, cancellation, proxy use, DPA, subprocessors and international transfers. Define retention and access before launch.
-4. Implement the Geoapify adapter behind `GeocodingPort`, preserve attribution, and keep the manual pin/form path available. No provider account or API key is configured yet. The issue remains open until the quality benchmark, privacy/data-processing review, and operational exit criteria are met.
+4. Implement the Geoapify adapter behind `GeocodingPort`, preserve attribution, and keep the manual pin/form path available. (Done in #86: results carry their attribution and the board shows it, but it is not stored per stop yet. Geoapify is in use for place search and, since #76, the map tiles, with a server key `GEOAPIFY_API_KEY` and a public tile key `NEXT_PUBLIC_GEOAPIFY_API_KEY`.) The issue remains open until the quality benchmark, privacy/data-processing review, and operational exit criteria are met.

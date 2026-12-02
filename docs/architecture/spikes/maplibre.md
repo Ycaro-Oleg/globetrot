@@ -6,6 +6,7 @@
 - **Verdict: Go, with conditions.**
   - The visual identity, overlay architecture, world ⇄ region transition and mobile crosshair all work.
   - Two criteria are **not met yet**: 60 fps on a real phone GPU (not measurable in this environment) and first render under 2.5 s on 4G (3.4 s measured). Both have concrete fixes, listed below.
+- **Later:** the product did not adopt Protomaps. Since #76 the board draws Geoapify's hosted OSM vector style, recoloured at runtime, so the tile endpoint and the self-hosted glyphs and sprites below were not built, and the map has no globe view. See [ADR-0003, "Later changes"](../adr/0003-map-stack.md#later-changes).
 
 ## What was built
 
@@ -68,7 +69,7 @@ Raw numbers: [`maplibre/bench-results.json`](maplibre/bench-results.json). Metho
 
 - **Real-device frame rate.** Run the spike on a mid-range Android (e.g. a Galaxy A-series) and an iPhone. Build it with `cd spikes/maplibre && pnpm install --ignore-workspace && scripts/fetch-tiles.sh && pnpm build && pnpm preview --host`, then open it from the phone on the same network. Record the result from **Benchmark 5s** for each mode. This can also run on the preview environment once it exists (M4).
 - Re-measure first render after fixes 2 and 3.
-- Pick the managed geocoder (#4) and finish the places dataset (#3).
+- Pick the managed geocoder (#4) and finish the places dataset (#3). (Done: Geoapify, built in #86, #4 closed on 2026-12-01; city search is a built-in GeoNames index in the API instead of a places table, [ADR-0003](../adr/0003-map-stack.md).)
 
 ## Licences and attribution
 

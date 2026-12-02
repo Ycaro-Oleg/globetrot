@@ -25,3 +25,8 @@ The three images (`apps/web`, `apps/api`, `apps/worker`) already build from the 
 - Railway does not back up buckets; photos have no second copy until one is added. The database volume needs its daily backups switched on and a restore tested before launch.
 - The region is in the United States, so Brazilian visitors see about 120 ms of network latency; the pages are server-rendered and cached, so this is acceptable at launch.
 - No code changed: the Dockerfiles, settings and health checks were already platform-neutral. The web Dockerfile was fixed the same day to pass every `NEXT_PUBLIC_*` setting to the build.
+
+## Later changes
+- The first deploys needed code changes after all: the Dockerfiles dropped their pnpm cache mount, which Railway's builder refuses (#180, #181); the API reads the client address from `CLIENT_IP_HEADER`, `x-real-ip` on Railway, and production refuses to start without it, because Railway's edge passes a client-sent `X-Forwarded-For` through (#182, #200); and email goes through Resend's HTTPS API because Railway's trial plan blocks outgoing SMTP (#216, [ADR-0012](0012-email-delivery-and-verified-sign-in.md)).
+- Production is live at globetrot.com.br. The database's daily backups and a restore test are not confirmed in the repository yet ([current state](../../agents/current-state.md)).
+- 2026-12-01 (#253, for #194): `infra/scripts/check-client-address.mjs` checks on the live domain that Railway overwrites `X-Real-IP` (six sign-ins with forged headers must end in a `429`). Running it after a deploy is the owner's, or QA's with the owner's approval ([launch runbook](../../engineering/launch-runbook.md)).

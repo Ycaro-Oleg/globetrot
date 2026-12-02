@@ -1,6 +1,6 @@
 # Missing MVP screens: interaction specification
 
-**Status: the trip list and switcher study was reviewed and approved by the product owner on 2026-11-08 for issue #62.** Other #7 screens remain draft. This specifies behavior and layout for the missing MVP screens. Initial desktop/mobile frames in both themes and languages are in [the screen studies](../../design/prototypes/missing-screens.html). They are visual-only examples, not a functional application. The other screen studies remain under review. Existing visual language comes from [the design system](design-system.md) and [prototype](../../design/reference/claude-design-v1/README.md). Business rules take precedence over the prototype.
+**Status: the trip list and switcher study was reviewed and approved by the product owner on 2026-11-08 for issue #62; the remaining #7 studies were approved and #7 closed on 2026-11-13.** The design handoff v2 now supersedes these studies for visuals. This specifies behavior and layout for the missing MVP screens. Initial desktop/mobile frames in both themes and languages are in [the screen studies](../../design/prototypes/missing-screens.html). They are visual-only examples, not a functional application. Existing visual language comes from [the design system](design-system.md) and [prototype](../../design/reference/claude-design-v1/README.md). Business rules take precedence over the prototype.
 
 ## Shared layout and states
 
@@ -59,16 +59,19 @@
 
 **Copy expansion:** “Board” → “Mapa”; “Days” → “Dias”; “Budget” → “Orçamento”; “Lists” → “Listas”; “More” → “Mais”; “Ask Pip” → “Perguntar ao Pip”. Check navigation at large text sizes and screen-reader labels.
 
-## Open work before #7 is done
+## Review
 
-1. Extend the initial frames with long names, validation, empty and error states. The current examples are not a complete interaction prototype.
-2. Automated geometry checks covered the initial pt-BR examples in both themes at 375 px and 1100 px without horizontal frame overflow. Review text wrapping, focus order, 44 px targets, contrast and navigation manually; the current static-frame controls are illustrative.
-3. The product owner approved the trip list and switcher study on 2026-11-08; this unblocks #62. Review the remaining frames and copy before closing #7.
+The owner approved the trip list and switcher study on 2026-11-08 (which unblocked #62), then the remaining frames and copy; #7 closed on 2026-11-13. Automated geometry checks had covered the initial pt-BR examples in both themes at 375 px and 1100 px without horizontal frame overflow. The frames stay static examples, not a complete interaction prototype.
 
+## As built
 
-## As built in #62
+What the product does today, where it differs from the studies above (design handoff v2 replaced their visuals and the navigation):
 
-The trip list screen implements the approved card grid / single-column layout, explicit status and date/currency, status filters, create form, archive with undo, and a current-trip switcher in the app rail and phone header. It keeps the trip overview intentionally small until M4 builds the map board. The layout remains easy to adjust while the rest of #7 is reviewed.
+- **Trip list and switcher (#62):** the approved card grid / single-column layout, explicit status and date/currency, status filters, the create form and archive with undo. The switcher sits in the TopBar; a trip opens on its workspace (`/app/trip`, ADR-0035).
+- **Language and region:** `/settings`, with appearance, the weekly reminder and the account's data beside it. The onboarding (`/onboarding`) asks for the first trip, not for language and region.
+- **Expense entry:** the Budget screen's expense drawer: amount and currency, a rate entered by hand when the currency differs from the trip's, a category, the status as four labelled buttons, and who paid. There are no live or locked rate modes and no per-stop scope yet.
+- **Passport:** `/app/passport` (the account's commemorative visas, with the "not an official document" note) and each trip's readiness stamps in its checklists.
+- **Mobile navigation and Pip:** a three-item bottom bar (Trip · Discover · Profile) instead of five tabs and More; Pip's floating button opens a mini chat over the screen.
 
 ## Viewing the studies
 

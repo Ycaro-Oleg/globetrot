@@ -22,7 +22,7 @@
     "services:check": "bash infra/scripts/check-services.sh",
     "docs:check": "node infra/scripts/check-docs.mjs",
     "check": "pnpm docs:check && turbo run lint typecheck test",
-    "verify:web": "turbo run build --filter=@globetrot/web && pnpm --filter @globetrot/web test:a11y"
+    "verify:web": "NEXT_PUBLIC_GEOAPIFY_API_KEY=${NEXT_PUBLIC_GEOAPIFY_API_KEY:-stand-in} turbo run build --filter=@globetrot/web && pnpm --filter @globetrot/web test:a11y"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

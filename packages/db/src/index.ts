@@ -55,6 +55,12 @@ export {
   type NoticeRepository,
 } from './notice-repository';
 export { createShareRepository, type ShareRepository } from './share-repository';
+export {
+  createConnectionRepository,
+  type ConnectionRepository,
+  type ConnectionRow,
+  type NewConnectionRow,
+} from './connection-repository';
 export { createMemberRepository, type MemberRepository } from './member-repository';
 export {
   createAssistantRepository,
@@ -80,4 +86,6 @@ export {
   withDatabase,
 } from './admin';
 export { createMetricsRepository, type MetricsRepository } from './metrics-repository';
+export { createAccountOriginRepository, type VisitOrigin } from './account-origin';
 export { createInterestListStore, type InterestListStoreRepository } from './interest-repository';
+export { createPushRepository, type PushRepository } from './push-repository';

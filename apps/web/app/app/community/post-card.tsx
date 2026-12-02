@@ -1,12 +1,13 @@
 'use client';
 
-import { DEFAULT_PIP_LOOK } from '@globetrot/domain';
+import { COMMENT_BODY_MAX, DEFAULT_PIP_LOOK, POST_BODY_MAX } from '@globetrot/domain';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from 'react';
 import type { CommentData, PostData } from '../../../lib/community';
 import { mediaUrl } from '../../../lib/upload';
 import { PipAvatar } from '../_components/pip-avatar';
+import { celebrateStamps } from '../_components/stamp-celebration';
 import { openTripAt } from '../_components/trip-actions';
 import {
   addComment,
@@ -334,7 +335,7 @@ export function PostCard({
             <textarea
               id={`${menuId}-edit`}
               value={draft}
-              maxLength={500}
+              maxLength={POST_BODY_MAX}
               rows={3}
               onChange={(event) => setDraft(event.target.value)}
             />
@@ -409,6 +410,8 @@ export function PostCard({
                     if (!copy) return failed();
                     setCopiedTripId(copy.id);
                     toast(t('toasts.copied', { title: copy.title }));
+                    // The copied stops earn the new trip's first stamps: celebrated right here.
+                    celebrateStamps(copy.stampsEarned, { id: copy.id, title: copy.title });
                   });
                 }}
               >
@@ -663,7 +666,7 @@ function Comments({
           ref={input}
           id={`${id}-input`}
           value={draft}
-          maxLength={500}
+          maxLength={COMMENT_BODY_MAX}
           placeholder={t('comments.placeholder')}
           onChange={(event) => setDraft(event.target.value)}
         />

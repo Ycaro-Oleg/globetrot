@@ -176,3 +176,37 @@ describe('trip deletion', () => {
     await expect(app.getTrip.execute(as(ana), { id: trip.id })).rejects.toThrow(NotFoundError);
   });
 });
+
+describe('push tokens (ADR-0038)', () => {
+  const token = 'ExponentPushToken[abcdefghij0123456789]';
+
+  it('stores a device for the caller and moves it when another account registers it', async () => {
+    const { app, state } = setup();
+    await app.registerPushToken.execute(as(ana), { token, platform: 'android' });
+    expect(state.pushTokens.get(token)).toMatchObject({ userId: ana.id, platform: 'android' });
+    await app.registerPushToken.execute(as(leo), { token, platform: 'android' });
+    expect(state.pushTokens.get(token)?.userId).toBe(leo.id);
+  });
+
+  it('refuses something that is not an Expo push token', async () => {
+    const { app } = setup();
+    await expect(
+      app.registerPushToken.execute(as(ana), { token: 'fcm:raw', platform: 'android' }),
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it('removes only the caller’s own token; anything else is not found', async () => {
+    const { app, state } = setup();
+    await app.registerPushToken.execute(as(ana), { token, platform: 'ios' });
+    await expect(app.removePushToken.execute(as(leo), { token })).rejects.toThrow(NotFoundError);
+    await app.removePushToken.execute(as(ana), { token });
+    expect(state.pushTokens.has(token)).toBe(false);
+  });
+
+  it('forgets the account’s devices when the account is deleted', async () => {
+    const { app, state } = setup();
+    await app.registerPushToken.execute(as(ana), { token, platform: 'ios' });
+    await app.deleteAccount.execute(as(ana), { confirmEmail: 'ana@example.com' });
+    expect(state.pushTokens.size).toBe(0);
+  });
+});

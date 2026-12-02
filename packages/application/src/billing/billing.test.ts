@@ -40,6 +40,7 @@ describe('getBilling', () => {
       interval: null,
       status: null,
       renewsAt: null,
+      provider: null,
       maxActiveTrips: 10,
       activeTrips: 1,
       countedTrips: 1,

@@ -26,7 +26,7 @@ Globetrot turns travel dreams into organized, achievable trips: a personal trave
 
 ## Operating Context
 
-Main screens: the map board (`/app/board`), trips and the trip hub (`/app/trips`), the day plan (`/app/days`), the budget and savings (`/app/budget`); also lists/passport, community, profile, onboarding and the public landing. Next.js web app (responsive, PWA later), MapLibre map with Geoapify tiles.
+Main screens: the trip workspace (`/app/trip`: the trip's document with its places and the itinerary day by day, the map beside it; the home of the app), the full map board (`/app/board`), the budget and savings (`/app/budget`), the checklists (`/app/lists`), trips and the trip hub (`/app/trips`); also Today, the passport, Discover and the community (behind a flag), profile, the plan page, Pip's mini chat (behind a flag), onboarding and the public landing. Next.js web app (responsive and installable, with offline reading on paid trips), MapLibre map with Geoapify's hosted tiles.
 
 ## Capabilities and Constraints
 

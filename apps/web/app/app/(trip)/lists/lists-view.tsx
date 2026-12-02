@@ -1,32 +1,27 @@
 'use client';
 
-import { CHECKLIST_GROUPS, MILESTONES, type ChecklistGroup } from '@globetrot/domain';
+import {
+  CHECKLIST_GROUPS,
+  MILESTONES,
+  type ChecklistGroup,
+  CHECKLIST_LABEL_MAX_LENGTH,
+} from '@globetrot/domain';
 import { Banner } from '@globetrot/ui';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { ChecklistData, VisaData } from '../../../../lib/trips';
-import { ShareTripButton } from '../../_components/share-trip-button';
-import { PipAvatar } from '../../_components/pip-avatar';
+import {
+  STAMP_INK,
+  StampCelebrationView,
+  useStampQueue,
+} from '../../_components/stamp-celebration';
 import { addItem, addSuggestions, removeItem, setItemDone } from './actions';
 import { AskPipLink } from '../../_components/ask-pip-link';
 import styles from './lists.module.css';
 
 type Milestone = (typeof MILESTONES)[number];
 type Tab = 'lists' | 'passport';
-
-/** Ring colour of each stamp: decoration only, the stamp's words say what it is. */
-const STAMP_INK: Record<Milestone, string> = {
-  dest: '#2563EB',
-  route: '#0891B2',
-  budget: '#059669',
-  saved: '#047857',
-  docs: '#B45309',
-  stays: '#7C3AED',
-  itin: '#DB2777',
-  check: '#1C1C1E',
-  ready: '#1D4ED8',
-};
 
 /** The stamp a list is working towards: documents earn their own, every list together earns "checklist complete". */
 const LIST_STAMP: Record<ChecklistGroup, Milestone> = {
@@ -122,7 +117,7 @@ function Lists({
   const [checklist, setChecklist] = useState(initial);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [error, setError] = useState(false);
-  const [celebrating, setCelebrating] = useState<Milestone | null>(null);
+  const celebration = useStampQueue();
   const [drafts, setDrafts] = useState<Partial<Record<ChecklistGroup, string>>>({});
 
   /** Applies a change: takes the server's lists and celebrates a stamp the change earned. */
@@ -152,7 +147,8 @@ function Lists({
     );
     confirmed.current = next;
     setChecklist(next);
-    if (earned.length) setCelebrating(earned[0]!);
+    // Each stamp the change earned, one after another.
+    celebration.push(earned, { id: tripId, title: tripTitle });
   };
 
   const pickTab = (next: Tab) => {
@@ -276,7 +272,7 @@ function Lists({
                 <form className={styles.addForm} onSubmit={add}>
                   <input
                     value={draft}
-                    maxLength={120}
+                    maxLength={CHECKLIST_LABEL_MAX_LENGTH}
                     autoComplete="off"
                     placeholder={t(`placeholders.${group}`)}
                     aria-label={t('addLabel', { group: name })}
@@ -300,51 +296,75 @@ function Lists({
           className={styles.passport}
         >
           <VisaPages visas={visas} routeCountries={routeCountries} />
-          <section className={styles.stampsCard} aria-labelledby="stamps-title">
-            <div className={styles.listHead}>
-              <h2 id="stamps-title">{t('stampsTitle')}</h2>
-              <span>{t('stampsCount', { earned: earnedCount, total: MILESTONES.length })}</span>
-            </div>
-            <ul className={styles.stamps}>
-              {MILESTONES.map((key, index) => {
-                const on = checklist.readiness[key];
-                return (
-                  <li
-                    key={key}
-                    className={styles.stamp}
-                    data-earned={on || undefined}
-                    style={{ ['--ink' as string]: STAMP_INK[key] }}
-                    aria-label={
-                      on
-                        ? t('stampEarnedLabel', { name: names(key) })
-                        : t('stampLockedLabel', { name: names(key) })
-                    }
-                  >
-                    <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                    <strong aria-hidden="true">{names(key)}</strong>
-                    <span aria-hidden="true">{on ? '✓' : t('stampLocked')}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className={styles.help}>{t('stampHelp')}</p>
-          </section>
+          <TripStamps checklist={checklist} earnedCount={earnedCount} />
         </div>
       )}
 
-      {celebrating ? (
-        <Celebration
-          name={names(celebrating)}
-          number={MILESTONES.indexOf(celebrating) + 1}
-          ink={STAMP_INK[celebrating]}
-          trip={{ id: tripId, title: tripTitle }}
-          onClose={() => setCelebrating(null)}
-          onPassport={() => {
-            setCelebrating(null);
-            pickTab('passport');
-          }}
-        />
-      ) : null}
+      <StampCelebrationView
+        current={celebration.current}
+        left={celebration.left}
+        onContinue={celebration.next}
+        onPassport={() => {
+          celebration.clear();
+          pickTab('passport');
+        }}
+      />
+    </section>
+  );
+}
+
+/**
+ * The trip's nine stamps. The server answers a stamp as earned for good once it is on record (stamps are never
+ * taken back), with the day it was first earned; that day is printed on the stamp and read out with its name.
+ */
+function TripStamps({ checklist, earnedCount }: { checklist: ChecklistData; earnedCount: number }) {
+  const t = useTranslations('listsPage');
+  const names = useTranslations('milestones');
+  const locale = useLocale();
+  const at = (day: string) => new Date(`${day}T00:00:00Z`);
+  const printed = new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const spoken = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+
+  return (
+    <section className={styles.stampsCard} aria-labelledby="stamps-title">
+      <div className={styles.listHead}>
+        <h2 id="stamps-title">{t('stampsTitle')}</h2>
+        <span>{t('stampsCount', { earned: earnedCount, total: MILESTONES.length })}</span>
+      </div>
+      <ul className={styles.stamps}>
+        {MILESTONES.map((key, index) => {
+          const on = checklist.readiness[key] === true;
+          // An older API (mid-deploy) sends no days: the stamp still shows as earned.
+          const day = on ? (checklist.earnedOn?.[key] ?? null) : null;
+          return (
+            <li
+              key={key}
+              className={styles.stamp}
+              data-earned={on || undefined}
+              style={{ ['--ink' as string]: STAMP_INK[key] }}
+              aria-label={
+                !on
+                  ? t('stampLockedLabel', { name: names(key) })
+                  : day
+                    ? t('stampEarnedOnLabel', { name: names(key), date: spoken.format(at(day)) })
+                    : t('stampEarnedLabel', { name: names(key) })
+              }
+            >
+              <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+              <strong aria-hidden="true">{names(key)}</strong>
+              <span aria-hidden="true">
+                {!on ? t('stampLocked') : day ? printed.format(at(day)).replace(/\./g, '') : '✓'}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className={styles.help}>{t('stampHelp')}</p>
     </section>
   );
 }
@@ -413,90 +433,5 @@ function VisaPages({
       )}
       <p className={styles.bookletNote}>{t('visaNote')}</p>
     </section>
-  );
-}
-
-function Celebration({
-  name,
-  number,
-  ink,
-  trip,
-  onClose,
-  onPassport,
-}: {
-  name: string;
-  number: number;
-  ink: string;
-  trip: { id: string; title: string };
-  onClose: () => void;
-  onPassport: () => void;
-}) {
-  const t = useTranslations('listsPage');
-  const locale = useLocale();
-  const stamp = useRef<HTMLDivElement>(null);
-  const continueButton = useRef<HTMLButtonElement>(null);
-  const today = new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', year: 'numeric' })
-    .format(new Date())
-    .replace(/\./g, '');
-
-  useEffect(() => {
-    continueButton.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    const reduced =
-      document.documentElement.dataset.motion === 'reduced' ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (!reduced && stamp.current?.animate) {
-      stamp.current.animate(
-        [
-          { transform: 'rotate(-30deg) scale(2.4)', opacity: 0 },
-          { transform: 'rotate(-6deg) scale(.92)', opacity: 1, offset: 0.55 },
-          { transform: 'rotate(-9deg) scale(1.04)', offset: 0.75 },
-          { transform: 'rotate(-8deg) scale(1)' },
-        ],
-        { duration: 700, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'both' },
-      );
-    }
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  return (
-    <div className={styles.celebration}>
-      <div
-        className={styles.celebrationDialog}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="celebration-title"
-        aria-describedby="celebration-body"
-      >
-        <span className={styles.celebrationKicker}>
-          {t('celebrationKicker')} · {String(number).padStart(2, '0')}
-        </span>
-        <div
-          ref={stamp}
-          className={styles.bigStamp}
-          style={{ ['--ink' as string]: ink }}
-          aria-hidden="true"
-        >
-          <span>{String(number).padStart(2, '0')}</span>
-          <strong>{name}</strong>
-          <span>{today}</span>
-        </div>
-        <PipAvatar size={104} pose="celebrate" />
-        <h2 id="celebration-title">{t('celebrationTitle')}</h2>
-        <p id="celebration-body">{t('celebrationBody', { name })}</p>
-        <div className={styles.celebrationActions}>
-          <button ref={continueButton} type="button" className={styles.cta} onClick={onClose}>
-            {t('continue')}
-          </button>
-          <ShareTripButton tripId={trip.id} title={trip.title} className={styles.ghost} />
-          <button type="button" className={styles.ghost} onClick={onPassport}>
-            {t('seePassport')}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }

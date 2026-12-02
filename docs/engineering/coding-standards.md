@@ -33,14 +33,14 @@ These are the conventions every change follows. Linters, the compiler and CI enf
 ## Architecture boundaries (ADR-0006)
 
 ```
-apps/* (web, api, worker, mcp) → packages/application → packages/domain
+apps/* (web, api, worker; mcp later) → packages/application → packages/domain
                      adapters (db, storage, email, AI, Stripe) implement application ports
 ```
 
 - **`packages/domain`** is pure TypeScript: no I/O, no frameworks, no Node APIs, no environment, no clock, and **relative imports only** (lint-enforced). The current date is a parameter (`savingsPlan(trip, today)`), never `new Date()` inside a rule.
 - **`packages/application`** holds commands and queries with Zod schemas, actor-based authorization, idempotency and audit. It may not import React, Next, Hono, Drizzle or pg (lint-enforced).
 - **Apps are thin adapters.** No business rule lives in a React component, route handler or job handler. If two clients would need the same logic, it belongs in domain or application.
-- **Each package has one public surface:** `src/index.ts` with explicit named exports. Don't import another package's internal files.
+- **Each package has one public surface:** `src/index.ts` with explicit named exports, plus the few entry points its `package.json` declares (`@globetrot/application/testing`, `@globetrot/db/testing`, `@globetrot/tokens/tokens.css`, `@globetrot/ui/styles.css`, the i18n catalogs). Don't import another package's internal files.
 
 ## Money, dates and copy
 
@@ -67,8 +67,8 @@ apps/* (web, api, worker, mcp) → packages/application → packages/domain
 ## React (apps/web, packages/ui)
 
 - Server Components by default. Mark a component `'use client'` only when it needs state, effects or browser APIs.
-- Components present data and raise intents. Rules come from domain/application, and data fetching goes through TanStack Query or server code.
-- Build on React Aria Components and design tokens ([`../design/design-system.md`](../design/design-system.md)). No raw hex colours, no third-party kit styling.
+- Components present data and raise intents. Rules come from domain/application, and data fetching goes through server code (server components and server actions) or, in a client component, a call to `/v1` through the web origin. TanStack Query was chosen early ([`overview.md`](../architecture/overview.md)) but is not installed.
+- Build on React Aria Components and design tokens ([`../design/design-system.md`](../design/design-system.md)). No raw hex colours outside the surfaces that are fixed in both themes ([`DESIGN.md`](../../apps/web/DESIGN.md#do-and-dont)), no third-party kit styling.
 - **Accessibility is part of done:**
   - every control has an accessible name and a 44px hit area;
   - status is never colour-only;

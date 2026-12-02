@@ -1,10 +1,12 @@
 # Design references
 
-These are frozen design inputs. **They are not production code.** Don't edit files under `reference/`. Record refinements in [`docs/design/`](../docs/design/).
+These are design inputs and brand assets. **They are not production code.** Don't edit files under `reference/`: they are frozen. Record refinements in [`docs/design/`](../docs/design/).
 
 | Folder | What | Status |
 |---|---|---|
-| [`reference/claude-design-v1/`](reference/claude-design-v1/) | High-fidelity HTML/CSS/JS prototype of the app and the landing, plus the handoff spec (`README.md`) | Baseline, reviewed in [`docs/design/design-audit.md`](../docs/design/design-audit.md) |
+| [`reference/claude-design-v1/`](reference/claude-design-v1/) | High-fidelity HTML/CSS/JS prototype of the app and the landing, plus the handoff spec (`README.md`) | Frozen. Reviewed in [`docs/design/design-audit.md`](../docs/design/design-audit.md). Superseded as the visual direction by the design handoff v2, which lives outside the repository and is built as described in [`docs/design/design-system.md`](../docs/design/design-system.md) |
+| [`brand/logo/`](brand/logo/) | The Globetrot logo: lockups, mark, wordmark and app icons ([README](brand/logo/README.md)) | Current (the new logo since #187) |
+| [`prototypes/`](prototypes/) | Screen studies for the trip list, language and region, and multi-currency expense ([`missing-screens.md`](../docs/design/missing-screens.md)) | Approved and closed with #7 (2026-11-13); handoff v2 supersedes their visuals |
 
 ## Viewing the prototype
 

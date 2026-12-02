@@ -23,7 +23,7 @@ const problems = [];
 const problem = (file, message) => problems.push(`${file}: ${message}`);
 
 // Paths that docs may mention before they exist (planned work). Remove an entry when the path is created.
-const PLANNED_PATHS = new Set(['apps/web/e2e', 'apps/mcp', 'apps/mobile']);
+const PLANNED_PATHS = new Set(['apps/mcp']);
 
 // ---------------------------------------------------------------------------------------------------------
 // Files

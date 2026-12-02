@@ -17,6 +17,11 @@ export const TOKEN_CALLS_PER_MINUTE = 30;
 export interface LeadRoutesDependencies {
   readonly list: Pick<InterestList, 'join' | 'confirm' | 'leave'>;
   /**
+   * Whether joining is open (`FEATURE_INTEREST_LIST=true`). While closed, `POST /v1/leads` answers 404 before
+   * anything is read, stored or sent; confirm and unsubscribe stay on so emails already sent keep working.
+   */
+  readonly joinOpen: boolean;
+  /**
    * Whether this request may go on, counted per client address in memory only (the address is never stored).
    * The address comes from the same resolution as the sign-in limits.
    */
@@ -35,7 +40,8 @@ const joinRoute = createRoute({
   description:
     'Stores the address with its language, source, first-visit origin and consent, and sends a confirmation ' +
     'email in the background (ADR-0037). Always `202` for a valid request, whether the address is new, repeated, ' +
-    'already confirmed, unsubscribed or capped: the answer never says which.',
+    'already confirmed, unsubscribed or capped: the answer never says which. `404` while the list is closed ' +
+    '(`FEATURE_INTEREST_LIST` is not `true`).',
   request: {
     body: { required: true, content: { 'application/json': { schema: joinInterestFields } } },
   },
@@ -44,6 +50,7 @@ const joinRoute = createRoute({
       description: 'Accepted.',
       content: { 'application/json': { schema: joinInterestResultSchema } },
     },
+    404: problemResponse('The list is closed: nothing is stored or sent.'),
     422: problemResponse('A field is missing or invalid, `consent` included.'),
     429: limited,
   },
@@ -112,12 +119,18 @@ const tooMany = () => {
 
 /**
  * Public routes for visitors without an account. Registered before the session middleware; the `Origin` check
- * still applies. Without the interest list wired, they answer 404.
+ * still applies. Without the interest list wired, they answer 404; while joining is closed, so does the join.
  */
 export function registerLeadRoutes(
   app: OpenAPIHono<Env>,
   leads: LeadRoutesDependencies | undefined,
 ) {
+  // Ahead of the route so a closed list answers 404 before the body is parsed: nothing reaches the list.
+  app.use(joinRoute.path, async (c, next) => {
+    if (c.req.method === 'POST' && !leads?.joinOpen) return problem(404, 'NOT_FOUND');
+    await next();
+  });
+
   app.openapi(joinRoute, async (c) => {
     if (!leads) return problem(404, 'NOT_FOUND') as never;
     if (!leads.allow(c.req.raw, 'join', JOINS_PER_MINUTE)) return tooMany() as never;

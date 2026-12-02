@@ -17,6 +17,7 @@ import { registerChecklistRoutes } from './routes/checklists';
 import { registerCommunityRoutes } from './routes/community';
 import { registerMediaRoutes } from './routes/media';
 import { registerAccountRoutes } from './routes/account';
+import { registerPushRoutes } from './routes/push';
 import { registerBillingRoutes } from './routes/billing';
 import { registerShareRoutes, registerSharedTripRoute } from './routes/shares';
 import { registerMemberRoutes } from './routes/members';
@@ -27,6 +28,7 @@ import { registerPipRoutes } from './routes/pip';
 import { registerDayPlaceRoutes } from './routes/day-places';
 import { registerPhotoRoutes } from './routes/photos';
 import { registerDestinationRoutes } from './routes/destinations';
+import { registerConnectionRoutes } from './routes/connections';
 import { registerPlaceRoutes } from './routes/places';
 import { registerPreferencesRoutes } from './routes/preferences';
 import { registerProviderRoutes } from './routes/providers';
@@ -58,6 +60,9 @@ export interface AppDependencies {
   readonly leads?: LeadRoutesDependencies | undefined;
   /** Called with each unexpected error (a bug), after it is logged: error monitoring, when on. */
   readonly onUnexpectedError?: ((error: Error) => void) | undefined;
+  /** RevenueCat's webhook (ADR-0042): the `Authorization` header and the JSON body. */
+  readonly storeWebhook?:
+    ((authorization: string | null, body: unknown) => Promise<200 | 401 | 500>) | undefined;
   readonly paymentWebhook?:
     ((rawBody: string, signature: string | null) => Promise<number>) | undefined;
   /** Forwarded booking emails (ADR-0032). Absent: the inbound route is 404 and no address is offered. */
@@ -137,6 +142,7 @@ export function createApp({
   enabledProviders = [],
   readiness = async () => true,
   paymentWebhook,
+  storeWebhook,
   inboundEmail,
   sharedTrips = { view: async () => null },
   leads,
@@ -206,7 +212,9 @@ export function createApp({
     in: 'cookie',
     name: 'globetrot.session_token',
     description:
-      'The session cookie set by sign-in (`__Secure-globetrot.session_token` over https). Browsers send it by themselves.',
+      'The session cookie set by sign-in (`__Secure-globetrot.session_token` over https). Browsers send it by themselves. ' +
+      'Native apps send the same signed token as `Authorization: Bearer <token>` instead, read from the ' +
+      '`set-auth-token` header of the sign-in answer (ADR-0038); every operation accepts either.',
   });
 
   // The contract is public. Registered BEFORE the authentication middleware below: Hono runs middleware in
@@ -229,6 +237,14 @@ export function createApp({
       c.req.header('stripe-signature') ?? null,
     );
     return c.json({ received: status === 200 }, status as 200 | 400 | 404 | 500);
+  });
+
+  // RevenueCat calls this with no session: trusted only through the shared secret it sends in `Authorization`.
+  app.post('/v1/webhooks/revenuecat', async (c) => {
+    if (!storeWebhook) return problem(404, 'NOT_FOUND');
+    const body = await c.req.json().catch(() => null);
+    const status = await storeWebhook(c.req.header('authorization') ?? null, body);
+    return c.json({ received: status === 200 }, status);
   });
 
   // The email provider posts forwarded emails here with no session: it is trusted only through the shared
@@ -258,8 +274,9 @@ export function createApp({
     return c.json({ outcome }, 200);
   });
 
-  // The only place an `Actor` is created. It comes from the verified session cookie and from nothing else:
-  // not a header, a query parameter or a body field. Do not read any of those here.
+  // The only place an `Actor` is created. It comes from the verified session and from nothing else: the session
+  // cookie, or the same signed session token sent by a native app as `Authorization: Bearer` (ADR-0038), both
+  // checked by Better Auth. Never an identity header, a query parameter or a body field. Do not read those here.
   app.use('/v1/*', async (c, next) => {
     const session = await auth.getSession(c.req.raw.headers);
     if (!session) throw new UnauthenticatedError();
@@ -274,6 +291,7 @@ export function createApp({
   registerPreferencesRoutes(app, application);
   registerTripRoutes(app, application);
   registerDestinationRoutes(app, application);
+  registerConnectionRoutes(app, application);
   registerBudgetRoutes(app, application);
   registerChecklistRoutes(app, application);
   registerDayPlaceRoutes(app, application);
@@ -282,6 +300,7 @@ export function createApp({
   registerCommunityRoutes(app, application);
   registerMediaRoutes(app, application);
   registerAccountRoutes(app, application);
+  registerPushRoutes(app, application);
   registerPipRoutes(app, application);
   registerBillingRoutes(app, application);
   app.openapi(inboundAddressRoute, async (c) => {

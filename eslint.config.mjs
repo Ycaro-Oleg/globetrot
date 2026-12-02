@@ -30,6 +30,8 @@ export default tseslint.config(
       'design/reference/**',
       'packages/api-client/src/generated/**',
       '**/next-env.d.ts',
+      'apps/mobile/.expo/**',
+      'apps/mobile/expo-env.d.ts',
     ],
   },
   js.configs.recommended,
@@ -88,6 +90,26 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } },
     plugins: { 'react-hooks': reactHooks },
     rules: { ...reactHooks.configs.recommended.rules },
+  },
+
+  // The Expo app (React Native): hooks rules, plus the Jest globals in its tests.
+  {
+    files: ['apps/mobile/**/*.{ts,tsx}'],
+    plugins: { 'react-hooks': reactHooks },
+    // `require()` is how React Native bundles images and loads polyfills on demand.
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
+    files: ['apps/mobile/**/*.test.{ts,tsx}', 'apps/mobile/jest.setup.js'],
+    languageOptions: { globals: { ...globals.jest } },
+  },
+  {
+    files: ['apps/mobile/*.config.js', 'apps/mobile/jest.setup.js'],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
 
   // Next.js (App Router only, so the Pages Router link rule does not apply)

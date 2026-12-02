@@ -100,8 +100,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run test:int --output-logs=errors-only
 
-  # The first real journey (sign up, confirm by mail, settings, trip, theme, keyboard) in a real browser against
-  # the real API, PostgreSQL and Mailpit, at two widths in two languages. No stand-ins, no secrets, no outside calls.
+  # The real journeys in a real browser against the real API, PostgreSQL and Mailpit, at two widths in two
+  # languages: sign up, confirm by mail, settings, trip, theme, keyboard; then the non-map path, the trip workspace
+  # and the budget (apps/web/e2e/workspace.mjs). No stand-ins, no secrets, no outside calls.
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
@@ -163,5 +164,9 @@ jobs:
       - run: pnpm --filter @globetrot/ui test:a11y
       # The account screens (log in, sign up, recover, reset, verify, /app), in a real browser against a stand-in
       # API: every state reachable, keyboard path, safe redirects, axe in both themes and both languages.
+      # The map starts only with a Geoapify key in the bundle; any value does, since the check answers the map's
+      # requests with a blank style (no tiles, nothing leaves the runner). Not a secret.
       - run: pnpm turbo run build --filter=@globetrot/web
+        env:
+          NEXT_PUBLIC_GEOAPIFY_API_KEY: stand-in
       - run: pnpm --filter @globetrot/web test:a11y

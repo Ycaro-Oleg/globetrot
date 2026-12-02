@@ -22,3 +22,9 @@ The landing's "Can I go?" asked visitors for three numbers and did the arithmeti
 - The catalog must be kept fresh. Each review updates `SUGGEST_RESEARCHED_ON` and the research note, and the owner reviews new content before it ships.
 - Only a few destinations exist at first. More are data, not code.
 - "Save this plan" carries the estimate, the monthly amount, the currency and the chosen plan into sign-up through the existing plan-draft cookie. Creating the trip with its stops, places and estimated costs from the plan is the next step.
+
+## Later changes
+- #160: the next step is built. After sign-up, `/app/start` creates the trip from the saved plan (`createTripFromSuggestion`): its stops, nights and legs, the chosen experiences as spots, the estimate as the trip's rough guess (at the recorded reference rate when the trip is not in USD) and the monthly saving.
+- #167 ([ADR-0028](0028-public-itineraries-and-story-card.md)): each destination also gets a public itinerary page in both languages.
+- #172: five more destinations (eight in all) and `infra/scripts/draft-destination.mjs`, which drafts a new one for review.
+- 2026-12-01, #198: each destination and each example trip has a photo from Wikimedia Commons (CC0, public domain, CC BY or CC BY-SA), recorded with its source, author and licence in `packages/domain/src/suggest/images.ts` and served by the app itself ([research note](../../product/research/suggested-plans.md#images)).

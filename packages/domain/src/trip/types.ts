@@ -26,6 +26,11 @@ export interface TripStop {
   /** `draft` = proposed by Pip and not yet applied; drafts don't count towards days or milestones. */
   readonly state: StopState;
   readonly places: readonly PlannedPlace[];
+  /**
+   * The stop has a spot of kind `stay` (where the person sleeps). Such a spot is a bed for the `stays` stamp, like a
+   * `stay` cost on the stop. Missing means no.
+   */
+  readonly staySpot?: boolean;
 }
 
 export interface PlannedPlace {
@@ -54,6 +59,9 @@ export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 export const EXPENSE_STATUSES = ['estimate', 'confirmed', 'paid', 'unknown'] as const;
 export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number];
 
+/** Longest expense description, after trimming. */
+export const EXPENSE_DESCRIPTION_MAX_LENGTH = 120;
+
 export interface TripExpense {
   readonly id: string;
   readonly category: ExpenseCategory;
@@ -66,6 +74,8 @@ export interface TripExpense {
 
 export const CHECKLIST_GROUPS = ['documents', 'money', 'bookings', 'packing'] as const;
 export type ChecklistGroup = (typeof CHECKLIST_GROUPS)[number];
+/** Longest checklist item label, after trimming. */
+export const CHECKLIST_LABEL_MAX_LENGTH = 120;
 
 export interface ChecklistItem {
   readonly id: string;

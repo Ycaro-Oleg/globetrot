@@ -33,9 +33,15 @@ export const subscription = pgTable(
     /** The provider's ids, to match webhooks. Not personal data, never shown. */
     providerCustomerId: text('provider_customer_id'),
     providerSubscriptionId: text('provider_subscription_id').unique(),
+    /** Who charges it: Stripe (the web) or a store (the apps, through RevenueCat, ADR-0041). */
+    provider: text('provider').notNull().default('stripe'),
     updatedAt: instant('updated_at').defaultNow().notNull(),
   },
   (table) => [
+    check(
+      'subscription_provider_valid',
+      sql`${table.provider} in ('stripe', 'app_store', 'play_store')`,
+    ),
     check('subscription_plan_valid', sql`${table.plan} in (${list(PAID_PLANS)})`),
     check('subscription_interval_valid', sql`${table.interval} in (${list(BILLING_INTERVALS)})`),
     check('subscription_status_valid', sql`${table.status} in (${list(SUBSCRIPTION_STATUSES)})`),
@@ -58,7 +64,10 @@ export const creditLedger = pgTable(
   },
   (table) => [
     index('credit_ledger_user_id_idx').on(table.userId, table.createdAt),
-    check('credit_ledger_reason_valid', sql`${table.reason} in ('top-up', 'pip', 'grant')`),
+    check(
+      'credit_ledger_reason_valid',
+      sql`${table.reason} in ('top-up', 'pip', 'grant', 'refund')`,
+    ),
     check('credit_ledger_delta_nonzero', sql`${table.delta} <> 0`),
   ],
 );
@@ -82,6 +91,7 @@ export const accountNotice = pgTable(
 /**
  * A trip pass (ADR-0023): one payment that unlocks the paid tools on one trip until `valid_until`. Granted from
  * the payment provider's webhook; `provider_ref` (the payment) is unique, so a repeated delivery grants nothing.
+ * A full refund sets `revoked_at` (#195): the row stays, so a late or repeated checkout event grants nothing again.
  */
 export const tripPass = pgTable(
   'trip_pass',
@@ -96,8 +106,32 @@ export const tripPass = pgTable(
     purchasedAt: instant('purchased_at').notNull(),
     validUntil: instant('valid_until').notNull(),
     providerRef: text('provider_ref').notNull().unique(),
+    revokedAt: instant('revoked_at'),
   },
   (table) => [index('trip_pass_user_id_idx').on(table.userId)],
+);
+
+/**
+ * Refunds and disputes the payment provider reported on one-off payments (#195), for the owner: the kind and the
+ * provider's payment id only, tied to no account. `provider_event_id` is unique, so a repeated delivery records
+ * nothing twice.
+ */
+export const paymentIssue = pgTable(
+  'payment_issue',
+  {
+    id: uuid('id').primaryKey(),
+    kind: text('kind').notNull(),
+    paymentRef: text('payment_ref').notNull(),
+    providerEventId: text('provider_event_id').notNull().unique(),
+    createdAt: instant('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('payment_issue_created_at_idx').on(table.createdAt),
+    check(
+      'payment_issue_kind_valid',
+      sql`${table.kind} in ('refund', 'partial-refund', 'dispute')`,
+    ),
+  ],
 );
 
 /** Each account's referral code (ADR-0029), made the first time the person asks for their link. */
@@ -140,6 +174,6 @@ export const passCredit = pgTable(
   },
   (table) => [
     index('pass_credit_user_idx').on(table.userId),
-    check('pass_credit_reason_valid', sql`${table.reason} in ('referral')`),
+    check('pass_credit_reason_valid', sql`${table.reason} in ('referral', 'purchase')`),
   ],
 );

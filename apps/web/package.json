@@ -12,10 +12,12 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:a11y": "node scripts/check-auth-pages.mjs",
-    "test:e2e": "node e2e/journey.mjs"
+    "test:e2e": "node e2e/journey.mjs",
+    "perf": "node scripts/measure-performance.mjs"
   },
   "dependencies": {
     "@globetrot/api-client": "workspace:*",
+    "@globetrot/client-core": "workspace:*",
     "@globetrot/application": "workspace:*",
     "@globetrot/domain": "workspace:*",
     "@globetrot/i18n": "workspace:*",

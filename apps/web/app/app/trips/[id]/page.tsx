@@ -104,6 +104,9 @@ export default async function TripHub({
   const earned = readiness ? STEPS.filter(([key]) => readiness[key]).length : 0;
   const next = readiness ? STEPS.filter(([key]) => !readiness[key]).slice(0, 3) : [];
   const nights = (stops ?? []).reduce((sum, stop) => sum + stop.nights, 0);
+  // Name the first stop still without a bed (an older API, mid-deploy, sends no list: the general hint then).
+  const noBed = stops?.find((stop) => stop.id === checklist?.bedsMissing?.[0]);
+  const staysHint = noBed ? t('next.stays.bodyAt', { place: noBed.name }) : t('next.stays.body');
   const money = (amount: string, currency: string) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency }).format(Number(amount));
   const month = (yyyyMm: string) =>
@@ -184,7 +187,7 @@ export default async function TripHub({
                     <li key={key}>
                       <span>
                         <strong>{t(`next.${key}.title`)}</strong>
-                        <small>{t(`next.${key}.body`)}</small>
+                        <small>{key === 'stays' ? staysHint : t(`next.${key}.body`)}</small>
                       </span>
                       <form action={openTripAt}>
                         <input type="hidden" name="tripId" value={trip.id} />

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COUNTRY_HEADER,
   DEFAULT_LOCALE,
+  detectLocale,
   isSupportedLocale,
   LOCALE_COOKIE,
+  localeForCountry,
   localeFromCookieHeader,
+  matchLocale,
   negotiateLocale,
   parseAcceptLanguage,
   SUPPORTED_LOCALES,
@@ -36,6 +40,13 @@ describe('negotiateLocale', () => {
   ])('%j → %s', (preferred, expected) => {
     expect(negotiateLocale(preferred)).toBe(expected);
   });
+
+  it('is matchLocale with the default for no match, which matchLocale reports as null', () => {
+    expect(matchLocale(['fr', 'de'])).toBeNull();
+    expect(matchLocale([])).toBeNull();
+    expect(matchLocale(['fr', 'en-US'])).toBe('en');
+    expect(matchLocale(['pt-AO'])).toBe('pt-BR');
+  });
 });
 
 describe('parseAcceptLanguage', () => {
@@ -59,6 +70,64 @@ describe('parseAcceptLanguage', () => {
 
   it('feeds negotiation', () => {
     expect(negotiateLocale(parseAcceptLanguage('fr-CA,fr;q=0.9,pt;q=0.5'))).toBe('pt-BR');
+  });
+
+  it('reads only the first entries of an overlong header', () => {
+    const junk = Array.from({ length: 5000 }, () => 'xx').join(',');
+    expect(parseAcceptLanguage(`${junk},pt-BR`)).not.toContain('pt-BR');
+    expect(parseAcceptLanguage(`${junk},pt-BR`).length).toBeLessThanOrEqual(32);
+  });
+});
+
+describe('localeForCountry', () => {
+  it.each(['BR', 'PT', 'AO', 'MZ', 'CV', 'GW', 'ST', 'TL', 'br', ' pt '])(
+    '%j speaks Portuguese',
+    (country) => {
+      expect(localeForCountry(country)).toBe('pt-BR');
+    },
+  );
+
+  it.each([undefined, null, '', 'US', 'AR', 'ES', 'XX', 'T1', 'BRA', 'B R', '<script>'])(
+    'gives nothing for %j',
+    (country) => {
+      expect(localeForCountry(country)).toBeNull();
+    },
+  );
+});
+
+describe('detectLocale', () => {
+  it('follows the browser first, even against the country', () => {
+    expect(detectLocale({ acceptLanguage: 'pt-BR,pt;q=0.9,en;q=0.8' })).toBe('pt-BR');
+    expect(detectLocale({ acceptLanguage: 'pt-PT' })).toBe('pt-BR');
+    expect(detectLocale({ acceptLanguage: 'en-US,en;q=0.9', country: 'BR' })).toBe('en');
+    expect(detectLocale({ acceptLanguage: 'pt-BR', country: 'US' })).toBe('pt-BR');
+    // A supported language anywhere in the list beats the country.
+    expect(detectLocale({ acceptLanguage: 'fr-FR,fr;q=0.9,en;q=0.5', country: 'BR' })).toBe('en');
+  });
+
+  it('uses the country when the browser names no supported language', () => {
+    expect(detectLocale({ acceptLanguage: 'es-AR,es;q=0.9', country: 'BR' })).toBe('pt-BR');
+    expect(detectLocale({ acceptLanguage: 'fr', country: 'ao' })).toBe('pt-BR');
+    expect(detectLocale({ acceptLanguage: null, country: 'PT' })).toBe('pt-BR');
+    expect(detectLocale({ acceptLanguage: '*', country: 'MZ' })).toBe('pt-BR');
+  });
+
+  it('falls back to English otherwise', () => {
+    expect(detectLocale({})).toBe('en');
+    expect(detectLocale({ acceptLanguage: 'de-DE', country: 'DE' })).toBe('en');
+    expect(detectLocale({ acceptLanguage: 'es', country: 'XX' })).toBe('en');
+    expect(detectLocale({ acceptLanguage: '', country: '' })).toBe('en');
+  });
+
+  it('reads the country from Cloudflare’s header, whatever its case', () => {
+    const headers = new Headers({ 'Accept-Language': 'es', 'CF-IPCountry': 'BR' });
+    expect(COUNTRY_HEADER).toBe('cf-ipcountry');
+    expect(
+      detectLocale({
+        acceptLanguage: headers.get('accept-language'),
+        country: headers.get(COUNTRY_HEADER),
+      }),
+    ).toBe('pt-BR');
   });
 });
 

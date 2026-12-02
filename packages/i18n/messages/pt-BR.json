@@ -92,7 +92,7 @@
     "data": {
       "title": "Seus dados",
       "exportTitle": "Baixar seus dados",
-      "exportBody": "Um arquivo JSON com sua conta, configurações, viagens (paradas, custos, poupança, listas, roteiros por dia), vistos, posts e comentários da comunidade, a lista das suas fotos e o seu próprio histórico. Nunca inclui sua senha.",
+      "exportBody": "Um arquivo JSON com sua conta e seus acessos, configurações, as viagens que você criou (paradas, custos, poupança, listas, roteiros por dia, selos, links), sua parte, poupança e milhas nas viagens que você divide, vistos, posts e comentários da comunidade, a lista das suas fotos, o Pip, seu plano e créditos e o seu próprio histórico. Nunca inclui sua senha nem dados de outras pessoas.",
       "exportAction": "Baixar (JSON)",
       "deleteTitle": "Excluir sua conta",
       "deleteBody": "Exclui sua conta e tudo o que há nela, para sempre. Não dá para desfazer.",
@@ -284,7 +284,7 @@
       },
       "s5": {
         "h": "Quem mais trata os dados",
-        "p": "A Railway hospeda o app, o banco de dados e o armazenamento de fotos (um Railway Bucket), nos Estados Unidos (US East), pelo tempo em que guardamos os dados. A Resend envia os e-mails da conta e da lista de interesse: recebe seu e-mail e o conteúdo da mensagem. A Geoapify, na busca de lugares, recebe o texto que você pesquisa e as coordenadas do mapa envolvidas. A DeepSeek, quando você pergunta ao Pip (opcional): o plano daquela viagem (título, datas, paradas, noites, lugares, itens da checklist, totais de custos e valores de poupança) vai para rascunhar sugestões; nunca seu nome, e-mail ou outras viagens. A Stripe, quando os pagamentos forem ligados, recebe seu e-mail e cuida do seu cartão; nunca vemos o número do cartão. O Sentry recebe relatórios técnicos de erro: o erro e a pilha de execução, sem guardar endereço IP, com o filtro padrão de dados sensíveis ligado e sem dados do usuário. Alguns desses provedores ficam fora do Brasil, então seus dados podem ser tratados no exterior, sob os termos de proteção de dados deles."
+        "p": "A Railway hospeda o app, o banco de dados e o armazenamento de fotos (um Railway Bucket), nos Estados Unidos (US East), pelo tempo em que guardamos os dados. A Resend envia os e-mails da conta e da lista de interesse: recebe seu e-mail e o conteúdo da mensagem. A Geoapify, na busca de lugares, recebe o texto que você pesquisa e as coordenadas do mapa envolvidas. A DeepSeek, quando você pergunta ao Pip (opcional): o plano daquela viagem (título, datas, paradas, noites, lugares, itens da checklist, totais de custos e valores de poupança) vai para rascunhar sugestões; nunca seu nome, e-mail ou outras viagens. A Stripe, quando os pagamentos forem ligados, recebe seu e-mail e cuida do seu cartão; nunca vemos o número do cartão. O Sentry recebe relatórios técnicos de erro: o erro e a pilha de execução, sem guardar endereço IP, com o filtro padrão de dados sensíveis ligado e sem dados do usuário. Alguns desses provedores ficam fora do Brasil, então seus dados podem ser tratados no exterior, sob os termos de proteção de dados deles. No app de celular, o Expo entrega as notificações (por meio do Google ou da Apple): recebe um identificador do aparelho e o texto da notificação, nunca seu nome ou e-mail. As compras feitas no app passam pela Google Play ou pela App Store e pela RevenueCat, que recebem o identificador aleatório da sua conta, suas compras e dados da sua conta na loja; nunca vemos seu cartão. O mapa do app carrega os mapas da Geoapify."
       },
       "s6": {
         "h": "Medição e cookies",
@@ -304,11 +304,11 @@
       },
       "s10": {
         "h": "Por quanto tempo",
-        "p": "Até você apagar, ou até apagar sua conta. Ao apagar a conta, somem suas viagens, fotos, posts, comentários, curtidas, seguidores, configurações, sessões e a origem da sua visita. As linhas do registro de alterações ficam, sem valores pessoais. As inscrições na lista de interesse seguem as regras acima."
+        "p": "Até você apagar, ou até apagar sua conta. Ao apagar a conta, somem suas viagens, fotos, posts, comentários, curtidas, seguidores, configurações, sessões e a origem da sua visita. As linhas do registro de alterações ficam, sem valores pessoais. As inscrições na lista de interesse seguem as regras acima. Os identificadores de notificação do aparelho são apagados quando você sai do app ou desliga as notificações. Uma assinatura feita em uma loja de apps não é cancelada ao apagar a conta: cancele também na loja."
       },
       "s11": {
         "h": "Seus direitos",
-        "p": "Você pode baixar tudo em Configurações → Seus dados (em JSON, nunca senhas ou tokens) e apagar sua conta por lá. Para qualquer outra coisa (correção, portabilidade, oposição, retirada de consentimento, dúvidas), escreva para ycaro.oleg@gmail.com. Você também pode reclamar à ANPD, a autoridade brasileira de proteção de dados."
+        "p": "Você pode baixar tudo em Configurações → Seus dados (em JSON, nunca senhas ou tokens) e apagar sua conta por lá. Para qualquer outra coisa (correção, portabilidade, oposição, retirada de consentimento, dúvidas), escreva para ycaro.oleg@gmail.com. Você também pode reclamar à ANPD, a autoridade brasileira de proteção de dados. No app, os Ajustes têm o mesmo download e a exclusão da conta; você também pode escrever para ycaro.oleg@gmail.com para pedir a exclusão da sua conta."
       },
       "s12": {
         "h": "Crianças",
@@ -766,6 +766,45 @@
     "visitedUndo": "Visitado · desfazer",
     "visitHelp": "A primeira visita num país ganha um carimbo de lembrança, não um documento oficial.",
     "removeStop": "Remover parada",
+    "connections": {
+      "title": "CONEXÕES",
+      "help": "Um plano B ou uma ligação sua entre duas paradas. Uma linha para lembrar, não uma rota: nunca muda a ordem, as noites ou os dias.",
+      "empty": "Esta parada ainda não tem conexões.",
+      "add": "+ Ligar a outra parada",
+      "needTwo": "Adicione outra parada para ligar esta a ela.",
+      "kinds": {
+        "alternate": "Plano B",
+        "custom": "Ligação"
+      },
+      "kindHelp": {
+        "alternate": "Outro caminho entre as duas paradas",
+        "custom": "Uma ligação com as suas palavras, como um bate-volta"
+      },
+      "to": "Ligar a",
+      "kind": "Tipo",
+      "mode": "Como",
+      "modeNone": "Não decidido",
+      "label": "Rótulo (opcional)",
+      "labelPlaceholder": "Trem noturno, mesmo hotel…",
+      "save": "Salvar conexão",
+      "cancel": "Cancelar",
+      "edit": "Editar",
+      "remove": "Remover",
+      "editAria": "Editar {kind} de {from} para {to}",
+      "removeAria": "Remover {kind} de {from} para {to}",
+      "toPlace": "para {place}",
+      "fromPlace": "de {place}",
+      "formTitle": "Nova conexão a partir de {place}",
+      "formEditTitle": "Editar uma conexão de {place}",
+      "duplicate": "Esta conexão já está na viagem.",
+      "count": "{count, plural, one {# conexão} other {# conexões}}",
+      "openAria": "{kind} de {from} para {to}: abrir {from} para editar",
+      "between": "{from} → {to}",
+      "added": "Conexão adicionada: de {from} para {to}.",
+      "updated": "Conexão salva.",
+      "removed": "Conexão removida.",
+      "removedWithStop": "{place} saiu da sua rota, com {count, plural, one {a sua conexão} other {as suas # conexões}}."
+    },
     "cta": "Planejar os dias",
     "demoCta": "Montar a minha viagem",
     "demoSearch": "Busque qualquer cidade, rua ou restaurante na sua própria viagem.",
@@ -911,6 +950,7 @@
     "noDate": "Sem data ainda",
     "moveTo": "Mover para",
     "moveLabel": "Mover {name} para",
+    "moveHint": "Escolha um dia com as setas e pressione Enter.",
     "full": "dia cheio",
     "light": "leve",
     "ok": "ok",
@@ -1076,7 +1116,10 @@
     "chartGap": "faltam {amount}",
     "paidBy": "Quem pagou",
     "paidByNobody": "Ninguém ainda",
-    "paidByName": "pago por {name}"
+    "paidByName": "pago por {name}",
+    "stop": "Parada",
+    "stopNone": "A viagem toda",
+    "stopHelp": "Uma hospedagem numa parada é a cama dela para o carimbo “Toda noite tem cama”."
   },
   "passportPage": {
     "title": "Passaporte",
@@ -1152,9 +1195,10 @@
     "visasEmpty": "Nenhum visto ainda. Marque uma parada como visitada no mapa para carimbar o país.",
     "stampsTitle": "Selos desta viagem",
     "stampsCount": "{earned, number} de {total, number}",
-    "stampHelp": "Selos marcam etapas do planejamento, nunca dinheiro gasto. Eles seguem o que a viagem tem hoje, então um selo pode sair de novo.",
+    "stampHelp": "Selos marcam etapas do planejamento, nunca dinheiro gasto. Um selo ganho fica, com o dia em que você o ganhou, mesmo que a viagem mude depois.",
     "stampLocked": "Ainda não",
     "stampEarnedLabel": "{name}: ganho",
+    "stampEarnedOnLabel": "{name}: ganho em {date}",
     "stampLockedLabel": "{name}: ainda não",
     "celebrationKicker": "Selo ganho",
     "celebrationTitle": "Carimbado.",
@@ -1167,7 +1211,9 @@
       "money": "Por exemplo: App do banco",
       "bookings": "Por exemplo: Ingressos de museu",
       "packing": "Por exemplo: Óculos de sol"
-    }
+    },
+    "celebrationLive": "Carimbo conquistado: {name}",
+    "celebrationMore": "{count, plural, one {Mais um carimbo te espera.} other {Mais # carimbos te esperam.}}"
   },
   "onboarding": {
     "title": "Planeje sua primeira viagem",
@@ -1650,8 +1696,9 @@
       },
       "stays": {
         "title": "Garanta uma cama para cada noite",
-        "body": "Adicione as hospedagens ao orçamento.",
-        "action": "Abrir o orçamento"
+        "body": "Adicione uma hospedagem em cada parada com noites, ou um spot de hospedagem no mapa.",
+        "action": "Abrir o orçamento",
+        "bodyAt": "Adicione onde você dorme em {place}: uma hospedagem nessa parada, ou um spot de hospedagem no mapa."
       },
       "docs": {
         "title": "Confira seus documentos",
@@ -1862,7 +1909,8 @@
     "passTitle": "Só uma viagem?",
     "passBody": "O passe da viagem libera tudo do pago em uma viagem por {price}, uma vez só, com {credits, number} créditos do Pip que nunca expiram. Compre na página da viagem.",
     "passTrips": "Ir para minhas viagens",
-    "passCounted": "{count, plural, one {# viagem com passe, fora da conta} other {# viagens com passe, fora da conta}}"
+    "passCounted": "{count, plural, one {# viagem com passe, fora da conta} other {# viagens com passe, fora da conta}}",
+    "managedByStore": "Assinado pelo app do Globetrot: para mudar ou cancelar, use a {store}, em Assinaturas."
   },
   "sharedTrip": {
     "kicker": "Uma viagem planejada no Globetrot",
@@ -1892,12 +1940,6 @@
       "footer": "Planejado no Globetrot",
       "download": "Imagem para stories"
     }
-  },
-  "languageSuggestion": {
-    "text": "O Globetrot também está em português.",
-    "switch": "Ver em português",
-    "keep": "Agora não",
-    "label": "Idioma"
   },
   "suggest": {
     "why": {
@@ -2117,6 +2159,23 @@
     "metaDescription": "Roteiro de {days} dias por {destination} com {stops} paradas, experiências fora do óbvio, o custo típico por pessoa e quanto guardar por mês.",
     "imageCost": "Custo típico por pessoa: {cost}"
   },
+  "imagery": {
+    "credit": "Foto: <author>{name}</author> · <licence>{license}</licence> · Wikimedia Commons",
+    "credits": "Fotos do Wikimedia Commons:",
+    "alt": {
+      "destination-japan": "O monte Fuji com neve visto do lago Ashi, em Hakone, com um barco de passeio e um torii vermelho na margem",
+      "destination-portugal": "A Torre de Belém, fortaleza de pedra do século XVI no rio Tejo, em Lisboa, com sua passarela de madeira",
+      "destination-rio-de-la-plata": "O farol branco de Colônia do Sacramento sobre as ruínas de pedra de um convento e as árvores do bairro histórico",
+      "destination-italy": "O Coliseu de Roma ao entardecer, com os arcos iluminados por dentro, árvores e a cidade ao fundo",
+      "destination-chile": "Cristas de sal e argila erodidas no Valle de la Luna, no deserto do Atacama, perto de San Pedro de Atacama",
+      "destination-mexico": "El Castillo, o templo maia de Tulum, no alto, entre palmeiras e gramados",
+      "destination-paris": "A catedral de Notre-Dame de Paris vista do sudeste, com as torres e a flecha acima das árvores e do cais de pedra do Sena",
+      "destination-new-york": "A ponte do Brooklyn cruzando o East River até os arranha-céus de Lower Manhattan",
+      "example-japan": "O grande torii vermelho do santuário de Itsukushima, dentro do mar em Miyajima, com montanhas ao fundo",
+      "example-portugal": "O arco de ferro da ponte Dom Luís I sobre o rio Douro, no Porto, com barcos rabelos atracados embaixo",
+      "example-rio-de-la-plata": "O Palácio Legislativo de Montevidéu, em mármore, sede do parlamento uruguaio"
+    }
+  },
   "referral": {
     "title": "Traga um amigo, ganhe um passe",
     "body": "Mande seu link. Quando um amigo que entrar por ele comprar um plano ou um passe pela primeira vez, você ganha um passe da viagem grátis.",
@@ -2180,13 +2239,55 @@
     "explorer": "Explorer",
     "voyager": "Voyager",
     "passes": "Passes da viagem válidos",
+    "paymentIssues": "Reembolsos e contestações",
+    "refunds": "Reembolsos totais, últimos 30 dias",
+    "partialRefunds": "Reembolsos parciais, últimos 30 dias",
+    "disputes": "Contestações, últimos 30 dias",
     "emailFailures": "E-mails não enviados",
     "failedVerify7": "E-mails de confirmação, últimos 7 dias",
     "failedVerify30": "E-mails de confirmação, últimos 30 dias",
     "failedReset7": "E-mails de nova senha, últimos 7 dias",
     "failedReset30": "E-mails de nova senha, últimos 30 dias",
     "checkins": "Check-ins por semana",
-    "none": "Nenhum check-in ainda."
+    "none": "Nenhum check-in ainda.",
+    "presales": {
+      "title": "Pré-venda: últimos 7 dias e os 7 anteriores",
+      "note": "Sem as contas da equipe e de teste (ADMIN_EMAILS, METRICS_EXCLUDED_EMAILS, domínios de teste, cadastros marcados como internos). Idioma: o da conta ou o do cadastro. O retorno na semana 1 olha quem se cadastrou há 7 a 14 dias (14 a 21 nos 7 dias anteriores).",
+      "measure": "Contagem",
+      "last7": "Últimos 7 dias",
+      "previous7": "Os 7 dias anteriores",
+      "locale": {
+        "total": "Total",
+        "en": "Inglês",
+        "pt-BR": "Português"
+      },
+      "shareOf": "{count} ({pct}%)",
+      "leadsTitle": "Lista de interesse",
+      "confirmedLeads": "Leads confirmados",
+      "pendingLeads": "Ainda não confirmados",
+      "unsubscribed": "Saíram da lista",
+      "signupsTitle": "Cadastros",
+      "signups": "Cadastros",
+      "confirmedEmail": "Confirmaram o e-mail",
+      "activationTitle": "Ativação",
+      "measurable": "Contas confirmadas com 7 dias ou mais",
+      "activated": "Criaram uma viagem em até 7 dias",
+      "notYetMeasurable": "Ainda não dá para medir (menos de 7 dias)",
+      "planningTitle": "Intenção de planejar",
+      "tripsCreated": "Viagens criadas",
+      "withPlan": "Com um custo ou uma meta de economia",
+      "returnTitle": "Retorno na semana 1",
+      "returnCohort": "Pessoas no grupo",
+      "returned": "Voltaram entre o dia 2 e o dia 7",
+      "originTitle": "Por origem",
+      "utmSource": "Por fonte da campanha (utm_source)",
+      "referrerDomain": "Por site de origem",
+      "originValue": "Origem",
+      "originNone": "(nenhuma)",
+      "originLeads": "Leads confirmados, {week}",
+      "originSignups": "Cadastros, {week}",
+      "originEmpty": "Nada ainda."
+    }
   },
   "workspace": {
     "metaTitle": "Viagem",
@@ -2266,5 +2367,377 @@
     "tableShare": "Parte",
     "noCostsShort": "Ainda sem custos",
     "noCategories": "Seus custos por categoria aparecem aqui."
+  },
+  "mobile": {
+    "common": {
+      "continue": "Continuar",
+      "skip": "Pular",
+      "back": "Voltar",
+      "close": "Fechar",
+      "retry": "Tentar de novo",
+      "cancel": "Cancelar",
+      "loading": "Carregando…",
+      "save": "Salvar",
+      "saved": "Salvo",
+      "error": "Algo deu errado. Tente de novo.",
+      "offline": "Sem conexão. Confira sua internet e tente de novo.",
+      "estimate": "≈ estimativa"
+    },
+    "welcome": {
+      "title": "Sua próxima viagem começa no mapa.",
+      "body": "Monte o roteiro, veja quanto custa e quanto guardar por mês para chegar lá.",
+      "start": "Começar",
+      "haveAccount": "Já tenho conta"
+    },
+    "onboarding": {
+      "progress": "Passo {current, number} de {total, number}",
+      "planning": {
+        "title": "Como você planeja suas viagens hoje?",
+        "spreadsheet": "Planilhas e um monte de abas abertas",
+        "notes": "Anotações no celular",
+        "someone": "Outra pessoa planeja por mim",
+        "notYet": "Quero começar a planejar"
+      },
+      "map": {
+        "title": "Veja a viagem inteira em um mapa",
+        "body": "Marque cada parada, acompanhe a rota de cidade em cidade e guarde as notas e fotos de cada lugar no cartão dele."
+      },
+      "where": {
+        "title": "Para onde você quer ir?",
+        "notSure": "Ainda não sei"
+      },
+      "when": {
+        "title": "Quando você quer ir?",
+        "notSure": "Ainda não sei"
+      },
+      "savings": {
+        "title": "Guarde {monthly} por mês e chegue lá em {month}",
+        "titleNoPlan": "Saiba quanto guardar por mês",
+        "body": "{destination} por {days, number} dias custa {cost}. O Globetrot atualiza esse número conforme o plano muda.",
+        "bodyNoPlan": "Coloque os custos da viagem e o Globetrot calcula quanto separar por mês para chegar lá.",
+        "currency": "Moeda",
+        "perMonth": "/mês"
+      },
+      "who": {
+        "title": "Quem vai com você?",
+        "solo": "Só eu",
+        "couple": "Meu par",
+        "friends": "Amigos",
+        "family": "Família"
+      },
+      "together": {
+        "title": "Planeje junto",
+        "body": "Convide quem vai: todo mundo edita o mesmo plano, vê a sua parte dos custos e quanto cada um já guardou."
+      },
+      "pip": {
+        "title": "Ideias do Pip, decisão sua",
+        "body": "O Pip sugere lugares e um roteiro dia a dia. Nada muda até você aprovar, e cada etapa vira um carimbo no seu passaporte."
+      },
+      "stamps": {
+        "title": "Cada etapa vira um carimbo",
+        "body": "Comprou a passagem, organizou o dinheiro, fez a mala: seu passaporte enche conforme a viagem toma forma."
+      }
+    },
+    "offer": {
+      "title": "O Globetrot é grátis. O Explorer te leva mais longe.",
+      "free": "Grátis",
+      "explorer": "Explorer",
+      "voyager": "Voyager",
+      "freeLine1": "1 viagem ativa com todas as ferramentas",
+      "freeLine2": "5 ideias do Pip por mês",
+      "freeLine3": "1 pessoa para planejar junto",
+      "explorerLine1": "10 viagens ativas",
+      "explorerLine2": "100 créditos do Pip todo mês",
+      "explorerLine3": "Suas viagens sem internet",
+      "voyagerLine": "Viagens ilimitadas e 400 créditos do Pip por mês",
+      "yearly": "Anual",
+      "monthly": "Mensal",
+      "bestValue": "Melhor preço",
+      "trial": "Testar 7 dias grátis",
+      "continueFree": "Continuar no plano grátis",
+      "otherPlans": "Ver o Voyager",
+      "terms": "Grátis por 7 dias, depois {price} por {period, select, year {ano} other {mês}}. Renova automaticamente até você cancelar na {store}, pelo menos 24 horas antes da renovação.",
+      "storeSoon": "A compra pelo app chega na próxima atualização. Sua primeira semana tem tudo liberado.",
+      "restore": "Restaurar compras",
+      "termsLink": "Termos",
+      "privacyLink": "Privacidade"
+    },
+    "auth": {
+      "signUpTitle": "Crie sua conta",
+      "signInTitle": "Que bom ter você de volta",
+      "name": "Primeiro nome",
+      "email": "E-mail",
+      "password": "Senha",
+      "passwordHint": "No mínimo {min, number} caracteres.",
+      "createAccount": "Criar conta",
+      "signIn": "Entrar",
+      "forgot": "Esqueceu a senha?",
+      "noAccount": "Novo por aqui? Crie uma conta",
+      "haveAccount": "Já tem conta? Entrar",
+      "verifyTitle": "Confira sua caixa de entrada",
+      "verifyBody": "Enviamos um link para {email}. Abra neste celular e volte: a gente continua daqui.",
+      "verifyCheck": "Já confirmei meu e-mail",
+      "verifyResend": "Enviar o link de novo",
+      "verifySent": "Enviado. Confira sua caixa de entrada.",
+      "verifyWaiting": "Esperando sua confirmação…",
+      "recoverTitle": "Redefinir a senha",
+      "recoverBody": "Vamos mandar por e-mail um link para você escolher uma senha nova.",
+      "recoverSubmit": "Enviar o link",
+      "recoverSent": "Se existir uma conta para {email}, o link está a caminho.",
+      "errors": {
+        "invalid": "E-mail ou senha não conferem.",
+        "exists": "Já existe uma conta com este e-mail. Entre com ela.",
+        "notVerified": "Confirme seu e-mail primeiro. Podemos enviar o link de novo.",
+        "tooMany": "Muitas tentativas. Espere um minuto e tente de novo.",
+        "weak": "Escolha uma senha mais longa.",
+        "email": "Digite um e-mail válido.",
+        "name": "Diga seu primeiro nome."
+      },
+      "google": "Continuar com o Google",
+      "or": "ou com e-mail"
+    },
+    "notifications": {
+      "title": "Mantenha a viagem nos trilhos",
+      "body": "Ative as notificações e o Globetrot te lembra do que importa, na hora certa.",
+      "weekly": "Um lembrete semanal para guardar dinheiro",
+      "countdown": "A contagem regressiva até a partida",
+      "trial": "Um aviso antes do fim da sua semana grátis",
+      "together": "Quando alguém entra na sua viagem",
+      "allow": "Ativar notificações",
+      "later": "Agora não",
+      "denied": "As notificações estão desligadas. Você pode ativar nos ajustes do celular."
+    },
+    "tabs": {
+      "trip": "Viagem",
+      "discover": "Descobrir",
+      "profile": "Perfil",
+      "budget": "Orçamento"
+    },
+    "trip": {
+      "empty": "Nenhuma viagem ainda",
+      "emptyBody": "Comece por um destino ou do zero.",
+      "create": "Nova viagem",
+      "allTrips": "Todas as viagens",
+      "stops": "{count, plural, =0 {Nenhuma parada ainda} one {# parada} other {# paradas}}",
+      "noDate": "Sem data ainda",
+      "startsIn": "{days, plural, =0 {Hoje} one {Em # dia} other {Em # dias}}",
+      "mapSoon": "O mapa chega na próxima atualização."
+    },
+    "trips": {
+      "title": "Suas viagens",
+      "titleLabel": "Nome da viagem",
+      "create": "Criar viagem",
+      "archive": "Arquivar",
+      "archived": "Arquivada",
+      "open": "Abrir",
+      "filters": {
+        "all": "Todas",
+        "active": "Ativas",
+        "archived": "Arquivadas"
+      }
+    },
+    "discover": {
+      "title": "Descobrir",
+      "body": "Planos prontos que viram sua viagem em um toque.",
+      "use": "Planejar esta viagem",
+      "days": "{days, number} dias"
+    },
+    "profile": {
+      "title": "Você",
+      "trips": "Viagens",
+      "settings": "Ajustes",
+      "plan": "Plano",
+      "signOut": "Sair",
+      "trialDays": "{days, plural, =0 {Sua semana grátis termina hoje} one {Falta # dia da sua semana grátis} other {Faltam # dias da sua semana grátis}}",
+      "manageStore": "Gerenciar na {store}",
+      "managedByStore": "Cobrado pela {store}.",
+      "buyTitle": "Créditos do Pip e passes",
+      "credits50": "50 créditos do Pip",
+      "credits200": "200 créditos do Pip",
+      "tripPass": "Passe da viagem (uma viagem, mais 50 créditos)",
+      "bought": "Pronto. Já está na sua conta."
+    },
+    "settings": {
+      "title": "Ajustes",
+      "language": "Idioma",
+      "currency": "Moeda",
+      "theme": "Tema",
+      "themes": {
+        "system": "Seguir o celular",
+        "day": "Dia",
+        "red-eye": "Noturno"
+      },
+      "notifications": "Notificações",
+      "notificationsOn": "Ativadas",
+      "notificationsOff": "Desligadas",
+      "data": "Seus dados",
+      "export": "Exportar meus dados",
+      "deleteAccount": "Excluir minha conta",
+      "deleteBody": "Isto exclui sua conta e todas as viagens dela para sempre. Digite {email} para confirmar.",
+      "deleteConfirm": "Excluir para sempre",
+      "legal": "Jurídico",
+      "terms": "Termos de uso",
+      "privacy": "Política de privacidade",
+      "version": "Versão {version}",
+      "weekly": "Lembrete semanal de economia",
+      "tripNotices": "Contagem da viagem e quem entrou",
+      "deleteStoreNote": "Se você assinou pelo app, cancele também na Google Play ou na App Store: excluir a conta não para a cobrança da loja."
+    },
+    "illustrations": {
+      "nights": "{count, plural, one {# noite} other {# noites}}",
+      "saved": "guardado",
+      "share": "Sua parte",
+      "you": "Você",
+      "approve": "Aplicar",
+      "pipAdd": "Adicionar um bate-volta para {place}",
+      "pipMove": "Ficar mais uma noite em {place}",
+      "pipAsk": "O que ver perto de {place}?",
+      "stampFlight": "Voo",
+      "stampMoney": "Dinheiro",
+      "stampBag": "Mala",
+      "passport": "Passaporte"
+    },
+    "board": {
+      "title": "Mapa",
+      "search": "Busque uma cidade ou lugar",
+      "noResults": "Nada encontrado. Tente outro nome.",
+      "pinHere": "Fixar aqui",
+      "pinMode": "Mova o mapa até o lugar e fixe",
+      "add": "Adicionar",
+      "stops": "Seu roteiro",
+      "empty": "Nenhuma parada ainda. Busque um lugar ou fixe um no mapa.",
+      "nights": "{count, plural, =0 {Bate-volta} one {# noite} other {# noites}}",
+      "moreNights": "Mais uma noite em {place}",
+      "fewerNights": "Uma noite a menos em {place}",
+      "up": "Subir {place}",
+      "down": "Descer {place}",
+      "remove": "Remover {place}",
+      "visited": "Visitado",
+      "markVisited": "Marcar {place} como visitado",
+      "undo": "Desfazer",
+      "saving": "Salvando…",
+      "saved": "Salvo",
+      "saveFailed": "Não salvou. Confira sua conexão.",
+      "note": "Nota",
+      "stamp": "Visto carimbado: {country}",
+      "stampBody": "Uma lembrança no seu passaporte, não um documento oficial.",
+      "close": "Fechar",
+      "openMap": "Abrir o mapa",
+      "listOnly": "O mapa abre no app instalado pela loja. Aqui está seu roteiro em lista.",
+      "spots": "Lugares para ver",
+      "todos": "Tarefas",
+      "newSpot": "Adicionar um lugar",
+      "newTodo": "Adicionar uma tarefa",
+      "done": "{name}, feito",
+      "removeItem": "Remover {name}"
+    },
+    "today": {
+      "title": "Esta semana",
+      "streak": "{count, plural, =0 {Nenhuma sequência ainda} one {# semana seguida} other {# semanas seguidas}}",
+      "suggested": "Guarde {amount} nesta semana",
+      "checkIn": "Já guardei",
+      "checkedIn": "Check-in feito: {amount}",
+      "daysLeft": "{count, plural, =0 {Você embarca hoje} one {Falta # dia} other {Faltam # dias}}"
+    },
+    "budget": {
+      "title": "Orçamento",
+      "total": "Total da viagem",
+      "estimate": "≈ estimativa",
+      "saved": "Guardado",
+      "monthly": "Por mês",
+      "answer": "Guarde {monthly} por mês e você tem tudo em {month}.",
+      "answerFully": "Você já guardou tudo.",
+      "answerNoCosts": "Coloque os custos da viagem e o Globetrot calcula quanto guardar por mês.",
+      "answerNoMonthly": "Escolha um valor por mês para ver quando você terá tudo.",
+      "left": "Falta guardar",
+      "byStatus": "Por situação",
+      "byCategory": "Para onde vai",
+      "costs": "Custos",
+      "addCost": "Adicionar um custo",
+      "description": "O que é",
+      "amount": "Valor",
+      "category": "Categoria",
+      "status": "Situação",
+      "currency": "Moeda",
+      "fxRate": "Cotação (1 {currency} em {trip})",
+      "add": "Adicionar",
+      "remove": "Remover {name}",
+      "undo": "Desfazer",
+      "removed": "Removido",
+      "saveSavings": "Salvar",
+      "statuses": {
+        "estimate": "Estimativa",
+        "confirmed": "Confirmado",
+        "paid": "Pago",
+        "unknown": "Não sei"
+      },
+      "categories": {
+        "flights": "Voos",
+        "stay": "Hospedagem",
+        "local_transport": "Transporte local",
+        "intercity_transport": "Entre cidades",
+        "food": "Comida",
+        "experiences": "Experiências",
+        "insurance": "Seguro",
+        "documents": "Documentos",
+        "taxes": "Taxas",
+        "shopping": "Compras",
+        "buffer": "Reserva",
+        "other": "Outros"
+      },
+      "months": "{count, plural, one {# mês} other {# meses}}",
+      "noCosts": "Nenhum custo ainda.",
+      "bars": "Economia por mês"
+    },
+    "lists": {
+      "title": "Listas e carimbos",
+      "groups": {
+        "documents": "Documentos",
+        "money": "Dinheiro",
+        "bookings": "Reservas",
+        "packing": "Mala"
+      },
+      "newItem": "Adicionar um item",
+      "add": "Adicionar",
+      "remove": "Remover {name}",
+      "stamps": "Carimbos de preparo",
+      "earned": "Conquistado",
+      "notYet": "Ainda não",
+      "stampNames": {
+        "dest": "Destino",
+        "route": "Rota",
+        "budget": "Orçamento",
+        "saved": "Economia",
+        "docs": "Documentos",
+        "stays": "Hospedagens",
+        "itin": "Roteiro",
+        "check": "Check-in",
+        "ready": "Pronto para ir"
+      },
+      "passport": "Passaporte",
+      "passportBody": "Seus vistos comemorativos. Uma lembrança, não um documento oficial.",
+      "noVisas": "Nenhum visto ainda. Marque uma parada como visitada no mapa para carimbar o primeiro.",
+      "visaOn": "{country} · {city}",
+      "newStamp": "Novo carimbo: {name}",
+      "starter": "Adicionar uma lista inicial"
+    }
+  },
+  "push": {
+    "weekly": {
+      "title": "Hora de guardar um pouco",
+      "body": "Um valor pequeno nesta semana mantém {trip} nos trilhos. Faça o check-in e mantenha a sequência."
+    },
+    "trialEnding": {
+      "title": "Sua semana grátis está acabando",
+      "body": "{days, plural, one {Falta # dia} other {Faltam # dias}} com tudo liberado. Veja os planos para continuar."
+    },
+    "countdown": {
+      "title": "{days, plural, =1 {Amanhã você embarca para {trip}} other {Faltam # dias para {trip}}}",
+      "body": "{days, plural, =1 {Confira a lista e os documentos. Boa viagem!} other {Dê uma olhada na lista e no que falta reservar.}}"
+    },
+    "memberJoined": {
+      "title": "Alguém entrou em {trip}",
+      "body": "Agora vocês planejam juntos. Abra a viagem para ver quem entrou."
+    }
   }
 }

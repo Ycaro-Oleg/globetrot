@@ -1,5 +1,6 @@
 'use client';
 
+import { TRIP_TITLE_MAX_LENGTH } from '@globetrot/domain';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId, useState, useTransition, type FormEvent } from 'react';
@@ -49,7 +50,7 @@ export function TitleEditor({ tripId, title }: { tripId: string; title: string }
       <input
         id={`${id}-title`}
         value={value}
-        maxLength={120}
+        maxLength={TRIP_TITLE_MAX_LENGTH}
         autoFocus
         aria-invalid={error || undefined}
         onChange={(event) => setValue(event.target.value)}

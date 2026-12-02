@@ -1,5 +1,7 @@
+import { pruneConnections } from '../connections/operations';
 import { ownedPhotos } from '../media/operations';
 import { z } from 'zod';
+import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
 import { defineOperation } from '../operation';
 import type { Ports } from '../ports';
 import { loadTripFor } from '../trips/operations';
@@ -41,7 +43,8 @@ export function createReplaceDestinations(deps: Pick<Ports, 'unitOfWork' | 'cloc
     async handler(actor, input) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
-        await loadTripFor(tx.trips, actor, input.tripId, 'edit');
+        const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
+        await recordStampsBefore(tx, trip, now);
         const current = await tx.destinations.listByTrip(input.tripId);
         // Photos already on the trip stay, whoever added them; new ones must be the actor's own uploads.
         const placed = new Set(
@@ -81,6 +84,8 @@ export function createReplaceDestinations(deps: Pick<Ports, 'unitOfWork' | 'cloc
           })),
           now,
         );
+        // A connection goes with its stop, in this same save (owner decision, 2026-11-30).
+        const unlinked = await pruneConnections(tx, input.tripId, records, now);
         // The first visited stop in a country stamps that country's visa. A visa is never taken back.
         const firsts = new Map<string, string>();
         for (const record of records) {
@@ -100,8 +105,11 @@ export function createReplaceDestinations(deps: Pick<Ports, 'unitOfWork' | 'cloc
           action: 'destination.replace',
           entityType: 'trip',
           entityId: input.tripId,
-          // How many stops, never which places (where someone plans to go is personal).
-          metadata: { count: records.length },
+          // How many stops (and connections that went with removed ones), never which places: where someone
+          // plans to go is personal.
+          metadata: unlinked.length
+            ? { count: records.length, connectionsRemoved: unlinked.length }
+            : { count: records.length },
         });
         if (stamped.length) {
           await tx.audit.record({
@@ -115,9 +123,12 @@ export function createReplaceDestinations(deps: Pick<Ports, 'unitOfWork' | 'cloc
             metadata: { count: stamped.length },
           });
         }
+        // The route earns readiness stamps (a destination, a route); a stop removed later never takes one back.
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         return {
           destinations: records.map(toDestinationView),
           stampedVisas: stamped.map(toVisaView),
+          stampsEarned: newlyEarned,
         };
       });
     },

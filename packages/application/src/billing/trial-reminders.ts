@@ -8,6 +8,7 @@ import { SUPPORTED_LOCALES, type SupportedLocale } from '@globetrot/i18n';
 import { providerStop, reportFailure, type BatchStop } from '../email/batch';
 import { emailErrorCode, type EmailPort, type EmailSendFailure } from '../email/templates';
 import type { Clock } from '../ports';
+import type { Notifier } from '../notifications/notifier';
 
 export type TrialNoticeKind = 'trial-ending' | 'trial-ended';
 
@@ -53,6 +54,8 @@ export function createTrialReminders(deps: {
   /** The public web origin, for the link to the plans. */
   readonly appUrl: string;
   readonly onFailure?: (failure: EmailSendFailure) => Promise<void> | void;
+  /** Also a push before the free week ends (ADR-0040), after the email went out. */
+  readonly notifier?: Notifier;
 }) {
   const trial = TRIAL_TERMS.days * DAY;
   const planUrl = new URL('/app/plan', deps.appUrl).toString();
@@ -87,6 +90,13 @@ export function createTrialReminders(deps: {
           },
         });
         sent += 1;
+        if (kind === 'trial-ending') {
+          await deps.notifier?.notify([target.userId], {
+            kind: 'trialEnding',
+            values: { days: Math.max(1, Math.round((endsAt - now.getTime()) / DAY)) },
+            path: '/offer',
+          });
+        }
       } catch (error) {
         failed += 1;
         const code = emailErrorCode(error);

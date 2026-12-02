@@ -16,3 +16,7 @@ The owner will launch on social media and with Meta ads, which need to know whic
 ## Consequences
 - The privacy policy names both and the cookies (drafted; owner review).
 - Server-side conversions (Meta Conversions API) are not built; ad blockers and refusals mean the Pixel undercounts, Plausible gives the totals.
+
+## Later changes
+- #161 ([ADR-0021](0021-error-monitoring-and-product-analytics.md)): PostHog asks through the same banner. The banner shows when the Pixel **or** PostHog is configured and names the tools that build loads; "Cookie preferences" appears on the same condition.
+- #207 (#190): a browser marked with `?interno=1`, and the browsers of admin accounts, load none of the three tools and send nothing. Every event fires once per action and carries only the page's `locale`.

@@ -23,6 +23,7 @@ const trial: BillingView = {
   interval: null,
   status: null,
   renewsAt: null,
+  provider: null,
   maxActiveTrips: 10,
   activeTrips: 2,
   countedTrips: 2,

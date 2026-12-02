@@ -24,3 +24,13 @@ export {
   type SuggestInput,
 } from './plan';
 export { SUGGEST_RATE_CURRENCIES, suggestReferenceRate } from './rates';
+export {
+  DESTINATION_IMAGES,
+  destinationImage,
+  IMAGE_ASPECT,
+  IMAGE_LICENCES,
+  IMAGE_WIDTHS,
+  imageSrc,
+  type DestinationImage,
+  type ImageLicence,
+} from './images';

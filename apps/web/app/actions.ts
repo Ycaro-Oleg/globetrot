@@ -6,6 +6,7 @@ import {
   UNIT_SYSTEMS,
   type MotionChoice,
   type ThemeChoice,
+  HOME_CITY_MAX_LENGTH,
 } from '@globetrot/domain';
 import { isSupportedLocale } from '@globetrot/i18n';
 import { cookies } from 'next/headers';
@@ -97,7 +98,9 @@ export async function savePreferences(formData: FormData): Promise<void> {
   // A blank home city clears it.
   const rawHomeCity = formData.get('homeCity');
   const homeCity =
-    typeof rawHomeCity === 'string' ? rawHomeCity.trim().slice(0, 120) || null : undefined;
+    typeof rawHomeCity === 'string'
+      ? rawHomeCity.trim().slice(0, HOME_CITY_MAX_LENGTH) || null
+      : undefined;
   const submittedTheme = text(formData, 'theme');
   const submittedMotion = text(formData, 'motion');
   const theme = isThemeChoice(submittedTheme) ? submittedTheme : undefined;

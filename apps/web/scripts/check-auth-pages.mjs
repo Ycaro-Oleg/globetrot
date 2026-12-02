@@ -30,9 +30,23 @@ const CATALOGS = { en, 'pt-BR': ptBR };
 const VIEWPORTS = {
   narrow: { width: 320, height: 640 },
   phone: { width: 375, height: 812 },
+  // The width QA checks the map pins at (#206).
+  phoneMap: { width: 390, height: 844 },
   tablet: { width: 768, height: 1024 },
   laptop: { width: 1100, height: 800 },
   desktop: { width: 1440, height: 900 },
+};
+// axe's WCAG 2.1 A/AA rules, the default for every state.
+const WCAG21 = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+// Plus WCAG 2.2 AA (target size, 2.5.8): the map's pins on a phone (#206).
+const WCAG22 = [...WCAG21, 'wcag22aa'];
+// The map's base style without tiles (the board adds its own route, country and label layers on top). The
+// build needs NEXT_PUBLIC_GEOAPIFY_API_KEY set to any value for the map to start; requests never leave.
+const MAP_STYLE = {
+  version: 8,
+  glyphs: 'https://maps.geoapify.com/v1/glyphs/{fontstack}/{range}.pbf',
+  sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dfe9ee' } }],
 };
 const PASSWORD = 'correct horse battery';
 // What the landing's "Save this plan" leaves (lib/plan-draft.ts): Portugal, 12 days, USD 300 a month.
@@ -238,6 +252,31 @@ const DESTINATIONS = {
         : [],
   })),
 };
+
+/**
+ * The connections between the stops (ADR-0041): the route's sequence and one link drawn from Osaka back to Tokyo.
+ * A `PUT` replaces the drawn ones and is kept in `CONNECTION_PUTS`, so the board's save can be checked.
+ */
+const [TOKYO_ID, KYOTO_ID, OSAKA_ID] = DESTINATIONS.destinations.map((stop) => stop.id);
+const SEQUENCE = DESTINATIONS.destinations.slice(1).map((to, index) => ({
+  id: null,
+  kind: 'sequence',
+  fromStopId: DESTINATIONS.destinations[index].id,
+  toStopId: to.id,
+  mode: DESTINATIONS.destinations[index].legMode,
+  label: null,
+}));
+let DRAWN_CONNECTIONS = [
+  {
+    id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8c01',
+    kind: 'custom',
+    fromStopId: OSAKA_ID,
+    toStopId: TOKYO_ID,
+    mode: 'flight',
+    label: 'Fly home',
+  },
+];
+const CONNECTION_PUTS = [];
 
 /**
  * The trip's photos (ADR-0038) from the landing's local demo images: a stock cover and gallery, a photo per stop
@@ -460,6 +499,71 @@ const CHECKLIST = {
     check: false,
     ready: false,
   },
+  // The day each stamp was first earned; the passport tab prints it on the stamp.
+  earnedOn: {
+    dest: '2026-11-07',
+    route: '2026-11-07',
+    budget: '2026-11-12',
+    saved: null,
+    docs: null,
+    stays: null,
+    itin: null,
+    check: null,
+    ready: null,
+  },
+  firstTime: [],
+};
+
+/** The session of an admin: it still contains the ordinary session (`ok`), so every signed-in route answers. */
+const ADMIN_SESSION_TOKEN = 'ok-admin';
+/** The owner's dashboard (ADR-0031), with the pre-sales counts (#202): numbers only, as the API sends them. */
+const twoWeeks = (en, ptBR, before = en) => ({
+  last7: { en, 'pt-BR': ptBR },
+  previous7: { en: before, 'pt-BR': ptBR },
+});
+const ADMIN_METRICS = {
+  accounts: { total: 42, last7: 9, last30: 30, verified: 35 },
+  trips: {
+    active: 20,
+    created30: 18,
+    fromPlan30: 6,
+    fromExample30: 4,
+    byHand30: 8,
+    savingMonthly: 5,
+  },
+  checkinsByWeek: [{ week: '2026-W48', count: 3 }],
+  sharing: { invites30: 4, joins30: 3, inviters30: 2 },
+  retention: { cohort: 0, week1: 0, week4: 0, week8: 0 },
+  money: { explorer: 1, voyager: 0, activePasses: 2, referrals: 1 },
+  paymentIssues: { refunds: 0, partialRefunds: 0, disputes: 0 },
+  emailFailures: {
+    verifyEmail: { last7: 0, last30: 1 },
+    resetPassword: { last7: 0, last30: 0 },
+  },
+  presales: {
+    leads: twoWeeks(
+      { confirmed: 5, pending: 2, unsubscribed: 1 },
+      { confirmed: 12, pending: 3, unsubscribed: 0 },
+    ),
+    signups: twoWeeks({ total: 4, confirmed: 3 }, { total: 7, confirmed: 5 }),
+    activation: twoWeeks(
+      { measurable: 0, activated: 0, notYetMeasurable: 3 },
+      { measurable: 0, activated: 0, notYetMeasurable: 5 },
+      { measurable: 4, activated: 2, notYetMeasurable: 0 },
+    ),
+    planningIntent: twoWeeks({ trips: 6, withPlan: 2 }, { trips: 9, withPlan: 4 }),
+    weekOneReturn: twoWeeks({ cohort: 4, returned: 1 }, { cohort: 0, returned: 0 }),
+    byOrigin: {
+      utmSource: [
+        {
+          value: 'instagram',
+          ...twoWeeks({ leads: 3, signups: 1 }, { leads: 6, signups: 2 }),
+        },
+        { value: null, ...twoWeeks({ leads: 2, signups: 3 }, { leads: 6, signups: 5 }) },
+      ],
+      referrerDomain: [],
+    },
+  },
 };
 
 function reply(response, status, body, headers = {}) {
@@ -485,7 +589,9 @@ let listConfirmCalls = 0;
 const stub = createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', 'http://stub');
   const signedIn = (request.headers.cookie ?? '').includes(SESSION);
-  const body = ['POST', 'PATCH'].includes(request.method ?? '') ? await readBody(request) : {};
+  const body = ['POST', 'PATCH', 'PUT'].includes(request.method ?? '')
+    ? await readBody(request)
+    : {};
   const route = `${request.method} ${url.pathname}`;
 
   if (route === 'GET /v1/auth/providers') return reply(response, 200, { providers: ['google'] });
@@ -530,6 +636,13 @@ const stub = createServer(async (request, response) => {
   }
   if (route === 'POST /v1/leads/unsubscribe')
     return reply(response, 200, { result: 'unsubscribed' });
+  // Only the admin session (`ADMIN_SESSION_TOKEN`) sees the dashboard; anyone else gets "not found", as from the
+  // real route, so the other checks keep an ordinary visitor whose analytics are not switched off.
+  if (route === 'GET /v1/admin/metrics') {
+    return (request.headers.cookie ?? '').includes(`globetrot.session_token=${ADMIN_SESSION_TOKEN}`)
+      ? reply(response, 200, ADMIN_METRICS)
+      : reply(response, 404, { code: 'NOT_FOUND' });
+  }
   if (route === 'GET /v1/me') {
     return signedIn
       ? reply(response, 200, USER)
@@ -618,6 +731,31 @@ const stub = createServer(async (request, response) => {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
     return reply(response, 200, DESTINATIONS);
   }
+  if (/^\/v1\/trips\/[^/]+\/connections$/.test(url.pathname)) {
+    if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
+    if (request.method === 'PUT') {
+      // As strict as the real route: stops of the trip, two different ones, a drawn kind, a short label.
+      const stopIds = new Set(DESTINATIONS.destinations.map((stop) => stop.id));
+      const list = Array.isArray(body.connections) ? body.connections : null;
+      const valid =
+        list !== null &&
+        list.every(
+          (item) =>
+            stopIds.has(item.fromStopId) &&
+            stopIds.has(item.toStopId) &&
+            item.fromStopId !== item.toStopId &&
+            ['alternate', 'custom'].includes(item.kind) &&
+            (item.label === null || (typeof item.label === 'string' && item.label.length <= 60)),
+        );
+      if (!valid) return reply(response, 422, { code: 'VALIDATION_FAILED' });
+      CONNECTION_PUTS.push(list);
+      DRAWN_CONNECTIONS = list.map((item, index) => ({
+        id: `0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8c${String(10 + index)}`,
+        ...item,
+      }));
+    }
+    return reply(response, 200, { connections: [...SEQUENCE, ...DRAWN_CONNECTIONS] });
+  }
   if (/^\/v1\/trips\/[^/]+\/day-places$/.test(url.pathname) && request.method === 'GET') {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
     return reply(response, 200, DAY_PLACES);
@@ -633,6 +771,17 @@ const stub = createServer(async (request, response) => {
   if (budgetRoute && request.method === 'GET') {
     if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
     return reply(response, 200, budgetRoute[2] === 'budget' ? BUDGET : { expenses: EXPENSES });
+  }
+  if (budgetRoute?.[2] === 'expenses' && request.method === 'POST') {
+    if (!signedIn) return reply(response, 401, { code: 'UNAUTHENTICATED' });
+    // A stay on the last stop without a bed: the change earns "Every night has a bed" for the first time.
+    return reply(response, 201, {
+      ...EXPENSES[1],
+      id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8d0f',
+      description: body.description ?? 'Hotel',
+      destinationId: body.destinationId ?? null,
+      stampsEarned: ['stays'],
+    });
   }
   if (route === 'GET /v1/me/preferences') {
     return signedIn
@@ -754,6 +903,12 @@ try {
   async function open(locale, { signedIn = false, viewport = VIEWPORTS.laptop } = {}) {
     PREFERENCES.locale = locale;
     const context = await browser.newContext({ viewport, locale });
+    // The map's tiles come from Geoapify; here a blank style stands in, so the map and its pins draw offline.
+    await context.route('https://maps.geoapify.com/**', (route) =>
+      new URL(route.request().url()).pathname.endsWith('/style.json')
+        ? route.fulfill({ json: MAP_STYLE })
+        : route.fulfill({ status: 404, body: '' }),
+    );
     await context.addCookies([
       { name: 'globetrot_locale', value: locale, url: base },
       ...(signedIn ? [{ name: 'globetrot.session_token', value: 'ok', url: base }] : []),
@@ -775,6 +930,26 @@ try {
       await page.waitForURL((next) => next.pathname !== from);
     }
     await page.waitForLoadState('networkidle');
+  }
+
+  /** Waits until the map has drawn every pin and they have landed (they drop in one after another). */
+  async function mapPinsLanded(page) {
+    const pins = page.locator('[role=group][aria-label] > button[aria-pressed]');
+    try {
+      await pins.first().waitFor({ state: 'visible', timeout: 20_000 });
+    } catch {
+      throw new Error(
+        'the map drew no pins (build with NEXT_PUBLIC_GEOAPIFY_API_KEY set to any value)',
+      );
+    }
+    await page.waitForFunction(
+      () =>
+        document
+          .getAnimations()
+          .every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
+      null,
+      { timeout: 10_000 },
+    );
   }
 
   const field = (page, label) => page.getByLabel(label, { exact: true });
@@ -978,18 +1153,64 @@ try {
       async (page) => go(page, `${base}/app/lists?tab=passport`),
       VIEWPORTS[layout],
     ]),
+    // The owner's dashboard with the pre-sales tables (#202), as an admin, on a phone and a desktop.
+    ...['phone', 'desktop'].map((layout) => [
+      `admin-metrics-${layout}`,
+      true,
+      async (page) => {
+        const metrics = (copy === CATALOGS.en.auth ? CATALOGS.en : CATALOGS['pt-BR']).adminMetrics;
+        await page
+          .context()
+          .addCookies([{ name: 'globetrot.session_token', value: ADMIN_SESSION_TOKEN, url: base }]);
+        await go(page, `${base}/app/admin/metrics`);
+        await page.getByRole('heading', { name: metrics.presales.title }).waitFor();
+        // Confirmed leads, last 7 days, both languages: 5 + 12.
+        await page
+          .getByRole('table', { name: metrics.presales.leadsTitle })
+          .getByRole('cell', { name: '17', exact: true })
+          .first()
+          .waitFor();
+        check(
+          (await page.getByRole('cell', { name: '3 (75%)', exact: true }).count()) >= 1,
+          `admin metrics: the share of sign-ups with a confirmed email is missing (${layout})`,
+        );
+        check(
+          (await page.getByRole('table').count()) === 6 &&
+            (await page.getByText(metrics.presales.originEmpty).count()) === 1,
+          `admin metrics: expected six pre-sales tables and one empty origin group (${layout})`,
+        );
+      },
+      VIEWPORTS[layout],
+    ]),
     ...publicScenarios(),
     ...tripScenarios(copy),
   ];
 
-  /** The public landing page, at the three layouts. */
+  /** The public landing page, at the three layouts, and its demo map once it has drawn its pins. */
   function publicScenarios() {
-    return ['phone', 'tablet', 'desktop'].map((layout) => [
-      `landing-${layout}`,
-      false,
-      async (page) => go(page, `${base}/`),
-      VIEWPORTS[layout],
-    ]);
+    return [
+      ...['phone', 'tablet', 'desktop'].map((layout) => [
+        `landing-${layout}`,
+        false,
+        async (page) => go(page, `${base}/`),
+        VIEWPORTS[layout],
+      ]),
+      [
+        'landing-map-phone',
+        false,
+        async (page) => {
+          await go(page, `${base}/`);
+          await page
+            .getByRole('region', {
+              name: new RegExp(`^(${en.landing.liveDemo.map}|${ptBR.landing.liveDemo.map})$`),
+            })
+            .scrollIntoViewIfNeeded();
+          await mapPinsLanded(page);
+        },
+        VIEWPORTS.phoneMap,
+        WCAG22,
+      ],
+    ];
   }
 
   /** The trip screens: list, filters, create form, overview, unknown trip, and the switcher open. */
@@ -1192,6 +1413,17 @@ try {
       await page.locator('[data-pin-card]').waitFor();
     };
     entries.push(['board-pin-card-desktop', true, openPinCard, VIEWPORTS.desktop]);
+    // The map on a phone with its pins landed: each pin's tap target passes WCAG 2.2's target size (#206).
+    entries.push([
+      'board-map-phone',
+      true,
+      async (page) => {
+        await go(page, `${base}/app/board`);
+        await mapPinsLanded(page);
+      },
+      VIEWPORTS.phoneMap,
+      WCAG22,
+    ]);
     // With Pip on, the Spots tab also offers "Pip, suggest places in …".
     entries.push([
       'board-pin-card-pip-desktop',
@@ -1214,6 +1446,21 @@ try {
       },
       VIEWPORTS.desktop,
     ]);
+    // A stop's connections (ADR-0041) with the form to draw one open, on a computer and in the phone's sheet.
+    const boardCopy = CATALOGS[copy === CATALOGS.en.auth ? 'en' : 'pt-BR'].mapBoard;
+    for (const layout of ['desktop', 'phone']) {
+      entries.push([
+        `board-connection-form-${layout}`,
+        true,
+        async (page) => {
+          await go(page, `${base}/app/board`);
+          await page.locator('ol li').first().locator('button').first().click();
+          await page.getByRole('button', { name: boardCopy.connections.add }).click();
+          await page.getByLabel(boardCopy.connections.to, { exact: true }).waitFor();
+        },
+        VIEWPORTS[layout],
+      ]);
+    }
     for (const section of ['trip', 'board', 'budget', 'lists', 'trips', 'passport']) {
       entries.push([`shell-${section}-phone`, true, ...at(`/app/${section}`, VIEWPORTS.phone)]);
     }
@@ -1297,52 +1544,75 @@ try {
       // Debugging aid: AXE_ONLY=<regex> runs only the matching scenarios (and skips the behavior checks).
       ([name]) => !process.env.AXE_ONLY || new RegExp(process.env.AXE_ONLY).test(name),
     );
-    await inParallel(chosen, concurrency, async ([name, signedIn, reach, viewport]) => {
-      // A page that redirects while the machine is busy can swap its document under a running check ("Execution
-      // context was destroyed"). That is the harness racing the page, not a finding: try the state once more.
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const { context, page } = await open(locale, { signedIn, viewport });
-        const found = [];
-        try {
-          await reach(page);
-          await page.waitForLoadState('networkidle');
-          // Debugging aid: DUMP_SCENARIO=<name> prints the page's HTML for that state.
-          if (process.env.DUMP_SCENARIO === name && locale === 'en') {
-            console.log(await page.evaluate(() => document.body.innerHTML));
-          }
-          for (const theme of ['day', 'red-eye']) {
-            await page.evaluate(
-              (value) => document.documentElement.setAttribute('data-theme', value),
-              theme,
-            );
-            const results = await new AxeBuilder({ page })
-              .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-              .analyze();
-            for (const violation of results.violations) {
-              const where = violation.nodes
-                .map(
-                  (node) =>
-                    `${node.target.join(' ')} ${node.html.slice(0, 140)} [${(node.any[0]?.message ?? '').slice(0, 170)}]`,
-                )
-                .join(' | ');
-              found.push(`axe ${theme}/${locale}/${name}: ${violation.id} (${where})`);
+    await inParallel(
+      chosen,
+      concurrency,
+      async ([name, signedIn, reach, viewport, tags = WCAG21]) => {
+        // A page that redirects while the machine is busy can swap its document under a running check ("Execution
+        // context was destroyed"). That is the harness racing the page, not a finding: try the state once more.
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const { context, page } = await open(locale, { signedIn, viewport });
+          const found = [];
+          try {
+            await reach(page);
+            await page.waitForLoadState('networkidle');
+            // Let entrance animations finish before measuring contrast: CSS ones (`getAnimations`) and the
+            // onboarding's GSAP slide-in, which fades opacity through an inline style and clears it at the end.
+            // Under load (several pages at once) axe otherwise read text halfway through its fade.
+            await page
+              .waitForFunction(
+                () =>
+                  document
+                    .getAnimations()
+                    .every(
+                      (a) =>
+                        a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity,
+                    ) &&
+                  [...document.querySelectorAll('[style*="opacity"]')].every(
+                    (el) =>
+                      Number(getComputedStyle(el).opacity) >= 1 ||
+                      getComputedStyle(el).opacity === '0',
+                  ),
+                null,
+                { timeout: 5_000 },
+              )
+              .catch(() => undefined);
+            // Debugging aid: DUMP_SCENARIO=<name> prints the page's HTML for that state.
+            if (process.env.DUMP_SCENARIO === name && locale === 'en') {
+              console.log(await page.evaluate(() => document.body.innerHTML));
             }
+            for (const theme of ['day', 'red-eye']) {
+              await page.evaluate(
+                (value) => document.documentElement.setAttribute('data-theme', value),
+                theme,
+              );
+              const results = await new AxeBuilder({ page }).withTags(tags).analyze();
+              for (const violation of results.violations) {
+                const where = violation.nodes
+                  .map(
+                    (node) =>
+                      `${node.target.join(' ')} ${node.html.slice(0, 140)} [${(node.any[0]?.message ?? '').slice(0, 170)}]${(node.any[0]?.relatedNodes ?? []).map((other) => ` near ${other.target.join(' ')}`).join('')}`,
+                  )
+                  .join(' | ');
+                found.push(`axe ${theme}/${locale}/${name}: ${violation.id} (${where})`);
+              }
+            }
+            if ((await page.locator('html').getAttribute('lang')) !== locale) {
+              found.push(`${locale}/${name}: <html lang> is not ${locale}`);
+            }
+            failures.push(...found);
+            break;
+          } catch (error) {
+            const message = error.message.split('\n')[0];
+            if (attempt === 0 && /context was destroyed|navigation/i.test(message)) continue;
+            failures.push(`${locale}/${name}: could not reach the state (${message})`);
+            break;
+          } finally {
+            await context.close();
           }
-          if ((await page.locator('html').getAttribute('lang')) !== locale) {
-            found.push(`${locale}/${name}: <html lang> is not ${locale}`);
-          }
-          failures.push(...found);
-          break;
-        } catch (error) {
-          const message = error.message.split('\n')[0];
-          if (attempt === 0 && /context was destroyed|navigation/i.test(message)) continue;
-          failures.push(`${locale}/${name}: could not reach the state (${message})`);
-          break;
-        } finally {
-          await context.close();
         }
-      }
-    });
+      },
+    );
   }
 
   // -------------------------------------------------------------------------------------------------------
@@ -1664,9 +1934,10 @@ try {
   }
 
   {
-    // Sign-up: the strength meter, the required terms, the duplicate email with a way to log in, the success state.
+    // Sign-up: the strength meter, the required terms, the duplicate email with a way to log in, the success state,
+    // and the visit's first page and campaign sent along as the account's origin (#202).
     const { context, page } = await open('en');
-    await go(page, `${base}/signup`);
+    await go(page, `${base}/signup?utm_source=launch`);
     await field(page, copy.password).fill('abcdefgh');
     await page.getByText(`${copy.strength.label}: ${copy.strength.weak}`).waitFor();
     await field(page, copy.password).fill('correct horse battery staple');
@@ -1686,8 +1957,20 @@ try {
     );
 
     await fillEmail(page, copy, 'new@example.com');
+    const signUpSent = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' &&
+        new URL(request.url()).pathname === '/api/auth/sign-up/email',
+    );
     await button(page, copy.signup.submit).click();
     await page.getByRole('heading', { name: copy.signup.sentTitle }).waitFor();
+    const signUpOrigin = (await signUpSent).postDataJSON().origin;
+    check(
+      signUpOrigin?.utm_source === 'launch' &&
+        signUpOrigin.landing_path === '/signup' &&
+        signUpOrigin.referrer_domain === undefined,
+      `sign up: the visit's origin is not sent with the sign-up (${JSON.stringify(signUpOrigin)})`,
+    );
     check(
       await page.getByRole('button', { name: /Send again in \d+s/ }).isDisabled(),
       'sign up: the resend button does not start disabled with a countdown',
@@ -1726,6 +2009,215 @@ try {
       (await page.locator('html').getAttribute('lang')) === 'pt-BR',
       'switcher: <html lang> did not change',
     );
+    await context.close();
+  }
+
+  {
+    // The language of someone who has not chosen one (business rules: Locale and currency): the browser's language,
+    // then the edge's country (Cloudflare's `cf-ipcountry`), then English. It is never stored, and an explicit
+    // choice (a click on the switch, a `?lang=` link, a signed-in user's stored language) always wins.
+    const visitor = async ({ locale, country, cookie, signedIn = false } = {}) => {
+      const context = await browser.newContext({
+        viewport: VIEWPORTS.laptop,
+        ...(locale ? { locale } : {}),
+        ...(country ? { extraHTTPHeaders: { 'cf-ipcountry': country } } : {}),
+      });
+      await context.addCookies([
+        ...(cookie ? [{ name: 'globetrot_locale', value: cookie, url: base }] : []),
+        ...(signedIn ? [{ name: 'globetrot.session_token', value: 'ok', url: base }] : []),
+      ]);
+      return { context, page: await context.newPage() };
+    };
+    const langOf = (page) => page.locator('html').getAttribute('lang');
+    const storedChoice = async (context) =>
+      (await context.cookies(base)).find((stored) => stored.name === 'globetrot_locale')?.value;
+
+    {
+      // A Portuguese browser, no cookie: the landing and the sign-in are in Portuguese at once, with nothing to
+      // confirm and nothing stored. The page is rendered for this request and never cached for other visitors.
+      const { context, page } = await visitor({ locale: 'pt-BR' });
+      const response = await page.goto(`${base}/`);
+      await page.waitForLoadState('networkidle');
+      check(
+        (await langOf(page)) === 'pt-BR',
+        'detection: a Portuguese browser got the landing in English',
+      );
+      check(
+        (await page
+          .getByRole('link', { name: CATALOGS['pt-BR'].landing.navLogin, exact: true })
+          .count()) >= 1,
+        'detection: the landing for a Portuguese browser is not written in Portuguese',
+      );
+      const cacheControl = (await response?.headerValue('cache-control')) ?? '';
+      check(
+        /private/.test(cacheControl) && /no-store/.test(cacheControl),
+        `detection: the landing may be cached for other visitors (${cacheControl})`,
+      );
+      // The landing's social image follows the language too, and Next marks it public: it must say so.
+      const image = await page.request.get(`${base}/opengraph-image`);
+      const imageVary = image
+        .headersArray()
+        .filter((header) => header.name.toLowerCase() === 'vary')
+        .map((header) => header.value)
+        .join(', ');
+      check(
+        image.ok() && /accept-language/i.test(imageVary),
+        `detection: the landing's social image does not answer "Vary: Accept-Language" (${imageVary})`,
+      );
+      await go(page, `${base}/login`);
+      await page
+        .getByRole('heading', { name: CATALOGS['pt-BR'].auth.login.title })
+        .waitFor({ timeout: 10_000 })
+        .catch(() => {});
+      check(
+        (await langOf(page)) === 'pt-BR',
+        'detection: the sign-in is not in the browser’s language',
+      );
+      check(
+        (await storedChoice(context)) === undefined,
+        'detection: the detected language was stored as a choice',
+      );
+
+      // The switch still changes it, and that choice is kept over the browser's language.
+      await page.getByRole('button', { name: 'English', exact: true }).click();
+      await page.getByRole('heading', { name: CATALOGS.en.auth.login.title }).waitFor();
+      await page.reload();
+      await page.waitForLoadState('networkidle');
+      check(
+        (await langOf(page)) === 'en' && (await storedChoice(context)) === 'en',
+        'detection: switching to English on a Portuguese browser did not stick',
+      );
+      await context.close();
+    }
+
+    // [browser language, country header, language cookie, expected page language, what it shows]
+    for (const [locale, country, cookie, expected, why] of [
+      ['en-US', 'BR', undefined, 'en', 'the browser wins over the country'],
+      [
+        'fr-FR',
+        'BR',
+        undefined,
+        'pt-BR',
+        'the country decides for a browser Globetrot does not speak',
+      ],
+      ['fr-FR', 'AO', undefined, 'pt-BR', 'every Portuguese-speaking country counts'],
+      ['fr-FR', undefined, undefined, 'en', 'English when nothing points anywhere'],
+      ['fr-FR', 'XX', undefined, 'en', 'an unknown country changes nothing'],
+      ['pt-BR', 'BR', 'en', 'en', 'the cookie (an explicit choice) wins over the browser'],
+      ['en-US', 'US', 'pt-BR', 'pt-BR', 'the cookie wins the other way too'],
+    ]) {
+      const { context, page } = await visitor({ locale, country, cookie });
+      await go(page, `${base}/`);
+      check(
+        (await langOf(page)) === expected,
+        `detection (${locale}, ${country ?? 'no country'}, cookie ${cookie ?? 'none'}): <html lang> is ${await langOf(page)}, not ${expected}: ${why}`,
+      );
+      await context.close();
+    }
+
+    {
+      // A `?lang=` link is a choice: kept over a Portuguese browser, stored, and the address loses `lang`.
+      const { context, page } = await visitor({ locale: 'pt-BR' });
+      await go(page, `${base}/signup?lang=en`);
+      check(
+        (await langOf(page)) === 'en' &&
+          (await storedChoice(context)) === 'en' &&
+          !new URL(page.url()).searchParams.has('lang'),
+        `detection: ?lang=en on a Portuguese browser did not win (lang ${await langOf(page)}, at ${page.url()})`,
+      );
+      await context.close();
+    }
+
+    {
+      // Signed in, no cookie on this device: the account's language wins over the browser's.
+      PREFERENCES.locale = 'en';
+      const { context, page } = await visitor({ locale: 'pt-BR', country: 'BR', signedIn: true });
+      await go(page, `${base}/settings`);
+      check(
+        (await langOf(page)) === 'en',
+        'detection: a signed-in user’s stored English lost to a Portuguese browser',
+      );
+      await context.close();
+    }
+  }
+
+  {
+    // Connections between stops (ADR-0041), by the keyboard alone: the form opens on "Connect to", Escape closes it
+    // and gives focus back, a new one is saved by the server's stop ids, Remove and Undo work, and the route's
+    // summary lists every connection in words.
+    const board = CATALOGS.en.mapBoard;
+    const words = board.connections;
+    const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+    const focused = (locator) => locator.evaluate((element) => element === document.activeElement);
+    const { context, page } = await open('en', { signedIn: true, viewport: VIEWPORTS.desktop });
+    await go(page, `${base}/app/board`);
+    const link = { kind: words.kinds.custom, from: 'Osaka', to: 'Tokyo' };
+    check(
+      await page.getByRole('button', { name: fill(words.openAria, link) }).isVisible(),
+      'connections: the route summary does not list the drawn link in words',
+    );
+    await page.locator('ol li').first().locator('button').first().click();
+    const add = page.getByRole('button', { name: words.add });
+    await add.focus();
+    await page.keyboard.press('Enter');
+    const to = page.getByLabel(words.to, { exact: true });
+    await to.waitFor();
+    check(await focused(to), 'connections: opening the form did not move focus to "Connect to"');
+    await page.keyboard.press('Escape');
+    await add.waitFor();
+    check(await focused(add), 'connections: Escape did not give focus back to the add button');
+    check(
+      await page.getByRole('heading', { name: 'Tokyo', level: 2 }).isVisible(),
+      'connections: Escape in the form closed the stop as well',
+    );
+    // A plan B to Kyoto (the first other stop) by train, with a label: Tab reaches the checked kind, then "How".
+    await page.keyboard.press('Enter');
+    await to.waitFor();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type(board.legModes.train);
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('Bullet train');
+    await page.keyboard.press('Enter');
+    await page.getByText(fill(words.added, { from: 'Tokyo', to: 'Kyoto' })).waitFor();
+    check(
+      await focused(add),
+      'connections: focus did not come back to the add button after saving',
+    );
+    // Saved a moment later by the server's stop ids, after the link that was already there.
+    for (let wait = 0; wait < 50 && CONNECTION_PUTS.length === 0; wait++) {
+      await page.waitForTimeout(100);
+    }
+    const saved = JSON.stringify(CONNECTION_PUTS.at(-1));
+    check(
+      saved ===
+        JSON.stringify([
+          {
+            fromStopId: OSAKA_ID,
+            toStopId: TOKYO_ID,
+            kind: 'custom',
+            mode: 'flight',
+            label: 'Fly home',
+          },
+          {
+            fromStopId: TOKYO_ID,
+            toStopId: KYOTO_ID,
+            kind: 'alternate',
+            mode: 'train',
+            label: 'Bullet train',
+          },
+        ]),
+      `connections: the board saved ${saved}`,
+    );
+    // Removed from its row, then the toast's Undo brings it back.
+    const plan = { kind: words.kinds.alternate, from: 'Tokyo', to: 'Kyoto' };
+    await page.getByRole('button', { name: fill(words.removeAria, plan) }).click();
+    await page
+      .getByRole('status')
+      .filter({ hasText: words.removed })
+      .getByRole('button', { name: board.undo })
+      .click();
+    await page.getByRole('button', { name: fill(words.editAria, plan) }).waitFor();
     await context.close();
   }
 
@@ -2062,6 +2554,70 @@ try {
         'Discover is not the marked place on /app/discover',
       );
       await context.close();
+    }
+
+    {
+      // A stamp earned on the budget is celebrated there, like on the lists: a modal dialog that axe passes in
+      // both themes, with the focus on Continue, Tab kept inside, and Escape giving the focus back.
+      for (const theme of ['day', 'red-eye']) {
+        const { context, page } = await open('en', { signedIn: true, viewport: VIEWPORTS.desktop });
+        await go(page, `${base}/app/budget`);
+        await page.evaluate(
+          (value) => document.documentElement.setAttribute('data-theme', value),
+          theme,
+        );
+        const add = page.getByRole('button', { name: CATALOGS.en.budgetPage.addExpense });
+        await add.click();
+        await page.locator('#expense-description').fill('Hotel in Kyoto');
+        await page.locator('#expense-amount').fill('300');
+        await page.getByRole('button', { name: CATALOGS.en.budgetPage.submit }).click();
+        const dialog = page.getByRole('dialog', {
+          name: CATALOGS.en.listsPage.celebrationTitle,
+          exact: true,
+        });
+        await dialog.waitFor({ timeout: 10_000 }).catch(() => {});
+        check(await dialog.isVisible(), `no stamp celebration on the budget (${theme})`);
+        if (await dialog.isVisible()) {
+          const results = await new AxeBuilder({ page })
+            .include('[role="dialog"]')
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+            .analyze();
+          check(
+            results.violations.length === 0,
+            `axe on the budget's celebration (${theme}): ${results.violations.map((v) => v.id).join(', ')}`,
+          );
+          const continueButton = dialog.getByRole('button', {
+            name: CATALOGS.en.listsPage.continue,
+          });
+          check(
+            await continueButton.evaluate((el) => el === document.activeElement),
+            'the celebration does not start on Continue',
+          );
+          for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+          check(
+            await dialog.evaluate((el) => el.contains(document.activeElement)),
+            'Tab left the celebration',
+          );
+          await page.keyboard.press('Escape');
+          await dialog.waitFor({ state: 'detached', timeout: 5_000 }).catch(() => {});
+          check(!(await dialog.isVisible()), 'Escape did not close the celebration');
+          const back = await add
+            .evaluate(
+              (el) =>
+                new Promise((done) => {
+                  const started = Date.now();
+                  const poll = () =>
+                    el === document.activeElement || Date.now() - started > 2000
+                      ? done(el === document.activeElement)
+                      : setTimeout(poll, 16);
+                  poll();
+                }),
+            )
+            .catch(() => false);
+          check(back, 'closing the celebration did not give the focus back to "Add expense"');
+        }
+        await context.close();
+      }
     }
 
     {

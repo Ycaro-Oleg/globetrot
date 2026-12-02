@@ -15,6 +15,7 @@ import { PipDock } from './pip-dock';
 import { offlineAllowed } from '../../../lib/offline';
 import { OfflineSupport } from './offline-support';
 import { ReferralClaim } from './referral-claim';
+import { StampCelebrationHost } from './stamp-celebration';
 import { TripRefresh } from './trip-refresh';
 import { TripSwitcher } from './trip-switcher';
 import styles from './shell.module.css';
@@ -81,6 +82,10 @@ export function AppShell({
         <TripRefresh shared={activeTrip !== undefined && activeTrip.role !== 'owner'} />
         <ReferralClaim />
         {pipEnabled ? <PipDock /> : null}
+        {/* A stamp earned on any screen (the budget, the itinerary, the map, Pip) is celebrated here. */}
+        <StampCelebrationHost
+          trip={activeTrip ? { id: activeTrip.id, title: activeTrip.title } : null}
+        />
         <BottomBar />
       </div>
     </PipLookProvider>

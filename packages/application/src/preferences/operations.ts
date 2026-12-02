@@ -58,6 +58,7 @@ export function createUpdatePreferences(deps: Pick<Ports, 'unitOfWork' | 'clock'
               : undefined,
         pipOptIn: input.pipOptIn,
         weeklyReminder: input.weeklyReminder,
+        tripNotifications: input.tripNotifications,
         pipLook: input.pipLook,
         pipName: input.pipName,
       };

@@ -3,7 +3,7 @@ import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const config: NextConfig = {
-  // Self-contained server output for the Docker image (Hetzner + Coolify, ADR-0002).
+  // Self-contained server output for the Docker image (Railway, ADR-0034).
   output: 'standalone',
   devIndicators: false,
   // Trace files from the monorepo root so workspace packages are included in the standalone output.
@@ -37,9 +37,25 @@ const config: NextConfig = {
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
         ],
       },
+      // Someone who has not chosen a language gets one from the request's `Accept-Language` and the edge's country
+      // header (i18n/request.ts), so one address answers differently per visitor. Pages need nothing here: each one
+      // reads the request, so Next renders it per request and sends it `private, no-store` (and sets their `Vary`
+      // itself, replacing any set here). The landing's social image is the exception Next marks `public`, so it
+      // says what it depends on.
+      {
+        source: '/opengraph-image',
+        headers: [{ key: 'Vary', value: 'Accept-Language, CF-IPCountry' }],
+      },
       // Files in `public/` keep their names, so they are cached for a day and refreshed in the background
       // (the hashed `/_next/static` files are already cached for a year by Next).
-      ...['/world-halftone-blue.svg', '/fonts/:path*', '/geo/:path*'].map((source) => ({
+      ...[
+        '/world-halftone-blue.svg',
+        '/world-halftone-ink.svg',
+        '/world-halftone-sea.svg',
+        '/fonts/:path*',
+        '/geo/:path*',
+        '/imagery/:path*',
+      ].map((source) => ({
         source,
         headers: [
           { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },

@@ -29,3 +29,7 @@ A pricing review before the launch in Brazil measured what Pip costs and how the
 - The owner creates the new Stripe Prices (the R$49 pass, the small pack in both currencies) and the coupons before charging.
 - Referral passes (ADR-0029) still bring no credits; they are a reward, not a purchase.
 - The landing, the plan page and the trip's pass card read the new values from the domain; the copy names the credits the pass brings.
+
+## Later changes
+- #176 ([ADR-0022](0022-backup-ai-provider.md)): Pip runs on DeepSeek only; the backup model fixed here stays off.
+- #226: the 1,800-token output cap above cut real answers off (`deepseek-flash` reasons inside it), so the output budget is 6,000 tokens: about US$0.007 per credit at worst instead of US$0.003. An answer cut off keeps its whole changes, and an answer with nothing usable costs no credit. The owner accepted the higher cost per credit on 2026-11-30; prices and credits stay as decided.

@@ -1,17 +1,38 @@
 import { createHash } from 'node:crypto';
-import type { EmailPort, EmailTemplate } from '@globetrot/application';
-import { createCooldown, createPreferencesRepository, schema, type Database } from '@globetrot/db';
+import { interestOriginSchema, type EmailPort, type EmailTemplate } from '@globetrot/application';
+import {
+  createAccountOriginRepository,
+  createCooldown,
+  createPreferencesRepository,
+  schema,
+  type Database,
+} from '@globetrot/db';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@globetrot/domain';
 import {
-  DEFAULT_LOCALE,
+  COUNTRY_HEADER,
+  detectLocale,
   isSupportedLocale,
   localeFromCookieHeader,
   type SupportedLocale,
 } from '@globetrot/i18n';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getOAuthState } from 'better-auth/api';
+import { bearer } from 'better-auth/plugins';
 import type { AuthConfig } from './config';
+
+/**
+ * The `origin` a Google sign-up carried through the flow (`additionalData` on `/sign-in/social`, #202), read from
+ * the OAuth state of the callback that creates the account. `undefined` outside an OAuth callback.
+ */
+async function oauthOrigin(): Promise<unknown> {
+  try {
+    const state = (await getOAuthState()) as { origin?: unknown } | null;
+    return state?.origin;
+  } catch {
+    return undefined;
+  }
+}
 
 export const MIN_PASSWORD_LENGTH = PASSWORD_MIN_LENGTH;
 export const MAX_PASSWORD_LENGTH = PASSWORD_MAX_LENGTH;
@@ -40,6 +61,33 @@ export const TRUSTED_PROXY_RANGES = [
   'fe80::/10',
 ];
 
+/**
+ * The language a native app sends with sign-up and email requests (ADR-0038). Browsers send the language
+ * cookie instead; an app cannot, because Better Auth refuses a cookie-carrying POST without a trusted `Origin`.
+ */
+export const LOCALE_HEADER = 'x-globetrot-locale';
+
+/** The request's language: the cookie the web app sends, else the native app's header, else nothing. */
+export function requestLocale(headers: Headers | undefined | null): SupportedLocale | null {
+  if (!headers) return null;
+  const fromCookie = localeFromCookieHeader(headers.get('cookie'));
+  if (fromCookie) return fromCookie;
+  const header = headers.get(LOCALE_HEADER)?.trim();
+  return isSupportedLocale(header) ? header : null;
+}
+
+/**
+ * The language for a request that names none, detected exactly as the web app detects it for its pages
+ * (`detectLocale`: the browser's `Accept-Language`, then the edge's `cf-ipcountry`, then English). So an account made
+ * from pages read in Portuguese, without ever choosing it, starts in Portuguese, and so does its first email.
+ */
+export function detectedLocale(headers: Headers | undefined | null): SupportedLocale {
+  return detectLocale({
+    acceptLanguage: headers?.get('accept-language'),
+    country: headers?.get(COUNTRY_HEADER),
+  });
+}
+
 /** A confirmation or reset email that could not be sent: the type, the error code and whose account. */
 export interface EmailFailure {
   readonly template: EmailTemplate;
@@ -66,7 +114,7 @@ export const errorCode = (error: unknown) => {
 };
 
 /**
- * Better Auth for Globetrot (ADR-0005): e-mail + password, cookie sessions, rate limits stored in
+ * Better Auth for Globetrot (ADR-0005): e-mail + password, cookie sessions (bearer for native apps, ADR-0038), rate limits stored in
  * PostgreSQL, e-mail verification and password reset. Passwords are hashed by Better Auth; nothing here
  * touches them. Never log tokens, passwords or e-mail addresses.
  */
@@ -76,16 +124,18 @@ export function createAuth(
   { email, onEmailFailure }: AuthDependencies,
 ) {
   const preferences = createPreferencesRepository(db);
+  const origins = createAccountOriginRepository(db);
   const cooldown = createCooldown(db);
 
   /**
-   * The language of an email: the stored preference when there is one, otherwise the language cookie sent with
-   * the request (at sign-up the row may not exist yet), otherwise the default. Never `Accept-Language`.
+   * The language of an email: the stored preference when there is one, otherwise (at sign-up the row may not exist
+   * yet) the language cookie sent with the request or the app's `X-Globetrot-Locale` header, otherwise the language
+   * detected from the request as the web app detects it for its pages (`detectedLocale`).
    */
   async function localeFor(userId: string, request: Request | undefined): Promise<SupportedLocale> {
     const stored = await preferences.find(userId);
     if (stored && isSupportedLocale(stored.locale)) return stored.locale;
-    return localeFromCookieHeader(request?.headers.get('cookie')) ?? DEFAULT_LOCALE;
+    return requestLocale(request?.headers) ?? detectedLocale(request?.headers);
   }
 
   /**
@@ -217,18 +267,34 @@ export function createAuth(
     databaseHooks: {
       user: {
         create: {
-          // A new account starts with the language the person was using, read from the language cookie the
-          // web app sends along. Everything else takes the defaults (USD, no country, nationality or time
-          // zone). If this fails the account still exists and `getPreferences` falls back to the same
-          // defaults, so sign-up must not fail because of it.
+          // A new account starts with the language the person was using: the language cookie the web app sends
+          // along (or the native app's `X-Globetrot-Locale` header), else the language detected from the same
+          // request, as the web app detected it for the pages they were reading (`detectedLocale`). Everything
+          // else takes the defaults (USD, no country, nationality or time zone). If this fails the account still
+          // exists and `getPreferences` falls back to the same defaults, so sign-up must not fail because of it.
           after: async (created, context) => {
-            const cookie =
-              context?.headers?.get('cookie') ?? context?.request?.headers.get('cookie');
-            const locale = localeFromCookieHeader(cookie) ?? DEFAULT_LOCALE;
+            const locale =
+              requestLocale(context?.headers) ??
+              requestLocale(context?.request?.headers) ??
+              detectedLocale(context?.headers ?? context?.request?.headers);
             try {
               await preferences.createDefaults(created.id, locale, new Date());
             } catch (error) {
               console.error(`could not record the sign-up language (${errorCode(error)})`);
+            }
+            // Where the first visit came from (#202): the sign-up's optional `origin`, with the same rules as the
+            // interest list's, or, for a Google sign-up, the `origin` the flow carried in its state
+            // (`additionalData`, client-supplied like the body, so it is checked the same way). One that breaks the
+            // rules is dropped, never a reason to refuse the sign-up.
+            const origin = interestOriginSchema.safeParse(
+              (context?.body as { origin?: unknown } | undefined)?.origin ?? (await oauthOrigin()),
+            );
+            if (origin.success) {
+              try {
+                await origins.record(created.id, origin.data, new Date());
+              } catch (error) {
+                console.error(`could not record the sign-up origin (${errorCode(error)})`);
+              }
             }
           },
         },
@@ -267,6 +333,10 @@ export function createAuth(
         }
       }),
     },
+    // Native apps (ADR-0038) send the signed session token as `Authorization: Bearer` instead of the cookie, and
+    // read it from the `set-auth-token` header of the sign-in answer. Only a signed token is accepted: the raw
+    // token alone, or anything else in that header, authenticates nobody. Browsers keep using the cookie.
+    plugins: [bearer({ requireSignature: true })],
     logger: { level: 'warn' },
   });
 }

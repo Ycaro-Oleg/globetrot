@@ -56,6 +56,18 @@ describe('environment parsing', () => {
     expect(loadApiConfig(env).nodeEnv).toBe(expected);
   });
 
+  it.each([
+    [undefined, false],
+    ['', false],
+    ['false', false],
+    ['TRUE', false],
+    ['1', false],
+    ['true', true],
+  ])('opens the interest list only for FEATURE_INTEREST_LIST=true (%s)', (value, open) => {
+    const env = { DATABASE_URL, ...(value === undefined ? {} : { FEATURE_INTEREST_LIST: value }) };
+    expect(loadApiConfig(env).interestList.open).toBe(open);
+  });
+
   it('prefers PORT (set by the platform) over API_PORT (local .env)', () => {
     expect(loadApiConfig({ DATABASE_URL, API_PORT: '4100' }).port).toBe(4100);
     expect(loadApiConfig({ DATABASE_URL, API_PORT: '4100', PORT: '8080' }).port).toBe(8080);
@@ -437,6 +449,26 @@ describe('the internal dashboard', () => {
       loadApiConfig({ DATABASE_URL, ADMIN_EMAILS: ' Owner@Example.com, ,b@example.com ' })
         .adminEmails,
     ).toEqual(['owner@example.com', 'b@example.com']);
+  });
+
+  it('leaves out the admins and METRICS_EXCLUDED_EMAILS from the counts', () => {
+    expect(loadApiConfig({ DATABASE_URL }).internalAccounts).toEqual({
+      addresses: [],
+      domains: [],
+    });
+    expect(
+      loadApiConfig({
+        DATABASE_URL,
+        ADMIN_EMAILS: 'owner@team.dev',
+        METRICS_EXCLUDED_EMAILS: ' QA@Mail.dev, *@Agency.dev ',
+      }).internalAccounts,
+    ).toEqual({ addresses: ['owner@team.dev', 'qa@mail.dev'], domains: ['agency.dev'] });
+  });
+
+  it('refuses an excluded entry that is neither an address nor *@domain, without quoting it', () => {
+    expect(() =>
+      loadApiConfig({ DATABASE_URL, METRICS_EXCLUDED_EMAILS: 'qa@mail.dev, agency.dev' }),
+    ).toThrow(/^METRICS_EXCLUDED_EMAILS must be comma-separated exact addresses or \*@domain$/);
   });
 });
 

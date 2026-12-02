@@ -19,11 +19,12 @@ import { SUPPORTED_LOCALES } from '@globetrot/i18n';
 import { z } from 'zod';
 import { assertTripRoom } from '../billing/rules';
 import { canonicalJson } from '../canonical-json';
+import { recordNewStamps } from '../checklists/stamps';
 import { IdempotencyKeyReusedError, NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type { Ports } from '../ports';
 import { idempotencyKeySchema } from '../trips/operations';
-import { createTripFields, toTripView, tripSchema } from '../trips/schemas';
+import { createTripFields, toTripView, tripCreatedSchema } from '../trips/schemas';
 
 const DESTINATION_IDS = SUGGESTED_DESTINATIONS.map((destination) => destination.id) as [
   string,
@@ -81,7 +82,7 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
     input: createTripFromSuggestionFields.extend({
       idempotencyKey: idempotencyKeySchema.optional(),
     }),
-    output: tripSchema,
+    output: tripCreatedSchema,
     async handler(actor, input) {
       const plan = suggestPlan(input);
       const destination = SUGGESTED_DESTINATIONS.find((place) => place.id === input.destination);
@@ -118,7 +119,9 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
             createdAt: now,
           });
           if (start.state === 'mismatch') throw new IdempotencyKeyReusedError();
-          if (start.state === 'replay') return tripSchema.parse(start.response);
+          if (start.state === 'replay') {
+            return { ...tripCreatedSchema.parse(start.response), stampsEarned: [] };
+          }
         }
         await assertTripRoom(tx, actor, now);
         const trip = await tx.trips.insert({
@@ -178,6 +181,8 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
         if (monthlyMinor !== undefined) {
           await tx.savings.upsert(trip.id, { monthlyMinor }, now);
         }
+        // The plan's stops and estimate earn the first stamps the day the trip is made.
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
         await tx.audit.record({
           id: deps.ids.newId(),
           occurredAt: now,
@@ -188,7 +193,7 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
           // Which public plan was used is not personal; the amounts stay out.
           metadata: { fromSuggestion: destination.id, days: plan.days },
         });
-        const view = toTripView(trip);
+        const view = { ...toTripView(trip), stampsEarned: newlyEarned };
         if (key !== undefined) await tx.idempotency.complete(actor.userId, key, view);
         return view;
       });

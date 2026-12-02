@@ -1,8 +1,16 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { fromDecimal } from '../money';
 import { toLocalDate } from '../time';
 import { JAPAN_TODAY, japanDemo, japanReady } from './__fixtures__/japan-demo';
-import { MILESTONES, milestones, recordStamps, type MilestoneState } from './milestones';
+import {
+  MILESTONES,
+  earnedStamps,
+  milestones,
+  recordStamps,
+  stopsWithoutBed,
+  type MilestoneState,
+} from './milestones';
 import type { TripPlan } from './types';
 
 const earned = (m: MilestoneState) => MILESTONES.filter((k) => m[k]);
@@ -80,6 +88,82 @@ describe('milestones', () => {
     expect(milestones(onlyDayTrip, JAPAN_TODAY).stays).toBe(false);
   });
 
+  describe('stays: every stop with nights has a bed (a stay cost on it or a stay spot)', () => {
+    // The demo's Osaka (2 nights) is the only stop without a stay cost.
+    const osaka = (patch: Partial<TripPlan['stops'][number]>): TripPlan => ({
+      ...japanDemo(),
+      stops: japanDemo().stops.map((stop) => (stop.id === 'osaka' ? { ...stop, ...patch } : stop)),
+    });
+    const withCost = (stopId: string | null, category: 'stay' | 'food' = 'stay'): TripPlan => ({
+      ...japanDemo(),
+      expenses: [
+        ...japanDemo().expenses,
+        { id: 'x', category, stopId, status: 'estimate', amount: fromDecimal('100', 'BRL') },
+      ],
+    });
+
+    it('is missing while one stop has neither', () => {
+      expect(milestones(japanDemo(), JAPAN_TODAY).stays).toBe(false);
+      expect(stopsWithoutBed(japanDemo()).map((stop) => stop.id)).toEqual(['osaka']);
+    });
+
+    it('counts a spot of kind stay as the bed', () => {
+      expect(milestones(osaka({ staySpot: true }), JAPAN_TODAY).stays).toBe(true);
+      expect(stopsWithoutBed(osaka({ staySpot: true }))).toEqual([]);
+    });
+
+    it('counts a stay cost on that stop, never one on another stop, on the whole trip or of another kind', () => {
+      expect(milestones(withCost('osaka'), JAPAN_TODAY).stays).toBe(true);
+      expect(milestones(withCost(null), JAPAN_TODAY).stays).toBe(false);
+      expect(milestones(withCost('tokyo'), JAPAN_TODAY).stays).toBe(false);
+      expect(milestones(withCost('osaka', 'food'), JAPAN_TODAY).stays).toBe(false);
+    });
+
+    it('ignores draft stops', () => {
+      expect(milestones(osaka({ state: 'draft' }), JAPAN_TODAY).stays).toBe(true);
+    });
+
+    it('holds exactly when some stop has nights and each such stop has a bed (property)', () => {
+      const stop = fc.record({
+        nights: fc.integer({ min: 0, max: 4 }),
+        staySpot: fc.boolean(),
+        stayCost: fc.constantFrom('none', 'here', 'elsewhere', 'trip'),
+      });
+      fc.assert(
+        fc.property(fc.array(stop, { maxLength: 6 }), (route) => {
+          const trip: TripPlan = {
+            ...japanDemo(),
+            stops: route.map((s, i) => ({
+              id: `s${i}`,
+              nights: s.nights,
+              state: 'planned' as const,
+              places: [],
+              staySpot: s.staySpot,
+            })),
+            expenses: route.flatMap((s, i) =>
+              s.stayCost === 'none'
+                ? []
+                : [
+                    {
+                      id: `e${i}`,
+                      category: 'stay' as const,
+                      stopId:
+                        s.stayCost === 'here' ? `s${i}` : s.stayCost === 'trip' ? null : 'gone',
+                      status: 'estimate' as const,
+                      amount: fromDecimal('10', 'BRL'),
+                    },
+                  ],
+            ),
+          };
+          const withNights = route.filter((s) => s.nights > 0);
+          const allHaveBeds = withNights.every((s) => s.staySpot || s.stayCost === 'here');
+          expect(stopsWithoutBed(trip).length === 0).toBe(allHaveBeds);
+          expect(milestones(trip, JAPAN_TODAY).stays).toBe(withNights.length > 0 && allHaveBeds);
+        }),
+      );
+    });
+  });
+
   it('needs non-empty checklists for docs and check', () => {
     const m = milestones({ ...japanReady(), checklist: [] }, JAPAN_TODAY);
     expect([m.docs, m.check, m.ready]).toEqual([false, false, false]);
@@ -106,5 +190,25 @@ describe('recordStamps', () => {
     // Tokyo-only trip: route drops to false, but docs, stays, itinerary and checklist are newly complete.
     expect(second.newlyEarned).toEqual(['docs', 'stays', 'itin', 'check']);
     expect(second.stamps.docs).toBe(day2);
+  });
+});
+
+describe('earnedStamps', () => {
+  const day1 = toLocalDate('2026-11-07');
+
+  it('keeps a recorded stamp earned when its condition no longer holds', () => {
+    const { stamps } = recordStamps(milestones(japanDemo(), day1), {}, day1);
+    // Every stop and cost removed: the trip meets none of its milestones any more.
+    const now = milestones({ ...japanDemo(), stops: [], expenses: [] }, day1);
+    expect(earned(now)).toEqual([]);
+    expect(earned(earnedStamps(now, stamps))).toEqual(['dest', 'route', 'budget', 'saved']);
+  });
+
+  it('counts what the trip meets now, even before it is recorded', () => {
+    expect(earned(earnedStamps(milestones(japanReady(), day1), {}))).toEqual([...MILESTONES]);
+    expect(earned(earnedStamps(milestones({ ...japanDemo(), stops: [] }, day1), {}))).toEqual([
+      'budget',
+      'saved',
+    ]);
   });
 });

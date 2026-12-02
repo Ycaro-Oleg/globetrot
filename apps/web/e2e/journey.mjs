@@ -4,9 +4,11 @@
 //
 //   desktop (1440x900) and phone (390x844)  x  English and Portuguese
 //
-// sign up -> confirm through the Mailpit API -> log in -> change currency and language in the settings -> create a
-// trip -> reload and see it persisted -> switch language back without losing the trip -> theme on the first paint
-// with JavaScript off. Axe checks every page visited, and a keyboard-only pass signs in and creates a trip.
+// sign up in the language detected from the browser -> confirm through the Mailpit API -> log in -> change currency
+// and language in the settings -> create a trip -> reload and see it persisted -> switch language back without
+// losing the trip -> theme on the first paint with JavaScript off. Axe checks every page visited, and a
+// keyboard-only pass signs in and creates a trip.
+// Then `workspace.mjs` runs the non-map path, the trip workspace and the budget on fresh accounts (#197).
 //
 // Needs: PostgreSQL migrated and Mailpit up (`pnpm services:up`, `pnpm --filter @globetrot/db migrate`) and the
 // built apps (`pnpm turbo run build --filter=@globetrot/web --filter=@globetrot/api`). Then:
@@ -23,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import en from '../../../packages/i18n/messages/en.json' with { type: 'json' };
 import ptBR from '../../../packages/i18n/messages/pt-BR.json' with { type: 'json' };
+import { workspaceJourney } from './workspace.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const webRoot = resolve(here, '..');
@@ -132,11 +135,22 @@ async function journey(browser, { width, height, locale }) {
   const tag = `${width}px/${locale}`;
   const copy = CATALOGS[locale];
   const email = `e2e-${RUN}-${width}-${locale.toLowerCase()}@example.com`;
+  // No language cookie: like a first visit, the pages follow the browser's language (`locale` sets its
+  // Accept-Language), and the account made from them must get that language too.
   const context = await browser.newContext({ viewport: { width, height }, locale });
-  await context.addCookies([{ name: 'globetrot_locale', value: locale, url: WEB }]);
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+  // A change that earns readiness stamps (the first stops on the board, say) celebrates them over the screen, one
+  // after another, as a person would see them; like a person, the journey continues past each one.
+  const stampCelebration = page.getByRole('dialog', {
+    name: copy.listsPage.celebrationTitle,
+    exact: true,
+  });
+  await page.addLocatorHandler(stampCelebration, async (dialog) => {
+    const next = dialog.getByRole('button', { name: copy.listsPage.continue });
+    for (let shown = 0; shown < 9 && (await dialog.isVisible()); shown++) await next.click();
+  });
 
   /** Opens a page and waits until it has hydrated (a click before that would submit a form natively). */
   async function go(path) {
@@ -178,8 +192,16 @@ async function journey(browser, { width, height, locale }) {
   };
 
   try {
-    // ---- sign up and confirm the email
+    // ---- sign up and confirm the email, in the language detected from the browser (nothing chosen, nothing stored)
     await go('/signup');
+    expect(
+      (await page.locator('html').getAttribute('lang')) === locale,
+      `the sign-up page does not follow a ${locale} browser`,
+    );
+    expect(
+      !(await context.cookies(WEB)).some((cookie) => cookie.name === 'globetrot_locale'),
+      'the detected language was stored as a choice',
+    );
     await axe('sign-up');
     await page.getByLabel(copy.auth.firstName, { exact: true }).fill('Ana');
     await page.getByLabel(copy.auth.email, { exact: true }).fill(email);
@@ -192,7 +214,7 @@ async function journey(browser, { width, height, locale }) {
     await page.goto(await mailLink(email));
     await page.waitForLoadState('networkidle');
 
-    // ---- the account was made in this language
+    // ---- the account was made in this language (the API detected it from the same browser at sign-up)
     await go('/settings');
     await axe('settings');
     expect(
@@ -327,6 +349,26 @@ async function journey(browser, { width, height, locale }) {
       'the to-do on the stop is not saved',
     );
     await page.keyboard.press('Escape');
+    // ---- a connection between two stops (ADR-0041): a link from the first stop to the last, saved with the
+    // route, still there after a reload and listed in words under the stops
+    const linkCopy = board.connections;
+    const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+    await page.getByRole('button', { name: linkCopy.add, exact: true }).click();
+    await page.getByLabel(linkCopy.to, { exact: true }).selectOption({ label: board.places.osaka });
+    await page.getByRole('radio', { name: linkCopy.kinds.custom, exact: true }).check();
+    await page.getByLabel(linkCopy.label, { exact: true }).fill('Fly home');
+    await axe('board (drawing a connection)');
+    await page.getByRole('button', { name: linkCopy.save, exact: true }).click();
+    await page.getByText(board.saved, { exact: true }).waitFor({ timeout: 15_000 });
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    const link = { kind: linkCopy.kinds.custom, from: board.places.tokyo, to: board.places.osaka };
+    expect(
+      (await page
+        .getByRole('button', { name: fill(linkCopy.openAria, link), exact: true })
+        .count()) === 1,
+      'the connection drawn on the board is not saved',
+    );
     const daysCopy = CATALOGS[locale].daysPage;
     // The days live in the trip's document now (the trip workspace), with a sidebar link into each one.
     const workspaceCopy = CATALOGS[locale].workspace;
@@ -594,6 +636,8 @@ async function journey(browser, { width, height, locale }) {
       (await page.getByText(CATALOGS[locale].plans.voyager.name, { exact: true }).count()) >= 1,
       'the plan page offers Voyager',
     );
+    // From here the journey looks at the lists' celebration itself, so it no longer steps past it.
+    await page.removeLocatorHandler(stampCelebration);
     await go('/app/lists');
     await axe('lists (empty)');
     await page.getByRole('button', { name: listsCopy.startButton, exact: true }).click();
@@ -707,7 +751,9 @@ async function journey(browser, { width, height, locale }) {
     const refuse = (route) =>
       route.request().method() === 'POST' ? route.abort() : route.continue();
     await page.route('**/settings', refuse);
-    await radio(s.theme, s.themeDay).check({ force: true });
+    // A click, not `check()`: the control shows Day, then goes back to Red-eye as soon as the refused save
+    // answers. When that comes back first, `check()` reads "not checked" and fails although the page did right.
+    await radio(s.theme, s.themeDay).click({ force: true });
     await page
       .getByRole('status')
       .filter({ hasText: s.themeSaveFailed })
@@ -805,7 +851,12 @@ try {
   for (const locale of ['en', 'pt-BR']) {
     runs.push({ width: 1440, height: 900, locale }, { width: 390, height: 844, locale });
   }
-  await Promise.all(runs.map((run) => journey(browser, run)));
+  // E2E_ONLY=workspace skips the first journey (a faster local loop on the journeys below).
+  if (process.env.E2E_ONLY !== 'workspace')
+    await Promise.all(runs.map((run) => journey(browser, run)));
+  // Then the trip workspace, the budget and the non-map path (#197), on fresh accounts at the same sizes.
+  const shared = { WEB, CATALOGS, PASSWORD, RUN, mailLink, note };
+  await Promise.all(runs.map((run) => workspaceJourney(browser, run, shared)));
 } finally {
   await browser.close();
   for (const child of children) child.kill();
@@ -818,6 +869,6 @@ if (failures.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    'Journey OK: sign up, confirm, log in, settings, trip, persisted, language switch, theme first paint, keyboard (desktop and phone, en and pt-BR), axe clean.',
+    'Journey OK: sign up, confirm, log in, settings, trip, persisted, language switch, theme first paint, keyboard; then the non-map path, the trip workspace and the budget (desktop and phone, en and pt-BR), axe clean.',
   );
 }

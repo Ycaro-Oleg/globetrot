@@ -85,6 +85,102 @@ describe('payment events', () => {
     ]);
   });
 
+  describe('refunds and disputes (#195)', () => {
+    async function withPass() {
+      const ctx = setup();
+      const actor = { kind: 'user' as const, userId: ana.id };
+      const trip = await ctx.app.createTrip.execute(actor, { title: 'Lisbon', startDate: null });
+      await ctx.events.apply({
+        kind: 'trip-pass',
+        userId: ana.id,
+        tripId: trip.id,
+        paymentId: 'pi_pass',
+      });
+      return { ...ctx, actor, trip };
+    }
+    const refund = (
+      patch: Partial<{ paymentId: string; full: boolean; eventId: string }> = {},
+    ) => ({
+      kind: 'refund' as const,
+      paymentId: 'pi_pass',
+      full: true,
+      eventId: 'evt_1',
+      ...patch,
+    });
+
+    it('a full refund revokes the trip pass and its unspent credits, once', async () => {
+      const { events, state, app, actor } = await withPass();
+      expect(await events.apply(refund())).toBe('applied');
+      expect(await events.apply(refund())).toBe('duplicate');
+      // Another event for the same refund changes nothing more either.
+      expect(await events.apply(refund({ eventId: 'evt_2' }))).toBe('recorded');
+      const billing = await app.getBilling.execute(actor, {});
+      expect(billing.passes).toEqual([]);
+      expect(state.credits).toEqual([
+        { userId: ana.id, delta: 50, reason: 'grant', ref: 'trip-pass:pi_pass' },
+        { userId: ana.id, delta: -50, reason: 'refund', ref: 'refund:pi_pass' },
+      ]);
+      expect(state.audit.filter((e) => e.action === 'billing.refund')).toEqual([
+        expect.objectContaining({ metadata: { item: 'trip-pass', creditsRemoved: 50 } }),
+      ]);
+      expect(state.paymentIssues.map((issue) => issue.kind)).toEqual(['refund', 'refund']);
+    });
+
+    it('a repeated checkout after the refund does not grant the pass again', async () => {
+      const { events, state, trip } = await withPass();
+      await events.apply(refund());
+      const pass = { kind: 'trip-pass' as const, userId: ana.id, tripId: trip.id };
+      expect(await events.apply({ ...pass, paymentId: 'pi_pass' })).toBe('duplicate');
+      expect(state.passes.filter((p) => !p.revokedAt)).toHaveLength(0);
+    });
+
+    it('removes only the credits still unspent, never below zero', async () => {
+      const { events, state } = setup();
+      await events.apply({ kind: 'top-up', userId: ana.id, paymentId: 'pi_top' });
+      // 170 of the 200 were spent on Pip.
+      state.credits.push({ userId: ana.id, delta: -170, reason: 'pip', ref: null });
+      expect(await events.apply(refund({ paymentId: 'pi_top' }))).toBe('applied');
+      const balance = state.credits.reduce((sum, line) => sum + line.delta, 0);
+      expect(balance).toBe(0);
+      expect(state.credits.at(-1)).toEqual({
+        userId: ana.id,
+        delta: -30,
+        reason: 'refund',
+        ref: 'refund:pi_top',
+      });
+    });
+
+    it('a top-up whose credits were all spent is recorded, and nothing goes below zero', async () => {
+      const { events, state } = setup();
+      await events.apply({ kind: 'top-up', userId: ana.id, paymentId: 'pi_top' });
+      state.credits.push({ userId: ana.id, delta: -200, reason: 'pip', ref: null });
+      expect(await events.apply(refund({ paymentId: 'pi_top' }))).toBe('recorded');
+      expect(state.credits.filter((line) => line.reason === 'refund')).toEqual([]);
+    });
+
+    it('a partial refund and a dispute change no entitlement and are recorded once', async () => {
+      const { events, state, app, actor } = await withPass();
+      expect(await events.apply(refund({ full: false }))).toBe('recorded');
+      const dispute = { kind: 'dispute' as const, paymentId: 'pi_pass', eventId: 'evt_d' };
+      expect(await events.apply(dispute)).toBe('recorded');
+      expect(await events.apply(dispute)).toBe('duplicate');
+      expect((await app.getBilling.execute(actor, {})).passes).toHaveLength(1);
+      expect(state.credits.filter((line) => line.reason === 'refund')).toEqual([]);
+      expect(state.paymentIssues).toEqual([
+        { kind: 'partial-refund', paymentRef: 'pi_pass', providerEventId: 'evt_1' },
+        { kind: 'dispute', paymentRef: 'pi_pass', providerEventId: 'evt_d' },
+      ]);
+      expect(state.audit.filter((e) => e.action === 'billing.refund')).toEqual([]);
+    });
+
+    it('a refund of a payment we granted nothing for is only recorded', async () => {
+      const { events, state } = setup();
+      expect(await events.apply(refund({ paymentId: 'pi_invoice' }))).toBe('recorded');
+      expect(state.paymentIssues).toHaveLength(1);
+      expect(state.credits).toEqual([]);
+    });
+  });
+
   it('ignores events for accounts it does not know', async () => {
     const { events, state } = setup();
     expect(await events.apply({ kind: 'subscription', userId: null, record })).toBe(
@@ -94,5 +190,69 @@ describe('payment events', () => {
       'unknown-account',
     );
     expect(state.credits).toHaveLength(0);
+  });
+});
+
+describe('store purchases (ADR-0042)', () => {
+  const storeRecord = {
+    ...record,
+    interval: 'year' as const,
+    providerCustomerId: null,
+    providerSubscriptionId: 'rc:u-ana',
+    provider: 'play_store' as const,
+  };
+
+  it('records a store plan and says who charges it', async () => {
+    const { events, app } = setup();
+    expect(await events.apply({ kind: 'subscription', userId: ana.id, record: storeRecord })).toBe(
+      'applied',
+    );
+    const billing = await app.getBilling.execute({ kind: 'user', userId: ana.id }, {});
+    expect(billing).toMatchObject({ access: 'explorer', provider: 'play_store' });
+  });
+
+  it('never replaces a Stripe plan that still runs', async () => {
+    const { events, state } = setup();
+    await events.apply({ kind: 'subscription', userId: ana.id, record });
+    expect(await events.apply({ kind: 'subscription', userId: ana.id, record: storeRecord })).toBe(
+      'duplicate',
+    );
+    expect(state.subscriptions.get(ana.id)?.providerSubscriptionId).toBe('sub_1');
+  });
+
+  it('turns a store trip pass into a pass credit with its Pip credits, once', async () => {
+    const { events, app } = setup();
+    expect(await events.apply({ kind: 'pass-credit', userId: ana.id, paymentId: 'rc:gpa.9' })).toBe(
+      'applied',
+    );
+    expect(await events.apply({ kind: 'pass-credit', userId: ana.id, paymentId: 'rc:gpa.9' })).toBe(
+      'duplicate',
+    );
+    const billing = await app.getBilling.execute({ kind: 'user', userId: ana.id }, {});
+    expect(billing.passCredits).toBe(1);
+    expect(billing.credits.topUpLeft).toBe(50);
+  });
+
+  it('syncs what the store says for the caller only, and is off without a store', async () => {
+    const fake = createFakePorts({ users: [ana, bruno] });
+    const off = createApplication(fake.ports);
+    await expect(
+      off.syncStorePurchases.execute({ kind: 'user', userId: ana.id }, {}),
+    ).rejects.toThrow();
+    const app = createApplication({
+      ...fake.ports,
+      store: {
+        eventsFor: async (userId) => [
+          { kind: 'top-up', userId, pack: 'small', paymentId: 'rc:1' },
+          { kind: 'top-up', userId: bruno.id, pack: 'large', paymentId: 'rc:2' },
+        ],
+      },
+    });
+    expect(await app.syncStorePurchases.execute({ kind: 'user', userId: ana.id }, {})).toEqual({
+      applied: 1,
+    });
+    expect(await app.syncStorePurchases.execute({ kind: 'user', userId: ana.id }, {})).toEqual({
+      applied: 0,
+    });
   });
 });

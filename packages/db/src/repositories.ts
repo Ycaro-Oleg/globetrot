@@ -6,11 +6,25 @@ import type {
   TripVisibility,
   UnitSystem,
 } from '@globetrot/domain';
-import { and, asc, count, desc, eq, gte, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  ne,
+  notInArray,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { createAccountRepository, type AccountRepository } from './account-repository';
 import { createAssistantRepository, type AssistantRepository } from './assistant-repository';
 import { createBillingRepository, type BillingRepository } from './billing-repository';
 import { createShareRepository, type ShareRepository } from './share-repository';
+import { createConnectionRepository, type ConnectionRepository } from './connection-repository';
 import { createMemberRepository, type MemberRepository } from './member-repository';
 import { createCommunityRepository, type CommunityRepository } from './community-repository';
 import type { Database } from './client';
@@ -184,6 +198,7 @@ export interface PreferencesRow {
   readonly homePoint: { readonly latitude: number; readonly longitude: number } | null;
   readonly pipOptIn: boolean;
   readonly weeklyReminder: boolean;
+  readonly tripNotifications: boolean;
   readonly pipLook: { hat: string; outfit: string; bag: string; bagColor: string };
   readonly pipName: string | null;
 }
@@ -204,6 +219,7 @@ const asPreferencesRow = (row: typeof userPreference.$inferSelect): PreferencesR
       : { latitude: row.homeLatitude, longitude: row.homeLongitude },
   pipOptIn: row.pipOptIn,
   weeklyReminder: row.weeklyReminder,
+  tripNotifications: row.tripNotifications,
   pipLook: { hat: row.pipHat, outfit: row.pipOutfit, bag: row.pipBag, bagColor: row.pipBagColor },
   pipName: row.pipName,
 });
@@ -240,6 +256,7 @@ export function createPreferencesRepository(executor: Executor) {
           { readonly latitude: number; readonly longitude: number } | null | undefined;
         readonly pipOptIn?: boolean | undefined;
         readonly weeklyReminder?: boolean | undefined;
+        readonly tripNotifications?: boolean | undefined;
         readonly pipLook?:
           { hat: string; outfit: string; bag: string; bagColor: string } | undefined;
         readonly pipName?: string | null | undefined;
@@ -264,6 +281,9 @@ export function createPreferencesRepository(executor: Executor) {
             }),
         ...(patch.pipOptIn === undefined ? {} : { pipOptIn: patch.pipOptIn }),
         ...(patch.weeklyReminder === undefined ? {} : { weeklyReminder: patch.weeklyReminder }),
+        ...(patch.tripNotifications === undefined
+          ? {}
+          : { tripNotifications: patch.tripNotifications }),
         ...(patch.pipLook === undefined
           ? {}
           : {
@@ -466,6 +486,19 @@ export function createDestinationRepository(executor: Executor) {
       now: Date,
     ): Promise<DestinationRow[]> {
       await executor.delete(destination).where(eq(destination.tripId, tripId));
+      // A cost on a stop that left the route becomes a cost of the whole trip (the column is not a foreign key,
+      // since the route's rows are replaced on every save).
+      const kept = items.map((item) => item.id);
+      await executor
+        .update(expense)
+        .set({ destinationId: null })
+        .where(
+          and(
+            eq(expense.tripId, tripId),
+            isNotNull(expense.destinationId),
+            kept.length > 0 ? notInArray(expense.destinationId, kept) : undefined,
+          ),
+        );
       if (items.length === 0) return [];
       const rows = await executor
         .insert(destination)
@@ -538,10 +571,13 @@ export interface ExpenseRow {
   readonly updatedAt: Date;
   /** Who paid it on a trip planned together; null when nobody said. */
   readonly paidBy: string | null;
+  /** The stop it belongs to, or null for the whole trip. */
+  readonly destinationId: string | null;
 }
 
-export type NewExpenseRow = Omit<ExpenseRow, 'updatedAt' | 'paidBy'> & {
+export type NewExpenseRow = Omit<ExpenseRow, 'updatedAt' | 'paidBy' | 'destinationId'> & {
   readonly paidBy?: string | null;
+  readonly destinationId?: string | null;
 };
 
 export type ExpensePatchRow = Partial<
@@ -939,6 +975,7 @@ export interface Transaction {
   readonly trips: TripRepository;
   readonly members: MemberRepository;
   readonly destinations: DestinationRepository;
+  readonly connections: ConnectionRepository;
   readonly expenses: ExpenseRepository;
   readonly checklist: ChecklistRepository;
   readonly dayPlaces: DayPlaceRepository;
@@ -964,6 +1001,7 @@ export function createUnitOfWork(db: Database) {
           trips: createTripRepository(tx),
           members: createMemberRepository(tx),
           destinations: createDestinationRepository(tx),
+          connections: createConnectionRepository(tx),
           expenses: createExpenseRepository(tx),
           checklist: createChecklistRepository(tx),
           dayPlaces: createDayPlaceRepository(tx),

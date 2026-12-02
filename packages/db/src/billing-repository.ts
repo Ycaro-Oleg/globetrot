@@ -4,6 +4,7 @@ import type { Database } from './client';
 import {
   creditLedger,
   passCredit,
+  paymentIssue,
   referral,
   referralCode,
   subscription,
@@ -30,7 +31,7 @@ export function createBillingRepository(executor: Executor) {
       const passes = await executor
         .select({ tripId: tripPass.tripId, validUntil: tripPass.validUntil })
         .from(tripPass)
-        .where(eq(tripPass.userId, userId));
+        .where(and(eq(tripPass.userId, userId), isNull(tripPass.revokedAt)));
       const [ledger] = await executor
         .select({ balance: sql<string>`coalesce(sum(${creditLedger.delta}), 0)` })
         .from(creditLedger)
@@ -56,6 +57,7 @@ export function createBillingRepository(executor: Executor) {
               .where(and(eq(passCredit.userId, userId), isNull(passCredit.usedAt)))
           )[0]?.n ?? 0,
         ),
+        provider: plan ? (plan.provider as 'stripe' | 'app_store' | 'play_store') : null,
       };
     },
     async findProviderCustomer(userId: string) {
@@ -74,6 +76,8 @@ export function createBillingRepository(executor: Executor) {
           and(
             eq(subscription.userId, userId),
             inArray(subscription.status, ['active', 'past_due']),
+            // Only Stripe's can be canceled from here; a store subscription is canceled in the store (ADR-0041).
+            eq(subscription.provider, 'stripe'),
           ),
         );
       return row?.id ?? null;
@@ -89,7 +93,7 @@ export function createBillingRepository(executor: Executor) {
       readonly id: string;
       readonly userId: string;
       readonly delta: number;
-      readonly reason: 'top-up' | 'pip' | 'grant';
+      readonly reason: 'top-up' | 'pip' | 'grant' | 'refund';
       readonly ref: string | null;
       readonly createdAt: Date;
     }) {
@@ -183,6 +187,35 @@ export function createBillingRepository(executor: Executor) {
         .returning({ id: tripPass.id });
       return inserted.length > 0;
     },
+    async revokeTripPass(providerRef: string, at: Date) {
+      const [row] = await executor
+        .update(tripPass)
+        .set({ revokedAt: at })
+        .where(and(eq(tripPass.providerRef, providerRef), isNull(tripPass.revokedAt)))
+        .returning({ userId: tripPass.userId, tripId: tripPass.tripId });
+      return row ?? null;
+    },
+    async findCreditLine(ref: string) {
+      const [row] = await executor
+        .select({ userId: creditLedger.userId, delta: creditLedger.delta })
+        .from(creditLedger)
+        .where(eq(creditLedger.ref, ref));
+      return row ?? null;
+    },
+    async recordPaymentIssue(row: {
+      readonly id: string;
+      readonly kind: 'refund' | 'partial-refund' | 'dispute';
+      readonly paymentRef: string;
+      readonly providerEventId: string;
+      readonly createdAt: Date;
+    }) {
+      const inserted = await executor
+        .insert(paymentIssue)
+        .values(row)
+        .onConflictDoNothing({ target: paymentIssue.providerEventId })
+        .returning({ id: paymentIssue.id });
+      return inserted.length > 0;
+    },
     async saveSubscription(
       userId: string,
       record: {
@@ -193,13 +226,23 @@ export function createBillingRepository(executor: Executor) {
         readonly currentPeriodEnd: Date;
         readonly providerCustomerId: string | null;
         readonly providerSubscriptionId: string | null;
+        readonly provider?: 'stripe' | 'app_store' | 'play_store';
       },
       updatedAt: Date,
     ) {
+      const row = { ...record, provider: record.provider ?? 'stripe' };
       await executor
         .insert(subscription)
-        .values({ userId, ...record, updatedAt })
-        .onConflictDoUpdate({ target: subscription.userId, set: { ...record, updatedAt } });
+        .values({ userId, ...row, updatedAt })
+        .onConflictDoUpdate({ target: subscription.userId, set: { ...row, updatedAt } });
+    },
+    async grantPassCredit(row: { id: string; userId: string; ref: string; createdAt: Date }) {
+      const rows = await executor
+        .insert(passCredit)
+        .values({ ...row, reason: 'purchase' })
+        .onConflictDoNothing()
+        .returning({ id: passCredit.id });
+      return rows.length > 0;
     },
   };
 }

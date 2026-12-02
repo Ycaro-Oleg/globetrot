@@ -15,6 +15,8 @@ import {
   MOTION_CHOICES,
   THEME_CHOICES,
   UNIT_SYSTEMS,
+  HOME_CITY_MAX_LENGTH,
+  PIP_NAME_MAX_LENGTH,
 } from '@globetrot/domain';
 import { DEFAULT_LOCALE, isSupportedLocale, SUPPORTED_LOCALES } from '@globetrot/i18n';
 import { z } from 'zod';
@@ -77,6 +79,7 @@ export const preferencesSchema = z.object({
   pipOptIn: z.boolean(),
   /** A short email on Sundays when the week's saving is not checked in yet (ADR-0026). */
   weeklyReminder: z.boolean(),
+  tripNotifications: z.boolean(),
   pipLook: pipLookSchema,
   pipName: z.string().nullable(),
 });
@@ -95,7 +98,7 @@ export const updatePreferencesFields = z.object({
   units: unitsSchema.optional(),
   theme: themeSchema.optional(),
   motion: motionSchema.optional(),
-  homeCity: z.string().trim().min(1).max(120).nullable().optional().meta({
+  homeCity: z.string().trim().min(1).max(HOME_CITY_MAX_LENGTH).nullable().optional().meta({
     description: 'The city the person usually leaves from; null clears it.',
     example: 'São Paulo',
   }),
@@ -116,10 +119,14 @@ export const updatePreferencesFields = z.object({
     .boolean()
     .optional()
     .meta({ description: 'Whether to get the weekly saving reminder email (on by default).' }),
+  tripNotifications: z.boolean().optional().meta({
+    description:
+      'Whether the phone app may notify about the trips: the countdown and someone joining (on by default).',
+  }),
   pipLook: pipLookSchema
     .optional()
     .meta({ description: 'The person’s Pip: hat, outfit, bag and bag colour.' }),
-  pipName: z.string().trim().min(1).max(16).nullable().optional().meta({
+  pipName: z.string().trim().min(1).max(PIP_NAME_MAX_LENGTH).nullable().optional().meta({
     description: 'Pip’s name, 1 to 16 characters; null brings back “Pip”.',
     example: 'Pipoca',
   }),
@@ -147,6 +154,7 @@ export const DEFAULT_PREFERENCES: PreferencesView = {
   homePoint: null,
   pipOptIn: false,
   weeklyReminder: true,
+  tripNotifications: true,
   pipLook: { ...DEFAULT_PIP_LOOK },
   pipName: null,
 };
@@ -164,6 +172,7 @@ export const toPreferencesView = (record: PreferencesRecord): PreferencesView =>
   homePoint: record.homePoint,
   pipOptIn: record.pipOptIn,
   weeklyReminder: record.weeklyReminder,
+  tripNotifications: record.tripNotifications,
   pipLook: toPipLook(record.pipLook),
   pipName: record.pipName,
 });

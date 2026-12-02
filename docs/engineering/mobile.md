@@ -1,0 +1,126 @@
+# Mobile app (Android and iOS)
+
+`apps/mobile` (`@globetrot/mobile`) is the Expo app ([ADR-0002](../architecture/adr/0002-monorepo-and-stack.md)). It reuses `@globetrot/domain`, `@globetrot/i18n` (namespace `mobile`), `@globetrot/tokens` and `@globetrot/api-client`. It calls the public web origin like the browser does, with a bearer session token ([ADR-0039](../architecture/adr/0039-native-clients-bearer-sessions.md)). The milestone is "Native apps (Expo)" (#235 to #240).
+
+## Stack
+
+| Piece | Choice |
+|---|---|
+| Framework | Expo SDK 58, React Native 0.88 (New Architecture), Expo Router (`src/app/`) |
+| Data | TanStack Query over `@globetrot/api-client`, token added by `src/lib/api.ts` |
+| Session | Bearer token in `expo-secure-store` (`src/lib/session.tsx`); a `401` signs the app out |
+| Language | `use-intl` with the shared catalogs; Hermes gets `Intl.PluralRules` / `Intl.Locale` polyfills when missing (`src/lib/intl-polyfills.ts`) |
+| Look | Tokens `day` and `red-eye` (`src/lib/theme.tsx`); fonts from `@expo-google-fonts/*`; motion with Reanimated 4 (press scale 0.97, layout entrances), always with a reduced-motion path |
+| Notifications | `expo-notifications`; the token goes to `PUT /v1/me/push-tokens` after the person allows them |
+| Builds | EAS Build (cloud: no Mac and no Android Studio needed), EAS Submit, EAS Update |
+
+## Screens (phase 2, #236)
+
+First run: `welcome` → `onboarding` (questions with emoji cards, feature screens built from real UI: the map with an airmail route, the savings answer from `suggestPlan`, planning together, Pip or stamps) → `offer` (Explorer highlighted, yearly chosen, 7-day trial; Voyager one tap away; "Continue with the free plan") → `sign-up` → `verify` (signs in by itself when the person comes back from the email, the password kept in memory only) → `notifications` (explains, then the system prompt) → the tabs. The answers become the first trip (`POST /v1/trips/from-suggestion`, idempotent) and stay on the phone otherwise.
+
+Tabs follow the web's phone navigation: Trip, Discover, Profile. Also `trips`, `settings` (language, currency, theme, notifications, export, account deletion, legal links), `sign-in`, `recover`.
+
+Until store billing lands (#237) the offer's trial button says purchases come in the next update and continues: the account's free week has everything unlocked.
+
+## Store purchases (#237, [ADR-0042](../architecture/adr/0042-store-billing-through-revenuecat.md))
+
+- `src/lib/purchases.ts`: RevenueCat with our user id (`identify` after sign-in, `forget` on sign-out), the plans from the current offering, one-time products, `buyPlan`, `buyOnce`, `restore`, `manageSubscriptions`. Every purchase or restore ends with `POST /v1/me/billing/store-sync`.
+- The offer shows the store's price; signed out, the choice is kept and the sheet opens right after sign-up (the funnel returns to `/offer`). Profile shows who charges the plan, "Manage in Google Play" and the credit packs and trip pass.
+- Off until `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` / `_IOS_KEY` are set: the trial button then explains purchases come later. Setup: [`revenuecat.md`](../integrations/revenuecat.md).
+
+## Continue with Google (Android, #237)
+
+- `src/lib/google.ts` and `src/components/google-button.tsx`: on sign-in and sign-up, when the server offers Google and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` is set. The ID token goes to `/api/auth/sign-in/social`; Google counts as a confirmed email, so the funnel goes on at once.
+- Needs a development or store build (the native module is not in Expo Go) and the Android OAuth client in Google Cloud ([authentication](../architecture/authentication.md#native-apps-bearer-token)).
+
+## The trip and the map board (#238)
+
+- `src/app/board.tsx`: a native map (MapLibre, `src/components/board/map-view.tsx`) with the board's Atlas style recoloured by `restyleSpec` from `@globetrot/client-core` (the same palettes as the web), airmail arcs (`arcBetween`) as a line layer and a pin per stop. Below it the route as a list, which is the non-map path: nights, move up/down (instead of dragging), visited, notes, remove, **undo** (the last 50 edits) and saving by itself when you pause (`PUT /v1/trips/{id}/destinations`). Search adds a stop (`/v1/places/search`); "Pin here" uses the crosshair at the map's centre (`/v1/places/reverse`). A newly stamped visa opens a celebration.
+- The web preview has no native map (`map-view.web.tsx`): it shows the list alone.
+- Tiles come from Geoapify with a key of its own, `EXPO_PUBLIC_GEOAPIFY_API_KEY` (the site's key is held to its domain). Without it the map falls back to MapLibre's demo tiles, only fit for development.
+- The trip home shows "This week": days left, the amount to put aside, the streak and a one-tap check-in (`/v1/trips/{id}/habit`).
+- Shared view logic lives in `packages/client-core`: the web board and the app import `arcBetween` and the map palettes from it.
+- Still to come in later phases: the stop card's photos, spots and to-dos, the itinerary by day, Discover's example trips.
+
+## Money, lists, passport and Pip (#239)
+
+- `src/app/budget.tsx`: the savings answer recomputed with the domain's rule as the monthly amount changes (`livePlan` and `chartBars` from `@globetrot/client-core`, moved out of the web's `budget-plan.ts`), six-month bars with a text summary for screen readers, totals by status and by category, costs with an add form (other currencies need a rate) and remove.
+- `src/app/lists.tsx`: the four checklists (tick, add, remove, a suggested starter list from the shared `listsPage.suggestions`), the nine readiness stamps with their state (never by colour alone), a celebration with a haptic when a stamp is earned, and the passport (commemorative visas, decorative).
+- `src/app/pip.tsx`: optional, behind the server's `pip` flag (`/client-config`). Ask in your own words, tick which changes to apply, apply, discard or undo; strings are the web's `pipPage`. A request waits up to 90 s.
+- `src/components/group-money-card.tsx` (each person's part and your own savings on a shared trip, ADR-0025), `miles-card.tsx` (balances and miles for the trip, ADR-0030) and `share-card.tsx` (the private public link through the share sheet, ADR-0028) reuse the web's strings (`groupMoney`, `miles`, `tripHub.share`).
+- The stop card (expanded stop on the board) also holds the places to see and the to-dos.
+- Still to come: charts like the web's Recharts panel, the story image, photos on a stop (needs the image picker).
+
+## Offline reading (#239, [ADR-0027](../architecture/adr/0027-offline-reading.md))
+
+- `src/lib/offline.ts`: the trip's reads (`trips`, `destinations`, `budget`, `expenses`, `checklist`, `habit`, `me`, `visas`) are kept on the phone with TanStack Query's persister (AsyncStorage), for a week, so the screens open without internet. Writes need a connection.
+- Only while the plan includes it: the free week and paid plans (`billing.access` is not `free`); on the free plan nothing is kept and what was kept is removed. Everything is wiped on sign-out. The session token is never in this cache (it stays in secure storage).
+- A trip pass on a free account is not counted here yet (the web's service worker is).
+
+## Notifications (#237, [ADR-0040](../architecture/adr/0040-push-notifications.md))
+
+- The prompt comes after the onboarding; a granted permission registers the device (`PUT /v1/me/push-tokens`), sign-out removes it.
+- The worker and the API send through Expo Push: the weekly saving nudge, "your free week ends soon", the trip countdown (30, 7 and 1 day before) and "someone joined your trip". Texts are in the `push` catalog.
+- A tap opens the screen in `data.path` (only screens the app knows, `src/lib/notifications.ts`). In the foreground a banner shows, without sound.
+- Settings has two switches: the weekly reminder (`weeklyReminder`, also the email) and trip notifications (`tripNotifications`).
+- Android needs Firebase credentials on the EAS project (`eas credentials`); iOS needs the Apple push key. Neither is on Railway.
+
+## Running it
+
+Builds always run on EAS; nothing native is built on the development machine (WSL memory).
+
+```bash
+pnpm --filter @globetrot/mobile test        # Jest (jest-expo) + React Native Testing Library
+pnpm --filter @globetrot/mobile typecheck
+pnpm --filter @globetrot/mobile lint
+pnpm --filter @globetrot/mobile doctor      # expo-doctor: dependency and config checks
+```
+
+- **A quick look in a browser:** `pnpm --filter @globetrot/mobile web` (react-native-web; a preview for layout, not a product). Native-only pieces (secure storage, notifications) use web stand-ins (`*.web.ts`).
+- **On an Android phone:** install a `preview` build from the Play Console's internal testing track, or a `development` build and `pnpm --filter @globetrot/mobile start --tunnel`. Since 30/09/2026, Android in Brazil refuses APKs from unregistered developers installed from a link; use the Play track, or "advanced flow" / USB once.
+- **iOS without a Mac:** the `ios-simulator` profile builds an unsigned simulator app (no Apple account), which runs in a browser on Appetize; real iPhones need the Apple Developer Program and TestFlight.
+
+## Settings
+
+Read in `app.config.ts`, set as EAS environment variables (or a local `.env` in the app folder, never committed).
+
+| Variable | Default | What it does |
+|---|---|---|
+| `EXPO_PUBLIC_API_ORIGIN` | `https://globetrot.com.br` | The public web origin the app calls (`/api/auth/*`, `/v1/*`, `/client-config`) |
+| `EAS_PROJECT_ID` | unset | The EAS project, from `eas init`: turns on push tokens and EAS Update |
+| `EXPO_OWNER` | unset | The Expo account that owns the project |
+
+Feature flags and partner ids come from the web's `GET /client-config`, so a flag switched on Railway reaches the apps without a release.
+
+## Builds and releases (`eas.json`)
+
+| Profile | What | Use |
+|---|---|---|
+| `development` | Dev client, internal APK | Day-to-day work with `expo start` |
+| `preview` | Release APK, internal | Quick checks on the owner's phone |
+| `ios-simulator` | Unsigned simulator app | iOS look without a Mac or an Apple account (Appetize) |
+| `production` | AAB (Android), store build (iOS), build number from EAS | The stores |
+
+```bash
+npx eas-cli login                                         # the owner, once (types their own password)
+npx eas-cli init                                          # once: creates the project, gives EAS_PROJECT_ID
+npx eas-cli build -p android --profile production
+npx eas-cli submit -p android --profile production        # after the first upload, done by hand in Play Console
+npx eas-cli update --channel production --message "…"     # JavaScript-only fixes, no store review
+```
+
+- **Google Play:** a personal account must run a **closed test with at least 12 testers, opted in for 14 days in a row**, before it can ask for production. The first AAB is uploaded by hand in Play Console; after that `eas submit` (with a Google service account key stored on EAS) sends builds to the internal track.
+- **App Store:** the Apple Developer Program (US$99 a year), then `eas build -p ios` and `eas submit -p ios` with an App Store Connect API key stored on EAS (no password shared). TestFlight, then App Review.
+- Both stores need the published privacy policy (`/privacy`), the data-safety / App Privacy answers and a way to delete the account (Settings in the app, and the web's Settings).
+- `runtimeVersion` follows the native fingerprint, so an update only reaches builds with the same native code.
+
+## Store release
+
+Listings, store forms and the order of a first release: [`store-release.md`](store-release.md).
+
+## Rules
+
+- No secret in the app: everything in `EXPO_PUBLIC_*` and `/client-config` is public by design.
+- Prices in the app come from `PLAN_PRICES` today and from the store with #237, never typed into a component.
+- Every screen in both languages; interactive elements have a role and a label; touch targets are at least 44 pt; status never by colour alone; reduced motion keeps opacity and drops movement.
+- Copy sells what Globetrot does, never internal rules, and has no em dash.

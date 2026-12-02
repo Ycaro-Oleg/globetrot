@@ -1,8 +1,10 @@
 import {
   DEFAULT_SPOT_KIND,
+  DESTINATION_NOTE_MAX_LENGTH,
   distanceKm,
   spotKindOf,
   LEG_MODES,
+  MAX_NIGHTS_PER_DESTINATION,
   MEDIA_ALT_MAX,
   STOP_PHOTOS_MAX,
   STOP_ITEM_TEXT_MAX_LENGTH,
@@ -11,6 +13,9 @@ import {
   SPOT_KINDS,
   type LegMode,
   type SpotKind,
+  DESTINATION_NAME_MAX_LENGTH,
+  DESTINATION_PLACE_KEY_MAX_LENGTH,
+  DESTINATION_REGION_MAX_LENGTH,
 } from '@globetrot/domain';
 
 export { DEFAULT_SPOT_KIND, SPOT_KINDS, type SpotKind };
@@ -58,8 +63,8 @@ export type RouteStop = MapPlace & {
 export const KIT_TABS = ['photos', 'spots', 'notes', 'todos'] as const;
 export type KitTab = (typeof KIT_TABS)[number];
 
-export const MAX_NIGHTS = 365;
-export const NOTE_MAX = 500;
+export const MAX_NIGHTS = MAX_NIGHTS_PER_DESTINATION;
+export const NOTE_MAX = DESTINATION_NOTE_MAX_LENGTH;
 export const ITEM_MAX = STOP_ITEM_TEXT_MAX_LENGTH;
 export const SPOTS_MAX = STOP_SPOTS_MAX;
 export const TODOS_MAX = STOP_TODOS_MAX;
@@ -97,10 +102,11 @@ const clip = (text: string, max: number) => text.trim().slice(0, max);
 /** What the API stores for one stop. The last stop has no leg (there is no next stop to reach). */
 export function toDestination(stop: RouteStop, isLast: boolean) {
   return {
-    placeKey: stop.id.slice(0, 200),
-    name: clip(stop.name, 200) || stop.id.slice(0, 200),
+    placeKey: stop.id.slice(0, DESTINATION_PLACE_KEY_MAX_LENGTH),
+    name:
+      clip(stop.name, DESTINATION_NAME_MAX_LENGTH) || stop.id.slice(0, DESTINATION_NAME_MAX_LENGTH),
     countryCode: /^[A-Z]{2}$/.test(stop.countryCode) ? stop.countryCode : null,
-    region: clip(stop.region, 200) || null,
+    region: clip(stop.region, DESTINATION_REGION_MAX_LENGTH) || null,
     latitude: stop.latitude,
     longitude: stop.longitude,
     nights: stop.nights,
@@ -165,48 +171,7 @@ export const routeBody = (stops: readonly RouteStop[]) =>
 /** As the crow flies, from the domain (one formula for the whole app). */
 export { distanceKm };
 
-const toMercator = (lng: number, lat: number) => {
-  const clamped = Math.max(-85.0511, Math.min(85.0511, lat));
-  const s = Math.sin((clamped * Math.PI) / 180);
-  return [(lng + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)] as const;
-};
-const fromMercator = (x: number, y: number) =>
-  [x * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI] as const;
-
-/**
- * A gentle arc between two places, drawn as a quadratic curve in Mercator space (so it looks the same at every
- * zoom). It always bows "up" on the map. Returns `steps + 1` [lng, lat] points, from `a` to `b`.
- */
-export function arcBetween(
-  a: { latitude: number; longitude: number },
-  b: { latitude: number; longitude: number },
-  steps = 64,
-): [number, number][] {
-  const [ax, ay] = toMercator(a.longitude, a.latitude);
-  const [bx, by] = toMercator(b.longitude, b.latitude);
-  const dx = bx - ax;
-  const dy = by - ay;
-  const length = Math.hypot(dx, dy) || 1e-9;
-  let nx = -dy / length;
-  let ny = dx / length;
-  if (ny > 0) {
-    nx = -nx;
-    ny = -ny;
-  }
-  const cx = (ax + bx) / 2 + nx * length * 0.2;
-  const cy = (ay + by) / 2 + ny * length * 0.2;
-  const points: [number, number][] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const u = 1 - t;
-    const [lng, lat] = fromMercator(
-      u * u * ax + 2 * u * t * cx + t * t * bx,
-      u * u * ay + 2 * u * t * cy + t * t * by,
-    );
-    points.push([lng, lat]);
-  }
-  return points;
-}
+export { arcBetween } from '@globetrot/client-core';
 
 /** The first `share` (0..1) of a line, cut at an interpolated point: how a new leg "draws in". */
 export function partialLine(

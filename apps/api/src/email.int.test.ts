@@ -54,7 +54,14 @@ async function harness(env: Record<string, string> = {}) {
 
   const call = (
     path: string,
-    init: { method?: string; json?: unknown; cookie?: string; ip?: string; language?: string } = {},
+    init: {
+      method?: string;
+      json?: unknown;
+      cookie?: string;
+      ip?: string;
+      language?: string;
+      acceptLanguage?: string;
+    } = {},
   ) =>
     app.request(`${origin}${path}`, {
       method: init.method ?? (init.json === undefined ? 'GET' : 'POST'),
@@ -64,14 +71,16 @@ async function harness(env: Record<string, string> = {}) {
         ...(init.json === undefined ? {} : { 'content-type': 'application/json' }),
         ...(init.cookie ? { cookie: init.cookie } : {}),
         ...(init.language ? { cookie: `globetrot_locale=${init.language}` } : {}),
+        ...(init.acceptLanguage ? { 'accept-language': init.acceptLanguage } : {}),
       },
       ...(init.json === undefined ? {} : { body: JSON.stringify(init.json) }),
     });
 
-  const signUp = (email: string, language?: string) =>
+  const signUp = (email: string, language?: string, acceptLanguage?: string) =>
     call('/api/auth/sign-up/email', {
       json: { name: 'Ana', email, password: PASSWORD },
       ...(language ? { language } : {}),
+      ...(acceptLanguage ? { acceptLanguage } : {}),
     });
   const signIn = (email: string, password = PASSWORD) =>
     call('/api/auth/sign-in/email', { json: { email, password } });
@@ -148,6 +157,15 @@ describe('verification email', () => {
     // And now it does.
     expect((await signIn(email)).status).toBe(200);
     expectCleanLogs(new URL(link).searchParams.get('token') ?? 'no-token', email);
+  });
+
+  it('without a language cookie, is in the language detected from the browser, as the pages were', async () => {
+    const { signUp } = await harness();
+    const email = randomAddress('ana');
+    await signUp(email, undefined, 'pt-BR,pt;q=0.9,en;q=0.8');
+    const [mail] = await waitForMails(email);
+    expect(mail?.subject).toBe(catalogs['pt-BR'].email.verifyEmail.subject);
+    expect(mail?.html).toContain('<html lang="pt-BR">');
   });
 
   it('is in English by default, and plain: one link, no images, no tracking', async () => {
@@ -432,10 +450,15 @@ describe('password reset', () => {
 });
 
 describe('when the mail server is down', () => {
+  // The dashboard leaves accounts on reserved test domains out of every count (#202), so the accounts whose
+  // failures are counted here use a made-up address elsewhere. Nothing is ever sent to it.
+  const countedAddress = (prefix: string) =>
+    randomAddress(prefix).replace(/@example\.test$/, '@mail.dev');
+
   it('still creates the account, and logs only an error code', async () => {
     // Nothing listens on port 1.
     const h = await harness({ SMTP_PORT: '1' });
-    const email = randomAddress('ana');
+    const email = countedAddress('ana');
 
     const response = await h.signUp(email);
     expect(response.status).toBe(200);
@@ -479,7 +502,7 @@ describe('when the mail server is down', () => {
       reportError: (error) => reports.push(error),
     });
     const origin = config.auth.baseURL;
-    const email = randomAddress('down');
+    const email = countedAddress('down');
     const response = await app.request(`${origin}/api/auth/sign-up/email`, {
       method: 'POST',
       headers: { origin, 'content-type': 'application/json', 'x-forwarded-for': nextIp() },

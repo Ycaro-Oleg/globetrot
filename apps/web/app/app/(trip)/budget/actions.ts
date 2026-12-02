@@ -16,17 +16,25 @@ export interface ExpenseInput {
   readonly fxRate?: string | undefined;
   /** On a trip planned together, who paid it (a user id). */
   readonly paidBy?: string | null | undefined;
+  /** The stop it belongs to, or null for the whole trip. */
+  readonly destinationId?: string | null | undefined;
+}
+
+/** Whether a change worked, and the readiness stamps it earned for the first time (for the celebration). */
+export interface ChangeResult {
+  readonly ok: boolean;
+  readonly stampsEarned: readonly string[];
 }
 
 /**
  * Adds a cost to the trip. The API validates every value and converts with the rate typed; nothing is checked
  * twice here. Returns whether it worked, so the screen can say so (and offer an undo after a removal).
  */
-export async function addExpense(input: ExpenseInput): Promise<{ ok: boolean }> {
+export async function addExpense(input: ExpenseInput): Promise<ChangeResult> {
   const category = EXPENSE_CATEGORIES.find((candidate) => candidate === input.category);
   const status = EXPENSE_STATUSES.find((candidate) => candidate === input.status);
   const client = await apiClient();
-  if (!client || !category || !status || !input.tripId) return { ok: false };
+  if (!client || !category || !status || !input.tripId) return { ok: false, stampsEarned: [] };
   const fxRate = input.fxRate?.trim();
   const { data } = await client.POST('/v1/trips/{id}/expenses', {
     params: { path: { id: input.tripId } },
@@ -38,10 +46,11 @@ export async function addExpense(input: ExpenseInput): Promise<{ ok: boolean }> 
       currency: input.currency,
       ...(fxRate ? { fxRate } : {}),
       ...(input.paidBy ? { paidBy: input.paidBy } : {}),
+      ...(input.destinationId ? { destinationId: input.destinationId } : {}),
     },
   });
   if (data) revalidatePath('/app/budget');
-  return { ok: Boolean(data) };
+  return { ok: Boolean(data), stampsEarned: data?.stampsEarned ?? [] };
 }
 
 /** The person's own savings for their part of a shared trip. `true` when it saved. */
@@ -59,14 +68,14 @@ export async function saveMyMoney(
   return Boolean(data?.saved);
 }
 
-export async function removeExpense(tripId: string, expenseId: string): Promise<{ ok: boolean }> {
+export async function removeExpense(tripId: string, expenseId: string): Promise<ChangeResult> {
   const client = await apiClient();
-  if (!client || !tripId || !expenseId) return { ok: false };
+  if (!client || !tripId || !expenseId) return { ok: false, stampsEarned: [] };
   const { data } = await client.DELETE('/v1/trips/{id}/expenses/{expenseId}', {
     params: { path: { id: tripId, expenseId } },
   });
   if (data) revalidatePath('/app/budget');
-  return { ok: Boolean(data) };
+  return { ok: Boolean(data), stampsEarned: data?.stampsEarned ?? [] };
 }
 
 export interface SavingsPatch {
@@ -77,21 +86,21 @@ export interface SavingsPatch {
 }
 
 /** Saves what is set aside, the monthly amount and the trip ceiling. Fields left out keep their value. */
-export async function saveSavings(tripId: string, patch: SavingsPatch): Promise<{ ok: boolean }> {
+export async function saveSavings(tripId: string, patch: SavingsPatch): Promise<ChangeResult> {
   const client = await apiClient();
-  if (!client || !tripId) return { ok: false };
+  if (!client || !tripId) return { ok: false, stampsEarned: [] };
   const body = {
     ...(patch.saved !== undefined ? { saved: patch.saved } : {}),
     ...(patch.monthly !== undefined ? { monthly: patch.monthly } : {}),
     ...(patch.ceiling !== undefined ? { ceiling: patch.ceiling } : {}),
   };
-  if (!Object.keys(body).length) return { ok: false };
+  if (!Object.keys(body).length) return { ok: false, stampsEarned: [] };
   const { data } = await client.PUT('/v1/trips/{id}/savings', {
     params: { path: { id: tripId } },
     body,
   });
   if (data) revalidatePath('/app/budget');
-  return { ok: Boolean(data) };
+  return { ok: Boolean(data), stampsEarned: data?.stampsEarned ?? [] };
 }
 
 /** Saves changed miles balances and how many go towards the trip. `true` when everything saved. */

@@ -40,3 +40,10 @@ The product is sold, not given away: at most a time-limited trial. Each Pip requ
 - The landing shows the real prices; nothing is labelled placeholder any more. No real charge happens until Stripe's live keys are set by the owner.
 - Each command does one more small read (the account's plan) before it runs.
 - An account created before this change starts its trial from its own sign-up date, so older test accounts are read-only at once. Production has no accounts yet.
+
+## Later changes
+- #162 ([ADR-0023](0023-free-plan-trip-pass-and-prices-in-reais.md)): no read-only wall. After the free week an account keeps one active trip for free; `PLAN_REQUIRED` now means the account holds more counted trips than its plan keeps. Prices in reais and the trip pass were added.
+- #173 ([ADR-0033](0033-pricing-adjustments-before-launch.md)): a small pack of 50 credits, 50 credits with each trip pass, and promotion codes on one-time payments.
+- #214 (#201): deleting an account cancels a subscription that still renews first ([ADR-0015](0015-account-export-and-deletion.md)).
+- #226: Pip's output budget is 6,000 tokens, so one credit costs at most about US$0.007 on DeepSeek (the worst cases above assumed US$0.003); an answer with nothing usable costs no credit.
+- 2026-12-01 (#254, for #195; the owner's rule of 2026-11-27): refunds and disputes on one-off payments. The webhook also handles `charge.refunded` and `charge.dispute.created`: a full refund revokes the trip pass and the unspent credits that payment bought; a partial refund or a dispute changes no entitlement and is recorded for the owner (`payment_issue`, [ADR-0031](0031-partner-links-and-metrics.md)). Refunds are issued in Stripe, never from the app ([stripe](../../integrations/stripe.md)).
