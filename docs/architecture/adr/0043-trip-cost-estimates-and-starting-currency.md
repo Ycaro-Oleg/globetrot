@@ -29,3 +29,4 @@ The first two points ship first; the estimate, the onboarding built on it and th
 ## Later changes
 - 2026-12-02: São Paulo is in the catalog, and lists in Portuguese show the destinations in Brazil first (`suggestedDestinationsIn`).
 - 2026-12-02: the estimate is a pure function in the domain (`estimateTrip`, `packages/domain/src/suggest/estimate.ts`), with `adviseTrip` for someone who does not know what to pick. Its amounts have two significant digits, so they never look like a price, and each total is the sum of its lines. A destination up to 400 km away is reached by bus.
+- 2026-12-02: the onboarding uses the estimate instead of asking for a guess. The total is still stored as the trip's one guess, so no table changed; keeping the lines is the next step.

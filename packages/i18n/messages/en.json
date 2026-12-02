@@ -1020,9 +1020,9 @@
     "byStatus": "By status",
     "fxNote": "{original} at {rate} {currency} each · rate you typed on {date}",
     "removeExpense": "Remove {description}",
-    "guessNote": "Your rough guess for the whole trip. Real costs you add come out of it.",
-    "guessLeft": "{counted} still counted of your {amount} guess: real costs come out of it.",
-    "guessCovered": "Your real costs now cover this guess, so it no longer counts. You can remove it.",
+    "guessNote": "The estimate for the whole trip. Real costs you add come out of it.",
+    "guessLeft": "{counted} still counted of your {amount} estimate: real costs come out of it.",
+    "guessCovered": "Your real costs now cover this estimate, so it no longer counts. You can remove it.",
     "addTitle": "Add a cost",
     "description": "What is it?",
     "category": "Category",
@@ -1310,8 +1310,8 @@
       },
       "transport": {
         "public": {
-          "title": "Metro and bus",
-          "body": "The cheapest. Check when the last train runs."
+          "title": "Public transport",
+          "body": "Bus, metro or train. The cheapest: check when the last one runs."
         },
         "rides": {
           "title": "Uber or another ride app",

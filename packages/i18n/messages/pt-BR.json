@@ -1020,9 +1020,9 @@
     "byStatus": "Por situação",
     "fxNote": "{original} a {rate} {currency} cada · taxa que você informou em {date}",
     "removeExpense": "Remover {description}",
-    "guessNote": "Seu palpite para a viagem inteira. Os custos reais que você adicionar saem dele.",
-    "guessLeft": "{counted} ainda contam do seu palpite de {amount}: os custos reais saem dele.",
-    "guessCovered": "Seus custos reais já cobrem este palpite, então ele não conta mais. Você pode removê-lo.",
+    "guessNote": "A estimativa da viagem inteira. Os custos reais que você adicionar saem dela.",
+    "guessLeft": "{counted} ainda contam da sua estimativa de {amount}: os custos reais saem dela.",
+    "guessCovered": "Seus custos reais já cobrem esta estimativa, então ela não conta mais. Você pode removê-la.",
     "addTitle": "Adicionar um custo",
     "description": "O que é?",
     "category": "Categoria",
@@ -1310,8 +1310,8 @@
       },
       "transport": {
         "public": {
-          "title": "Metrô e ônibus",
-          "body": "O mais barato. Confira o horário do último trem."
+          "title": "Transporte público",
+          "body": "Ônibus, metrô ou trem. O mais barato: confira o horário do último."
         },
         "rides": {
           "title": "Uber ou 99",

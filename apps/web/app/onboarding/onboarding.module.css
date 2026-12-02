@@ -161,6 +161,8 @@
 
 .money {
   display: grid;
+  /* A long currency name must not widen the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
@@ -1120,6 +1122,7 @@
 }
 
 .field select {
+  width: 100%;
   min-height: 52px;
   padding: 0 40px 0 14px;
   border: 1px solid #cdd1d6;

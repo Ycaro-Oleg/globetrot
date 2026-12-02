@@ -1390,6 +1390,23 @@ try {
         },
         VIEWPORTS[layout],
       ]);
+      // The recommended stay and transport, then the trip's cost in lines: a popular pick, the default dates.
+      for (const [name, presses, shown] of [
+        ['style', 2, 'input[name=stay]'],
+        ['cost', 3, '#cost-stay'],
+      ])
+        entries.push([
+          `onboarding-${name}-${layout}`,
+          true,
+          async (page) => {
+            await go(page, `${base}/onboarding`);
+            await page.locator('form ul button').first().click();
+            for (let press = 0; press < presses; press++)
+              await page.locator('form button[type=submit]').click();
+            await page.locator(shown).first().waitFor();
+          },
+          VIEWPORTS[layout],
+        ]);
     }
     entries.push([
       'days-add-place',

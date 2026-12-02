@@ -245,6 +245,7 @@ export function OnboardingFlow({
         estimate: toDecimalString(total),
         saved: toDecimalString(savedMoney),
         monthly: toDecimalString(monthlyMoney),
+        domestic: Boolean(home?.countryCode) && home?.countryCode === destination.countryCode,
         firstFlight: flies && firstFlight,
         pipOptIn: pip,
       });
@@ -356,17 +357,15 @@ export function OnboardingFlow({
 
           {step === WHERE ? (
             <div className={styles.places}>
-              <div>
-                <CityPicker
-                  id="onboarding-home"
-                  label={t('originLabel')}
-                  placeholder={t('originPlaceholder')}
-                  chosen={home}
-                  onChoose={(place) => changeTrip(() => setHome(place))}
-                  allowTyped
-                />
-                <p className={styles.note}>{t('originHint')}</p>
-              </div>
+              <CityPicker
+                id="onboarding-home"
+                label={t('originLabel')}
+                hint={t('originHint')}
+                placeholder={t('originPlaceholder')}
+                chosen={home}
+                onChoose={(place) => changeTrip(() => setHome(place))}
+                allowTyped
+              />
               <CityPicker
                 id="onboarding-destination"
                 label={t('destLabel')}
@@ -376,6 +375,7 @@ export function OnboardingFlow({
                 picks
                 allowTyped
               />
+              <p className={styles.credit}>{t('citiesCredit')}</p>
             </div>
           ) : null}
 

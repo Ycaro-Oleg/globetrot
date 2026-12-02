@@ -43,10 +43,18 @@ export interface OnboardingInput {
   readonly estimate: string;
   readonly saved: string;
   readonly monthly: string;
+  /** Within the person's own country: the lists start without the passport, the visa and the bank abroad. */
+  readonly domestic: boolean;
   /** Adds what someone who never flew needs to know to the lists. */
   readonly firstFlight: boolean;
   readonly pipOptIn: boolean;
 }
+
+/** The suggested items that only a trip abroad needs (`listsPage.suggestions`). */
+const ABROAD_ONLY: Readonly<Record<string, readonly string[]>> = {
+  documents: ['s1', 's2'],
+  money: ['s1', 's2'],
+};
 
 /**
  * Turns the onboarding answers into a real trip, through the same API as everything else: the preferences (home
@@ -140,7 +148,9 @@ export async function finishOnboarding(input: OnboardingInput): Promise<{ error:
   // The first trip starts with the suggested lists in the person's language, so Lists is useful at once.
   const suggestions = await getTranslations('listsPage.suggestions');
   const itemsOf = (group: (typeof CHECKLIST_GROUPS)[number]) => [
-    ...Object.values(suggestions.raw(group) as Record<string, string>),
+    ...Object.entries(suggestions.raw(group) as Record<string, string>)
+      .filter(([key]) => !input.domestic || !ABROAD_ONLY[group]?.includes(key))
+      .map(([, label]) => label),
     ...(input.firstFlight
       ? Object.values(t.raw(`firstFlight.items.${group}`) as Record<string, string>)
       : []),
