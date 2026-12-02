@@ -2024,6 +2024,27 @@
   }
 }
 
+.resultLines {
+  display: grid;
+  width: 100%;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.resultLines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+
+.resultLines b {
+  font-variant-numeric: tabular-nums;
+}
+
 .resultNote {
   color: var(--ink-2);
   font-size: 12px;

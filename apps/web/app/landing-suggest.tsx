@@ -2,12 +2,12 @@
 
 import {
   convert,
+  estimatePlan,
   formatMoney,
   HOME_CITIES,
   homeCity,
   minorUnitExponent,
   money,
-  planTotal,
   SUGGEST_COMFORTS,
   SUGGEST_LIKES,
   SUGGEST_MAX_DAYS,
@@ -44,7 +44,7 @@ const CURRENCIES = [
   ['USD', 3000],
   ['EUR', 3000],
   ['GBP', 3000],
-  ['BRL', 15000],
+  ['BRL', 6000],
   ['CAD', 4500],
   ['AUD', 4500],
   ['MXN', 60000],
@@ -423,6 +423,7 @@ export function SuggestResult({
   const t = useTranslations('landing.suggest');
   const why = useTranslations('suggest.why');
   const legModes = useTranslations('mapBoard.legModes');
+  const lineNames = useTranslations('onboarding.costs.lines');
   const locale = useLocale();
   const id = useId();
   const pt = locale.startsWith('pt');
@@ -441,10 +442,10 @@ export function SuggestResult({
     );
 
   const home = homeCity(origin);
-  const total = planTotal(plan, home);
-  const middle = shown(total.middle);
+  // Every currency offered here has a recorded rate.
+  const total = estimatePlan(plan, home, currency)!;
   const answer = livePlan({
-    total: middle,
+    total: total.middle,
     saved: money(0n, currency),
     monthly: money(BigInt(Math.round(monthly)) * unit, currency),
     startDate: null,
@@ -458,7 +459,7 @@ export function SuggestResult({
   const keep = () => {
     track('plan_saved');
     saveDraft({
-      cost: String(Number(middle.amountMinor / unit)),
+      cost: String(Number(total.middle.amountMinor / unit)),
       saved: '0',
       monthly: String(Math.round(monthly)),
       currency: code,
@@ -494,23 +495,26 @@ export function SuggestResult({
               .join(' → ')}
           </p>
           <strong className={styles.resultEstimate}>
-            {t('estimate', {
-              low: format(shown(total.low)),
-              high: format(shown(total.high)),
-            })}
+            {t('total', { amount: format(total.middle) })}
           </strong>
           <p className={styles.planAnswer} suppressHydrationWarning>
             {answerText}
           </p>
+          <ul className={styles.resultLines}>
+            {total.lines.map((line) => (
+              <li key={line.kind}>
+                <span>{lineNames(line.kind)}</span>
+                <b>{format(line.middle)}</b>
+              </li>
+            ))}
+          </ul>
           <small className={styles.resultNote}>
-            {total.travel && home
-              ? t('estimateNoteTravel', {
-                  date: monthName(SUGGEST_RESEARCHED_ON),
-                  kind: total.travel.kind,
-                  city: pt ? home.pt : home.en,
-                  amount: format(shown(total.travel.middle)),
-                })
-              : t('estimateNote', { date: monthName(SUGGEST_RESEARCHED_ON) })}
+            {t(total.withoutTravel ? 'estimateNote' : 'estimateNoteTravel', {
+              date: monthName(SUGGEST_RESEARCHED_ON),
+              low: format(total.low),
+              high: format(total.high),
+              city: home ? (pt ? home.pt : home.en) : '',
+            })}
             {rate
               ? ` ${t('rateNote', {
                   date: new Intl.DateTimeFormat(locale, {
