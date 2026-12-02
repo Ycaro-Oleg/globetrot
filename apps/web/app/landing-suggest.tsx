@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  destinationPlaces,
   convert,
   estimatePlan,
   formatMoney,
@@ -260,12 +261,7 @@ export function LandingSuggest({
                 onClick={() => setDestination(option.id)}
               >
                 <strong>{pt ? option.namePt : option.name}</strong>
-                {/* A one-city trip would only repeat its name: its stops are listed for multi-city ones. */}
-                {option.stops.length > 1 ? (
-                  <small>
-                    {option.stops.map((stop) => (pt ? stop.namePt : stop.name)).join(' · ')}
-                  </small>
-                ) : null}
+                <small>{destinationPlaces(option, pt ? 'pt' : 'en').join(' · ')}</small>
               </button>
             ))}
             {/* Anywhere else: the first-trip flow works out any city, with an account. */}

@@ -68,6 +68,8 @@ export interface SuggestedDestination {
   readonly slugPt: string;
   /** The day its ranges were researched, as the research note records it. */
   readonly researchedOn: string;
+  /** A one-city trip's best known places, short, for its card: several cities list themselves instead. */
+  readonly highlights?: Readonly<Record<'en' | 'pt', readonly string[]>>;
   readonly stops: readonly SuggestedStop[];
   /** `legs[i]` goes from `stops[i]` to `stops[i + 1]`. */
   readonly legs: readonly SuggestedLeg[];
@@ -624,6 +626,10 @@ const PARIS: SuggestedDestination = {
   slug: 'paris',
   slugPt: 'paris',
   researchedOn: '2026-11-27',
+  highlights: {
+    en: ['The Louvre', 'Catacombs', 'Versailles'],
+    pt: ['Louvre', 'Catacumbas', 'Versalhes'],
+  },
   stops: [
     {
       key: 'paris',
@@ -661,6 +667,10 @@ const NEW_YORK: SuggestedDestination = {
   slug: 'new-york',
   slugPt: 'nova-york',
   researchedOn: '2026-11-27',
+  highlights: {
+    en: ['High Line', 'The Met', 'Harlem'],
+    pt: ['High Line', 'The Met', 'Harlem'],
+  },
   stops: [
     {
       key: 'new-york',
@@ -698,6 +708,10 @@ const SAO_PAULO: SuggestedDestination = {
   slug: 'sao-paulo',
   slugPt: 'sao-paulo',
   researchedOn: '2026-12-02',
+  highlights: {
+    en: ['Avenida Paulista', 'MASP', 'Ibirapuera'],
+    pt: ['Avenida Paulista', 'MASP', 'Ibirapuera'],
+  },
   stops: [
     {
       key: 'sao-paulo',
@@ -739,6 +753,10 @@ const RIO_DE_JANEIRO: SuggestedDestination = {
   slug: 'rio-de-janeiro',
   slugPt: 'rio-de-janeiro',
   researchedOn: '2026-12-02',
+  highlights: {
+    en: ['Christ the Redeemer', 'Sugarloaf', 'Copacabana'],
+    pt: ['Cristo Redentor', 'Pão de Açúcar', 'Copacabana'],
+  },
   stops: [
     {
       key: 'rio-de-janeiro',
@@ -778,6 +796,10 @@ const GRAMADO: SuggestedDestination = {
   slug: 'gramado',
   slugPt: 'gramado',
   researchedOn: '2026-12-02',
+  highlights: {
+    en: ['Lago Negro', 'Mini Mundo', 'Canela'],
+    pt: ['Lago Negro', 'Mini Mundo', 'Canela'],
+  },
   stops: [
     {
       key: 'gramado',
@@ -818,6 +840,10 @@ const SALVADOR: SuggestedDestination = {
   slug: 'salvador',
   slugPt: 'salvador',
   researchedOn: '2026-12-02',
+  highlights: {
+    en: ['Pelourinho', 'Lacerda elevator', 'Bonfim'],
+    pt: ['Pelourinho', 'Elevador Lacerda', 'Bonfim'],
+  },
   stops: [
     {
       key: 'salvador',
@@ -857,6 +883,10 @@ const FOZ_DO_IGUACU: SuggestedDestination = {
   slug: 'foz-do-iguacu',
   slugPt: 'foz-do-iguacu',
   researchedOn: '2026-12-02',
+  highlights: {
+    en: ['Iguaçu Falls', 'Parque das Aves', 'Itaipu'],
+    pt: ['Cataratas', 'Parque das Aves', 'Itaipu'],
+  },
   stops: [
     {
       key: 'foz-do-iguacu',
@@ -896,6 +926,10 @@ const MACEIO: SuggestedDestination = {
   slug: 'maceio',
   slugPt: 'maceio',
   researchedOn: '2026-12-02',
+  highlights: {
+    en: ['Pajuçara', 'Ponta Verde', 'Praia do Gunga'],
+    pt: ['Pajuçara', 'Ponta Verde', 'Praia do Gunga'],
+  },
   stops: [
     {
       key: 'maceio',
@@ -959,6 +993,17 @@ export function suggestedDestinationsIn(language: 'en' | 'pt'): readonly Suggest
 
 export function suggestedDestination(id: string): SuggestedDestination | null {
   return SUGGESTED_DESTINATIONS.find((destination) => destination.id === id) ?? null;
+}
+
+/** What a destination's card lists under its name: its cities, or a one-city trip's best known places. */
+export function destinationPlaces(
+  destination: SuggestedDestination,
+  language: 'en' | 'pt',
+): readonly string[] {
+  return (
+    destination.highlights?.[language] ??
+    destination.stops.map((stop) => (language === 'pt' ? stop.namePt : stop.name))
+  );
 }
 
 /** The destination behind a public itinerary address, in either language. */
