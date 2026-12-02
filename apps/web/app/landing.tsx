@@ -411,8 +411,7 @@ export function Landing({ currency }: { currency: string }) {
             ))}
           </ul>
           <p className={styles.examplesCredits}>
-            {t('tripsNote', { date: monthYear(pricedOn, 'long') })}{' '}
-            {imagery('credits')}{' '}
+            {t('tripsNote', { date: monthYear(pricedOn, 'long') })} {imagery('credits')}{' '}
             {priced.map(({ image }, index) => (
               <span key={image.id}>
                 {index > 0 ? ' · ' : ''}
