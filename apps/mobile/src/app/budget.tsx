@@ -14,6 +14,8 @@ import { Button } from '../components/button';
 import { FieldError, Screen } from '../components/screen';
 import { Card, Failed, Loading } from '../components/states';
 import { Text } from '../components/text';
+import { GroupMoneyCard } from '../components/group-money-card';
+import { MilesCard } from '../components/miles-card';
 import { TextField } from '../components/text-field';
 import { PressableScale } from '../components/pressable-scale';
 import { useLocale } from '../lib/i18n';
@@ -344,6 +346,9 @@ export default function Budget() {
           </Text>
         ) : null}
       </Card>
+
+      <GroupMoneyCard tripId={trip.id} />
+      <MilesCard tripId={trip.id} />
 
       <Card>
         <Text variant="label" tone="secondary">

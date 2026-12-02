@@ -2623,7 +2623,13 @@
       "stampBody": "A keepsake in your passport, not an official document.",
       "close": "Close",
       "openMap": "Open the map",
-      "listOnly": "The map opens in the app installed from the store. Here is your route as a list."
+      "listOnly": "The map opens in the app installed from the store. Here is your route as a list.",
+      "spots": "Places to see",
+      "todos": "To-dos",
+      "newSpot": "Add a place",
+      "newTodo": "Add a to-do",
+      "done": "{name}, done",
+      "removeItem": "Remove {name}"
     },
     "today": {
       "title": "This week",

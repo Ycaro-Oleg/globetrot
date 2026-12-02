@@ -10,6 +10,7 @@ import { FlatList, Modal, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { mapAvailable, MapView } from '../components/board/map-view';
+import { StopLists } from '../components/board/stop-lists';
 import { Button } from '../components/button';
 import { PressableScale } from '../components/pressable-scale';
 import { Loading } from '../components/states';
@@ -359,28 +360,37 @@ export default function Board() {
                   />
                 </View>
                 {isSelected && stop ? (
-                  <TextInput
-                    multiline
-                    maxLength={500}
-                    defaultValue={item.note ?? ''}
-                    placeholder={t('note')}
-                    accessibilityLabel={`${t('note')}: ${item.name}`}
-                    placeholderTextColor={theme.color.textTertiary}
-                    onEndEditing={(event) =>
-                      route.change((s) =>
-                        updateStop(s, index, { note: event.nativeEvent.text.trim() || null }),
-                      )
-                    }
-                    style={{
-                      minHeight: 64,
-                      borderRadius: 14,
-                      padding: 12,
-                      backgroundColor: theme.color.card,
-                      color: theme.color.text,
-                      fontFamily: theme.font.body,
-                      fontSize: 15,
-                    }}
-                  />
+                  <View style={{ gap: 14 }}>
+                    <TextInput
+                      multiline
+                      maxLength={500}
+                      defaultValue={item.note ?? ''}
+                      placeholder={t('note')}
+                      accessibilityLabel={`${t('note')}: ${item.name}`}
+                      placeholderTextColor={theme.color.textTertiary}
+                      onEndEditing={(event) =>
+                        route.change((s) =>
+                          updateStop(s, index, { note: event.nativeEvent.text.trim() || null }),
+                        )
+                      }
+                      style={{
+                        minHeight: 64,
+                        borderRadius: 14,
+                        padding: 12,
+                        backgroundColor: theme.color.card,
+                        color: theme.color.text,
+                        fontFamily: theme.font.body,
+                        fontSize: 15,
+                      }}
+                    />
+
+                    <StopLists
+                      spots={item.spots}
+                      todos={item.todos}
+                      onSpots={(spots) => route.change((s) => updateStop(s, index, { spots }))}
+                      onTodos={(todos) => route.change((s) => updateStop(s, index, { todos }))}
+                    />
+                  </View>
                 ) : null}
               </View>
             );

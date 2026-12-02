@@ -57,6 +57,7 @@ jest.mock('../lib/session', () => ({
               },
             },
           };
+        if (path.endsWith('/money') || path.endsWith('/miles')) return { data: null };
         return { data: { expenses: [] } };
       }),
       PATCH: mockPatch,

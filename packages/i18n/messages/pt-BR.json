@@ -2623,7 +2623,13 @@
       "stampBody": "Uma lembrança no seu passaporte, não um documento oficial.",
       "close": "Fechar",
       "openMap": "Abrir o mapa",
-      "listOnly": "O mapa abre no app instalado pela loja. Aqui está seu roteiro em lista."
+      "listOnly": "O mapa abre no app instalado pela loja. Aqui está seu roteiro em lista.",
+      "spots": "Lugares para ver",
+      "todos": "Tarefas",
+      "newSpot": "Adicionar um lugar",
+      "newTodo": "Adicionar uma tarefa",
+      "done": "{name}, feito",
+      "removeItem": "Remover {name}"
     },
     "today": {
       "title": "Esta semana",
