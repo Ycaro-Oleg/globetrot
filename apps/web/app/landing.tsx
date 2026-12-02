@@ -150,7 +150,11 @@ export function Landing({ currency }: { currency: string }) {
       id,
       days,
       name: pt ? destination.namePt : destination.name,
-      stops: plan.stops.map(({ stop }) => (pt ? stop.namePt : stop.name)).join(' · '),
+      // A one-city trip would only repeat its name.
+      stops:
+        plan.stops.length > 1
+          ? plan.stops.map(({ stop }) => (pt ? stop.namePt : stop.name)).join(' · ')
+          : null,
       cost: estimatePlan(plan, null, priceCurrency)!.middle,
       href: pt ? `/roteiros/${destination.slugPt}` : `/itineraries/${destination.slug}`,
       image: destinationImage('destination', id)!,
@@ -396,7 +400,7 @@ export function Landing({ currency }: { currency: string }) {
                     {t('suggest.days', { count: trip.days })}
                   </span>
                   <strong>{trip.name}</strong>
-                  <span>{trip.stops}</span>
+                  {trip.stops ? <span>{trip.stops}</span> : null}
                   <b>
                     {t('tripPrice', { amount: whole(trip.cost) })} <span aria-hidden="true">→</span>
                   </b>
