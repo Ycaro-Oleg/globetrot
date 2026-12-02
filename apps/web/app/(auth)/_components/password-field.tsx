@@ -1,10 +1,10 @@
 'use client';
 
 import { PASSWORD_MIN_LENGTH } from '@globetrot/domain';
-import { TextField } from '@globetrot/ui';
 import { useTranslations } from 'next-intl';
 import { passwordStrength, strengthKey } from '../../../lib/password-strength';
 import styles from '../auth.module.css';
+import { PasswordInput } from './password-input';
 
 /**
  * A password input with the strength meter under it: four segments and the word, computed here in the browser
@@ -32,9 +32,7 @@ export function PasswordField({
   const typed = value.length > 0;
 
   return (
-    <TextField
-      type="password"
-      name="password"
+    <PasswordInput
       label={label}
       value={value}
       onChange={onChange}

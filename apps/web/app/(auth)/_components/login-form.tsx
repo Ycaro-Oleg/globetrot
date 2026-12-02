@@ -16,6 +16,7 @@ import {
   useFocusFirstInvalid,
 } from './form-parts';
 import { GoogleButton } from './google-button';
+import { PasswordInput } from './password-input';
 import { ResendControl } from './resend-control';
 import styles from '../auth.module.css';
 
@@ -110,9 +111,7 @@ export function LoginForm({
           isInvalid={errors.email !== undefined}
           errorMessage={errors.email && text(errors.email)}
         />
-        <TextField
-          type="password"
-          name="password"
+        <PasswordInput
           label={t('password')}
           value={password}
           onChange={setPassword}
