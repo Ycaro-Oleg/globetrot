@@ -632,7 +632,7 @@
       "stepLikes": "What do you enjoy?",
       "stepDays": "How many days, and how do you travel?",
       "stepMoney": "How much can you save each month?",
-      "likesHint": "Pick as many as you like.",
+      "likesHint": "Pick as many as you like, or none for a bit of everything.",
       "next": "Continue",
       "back": "Back",
       "build": "Build my plan",

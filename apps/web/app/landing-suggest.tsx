@@ -110,7 +110,8 @@ export function LandingSuggest({
   const [destination, setDestination] = useState<string>(
     suggestedDestinationsIn(pt ? 'pt' : 'en')[0]!.id,
   );
-  const [likes, setLikes] = useState<SuggestLike[]>(['adrenaline', 'food']);
+  // None means a bit of everything, the same plan and total as the public pages.
+  const [likes, setLikes] = useState<SuggestLike[]>([]);
   // The days follow the destination until the person moves the slider.
   const [pickedDays, setPickedDays] = useState<number | null>(null);
   const days = pickedDays ?? usualDays(suggestedDestination(destination)!);
