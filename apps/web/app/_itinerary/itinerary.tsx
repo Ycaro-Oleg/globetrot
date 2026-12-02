@@ -12,6 +12,7 @@ import {
   type Money,
   type SuggestedDestination,
 } from '@globetrot/domain';
+import { startingCurrency } from '@globetrot/i18n';
 import { catalogs } from '@globetrot/i18n';
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
@@ -27,6 +28,10 @@ import styles from './itinerary.module.css';
 export type ItineraryLanguage = 'en' | 'pt';
 const LOCALE = { en: 'en', pt: 'pt-BR' } as const;
 const BASE = { en: '/itineraries', pt: '/roteiros' } as const;
+const STARTING_CURRENCY = {
+  en: startingCurrency({ locale: LOCALE.en }),
+  pt: startingCurrency({ locale: LOCALE.pt }),
+} as const;
 const CURRENCY_PARAM = { en: 'currency', pt: 'moeda' } as const;
 
 export const itineraryPath = (destination: SuggestedDestination, language: ItineraryLanguage) =>
@@ -43,9 +48,14 @@ export function referencePlan(destination: SuggestedDestination, comfort: 'budge
   })!;
 }
 
-/** The currency the visitor picked from the page's switch; US dollars until they pick. */
-export function pickedCurrency(value: string | undefined): string {
-  return value && (SUGGEST_RATE_CURRENCIES as readonly string[]).includes(value) ? value : 'USD';
+/**
+ * The currency the visitor picked from the page's switch. Until they pick, the address decides, so the page reads the
+ * same for everyone and for search engines: reais in Portuguese, US dollars in English (ADR-0043).
+ */
+export function pickedCurrency(value: string | undefined, language: ItineraryLanguage): string {
+  return value && (SUGGEST_RATE_CURRENCIES as readonly string[]).includes(value)
+    ? value
+    : STARTING_CURRENCY[language];
 }
 
 export async function itineraryMetadata(
@@ -130,11 +140,11 @@ export async function Itinerary({
           {t('lead', { stops: plan.stops.length, nights: plan.nights })}
         </p>
         <div className={styles.currencies} role="group" aria-label={t('currencyLabel')}>
-          {['USD', 'BRL', 'EUR'].map((code) => (
+          {(pt ? ['BRL', 'USD', 'EUR'] : ['USD', 'BRL', 'EUR']).map((code) => (
             <Link
               key={code}
               href={
-                code === 'USD'
+                code === STARTING_CURRENCY[language]
                   ? itineraryPath(destination, language)
                   : `?${CURRENCY_PARAM[language]}=${code}`
               }

@@ -149,14 +149,14 @@ function motionAllowed() {
 
 /**
  * The free plan, the two paid plans and the trip pass, with a monthly / yearly switch and the price currency the
- * visitor picks (US dollars until they choose; never guessed from the language).
+ * visitor picks (`initialCurrency` until they choose, ADR-0043).
  */
-export function Pricing() {
+export function Pricing({ initialCurrency }: { initialCurrency: PriceCurrency }) {
   const t = useTranslations('landing');
   const p = useTranslations('plans');
   const locale = useLocale();
   const [annual, setAnnual] = useState(false);
-  const [currency, setCurrency] = useState<PriceCurrency>('USD');
+  const [currency, setCurrency] = useState<PriceCurrency>(initialCurrency);
   const price = (minor: bigint) =>
     formatMoney(money(minor, currency), locale, { precision: minor === 0n ? 'whole' : 'full' });
 

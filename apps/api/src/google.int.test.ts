@@ -160,7 +160,7 @@ describe('Google sign-in against a real database', () => {
     // The language comes from the cookie, nothing from the Google profile; every other setting is a default.
     expect(preference).toMatchObject({
       locale: 'pt-BR',
-      currency: 'USD',
+      currency: 'BRL',
       homeCountry: null,
       nationality: null,
       timeZone: null,

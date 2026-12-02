@@ -304,13 +304,18 @@ export function createPreferencesRepository(executor: Executor) {
     },
 
     /**
-     * Creates the row for a new account with the language it signed up in, and the defaults for the rest.
+     * Creates the row for a new account with the language it signed up in and the currency it starts with, and the
+     * defaults for the rest.
      * Does nothing when a row already exists. Used by the sign-up hook, not by an application operation.
      */
-    async createDefaults(userId: string, locale: string, now: Date): Promise<void> {
+    async createDefaults(
+      userId: string,
+      { locale, currency }: { readonly locale: string; readonly currency: string },
+      now: Date,
+    ): Promise<void> {
       await executor
         .insert(userPreference)
-        .values({ userId, locale, createdAt: now, updatedAt: now })
+        .values({ userId, locale, currency, createdAt: now, updatedAt: now })
         .onConflictDoNothing();
     },
   };

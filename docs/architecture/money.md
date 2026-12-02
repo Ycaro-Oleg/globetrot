@@ -22,7 +22,7 @@ interface Money { readonly amountMinor: bigint; readonly currency: CurrencyCode 
 | **Budgeting (trip) currency** | Each Trip, defaulting to the user's preferred currency (USD) | Trip totals in USD |
 | **Payment currency** | Stripe checkout: plans, the trip pass and credit packs | USD or BRL, from the person's chosen currency (never their language or country, [ADR-0023](adr/0023-free-plan-trip-pass-and-prices-in-reais.md)); unrelated to trips |
 
-- **Suggesting a trip currency:** the onboarding suggests the destination country's currency (`currencyOfCountry` in `@globetrot/domain`, from GeoNames' country table) and lets the person pick another. It is a suggestion from where the trip goes, never from the person's language, country or nationality.
+- **The onboarding's trip currency** starts in the person's preferred currency, and they can pick another ([ADR-0043](adr/0043-trip-cost-estimates-and-starting-currency.md)). `currencyOfCountry` in `@globetrot/domain` (GeoNames' country table) still gives a country's currency.
 
 ## Conversion and provenance
 
