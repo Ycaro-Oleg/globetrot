@@ -1118,8 +1118,8 @@
     "stop": "Parada",
     "stopNone": "A viagem toda",
     "stopHelp": "Uma hospedagem numa parada é a cama dela para o carimbo “Toda noite tem cama”.",
-    "linesTitle": "De onde vem o total",
-    "linesBody": "O custo típico de cada parte. Achou o preço real? Adicione, e ele entra no lugar da estimativa.",
+    "linesTitle": "O que ainda é estimativa",
+    "linesBody": "O custo típico de cada parte. Quando você adiciona um preço real, ele sai da parte dele.",
     "linePrice": "Pôr preço real",
     "linePriceLabel": "Pôr preço real: {category}",
     "lineCovered": "coberto"

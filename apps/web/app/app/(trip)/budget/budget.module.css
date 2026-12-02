@@ -542,6 +542,20 @@
   border-top: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
 }
 
+/* On a phone the name sits over the amount, so a long name never runs into it. */
+@media (max-width: 719px) {
+  .estimateLine {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 14px;
+    padding: 8px 0;
+  }
+
+  .estimateLine > button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
 .estimateLine button {
   min-height: 44px;
   padding: 0;
