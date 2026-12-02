@@ -44,6 +44,13 @@ const costOf = (route: CostRoute, days: number, comfort: SuggestComfort) =>
     BRL,
   )!;
 
+/** Some months ahead, when fares are open: only so the search opens with dates in it. */
+function searchDates(days: number) {
+  const day = (offset: number) =>
+    new Date(Date.now() + (120 + offset) * 86_400_000).toISOString().slice(0, 10);
+  return { start: day(0), end: day(days - 1) };
+}
+
 export function generateStaticParams() {
   return COST_ROUTES.map((route) => ({ rota: route.slug }));
 }
@@ -101,10 +108,6 @@ export default async function RouteCostPage({ params }: Props) {
     (other) => other !== route && (other.from === route.from || other.to === route.to),
   );
   const monthly = (months: bigint) => whole(money(cost.middle.amountMinor / months, BRL));
-  // A date far enough ahead for fares to be open, only to open the search with something in it.
-  const start = new Date(Date.now() + 120 * 86_400_000);
-  const day = (offset: number) =>
-    new Date(start.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
 
   return (
     <main className={styles.page} lang={LOCALE}>
@@ -178,8 +181,7 @@ export default async function RouteCostPage({ params }: Props) {
               href={flightSearchUrl({
                 from: route.from.pt,
                 to: route.to.stops[0]!.namePt,
-                start: day(0),
-                end: day(days - 1),
+                ...searchDates(days),
                 currency: 'BRL',
                 locale: LOCALE,
               })}
