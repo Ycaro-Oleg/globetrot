@@ -95,7 +95,7 @@ export default async function RouteCostPage({ params }: Props) {
   const researched = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'long', timeZone: 'UTC' }).format(
     new Date(`${ESTIMATE_RESEARCHED_ON}T12:00:00Z`),
   );
-  const lengths = [...new Set([days - 2, days, days + 3])].filter(
+  const lengths = [days - 1, days, days + 3].filter(
     (length) => length >= SUGGEST_MIN_DAYS && length <= SUGGEST_MAX_DAYS,
   );
   const sights = suggestPlan({

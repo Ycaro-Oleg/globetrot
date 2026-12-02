@@ -144,6 +144,18 @@ describe('the whole trip estimate', () => {
     expect(trip({ currency: toCurrencyCode('USD') })!.middle.currency).toBe('USD');
   });
 
+  it('counts a couple: two flights and two meals, one room, and an apartment near two hostel beds', () => {
+    const line = (people: number, kind: string, stay: 'apartment' | 'hostel' = 'apartment') =>
+      major(lineOf(trip({ people, stay }), kind)!.middle);
+    expect(line(2, 'flight')).toBe(2 * line(1, 'flight'));
+    expect(line(2, 'food')).toBeCloseTo(2 * line(1, 'food'), -2);
+    expect(line(2, 'stay')).toBe(line(1, 'stay'));
+    expect(line(3, 'stay')).toBeGreaterThan(line(2, 'stay'));
+    expect(line(2, 'stay')).toBeLessThan(1.2 * line(2, 'stay', 'hostel'));
+    expect(trip({ people: 1 })).toEqual(trip());
+    expect(trip({ people: 40 })).toEqual(trip({ people: 6 }));
+  });
+
   it('works in a currency without cents', () => {
     const yen = trip({ currency: toCurrencyCode('JPY') })!;
     expect(yen.middle.currency).toBe('JPY');
@@ -223,6 +235,10 @@ describe('country cost levels', () => {
 
 describe('the advice for someone who does not know', () => {
   it('is a hostel and public transport for a short trip, an apartment for a long one', () => {
+    expect(adviseTrip({ days: 4, people: 2 })).toMatchObject({
+      stay: 'apartment',
+      stayReason: 'shared',
+    });
     expect(adviseTrip({ days: 4 })).toMatchObject({ stay: 'hostel', transport: 'public' });
     expect(adviseTrip({ days: 10 })).toMatchObject({
       stay: 'apartment',

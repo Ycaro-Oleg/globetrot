@@ -632,7 +632,7 @@
       "stepLikes": "Do que você gosta?",
       "stepDays": "Quantos dias, e como você viaja?",
       "stepMoney": "Quanto dá para guardar por mês?",
-      "likesHint": "Escolha quantos quiser.",
+      "likesHint": "Escolha quantos quiser, ou nenhum para ver um pouco de tudo.",
       "next": "Continuar",
       "back": "Voltar",
       "build": "Montar meu plano",
@@ -1237,7 +1237,7 @@
     "moneyTitle": "Quanto você consegue guardar?",
     "moneyBody": "Só para responder quando dá para ir. Nada é cobrado.",
     "estimateLabel": "Quanto a viagem inteira vai custar",
-    "estimateHint": "Para uma pessoa: passagem, hospedagem, comida, transporte e passeios.",
+    "estimateHint": "Para {people, plural, one {uma pessoa} other {as # pessoas}}: passagem, hospedagem, comida, transporte e passeios.",
     "savedLabel": "Já guardado",
     "monthlyLabel": "Dá para guardar por mês",
     "errEstimate": "Confira os valores: use só números, como 1500 ou 1.500.",
@@ -1250,7 +1250,7 @@
     "restLate": "nesse ritmo, só em {ready}. Guarde {needed} por mês para ir em {month}.",
     "restAlready": "você já tem o suficiente para {place}.",
     "restSetMonthly": "diga quanto consegue guardar por mês para ver quando dá para ir.",
-    "answerSub": "≈ {estimate} para {nights, plural, one {# noite} other {# noites}} {done, select, yes {· tudo guardado} other {· faltam {left}}}",
+    "answerSub": "≈ {estimate} · {people, plural, one {1 pessoa} other {# pessoas}}, {nights, plural, one {# noite} other {# noites}} {done, select, yes {· tudo guardado} other {· faltam {left}}}",
     "summary": "Resumo da viagem",
     "yourTrip": "Sua viagem",
     "from": "Saída",
@@ -1285,7 +1285,7 @@
     "guideCost": "Achou um preço real? Troque ali e eu refaço a soma.",
     "style": {
       "title": "Onde dormir e como andar por lá?",
-      "body": "Já marcamos o que costuma valer a pena para quem vai só e quer gastar pouco. Troque e veja o total mudar.",
+      "body": "Já marcamos o que costuma valer a pena para gastar pouco. Troque e veja o total mudar.",
       "recommended": "Indicado para você",
       "tripTotal": "viagem toda",
       "stayTitle": "Hospedagem",
@@ -1321,14 +1321,17 @@
       "reason": {
         "cheapest-alone": "O mais barato para quem viaja só. Procure nota acima de 8,5 e perto do transporte.",
         "long-stay": "Ficando uma semana ou mais, cozinhar e o desconto por semana costumam compensar.",
-        "city-transit": "O mais barato dentro da cidade. Deixe o app para a noite e para o aeroporto."
-      }
+        "city-transit": "O mais barato dentro da cidade. Deixe o app para a noite e para o aeroporto.",
+        "shared": "Dividindo, sai perto do preço de camas em hostel, com privacidade e cozinha."
+      },
+      "peopleTitle": "Quantas pessoas vão?",
+      "people": "{count, plural, one {Só eu} other {# pessoas}}"
     },
     "costs": {
       "title": "Quanto custa a viagem inteira",
-      "body": "Para uma pessoa, em {place}. Já sabe um preço? Escreva por cima e a soma muda.",
+      "body": "{people, plural, one {Para uma pessoa} other {Para as # pessoas, somadas}}, em {place}. Já sabe um preço? Escreva por cima e a soma muda.",
       "bodyUnknown": "Ainda não temos valores típicos para {place} nesta moeda. Escreva quanto você acha que vai gastar, ou troque a moeda.",
-      "total": "Total estimado para uma pessoa",
+      "total": "Total estimado para {people, plural, one {uma pessoa} other {# pessoas}}",
       "range": "Costuma ficar entre {low} e {high}",
       "lineRange": "{low} a {high}",
       "withoutTravel": "Sem a passagem: volte ao primeiro passo e escolha da lista a cidade de onde você sai.",
