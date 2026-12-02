@@ -216,6 +216,7 @@ describe('budget against a real database', () => {
     expect(budget.guess).toEqual({
       amount: { amount: '2500.00', currency: 'USD' },
       counted: { amount: '1700.00', currency: 'USD' },
+      lines: [],
     });
 
     expect(
