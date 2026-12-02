@@ -1226,9 +1226,9 @@
     "skipNote": "Everything can change later",
     "stepLabel": "Step {step} of {total}",
     "originPlaceholder": "e.g. São Paulo",
-    "destTitle": "Where do you dream of going?",
-    "destBody": "Pick one place to start. You can add more stops on the map.",
-    "destLabel": "Search a city or a country",
+    "destTitle": "Where do you leave from, and where to?",
+    "destBody": "With both cities we work out the whole trip, flights included. You add more stops later.",
+    "destLabel": "Where do you want to go?",
     "destPlaceholder": "e.g. Kyoto",
     "searching": "Searching…",
     "searchUnavailable": "Place search is not available right now. Try again in a moment.",
@@ -1236,18 +1236,18 @@
     "chosen": "Chosen: {name}",
     "errDest": "Pick a place from the list to continue.",
     "whenTitle": "When, and for how long?",
-    "whenBody": "Tap the day you leave, then the day you come back. Dates can change later.",
+    "whenBody": "No date yet? Just pick how many days. If you know, tap the day you leave, then the day you come back.",
     "nightsValue": "{count, plural, one {# night} other {# nights}}",
-    "moneyTitle": "Let’s talk money.",
-    "moneyBody": "Only to answer “can I go?”. Nothing is charged.",
-    "estimateLabel": "Your rough guess of the whole trip",
-    "estimateHint": "≈ An estimate: flights, stays, food. You’ll replace it with real costs later.",
+    "moneyTitle": "How much can you save?",
+    "moneyBody": "Only to answer when you can go. Nothing is charged.",
+    "estimateLabel": "What the whole trip will cost",
+    "estimateHint": "For one person: flights, stay, food, getting around and sights.",
     "savedLabel": "Saved so far",
     "monthlyLabel": "You can save per month",
-    "errEstimate": "Write a rough guess above zero, using plain numbers.",
+    "errEstimate": "Check the amounts: numbers only, like 1500 or 1,500.",
     "answerKicker": "The answer",
     "answerTitle": "Done. Here it is.",
-    "answerBody": "A first estimate from your own guess. On the map you adjust stops, days and real costs.",
+    "answerBody": "An answer from the estimate. On the map you adjust stops and days, and swap the estimate for real costs.",
     "leadYes": "Yes:",
     "leadNotYet": "Not yet:",
     "restYes": "{place} in {month}, saving {amount} a month.",
@@ -1277,10 +1277,104 @@
     "guideDestSet": "{place}! I’m drawing the route.",
     "guideDates": "Tap the day you leave, then the day you come back.",
     "guideDatesSet": "{count, plural, one {# night} other {# nights}}. Sounds good!",
-    "guideMoney": "A rough guess is enough. You can fix it later.",
+    "guideMoney": "A little each month is fine. Starting is what counts.",
     "guideYes": "You can go! Let’s open your map.",
     "guideNotYet": "Not yet, but now there’s a plan.",
-    "originLabelOptional": "Where do you leave from? (optional)"
+    "originLabel": "Where do you leave from?",
+    "originHint": "It lets us work out the flight. You can leave it blank.",
+    "daysLabel": "How many days?",
+    "daysValue": "{count, plural, one {# day} other {# days}}",
+    "errSavings": "Check the amounts: numbers only, like 600 or 1,500. With nothing saved, leave 0.",
+    "guideStyle": "Not sure? The best fit is already picked.",
+    "guideCost": "Found a real price? Type it in and I redo the sum.",
+    "style": {
+      "title": "Where to sleep, and how to get around?",
+      "body": "We picked what usually pays off for someone going alone on a budget. Change it and watch the total move.",
+      "recommended": "Recommended for you",
+      "tripTotal": "whole trip",
+      "stayTitle": "Where to stay",
+      "transportTitle": "Getting around the city",
+      "stay": {
+        "hostel": {
+          "title": "Hostel",
+          "body": "A bed in a shared room, with a kitchen and people to meet. The cheapest when you go alone."
+        },
+        "apartment": {
+          "title": "Apartment (Airbnb)",
+          "body": "A whole place to yourself, with a kitchen. Pays off when shared or for a longer stay."
+        },
+        "hotel": {
+          "title": "Hotel",
+          "body": "A private room, a front desk and often breakfast. More comfort, higher cost."
+        }
+      },
+      "transport": {
+        "public": {
+          "title": "Metro and bus",
+          "body": "The cheapest. Check when the last train runs."
+        },
+        "rides": {
+          "title": "Uber or another ride app",
+          "body": "Door to door. Good at night and with luggage."
+        },
+        "car": {
+          "title": "Rental car",
+          "body": "Makes sense for beaches and mountains around. In a big city, parking and traffic add up."
+        }
+      },
+      "reason": {
+        "cheapest-alone": "The cheapest when you travel alone. Look for a score above 8.5, close to transport.",
+        "long-stay": "For a week or more, cooking and the weekly discount usually pay off.",
+        "city-transit": "The cheapest within the city. Keep ride apps for the night and the airport."
+      }
+    },
+    "costs": {
+      "title": "What the whole trip costs",
+      "body": "For one person, in {place}. Know a price already? Type over it and the sum changes.",
+      "bodyUnknown": "We have no typical costs for {place} in this currency yet. Type what you think you will spend, or change the currency.",
+      "total": "Estimated total for one person",
+      "range": "Usually between {low} and {high}",
+      "lineRange": "{low} to {high}",
+      "withoutTravel": "Without the flight: go back to the first step and pick the city you leave from in the list.",
+      "checkFlight": "Check on Google Flights",
+      "lines": {
+        "flight": "Flight, round trip",
+        "bus": "Bus, round trip",
+        "stay": "Stay",
+        "food": "Food",
+        "transport": "Getting around",
+        "sights": "Sights",
+        "buffer": "Buffer for surprises"
+      },
+      "fromCity": "Typical costs researched for {place}.",
+      "fromCountry": "We have not researched {place} yet: this uses the country’s typical costs, which is less precise.",
+      "notAQuote": "It is an estimate from {date}, not a quote.",
+      "knowTotal": "I already know what I will spend",
+      "useEstimate": "Use Globetrot’s estimate"
+    },
+    "firstFlight": {
+      "label": "This will be my first flight",
+      "body": "Your lists come with the steps: document, bag, check-in and airport.",
+      "items": {
+        "documents": {
+          "s1": "Set aside an original photo ID in good condition",
+          "s2": "Check that the name on the ticket matches your ID"
+        },
+        "money": {
+          "s1": "See what the airline charges for a checked bag"
+        },
+        "bookings": {
+          "s1": "Check in on the airline’s app (it often opens 24 to 48 hours before)",
+          "s2": "Save the boarding pass on your phone",
+          "s3": "Arrive 2 hours early (3 for an international flight)",
+          "s4": "With a connection, check if you must collect your bag on the way"
+        },
+        "packing": {
+          "s1": "Measure your cabin bag: the limit is on the airline’s site",
+          "s2": "Carry power banks in the cabin bag, never in the checked one"
+        }
+      }
+    }
   },
   "profilePage": {
     "title": "Profile",

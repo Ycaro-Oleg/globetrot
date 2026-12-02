@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { toCurrencyCode } from '../money/currency';
 import { sum } from '../money/money';
 import { costLevelOf } from './country-costs';
-import { adviseTrip, estimateTrip, researchedStop, type EstimateInput } from './estimate';
+import {
+  adviseTrip,
+  estimateTrip,
+  firstSights,
+  researchedStop,
+  type EstimateInput,
+} from './estimate';
 
 const BRL = toCurrencyCode('BRL');
 const FORTALEZA = { latitude: -3.7319, longitude: -38.5267, countryCode: 'BR' };
@@ -139,6 +145,16 @@ describe('the whole trip estimate', () => {
     expect(yen.middle.currency).toBe('JPY');
     expect(yen.middle.amountMinor).toBeGreaterThan(50_000n);
     expect(yen.middle.amountMinor).toBeLessThan(120_000n);
+  });
+});
+
+describe('the sights of a first visit', () => {
+  it('starts with the best known, about two a day, and has none outside the researched cities', () => {
+    const weekend = firstSights(SAO_PAULO, 2);
+    expect(weekend).toHaveLength(4);
+    expect(weekend.every((sight) => !sight.offbeat)).toBe(true);
+    expect(firstSights(SAO_PAULO, 30)).toHaveLength(10);
+    expect(firstSights(CURITIBA, 5)).toEqual([]);
   });
 });
 

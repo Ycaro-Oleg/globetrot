@@ -1225,10 +1225,10 @@
     "creating": "Criando sua viagem…",
     "skipNote": "Tudo pode mudar depois",
     "stepLabel": "Passo {step} de {total}",
-    "originPlaceholder": "Ex.: São Paulo",
-    "destTitle": "Para onde você sonha ir?",
-    "destBody": "Escolha um lugar para começar. Você adiciona mais paradas no mapa.",
-    "destLabel": "Busque uma cidade ou um país",
+    "originPlaceholder": "Ex.: Fortaleza",
+    "destTitle": "De onde você sai e para onde quer ir?",
+    "destBody": "Com as duas cidades, a gente calcula a viagem inteira, com passagem. Você adiciona mais paradas depois.",
+    "destLabel": "Para onde você quer ir?",
     "destPlaceholder": "Ex.: Quioto",
     "searching": "Buscando…",
     "searchUnavailable": "A busca de lugares não está disponível agora. Tente de novo em instantes.",
@@ -1236,18 +1236,18 @@
     "chosen": "Escolhido: {name}",
     "errDest": "Escolha um lugar da lista para continuar.",
     "whenTitle": "Quando, e por quanto tempo?",
-    "whenBody": "Toque no dia da ida e depois no dia da volta. As datas podem mudar depois.",
+    "whenBody": "Se ainda não sabe a data, escolha só quantos dias. Se já sabe, toque na ida e depois na volta.",
     "nightsValue": "{count, plural, one {# noite} other {# noites}}",
-    "moneyTitle": "Vamos falar de dinheiro.",
-    "moneyBody": "Só para responder “dá para ir?”. Nada é cobrado.",
-    "estimateLabel": "Seu palpite para a viagem inteira",
-    "estimateHint": "≈ Uma estimativa: voos, hospedagem, comida. Depois você troca por custos reais.",
+    "moneyTitle": "Quanto você consegue guardar?",
+    "moneyBody": "Só para responder quando dá para ir. Nada é cobrado.",
+    "estimateLabel": "Quanto a viagem inteira vai custar",
+    "estimateHint": "Para uma pessoa: passagem, hospedagem, comida, transporte e passeios.",
     "savedLabel": "Já guardado",
     "monthlyLabel": "Dá para guardar por mês",
-    "errEstimate": "Escreva um palpite maior que zero, só com números.",
+    "errEstimate": "Confira os valores: use só números, como 1500 ou 1.500.",
     "answerKicker": "A resposta",
     "answerTitle": "Pronto. Aqui está.",
-    "answerBody": "Uma primeira estimativa a partir do seu palpite. No mapa você ajusta paradas, dias e custos reais.",
+    "answerBody": "Uma resposta a partir da estimativa. No mapa você ajusta paradas, dias e troca a estimativa por custos reais.",
     "leadYes": "Sim:",
     "leadNotYet": "Ainda não:",
     "restYes": "{place} em {month}, guardando {amount} por mês.",
@@ -1277,10 +1277,104 @@
     "guideDestSet": "{place}! Já estou desenhando a rota.",
     "guideDates": "Toque no dia da ida e depois no da volta.",
     "guideDatesSet": "{count, plural, one {# noite} other {# noites}}. Que delícia!",
-    "guideMoney": "Um palpite basta. Dá para ajustar depois.",
+    "guideMoney": "Pode ser pouco por mês. O que importa é começar.",
     "guideYes": "Dá para ir! Vamos abrir seu mapa.",
     "guideNotYet": "Ainda não, mas agora tem um plano.",
-    "originLabelOptional": "De onde você sai? (opcional)"
+    "originLabel": "De onde você sai?",
+    "originHint": "É o que permite calcular a passagem. Se preferir, deixe em branco.",
+    "daysLabel": "Quantos dias?",
+    "daysValue": "{count, plural, one {# dia} other {# dias}}",
+    "errSavings": "Confira os valores: use só números, como 600 ou 1.500. Sem nada guardado, deixe 0.",
+    "guideStyle": "Não sabe escolher? Já deixei o mais indicado marcado.",
+    "guideCost": "Achou um preço real? Troque ali e eu refaço a soma.",
+    "style": {
+      "title": "Onde dormir e como andar por lá?",
+      "body": "Já marcamos o que costuma valer a pena para quem vai só e quer gastar pouco. Troque e veja o total mudar.",
+      "recommended": "Indicado para você",
+      "tripTotal": "viagem toda",
+      "stayTitle": "Hospedagem",
+      "transportTitle": "Transporte na cidade",
+      "stay": {
+        "hostel": {
+          "title": "Hostel",
+          "body": "Cama em quarto compartilhado, com cozinha e gente para conhecer. O mais barato para quem vai só."
+        },
+        "apartment": {
+          "title": "Apartamento (Airbnb)",
+          "body": "Um lugar inteiro só seu, com cozinha. Compensa dividindo ou ficando mais dias."
+        },
+        "hotel": {
+          "title": "Hotel",
+          "body": "Quarto privado, recepção e quase sempre café da manhã. Mais conforto, custa mais."
+        }
+      },
+      "transport": {
+        "public": {
+          "title": "Metrô e ônibus",
+          "body": "O mais barato. Confira o horário do último trem."
+        },
+        "rides": {
+          "title": "Uber ou 99",
+          "body": "Porta a porta. Bom para a noite e para quem vai com mala."
+        },
+        "car": {
+          "title": "Carro alugado",
+          "body": "Faz sentido para praias e serras em volta. Na cidade grande, pesam o estacionamento e o trânsito."
+        }
+      },
+      "reason": {
+        "cheapest-alone": "O mais barato para quem viaja só. Procure nota acima de 8,5 e perto do transporte.",
+        "long-stay": "Ficando uma semana ou mais, cozinhar e o desconto por semana costumam compensar.",
+        "city-transit": "O mais barato dentro da cidade. Deixe o app para a noite e para o aeroporto."
+      }
+    },
+    "costs": {
+      "title": "Quanto custa a viagem inteira",
+      "body": "Para uma pessoa, em {place}. Já sabe um preço? Escreva por cima e a soma muda.",
+      "bodyUnknown": "Ainda não temos valores típicos para {place} nesta moeda. Escreva quanto você acha que vai gastar, ou troque a moeda.",
+      "total": "Total estimado para uma pessoa",
+      "range": "Costuma ficar entre {low} e {high}",
+      "lineRange": "{low} a {high}",
+      "withoutTravel": "Sem a passagem: volte ao primeiro passo e escolha da lista a cidade de onde você sai.",
+      "checkFlight": "Conferir no Google Voos",
+      "lines": {
+        "flight": "Passagem de avião, ida e volta",
+        "bus": "Ônibus, ida e volta",
+        "stay": "Hospedagem",
+        "food": "Comida",
+        "transport": "Transporte na cidade",
+        "sights": "Passeios",
+        "buffer": "Reserva para imprevistos"
+      },
+      "fromCity": "Valores típicos pesquisados para {place}.",
+      "fromCountry": "Ainda não pesquisamos {place}: usamos o custo típico do país, que é menos preciso.",
+      "notAQuote": "É uma estimativa de {date}, não uma cotação.",
+      "knowTotal": "Já sei quanto vou gastar",
+      "useEstimate": "Usar a estimativa do Globetrot"
+    },
+    "firstFlight": {
+      "label": "Vai ser minha primeira viagem de avião",
+      "body": "Suas listas já vêm com o passo a passo: documento, mala, check-in e aeroporto.",
+      "items": {
+        "documents": {
+          "s1": "Separar um documento com foto, original e em bom estado",
+          "s2": "Conferir se o nome na passagem está igual ao do documento"
+        },
+        "money": {
+          "s1": "Ver quanto a companhia cobra para despachar mala"
+        },
+        "bookings": {
+          "s1": "Fazer o check-in no app da companhia (costuma abrir 48 horas antes)",
+          "s2": "Salvar o cartão de embarque no celular",
+          "s3": "Chegar 2 horas antes (3 em voo internacional)",
+          "s4": "Se houver conexão, conferir se precisa pegar a mala no caminho"
+        },
+        "packing": {
+          "s1": "Medir a mala de mão: o limite está no site da companhia",
+          "s2": "Levar a bateria portátil na mala de mão, nunca na despachada"
+        }
+      }
+    }
   },
   "profilePage": {
     "title": "Perfil",

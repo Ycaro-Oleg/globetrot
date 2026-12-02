@@ -23,6 +23,16 @@ export interface TripRange {
   readonly end: string;
 }
 
+/** The length offered to someone who has not decided: a first trip that fits a few days off. */
+export const DEFAULT_DAYS = 5;
+const DAYS_CHOICES = [3, 4, 5, 7, 10, 15] as const;
+
+/** That many days from `start`, or from six months ahead when the person has no date yet. */
+export function rangeOf(days: number, start?: string): TripRange {
+  const from = start ? parseDate(start) : today(getLocalTimeZone()).add({ months: 6 });
+  return { start: from.toString(), end: from.add({ days: days - 1 }).toString() };
+}
+
 export const nightsOf = (range: TripRange | null) =>
   range
     ? Math.round(
@@ -67,6 +77,22 @@ export function TripDates({
 
   return (
     <div className={styles.dates}>
+      <div className={styles.picks} role="group" aria-label={t('daysLabel')}>
+        <span>{t('daysLabel')}</span>
+        <ul>
+          {DAYS_CHOICES.map((days) => (
+            <li key={days}>
+              <button
+                type="button"
+                aria-pressed={value !== null && nights + 1 === days}
+                onClick={() => onChange(rangeOf(days, value?.start))}
+              >
+                {t('daysValue', { count: days })}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
       <I18nProvider locale={locale}>
         <RangeCalendar
           aria-label={t('datesLabel')}

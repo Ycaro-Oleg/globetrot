@@ -32,6 +32,7 @@ export {
   ESTIMATE_MAX_DAYS,
   ESTIMATE_RESEARCHED_ON,
   estimateTrip,
+  firstSights,
   researchedStop,
   STAY_KINDS,
   type CityTransport,

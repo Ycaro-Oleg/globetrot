@@ -2,7 +2,12 @@ import { distanceKm, type LatLng } from '../geo/distance';
 import { minorUnitExponent, type CurrencyCode } from '../money/currency';
 import { convert } from '../money/exchange-rate';
 import { money, sum, type Money } from '../money/money';
-import { SUGGESTED_DESTINATIONS, type SuggestedStop, type UsdRange } from './catalog';
+import {
+  SUGGESTED_DESTINATIONS,
+  type SuggestedExperience,
+  type SuggestedStop,
+  type UsdRange,
+} from './catalog';
 import { costLevelOf, typicalsOfLevel, type DailyTypicals } from './country-costs';
 import { suggestReferenceRate } from './rates';
 
@@ -114,6 +119,21 @@ export function researchedStop(place: EstimatePlace): SuggestedStop | null {
     if (km <= SAME_CITY_KM && (!best || km < best.km)) best = { stop, km };
   }
   return best?.stop ?? null;
+}
+
+/** Up to this many sights, so a first map is not crowded. */
+const FIRST_SIGHTS_MAX = 10;
+
+/**
+ * The sights to start a first visit with, in a researched city (none elsewhere): about two a day, the best known
+ * first, then the ones few people talk about, in the order the city lists them.
+ */
+export function firstSights(place: EstimatePlace, days: number): readonly SuggestedExperience[] {
+  const all = researchedStop(place)?.experiences ?? [];
+  const chosen = [...all]
+    .sort((a, b) => Number(a.offbeat) - Number(b.offbeat))
+    .slice(0, Math.min(FIRST_SIGHTS_MAX, Math.max(1, Math.round(days)) * 2));
+  return all.filter((experience) => chosen.includes(experience));
 }
 
 const halfway = (a: UsdRange, b: UsdRange): UsdRange => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
