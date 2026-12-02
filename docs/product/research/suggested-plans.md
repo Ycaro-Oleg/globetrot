@@ -156,5 +156,5 @@ The CC0 photos are credited too, as a courtesy. The resized copies of the CC BY-
 
 1. Draft it from open data: `node infra/scripts/draft-destination.mjs "City"` prints the stop's coordinates and the Wikivoyage listings with coordinates (CC BY-SA), shaped like the catalog's tuples, with every price, translation and "few people know it" flag left as TODO.
 2. Research the daily ranges and each kept experience's price, with sources, and write them here; mark what has no single current listing as approximate.
-3. Add the destination (with its `slug`, `slugPt` and `researchedOn`, the day of the research) to `packages/domain/src/suggest/catalog.ts`. It then appears in the landing's planner, Discover and as two public itinerary pages (ADR-0028).
+3. Add the destination (with its `slug`, `slugPt` and `researchedOn`, the day of the research; a one-city trip also lists its `highlights`, so its card says as much as the others) to `packages/domain/src/suggest/catalog.ts`. It then appears in the landing's planner, Discover and as two public itinerary pages (ADR-0028).
 4. Give it an image (see Images above): a row in `images.ts`, the two WebP copies in `apps/web/public/imagery/`, and its alt text in both catalogs. The tests fail until all three exist.

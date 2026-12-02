@@ -1,4 +1,5 @@
 export {
+  destinationPlaces,
   SUGGEST_COMFORTS,
   SUGGEST_LIKES,
   SUGGESTED_DESTINATIONS,

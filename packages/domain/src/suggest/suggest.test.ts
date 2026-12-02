@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { convert } from '../money/exchange-rate';
 import { SPOT_KINDS } from '../trip/destinations';
-import { SUGGEST_LIKES, SUGGESTED_DESTINATIONS } from './catalog';
+import { destinationPlaces, SUGGEST_LIKES, SUGGESTED_DESTINATIONS } from './catalog';
 import { suggestPlan } from './plan';
 import { suggestReferenceRate } from './rates';
 
@@ -26,6 +26,19 @@ describe('the suggested plans catalog', () => {
           for (const like of experience.likes) expect(SUGGEST_LIKES).toContain(like);
           expect(experience.cost[0]).toBeLessThanOrEqual(experience.cost[1]);
         }
+      }
+    }
+  });
+});
+
+describe('destinationPlaces', () => {
+  it('gives every card two to four places, never just the destination’s own name', () => {
+    for (const destination of SUGGESTED_DESTINATIONS) {
+      for (const language of ['en', 'pt'] as const) {
+        const places = destinationPlaces(destination, language);
+        expect(places.length, destination.id).toBeGreaterThanOrEqual(2);
+        expect(places.length, destination.id).toBeLessThanOrEqual(4);
+        expect(places).not.toContain(language === 'pt' ? destination.namePt : destination.name);
       }
     }
   });
