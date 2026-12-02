@@ -110,7 +110,7 @@ export function Pricing({ currency }: { currency: PriceCurrency }) {
                   <p className={styles.planPrice}>
                     {!free && annual ? <s>{price(plan.monthlyMinor)}</s> : null}
                     {/* Turns like a line of a departures board when the period changes. */}
-                    <strong key={String(shown)} data-turn={flights > 0 || undefined}>
+                    <strong key={String(shown)} data-turn={(!free && flights > 0) || undefined}>
                       {price(shown)}
                     </strong>
                     {free ? null : <span>{p('perMonth')}</span>}

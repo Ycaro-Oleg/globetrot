@@ -2,7 +2,7 @@
 
 import { formatMoney, money, type PriceCurrency } from '@globetrot/domain';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useState, useTransition } from 'react';
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import { track } from '../../../../lib/analytics';
 import { TRIP_PASS, tripPassPrice } from '../../../../lib/plan-config';
 import { startCheckout } from '../../plan/actions';
@@ -36,6 +36,11 @@ export function PassCard({
     // The return from checkout can render more than once (a reload, a refresh): one pass, one count.
     if (justPaid) track('pass_bought', tripId);
   }, [justPaid, tripId]);
+  // Arriving from "Get the pass" (`/app/pass`): the redirect's `#pass` comes before the page is there to scroll.
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.location.hash === '#pass') card.current?.scrollIntoView({ block: 'center' });
+  }, []);
   const price = formatMoney(money(tripPassPrice(currency), currency), locale, {
     precision: 'full',
   });
@@ -54,7 +59,7 @@ export function PassCard({
     });
 
   return (
-    <section className={styles.card} id="pass" aria-labelledby={`${id}-title`}>
+    <section ref={card} className={styles.card} id="pass" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{t('title')}</h2>
       {validUntil ? (
         <p>{t('active', { date: date(validUntil) })}</p>

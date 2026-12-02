@@ -1558,7 +1558,12 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  min-height: 92px;
+}
+
+@media (min-width: 720px) {
+  .planTop + div {
+    min-height: 92px;
+  }
 }
 
 .plan[data-highlighted] :is(.planNote, .planBilled, .planPrice span, .planPrice s) {
