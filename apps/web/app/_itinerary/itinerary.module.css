@@ -203,6 +203,12 @@
   font-size: 14px;
 }
 
+.why {
+  flex-basis: 100%;
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: 14px;
+}
+
 .more a {
   color: var(--gt-semantic-color-primary);
   font-weight: 700;
