@@ -723,6 +723,198 @@ const SAO_PAULO: SuggestedDestination = {
   legs: [],
 };
 
+const RIO_DE_JANEIRO: SuggestedDestination = {
+  id: 'rio-de-janeiro',
+  name: 'Rio de Janeiro',
+  namePt: 'Rio de Janeiro',
+  slug: 'rio-de-janeiro',
+  slugPt: 'rio-de-janeiro',
+  stops: [
+    {
+      key: 'rio-de-janeiro',
+      name: 'Rio de Janeiro',
+      namePt: 'Rio de Janeiro',
+      countryCode: 'BR',
+      region: 'Rio de Janeiro',
+      latitude: -22.9068,
+      longitude: -43.1729,
+      nights: 4,
+      minNights: 2,
+      priority: 1,
+      daily: {
+        budget: { stay: [21, 40], food: [13, 23], local: [3, 7] },
+        comfort: { stay: [61, 113], food: [28, 52], local: [10, 23] },
+      },
+      // prettier-ignore
+      experiences: experiences([
+        ['rj-corcovado', 'Christ the Redeemer', 'O Cristo Redentor', 'sight', ['culture', 'nature'], false, [15, 23], -22.9519, -43.2105],
+        ['rj-sugarloaf', 'The Sugarloaf cable car', 'O bondinho do Pão de Açúcar', 'sight', ['nature', 'adrenaline'], false, [27, 36], -22.9486, -43.1575],
+        ['rj-copacabana', 'Copacabana beach', 'A praia de Copacabana', 'sight', ['nature'], false, [0, 0], -22.9757, -43.1866],
+        ['rj-selaron', 'The Selarón steps and the Lapa arches', 'A Escadaria Selarón e os Arcos da Lapa', 'sight', ['culture'], false, [0, 0], -22.9154, -43.1795],
+        ['rj-botanical', 'The Botanical Garden', 'O Jardim Botânico', 'sight', ['nature'], false, [7, 7], -22.9679, -43.2251],
+        ['rj-tomorrow', 'The Museum of Tomorrow', 'O Museu do Amanhã', 'sight', ['culture'], false, [4, 9], -22.8941, -43.1794],
+        ['rj-pedra-do-sal', 'Samba at Pedra do Sal', 'Samba na Pedra do Sal', 'other', ['nightlife', 'culture', 'food'], false, [3, 12], -22.898, -43.1854],
+        ['rj-dois-irmaos', 'Hiking up Dois Irmãos', 'A trilha do Morro Dois Irmãos', 'sight', ['nature', 'adrenaline'], true, [0, 8], -22.9949, -43.2489],
+      ]),
+    },
+  ],
+  legs: [],
+};
+
+const GRAMADO: SuggestedDestination = {
+  id: 'gramado',
+  name: 'Gramado',
+  namePt: 'Gramado',
+  slug: 'gramado',
+  slugPt: 'gramado',
+  stops: [
+    {
+      key: 'gramado',
+      name: 'Gramado',
+      namePt: 'Gramado',
+      countryCode: 'BR',
+      region: 'Rio Grande do Sul',
+      latitude: -29.3788,
+      longitude: -50.8739,
+      nights: 4,
+      minNights: 2,
+      priority: 1,
+      daily: {
+        budget: { stay: [23, 47], food: [14, 26], local: [3, 8] },
+        comfort: { stay: [66, 130], food: [31, 56], local: [12, 26] },
+      },
+      // prettier-ignore
+      experiences: experiences([
+        ['gr-lago-negro', 'A walk around Lago Negro', 'Uma volta no Lago Negro', 'sight', ['nature'], false, [0, 0], -29.395, -50.8756],
+        ['gr-mini-mundo', 'Mini Mundo, the miniature park', 'O Mini Mundo', 'sight', ['culture'], false, [10, 12], -29.3845, -50.8754],
+        ['gr-caracol', 'The Caracol waterfall, in Canela', 'A Cascata do Caracol, em Canela', 'sight', ['nature'], false, [5, 17], -29.3112, -50.8544],
+        ['gr-catedral', 'The stone cathedral of Canela', 'A Catedral de Pedra, em Canela', 'sight', ['culture'], false, [0, 0], -29.3638, -50.8092],
+        ['gr-fondue', 'A fondue dinner', 'Um jantar de fondue', 'food', ['food'], false, [16, 35], -29.3784, -50.873],
+        ['gr-snowland', 'Snow at Snowland', 'Neve no Snowland', 'other', ['adrenaline'], false, [29, 33], -29.3939, -50.9215],
+        ['gr-beer', 'Craft beer around Rua Coberta', 'Cerveja artesanal perto da Rua Coberta', 'food', ['nightlife', 'food'], false, [5, 14], -29.3784, -50.873],
+        ['gr-ferradura', 'The horseshoe canyon', 'O vale da Ferradura', 'sight', ['nature', 'adrenaline'], true, [2, 9], -29.2707, -50.8449],
+        ['gr-joaquina', 'Lake Joaquina Rita Bier in the morning', 'O Lago Joaquina Rita Bier de manhã', 'sight', ['nature'], true, [0, 0], -29.3867, -50.8751],
+      ]),
+    },
+  ],
+  legs: [],
+};
+
+const SALVADOR: SuggestedDestination = {
+  id: 'salvador',
+  name: 'Salvador',
+  namePt: 'Salvador',
+  slug: 'salvador',
+  slugPt: 'salvador',
+  stops: [
+    {
+      key: 'salvador',
+      name: 'Salvador',
+      namePt: 'Salvador',
+      countryCode: 'BR',
+      region: 'Bahia',
+      latitude: -12.9777,
+      longitude: -38.5016,
+      nights: 4,
+      minNights: 2,
+      priority: 1,
+      daily: {
+        budget: { stay: [12, 33], food: [10, 19], local: [3, 6] },
+        comfort: { stay: [45, 87], food: [23, 43], local: [9, 19] },
+      },
+      // prettier-ignore
+      experiences: experiences([
+        ['ssa-pelourinho', 'The Pelourinho on foot', 'O Pelourinho a pé', 'sight', ['culture'], false, [0, 0], -12.9715, -38.5084],
+        ['ssa-lacerda', 'The Lacerda elevator', 'O Elevador Lacerda', 'sight', ['culture'], false, [0, 1], -12.9741, -38.5134],
+        ['ssa-bonfim', 'A ribbon at the church of Bonfim', 'Uma fitinha na Igreja do Bonfim', 'sight', ['culture'], false, [0, 1], -12.9238, -38.5081],
+        ['ssa-farol', 'Sunset at the Barra lighthouse', 'O pôr do sol no Farol da Barra', 'sight', ['nature', 'culture'], false, [0, 6], -13.0103, -38.5329],
+        ['ssa-porto-barra', 'A swim at Porto da Barra', 'Um banho de mar no Porto da Barra', 'sight', ['nature'], false, [0, 0], -13.0032, -38.5329],
+        ['ssa-acaraje', 'Acarajé in Rio Vermelho', 'Acarajé no Rio Vermelho', 'food', ['food', 'nightlife'], false, [2, 5], -13.0113, -38.4919],
+        ['ssa-bay', 'A boat trip on the bay', 'Um passeio de barco pela baía', 'other', ['adrenaline', 'nature'], false, [14, 61], -12.9728, -38.5154],
+        ['ssa-mam', 'Late afternoon at the modern art museum', 'O fim de tarde no MAM', 'sight', ['culture'], true, [0, 4], -12.9822, -38.5204],
+      ]),
+    },
+  ],
+  legs: [],
+};
+
+const FOZ_DO_IGUACU: SuggestedDestination = {
+  id: 'foz-do-iguacu',
+  name: 'Foz do Iguaçu',
+  namePt: 'Foz do Iguaçu',
+  slug: 'foz-do-iguacu',
+  slugPt: 'foz-do-iguacu',
+  stops: [
+    {
+      key: 'foz-do-iguacu',
+      name: 'Foz do Iguaçu',
+      namePt: 'Foz do Iguaçu',
+      countryCode: 'BR',
+      region: 'Paraná',
+      latitude: -25.5163,
+      longitude: -54.5854,
+      nights: 3,
+      minNights: 2,
+      priority: 1,
+      daily: {
+        budget: { stay: [19, 40], food: [10, 20], local: [3, 7] },
+        comfort: { stay: [49, 90], food: [23, 43], local: [12, 26] },
+      },
+      // prettier-ignore
+      experiences: experiences([
+        ['foz-cataratas', 'The Iguaçu Falls, Brazilian side', 'As Cataratas, lado brasileiro', 'sight', ['nature'], false, [20, 20], -25.6939, -54.4365],
+        ['foz-aves', 'Parque das Aves', 'O Parque das Aves', 'sight', ['nature'], false, [19, 19], -25.6151, -54.4841],
+        ['foz-itaipu', 'The Itaipu dam', 'A usina de Itaipu', 'sight', ['culture'], false, [8, 10], -25.447, -54.5841],
+        ['foz-macuco', 'A boat to the foot of the falls', 'O barco até o pé das quedas', 'other', ['adrenaline', 'nature'], false, [42, 80], -25.6513, -54.4381],
+        ['foz-marco', 'Evening at the Three Borders', 'A noite no Marco das Três Fronteiras', 'sight', ['nightlife', 'culture'], false, [9, 12], -25.5902, -54.5902],
+        ['foz-shawarma', 'Shawarma in the Arab quarter', 'Shawarma no bairro árabe', 'food', ['food'], false, [4, 9], -25.5207, -54.5786],
+        ['foz-templo', 'The Chen Tien Buddhist temple', 'O Templo Budista Chen Tien', 'sight', ['culture'], true, [0, 0], -25.475, -54.5989],
+        ['foz-argentina', 'The Argentine side of the falls', 'As Cataratas, lado argentino', 'sight', ['nature', 'adrenaline'], false, [20, 45], -25.6959, -54.437],
+      ]),
+    },
+  ],
+  legs: [],
+};
+
+const MACEIO: SuggestedDestination = {
+  id: 'maceio',
+  name: 'Maceió',
+  namePt: 'Maceió',
+  slug: 'maceio',
+  slugPt: 'maceio',
+  stops: [
+    {
+      key: 'maceio',
+      name: 'Maceió',
+      namePt: 'Maceió',
+      countryCode: 'BR',
+      region: 'Alagoas',
+      latitude: -9.6658,
+      longitude: -35.7353,
+      nights: 5,
+      minNights: 2,
+      priority: 1,
+      daily: {
+        budget: { stay: [14, 33], food: [10, 19], local: [2, 6] },
+        comfort: { stay: [49, 90], food: [23, 42], local: [9, 19] },
+      },
+      // prettier-ignore
+      experiences: experiences([
+        ['mcz-pajucara', 'A raft to the natural pools of Pajuçara', 'A jangada até as piscinas naturais da Pajuçara', 'other', ['nature', 'adrenaline'], false, [3, 9], -9.6694, -35.7136],
+        ['mcz-ponta-verde', 'Ponta Verde beach', 'A praia de Ponta Verde', 'sight', ['nature'], false, [0, 0], -9.6603, -35.6971],
+        ['mcz-tapioca', 'Tapioca on the seafront', 'Tapioca na orla', 'food', ['food'], false, [2, 6], -9.665, -35.708],
+        ['mcz-gunga', 'A day at Praia do Gunga', 'Um dia na Praia do Gunga', 'sight', ['nature', 'adrenaline'], false, [8, 30], -9.8609, -35.9047],
+        ['mcz-frances', 'Praia do Francês', 'A Praia do Francês', 'sight', ['nature', 'adrenaline'], false, [0, 6], -9.7672, -35.851],
+        ['mcz-maragogi', 'A day in Maragogi', 'Um bate-volta a Maragogi', 'other', ['nature'], false, [14, 40], -9.0118, -35.2225],
+        ['mcz-night', 'The seafront at night', 'A orla à noite', 'other', ['nightlife'], false, [4, 14], -9.665, -35.708],
+        ['mcz-pontal', 'The lace makers of Pontal da Barra', 'As rendeiras do Pontal da Barra', 'sight', ['culture'], true, [0, 5], -9.6938, -35.7751],
+        ['mcz-theo', 'The Théo Brandão museum', 'O Museu Théo Brandão', 'sight', ['culture'], true, [0, 2], -9.6694, -35.7325],
+      ]),
+    },
+  ],
+  legs: [],
+};
+
 export const SUGGESTED_DESTINATIONS: readonly SuggestedDestination[] = [
   JAPAN,
   PORTUGAL,
@@ -733,6 +925,11 @@ export const SUGGESTED_DESTINATIONS: readonly SuggestedDestination[] = [
   PARIS,
   NEW_YORK,
   SAO_PAULO,
+  RIO_DE_JANEIRO,
+  GRAMADO,
+  SALVADOR,
+  FOZ_DO_IGUACU,
+  MACEIO,
 ];
 
 /** The destinations in the order a reader of that language sees them: in Portuguese, the ones in Brazil come first. */
