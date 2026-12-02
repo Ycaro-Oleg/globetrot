@@ -10,6 +10,7 @@ How Globetrot measures the product without personal data, how the team's own vis
 |---|---|---|
 | `cta_click` | a sign-up call to action: on the landing (the bar, the hero, the closing band, the phone's sticky button) or on a shared trip's page | click |
 | `plan_built` | the landing calculator shows a plan | plan shown |
+| `estimate_shown` | the onboarding reaches the trip's price | price shown |
 | `plan_saved` | "Save this plan" on the landing | click |
 | `sign_up` | an account is created with email and password (a Google sign-up is not counted) | tab (a second submit does not count) |
 | `first_trip` | onboarding finished, the trip exists | trip |

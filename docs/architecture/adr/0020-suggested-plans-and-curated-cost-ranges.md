@@ -25,6 +25,9 @@ The landing's "Can I go?" asked visitors for three numbers and did the arithmeti
 
 ## Later changes
 - #160: the next step is built. After sign-up, `/app/start` creates the trip from the saved plan (`createTripFromSuggestion`): its stops, nights and legs, the chosen experiences as spots, the estimate as the trip's rough guess (at the recorded reference rate when the trip is not in USD) and the monthly saving.
+- 2026-12-02: the sum of a plan is the onboarding's, with a buffer and the last day's food, and the trip stores it in its own currency ([ADR-0043](0043-trip-cost-estimates-and-starting-currency.md)).
 - #167 ([ADR-0028](0028-public-itineraries-and-story-card.md)): each destination also gets a public itinerary page in both languages.
 - #172: five more destinations (eight in all) and `infra/scripts/draft-destination.mjs`, which drafts a new one for review.
 - 2026-12-01, #198: each destination and each example trip has a photo from Wikimedia Commons (CC0, public domain, CC BY or CC BY-SA), recorded with its source, author and licence in `packages/domain/src/suggest/images.ts` and served by the app itself ([research note](../../product/research/suggested-plans.md#images)).
+- 2026-12-02: São Paulo is the ninth destination, the first in Brazil. [ADR-0043](0043-trip-cost-estimates-and-starting-currency.md) extends typical ranges beyond the suggested plans.
+- 2026-12-02, the owner's decision after a usability test: the trip made from the landing's plan opens on the trip's page (total and month), not the board, and its first stamps are recorded without the full-screen celebration.

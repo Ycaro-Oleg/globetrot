@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { SUGGESTED_DESTINATIONS } from '@globetrot/domain';
 import { siteOrigin } from '../lib/site-url';
 import { itineraryPath } from './_itinerary/itinerary';
+import { COST_ROUTES, costRoutePath } from './_route-cost/routes';
 
 /** The public pages. The language is a cookie on the same URL, so each page is listed once. */
 export const PUBLIC_PATHS = ['/', '/signup', '/login', '/terms', '/privacy'] as const;
@@ -21,5 +22,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     })),
   );
-  return [...pages, ...itineraries];
+  // "Quanto custa viajar de X para Y", in Portuguese only.
+  const costs = COST_ROUTES.map((route) => ({
+    url: new URL(costRoutePath(route), origin).toString(),
+    changeFrequency: 'monthly' as const,
+    priority: 0.8,
+  }));
+  return [...pages, ...itineraries, ...costs];
 }

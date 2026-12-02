@@ -1,7 +1,8 @@
 import {
-  add,
+  guessLinesLeft,
   guessRemainder,
   money,
+  sum,
   toLocalDate,
   zero,
   type ExpenseCategory,
@@ -11,17 +12,32 @@ import {
 import type { ExpenseRecord, SavingsRecord, TripRecord } from '../ports';
 
 /**
- * The trip's rough guess and what it still counts for: the guess minus every other cost, never below zero
- * (business rules, "the first trip"). Null without a guess.
+ * The trip's rough guess and what it still counts for (business rules, "the first trip"): with lines, what is left of
+ * each; without them, the guess minus every other cost, never below zero. Null without a guess.
  */
 export function guessOf(expenses: readonly ExpenseRecord[], currency: string) {
   const record = expenses.find((expense) => expense.guess);
   if (!record) return null;
-  const others = expenses
-    .filter((expense) => !expense.guess)
-    .reduce((sum, expense) => add(sum, money(expense.tripAmountMinor, currency)), zero(currency));
+  const costs = (category?: ExpenseCategory) =>
+    sum(
+      expenses
+        .filter((expense) => !expense.guess && (!category || expense.category === category))
+        .map((expense) => money(expense.tripAmountMinor, currency)),
+      currency,
+    );
   const amount = money(record.tripAmountMinor, currency);
-  return { record, amount, counted: guessRemainder(amount, others) };
+  const parts = (record.guessLines ?? []).map((line) => ({
+    category: line.category as ExpenseCategory,
+    amount: money(BigInt(line.amountMinor), currency),
+  }));
+  const left = guessLinesLeft(parts, costs);
+  const counted = parts.length > 0 ? sum(left, currency) : guessRemainder(amount, costs());
+  return {
+    record,
+    amount,
+    counted,
+    lines: parts.map((part, index) => ({ ...part, counted: left[index]! })),
+  };
 }
 
 /** The domain's view of a trip. The budget needs only costs and savings; readiness also reads stops and lists. */

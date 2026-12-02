@@ -73,6 +73,16 @@ export const expenseCreateFields = expenseFields.extend({
         'True for the rough guess of the whole trip (at most one per trip). It counts minus every other cost, never ' +
         'below zero, so real costs replace it instead of adding on top.',
     }),
+  guessLines: z
+    .array(z.object({ category: z.enum(EXPENSE_CATEGORIES), amount: amountSchema }))
+    .min(1)
+    .max(EXPENSE_CATEGORIES.length)
+    .optional()
+    .meta({
+      description:
+        'Only with `guess: true` and in the trip’s currency: the parts of the guess, one per category, adding up ' +
+        'exactly to `amount`. The budget then shows them, and the totals by category count them.',
+    }),
 });
 
 export const moneySchema = z.object({
@@ -122,10 +132,23 @@ export const budgetSchema = z.object({
   currency: z.string(),
   total: moneySchema,
   /**
-   * The rough guess and what it still counts for in the total (the guess minus every other cost, never below zero).
-   * Null when the trip has no guess.
+   * The rough guess and what it still counts for in the total (what is left of its lines, or of the whole guess).
+   * Null when the trip has no guess. `lines` are its parts, each with what it still counts for; empty when only the
+   * total is known.
    */
-  guess: z.object({ amount: moneySchema, counted: moneySchema }).nullable(),
+  guess: z
+    .object({
+      amount: moneySchema,
+      counted: moneySchema,
+      lines: z.array(
+        z.object({
+          category: z.enum(EXPENSE_CATEGORIES),
+          amount: moneySchema,
+          counted: moneySchema,
+        }),
+      ),
+    })
+    .nullable(),
   byCategory: z.array(z.object({ category: z.enum(EXPENSE_CATEGORIES), amount: moneySchema })),
   byStatus: z.array(z.object({ status: z.enum(EXPENSE_STATUSES), amount: moneySchema })),
   savings: z.object({

@@ -3082,7 +3082,7 @@
           "Trips"
         ],
         "summary": "Turn a suggested plan into a trip",
-        "description": "Creates a private trip from a suggested plan (ADR-0020): its stops, nights and legs, its experiences as places, its typical cost as the trip’s estimate (at the recorded reference rate when the trip is not in USD) and the monthly amount. `Idempotency-Key` works as for `createTrip`.",
+        "description": "Creates a private trip from a suggested plan (ADR-0020): its stops, nights and legs, its experiences as places, its typical cost (with the flight when `origin` is given) as the trip’s estimate (at the recorded reference rate when the trip is not in USD) and the monthly amount. `Idempotency-Key` works as for `createTrip`.",
         "security": [
           {
             "cookieAuth": []
@@ -3119,7 +3119,13 @@
                       "chile",
                       "mexico",
                       "paris",
-                      "new-york"
+                      "new-york",
+                      "sao-paulo",
+                      "rio-de-janeiro",
+                      "gramado",
+                      "salvador",
+                      "foz-do-iguacu",
+                      "maceio"
                     ],
                     "description": "Which suggested destination."
                   },
@@ -3149,6 +3155,57 @@
                       "budget",
                       "comfort"
                     ]
+                  },
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "aracaju",
+                      "belem",
+                      "belo-horizonte",
+                      "boa-vista",
+                      "brasilia",
+                      "campo-grande",
+                      "cuiaba",
+                      "curitiba",
+                      "florianopolis",
+                      "fortaleza",
+                      "goiania",
+                      "joao-pessoa",
+                      "macapa",
+                      "maceio",
+                      "manaus",
+                      "natal",
+                      "palmas",
+                      "porto-alegre",
+                      "porto-velho",
+                      "recife",
+                      "rio-branco",
+                      "rio-de-janeiro",
+                      "salvador",
+                      "sao-luis",
+                      "sao-paulo",
+                      "teresina",
+                      "vitoria",
+                      "amsterdam",
+                      "berlin",
+                      "boston",
+                      "buenos-aires",
+                      "chicago",
+                      "dublin",
+                      "lisbon",
+                      "london",
+                      "los-angeles",
+                      "madrid",
+                      "mexico-city",
+                      "miami",
+                      "new-york",
+                      "paris",
+                      "porto",
+                      "san-francisco",
+                      "sydney",
+                      "toronto"
+                    ],
+                    "description": "Where the person leaves from: the estimate then includes the way there and back."
                   },
                   "currency": {
                     "type": "string",
@@ -6674,11 +6731,76 @@
                             "amount",
                             "currency"
                           ]
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "flights",
+                                  "stay",
+                                  "local_transport",
+                                  "intercity_transport",
+                                  "food",
+                                  "experiences",
+                                  "insurance",
+                                  "documents",
+                                  "taxes",
+                                  "shopping",
+                                  "buffer",
+                                  "other"
+                                ]
+                              },
+                              "amount": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "description": "Major units, exact.",
+                                    "example": "1250.00"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ]
+                              },
+                              "counted": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "description": "Major units, exact.",
+                                    "example": "1250.00"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "amount",
+                              "counted"
+                            ]
+                          }
                         }
                       },
                       "required": [
                         "amount",
-                        "counted"
+                        "counted",
+                        "lines"
                       ]
                     },
                     "byCategory": {
@@ -7592,6 +7714,44 @@
                   "guess": {
                     "type": "boolean",
                     "description": "True for the rough guess of the whole trip (at most one per trip). It counts minus every other cost, never below zero, so real costs replace it instead of adding on top."
+                  },
+                  "guessLines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "category": {
+                          "type": "string",
+                          "enum": [
+                            "flights",
+                            "stay",
+                            "local_transport",
+                            "intercity_transport",
+                            "food",
+                            "experiences",
+                            "insurance",
+                            "documents",
+                            "taxes",
+                            "shopping",
+                            "buffer",
+                            "other"
+                          ]
+                        },
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^\\d{1,15}(\\.\\d{1,8})?$",
+                          "description": "Major units as a decimal string.",
+                          "example": "1250.00"
+                        }
+                      },
+                      "required": [
+                        "category",
+                        "amount"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "description": "Only with `guess: true` and in the trip’s currency: the parts of the guess, one per category, adding up exactly to `amount`. The budget then shows them, and the totals by category count them."
                   }
                 },
                 "required": [
@@ -8767,11 +8927,76 @@
                             "amount",
                             "currency"
                           ]
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "category": {
+                                "type": "string",
+                                "enum": [
+                                  "flights",
+                                  "stay",
+                                  "local_transport",
+                                  "intercity_transport",
+                                  "food",
+                                  "experiences",
+                                  "insurance",
+                                  "documents",
+                                  "taxes",
+                                  "shopping",
+                                  "buffer",
+                                  "other"
+                                ]
+                              },
+                              "amount": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "description": "Major units, exact.",
+                                    "example": "1250.00"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ]
+                              },
+                              "counted": {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "description": "Major units, exact.",
+                                    "example": "1250.00"
+                                  },
+                                  "currency": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "amount",
+                              "counted"
+                            ]
+                          }
                         }
                       },
                       "required": [
                         "amount",
-                        "counted"
+                        "counted",
+                        "lines"
                       ]
                     },
                     "byCategory": {

@@ -2,7 +2,10 @@
 
 import {
   convert,
+  estimatePlan,
   formatMoney,
+  HOME_CITIES,
+  homeCity,
   minorUnitExponent,
   money,
   SUGGEST_COMFORTS,
@@ -11,6 +14,9 @@ import {
   SUGGEST_MIN_DAYS,
   SUGGEST_RESEARCHED_ON,
   SUGGESTED_DESTINATIONS,
+  suggestedDestination,
+  suggestedDestinationsIn,
+  usualDays,
   suggestPlan,
   suggestReferenceRate,
   toCurrencyCode,
@@ -20,6 +26,7 @@ import {
   type SuggestedPlan,
   type SuggestLike,
 } from '@globetrot/domain';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { LazyPipAvatar as PipAvatar } from './app/_components/lazy-pip-avatar';
@@ -32,13 +39,13 @@ import { sharePlan } from './landing-plan';
 
 /**
  * The currencies offered, each with the top of its monthly slider (a round number in that currency, not a
- * conversion). USD first because it is the product default, never because of the visitor's language or country.
+ * conversion). Which one is picked at first is the page's starting currency (ADR-0043).
  */
 const CURRENCIES = [
   ['USD', 3000],
   ['EUR', 3000],
   ['GBP', 3000],
-  ['BRL', 15000],
+  ['BRL', 6000],
   ['CAD', 4500],
   ['AUD', 4500],
   ['MXN', 60000],
@@ -47,6 +54,7 @@ const CURRENCIES = [
   ['INR', 300000],
 ] as const;
 type Code = (typeof CURRENCIES)[number][0];
+const isCode = (value: string): value is Code => CURRENCIES.some(([code]) => code === value);
 const scaleOf = (code: Code) => CURRENCIES.find(([candidate]) => candidate === code)![1];
 /** One-tap monthly amounts under the slider, as shares of its top. */
 const QUICK_SHARES = [30, 10, 6, 3];
@@ -67,6 +75,18 @@ function motionAllowed() {
   );
 }
 
+/** The cities to leave from, in the reader's order: Brazil first in Portuguese, last otherwise. */
+function homeCitiesIn(pt: boolean) {
+  const named = HOME_CITIES.map((city) => ({ ...city, name: pt ? city.pt : city.en }));
+  const inBrazil = (city: { countryCode: string }) => (city.countryCode === 'BR') === pt;
+  const byName = (a: { name: string }, b: { name: string }) =>
+    a.name.localeCompare(b.name, pt ? 'pt-BR' : 'en');
+  return [
+    ...named.filter(inBrazil).sort(byName),
+    ...named.filter((city) => !inBrazil(city)).sort(byName),
+  ];
+}
+
 type Phase = number | 'planning' | 'done';
 
 /**
@@ -75,30 +95,45 @@ type Phase = number | 'planning' | 'done';
  * nights, experiences worth it (some that few people talk about), legs, a typical cost per person and the month
  * the visitor can go. Nothing is sent anywhere; "Save this plan" carries the numbers into sign-up.
  */
-export function LandingSuggest({ signupHref }: { signupHref: string }) {
+export function LandingSuggest({
+  currency: starting,
+  signupHref,
+}: {
+  currency: string;
+  signupHref: string;
+}) {
   const t = useTranslations('landing.suggest');
   const locale = useLocale();
   const id = useId();
   const pt = locale.startsWith('pt');
   const [phase, setPhase] = useState<Phase>(0);
   const [planning, setPlanning] = useState(0);
-  const [destination, setDestination] = useState<string>(SUGGESTED_DESTINATIONS[0]!.id);
-  const [likes, setLikes] = useState<SuggestLike[]>(['adrenaline', 'food']);
-  const [days, setDays] = useState(12);
+  const [destination, setDestination] = useState<string>(
+    suggestedDestinationsIn(pt ? 'pt' : 'en')[0]!.id,
+  );
+  // None means a bit of everything, the same plan and total as the public pages.
+  const [likes, setLikes] = useState<SuggestLike[]>([]);
+  // The days follow the destination until the person moves the slider.
+  const [pickedDays, setPickedDays] = useState<number | null>(null);
+  const days = pickedDays ?? usualDays(suggestedDestination(destination)!);
   const [comfort, setComfort] = useState<SuggestComfort>('budget');
-  const [code, setCode] = useState<Code>('USD');
-  const [monthly, setMonthly] = useState(scaleOf('USD') / 10);
+  const [origin, setOrigin] = useState('');
+  const [code, setCode] = useState<Code>(isCode(starting) ? starting : 'USD');
+  const [monthly, setMonthly] = useState(scaleOf(code) / 10);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
-  // Arriving from a public itinerary ("Make this trip mine", `/?plano=japan#planner`): that destination is
-  // already picked, so the next step is what the person likes.
+  // Arriving from a public page ("Make this trip mine", `/?plano=japan#planner`, or with the city too,
+  // `&de=fortaleza`): those are already picked, so the next step is what the person likes.
   useEffect(() => {
-    const picked = new URLSearchParams(window.location.search).get('plano');
+    const query = new URLSearchParams(window.location.search);
+    const picked = query.get('plano');
+    const from = homeCity(query.get('de'));
     if (picked && SUGGESTED_DESTINATIONS.some((option) => option.id === picked)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDestination(picked);
     }
+    if (from) setOrigin(from.id);
   }, []);
 
   const currency = toCurrencyCode(code);
@@ -154,7 +189,12 @@ export function LandingSuggest({ signupHref }: { signupHref: string }) {
   if (phase === 'planning') {
     const beat = PLANNING[planning]!;
     return (
-      <section className={styles.calc} aria-labelledby={`${id}-title`} data-phase="planning">
+      <section
+        id="planner"
+        className={styles.calc}
+        aria-labelledby={`${id}-title`}
+        data-phase="planning"
+      >
         <div className={styles.planning} role="status">
           <PipAvatar size={120} pose={beat.pose} bare />
           <h2 id={`${id}-title`} className={styles.srOnly}>
@@ -179,6 +219,7 @@ export function LandingSuggest({ signupHref }: { signupHref: string }) {
         plan={plan}
         likes={likes}
         comfort={comfort}
+        origin={origin}
         code={code}
         monthly={monthlyValue}
         headingRef={heading}
@@ -212,7 +253,7 @@ export function LandingSuggest({ signupHref }: { signupHref: string }) {
       <div key={step} className={styles.stepBody}>
         {step === 0 ? (
           <div className={styles.destinations} role="group" aria-labelledby={`${id}-title`}>
-            {SUGGESTED_DESTINATIONS.map((option) => (
+            {suggestedDestinationsIn(pt ? 'pt' : 'en').map((option) => (
               <button
                 key={option.id}
                 type="button"
@@ -228,6 +269,11 @@ export function LandingSuggest({ signupHref }: { signupHref: string }) {
                 ) : null}
               </button>
             ))}
+            {/* Anywhere else: the first-trip flow works out any city, with an account. */}
+            <Link href="/signup?next=%2Fonboarding">
+              <strong>{t('elsewhere')}</strong>
+              <small>{t('elsewhereHint')}</small>
+            </Link>
           </div>
         ) : null}
 
@@ -251,6 +297,17 @@ export function LandingSuggest({ signupHref }: { signupHref: string }) {
 
         {step === 2 ? (
           <div className={styles.calcFields}>
+            <label className={styles.calcCurrency}>
+              <span>{t('origin')}</span>
+              <select value={origin} onChange={(event) => setOrigin(event.target.value)}>
+                <option value="">{t('originNone')}</option>
+                {homeCitiesIn(pt).map((city) => (
+                  <option key={city.id} value={city.id}>
+                    {city.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className={styles.calcField}>
               <label htmlFor={`${id}-days`}>
                 {t('daysLabel')} <strong>{t('days', { count: days })}</strong>
@@ -267,7 +324,7 @@ export function LandingSuggest({ signupHref }: { signupHref: string }) {
                 min={SUGGEST_MIN_DAYS}
                 max={SUGGEST_MAX_DAYS}
                 value={days}
-                onChange={(event) => setDays(Number(event.target.value))}
+                onChange={(event) => setPickedDays(Number(event.target.value))}
               />
             </div>
             <div className={styles.calcField}>
@@ -360,6 +417,7 @@ export function SuggestResult({
   plan,
   likes,
   comfort,
+  origin = '',
   code,
   monthly,
   signupHref,
@@ -369,6 +427,8 @@ export function SuggestResult({
   plan: SuggestedPlan;
   likes: readonly SuggestLike[];
   comfort: SuggestComfort;
+  /** Where the person leaves from (a `HOME_CITIES` id): the estimate then includes the way there. */
+  origin?: string;
   code: string;
   monthly: number;
   signupHref: string;
@@ -378,6 +438,7 @@ export function SuggestResult({
   const t = useTranslations('landing.suggest');
   const why = useTranslations('suggest.why');
   const legModes = useTranslations('mapBoard.legModes');
+  const lineNames = useTranslations('onboarding.costs.lines');
   const locale = useLocale();
   const id = useId();
   const pt = locale.startsWith('pt');
@@ -395,9 +456,11 @@ export function SuggestResult({
       new Date(`${iso.slice(0, 7)}-15T12:00:00Z`),
     );
 
-  const middle = shown(plan.estimate.middle);
+  const home = homeCity(origin);
+  // Every currency offered here has a recorded rate.
+  const total = estimatePlan(plan, home, currency)!;
   const answer = livePlan({
-    total: middle,
+    total: total.middle,
     saved: money(0n, currency),
     monthly: money(BigInt(Math.round(monthly)) * unit, currency),
     startDate: null,
@@ -411,16 +474,22 @@ export function SuggestResult({
   const keep = () => {
     track('plan_saved');
     saveDraft({
-      cost: String(Number(middle.amountMinor / unit)),
+      cost: String(Number(total.middle.amountMinor / unit)),
       saved: '0',
       monthly: String(Math.round(monthly)),
       currency: code,
-      suggestion: { destination: plan.destination, likes, days: plan.days, comfort },
+      suggestion: {
+        destination: plan.destination,
+        likes,
+        days: plan.days,
+        comfort,
+        ...(home ? { origin: home.id } : {}),
+      },
     });
   };
 
   return (
-    <section className={styles.calc} aria-labelledby={`${id}-title`} data-phase="done">
+    <section id="planner" className={styles.calc} aria-labelledby={`${id}-title`} data-phase="done">
       <div className={styles.calcHead}>
         <h2 id={`${id}-title`} ref={headingRef} tabIndex={-1} className={styles.calcTitle}>
           {t('planTitle', { destination: pt ? place.namePt : place.name, days: plan.days })}
@@ -441,16 +510,33 @@ export function SuggestResult({
               .join(' → ')}
           </p>
           <strong className={styles.resultEstimate}>
-            {t('estimate', {
-              low: format(shown(plan.estimate.low)),
-              high: format(shown(plan.estimate.high)),
-            })}
+            {t('total', { amount: format(total.middle) })}
           </strong>
           <p className={styles.planAnswer} suppressHydrationWarning>
             {answerText}
           </p>
+          <ul className={styles.resultLines}>
+            {total.lines.map((line) => (
+              <li
+                key={line.kind}
+                style={
+                  {
+                    '--share': Number(line.middle.amountMinor) / Number(total.middle.amountMinor),
+                  } as CSSProperties
+                }
+              >
+                <span>{lineNames(line.kind)}</span>
+                <b>{format(line.middle)}</b>
+              </li>
+            ))}
+          </ul>
           <small className={styles.resultNote}>
-            {t('estimateNote', { date: monthName(SUGGEST_RESEARCHED_ON) })}
+            {t(total.withoutTravel ? 'estimateNote' : 'estimateNoteTravel', {
+              date: monthName(SUGGEST_RESEARCHED_ON),
+              low: format(total.low),
+              high: format(total.high),
+              city: home ? (pt ? home.pt : home.en) : '',
+            })}
             {rate
               ? ` ${t('rateNote', {
                   date: new Intl.DateTimeFormat(locale, {

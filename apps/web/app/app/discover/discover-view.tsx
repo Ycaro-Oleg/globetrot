@@ -5,7 +5,7 @@ import {
   SUGGEST_LIKES,
   SUGGEST_MAX_DAYS,
   SUGGEST_MIN_DAYS,
-  SUGGESTED_DESTINATIONS,
+  suggestedDestinationsIn,
   suggestPlan,
 } from '@globetrot/domain';
 import Link from 'next/link';
@@ -53,7 +53,7 @@ export function DiscoverView({
       <section aria-labelledby="discover-plans" className={styles.section}>
         <h2 id="discover-plans">{t('plans')}</h2>
         <ul className={styles.cards}>
-          {SUGGESTED_DESTINATIONS.map((destination) => {
+          {suggestedDestinationsIn(pt ? 'pt' : 'en').map((destination) => {
             const days = destination.stops.reduce((sum, stop) => sum + stop.nights, 0) + 1;
             const plan = suggestPlan({
               destination: destination.id,

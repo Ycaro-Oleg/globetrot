@@ -1,17 +1,19 @@
 import {
   convert,
   destinationImage,
+  estimatePlan,
   formatMoney,
   money,
-  SUGGEST_MAX_DAYS,
   SUGGEST_RATE_CURRENCIES,
-  SUGGESTED_DESTINATIONS,
+  suggestedDestinationsIn,
   suggestPlan,
   suggestReferenceRate,
   toCurrencyCode,
+  usualDays,
   type Money,
   type SuggestedDestination,
 } from '@globetrot/domain';
+import { startingCurrency } from '@globetrot/i18n';
 import { catalogs } from '@globetrot/i18n';
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
@@ -21,12 +23,17 @@ import { isInterestListEnabled } from '../../lib/flags';
 import { siteOrigin } from '../../lib/site-url';
 import { creditValues, DestinationPhoto } from '../_imagery/destination-photo';
 import { InterestListForm } from '../_interest-list/interest-list-form';
+import { COST_ROUTES, costRoutePath, fromName, toName } from '../_route-cost/routes';
 import { SITE_NAME } from '../site';
 import styles from './itinerary.module.css';
 
 export type ItineraryLanguage = 'en' | 'pt';
 const LOCALE = { en: 'en', pt: 'pt-BR' } as const;
 const BASE = { en: '/itineraries', pt: '/roteiros' } as const;
+const STARTING_CURRENCY = {
+  en: startingCurrency({ locale: LOCALE.en }),
+  pt: startingCurrency({ locale: LOCALE.pt }),
+} as const;
 const CURRENCY_PARAM = { en: 'currency', pt: 'moeda' } as const;
 
 export const itineraryPath = (destination: SuggestedDestination, language: ItineraryLanguage) =>
@@ -34,18 +41,22 @@ export const itineraryPath = (destination: SuggestedDestination, language: Itine
 
 /** The reference plan: every stop at its usual nights, everything the person might like. */
 export function referencePlan(destination: SuggestedDestination, comfort: 'budget' | 'comfort') {
-  const nights = destination.stops.reduce((sum, stop) => sum + stop.nights, 0);
   return suggestPlan({
     destination: destination.id,
     likes: [],
-    days: Math.min(SUGGEST_MAX_DAYS, nights + 1),
+    days: usualDays(destination),
     comfort,
   })!;
 }
 
-/** The currency the visitor picked from the page's switch; US dollars until they pick. */
-export function pickedCurrency(value: string | undefined): string {
-  return value && (SUGGEST_RATE_CURRENCIES as readonly string[]).includes(value) ? value : 'USD';
+/**
+ * The currency the visitor picked from the page's switch. Until they pick, the address decides, so the page reads the
+ * same for everyone and for search engines: reais in Portuguese, US dollars in English (ADR-0043).
+ */
+export function pickedCurrency(value: string | undefined, language: ItineraryLanguage): string {
+  return value && (SUGGEST_RATE_CURRENCIES as readonly string[]).includes(value)
+    ? value
+    : STARTING_CURRENCY[language];
 }
 
 export async function itineraryMetadata(
@@ -93,6 +104,9 @@ export async function Itinerary({
 }) {
   const locale = LOCALE[language];
   const t = await getTranslations({ locale, namespace: 'itinerary' });
+  const why = await getTranslations({ locale, namespace: 'suggest.why' });
+  const routeCost = await getTranslations({ locale, namespace: 'routeCost' });
+  const costRoutes = COST_ROUTES.filter((route) => route.to === destination);
   const pt = language === 'pt';
   const plan = referencePlan(destination, 'budget');
   const comfort = referencePlan(destination, 'comfort');
@@ -101,13 +115,18 @@ export async function Itinerary({
   const fmt = (usd: Money) => formatMoney(inCurrency(usd), locale, { precision: 'whole' });
   const usd = (whole: number) => money(BigInt(whole) * 100n, 'USD');
   const range = (low: number, high: number) => `${fmt(usd(low))}–${fmt(usd(high))}`;
+  const whole = (amount: Money) => formatMoney(amount, locale, { precision: 'whole' });
+  const costOf = (reference: typeof plan) =>
+    estimatePlan(reference, null, toCurrencyCode(currency)) ?? reference.estimate;
+  const total = costOf(plan);
+  const comfortTotal = costOf(comfort);
   const monthly = (months: number) =>
-    fmt(money(plan.estimate.middle.amountMinor / BigInt(months), 'USD'));
+    whole(money(total.middle.amountMinor / BigInt(months), total.middle.currency));
   const name = pt ? destination.namePt : destination.name;
   const researched = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
     new Date(`${plan.researchedOn}T12:00:00Z`),
   );
-  const others = SUGGESTED_DESTINATIONS.filter((other) => other.id !== destination.id);
+  const others = suggestedDestinationsIn(language).filter((other) => other.id !== destination.id);
   const image = destinationImage('destination', destination.id);
   const imagery = await getTranslations({ locale, namespace: 'imagery' });
 
@@ -129,11 +148,11 @@ export async function Itinerary({
           {t('lead', { stops: plan.stops.length, nights: plan.nights })}
         </p>
         <div className={styles.currencies} role="group" aria-label={t('currencyLabel')}>
-          {['USD', 'BRL', 'EUR'].map((code) => (
+          {(pt ? ['BRL', 'USD', 'EUR'] : ['USD', 'BRL', 'EUR']).map((code) => (
             <Link
               key={code}
               href={
-                code === 'USD'
+                code === STARTING_CURRENCY[language]
                   ? itineraryPath(destination, language)
                   : `?${CURRENCY_PARAM[language]}=${code}`
               }
@@ -164,13 +183,13 @@ export async function Itinerary({
           <div>
             <dt>{t('budget')}</dt>
             <dd>
-              {fmt(plan.estimate.low)}–{fmt(plan.estimate.high)}
+              {whole(total.low)}–{whole(total.high)}
             </dd>
           </div>
           <div>
             <dt>{t('comfort')}</dt>
             <dd>
-              {fmt(comfort.estimate.low)}–{fmt(comfort.estimate.high)}
+              {whole(comfortTotal.low)}–{whole(comfortTotal.high)}
             </dd>
           </div>
         </dl>
@@ -203,6 +222,7 @@ export async function Itinerary({
                       ? t('free')
                       : range(experience.cost[0], experience.cost[1])}
                   </span>
+                  <small className={styles.why}>{why(experience.id as 'tokyo-sensoji-dawn')}</small>
                 </li>
               ))}
             </ul>
@@ -224,6 +244,21 @@ export async function Itinerary({
         >
           <InterestListForm source="itinerary" locale={locale} />
         </NextIntlClientProvider>
+      ) : null}
+
+      {pt && costRoutes.length > 0 ? (
+        <section className={styles.more} aria-labelledby="routes-title">
+          <h2 id="routes-title">{routeCost('fromTitle')}</h2>
+          <ul>
+            {costRoutes.map((route) => (
+              <li key={route.slug}>
+                <Link href={costRoutePath(route)}>
+                  {routeCost('title', { from: fromName(route), to: toName(route) })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       <section className={styles.more} aria-labelledby="more-title">

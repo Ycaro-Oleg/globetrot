@@ -24,6 +24,7 @@ type ApiPlace = {
 export function CityPicker({
   id,
   label,
+  hint,
   placeholder,
   chosen,
   onChoose,
@@ -32,6 +33,8 @@ export function CityPicker({
 }: {
   id: string;
   label: string;
+  /** Why it is asked, under the label. */
+  hint?: string;
   placeholder: string;
   chosen: OnboardingPlace | null;
   onChoose: (place: OnboardingPlace | null) => void;
@@ -88,6 +91,7 @@ export function CityPicker({
     <div className={styles.search}>
       <label className={styles.field} htmlFor={id}>
         <span>{label}</span>
+        {hint ? <small>{hint}</small> : null}
       </label>
       <div className={styles.combo}>
         <span className={styles.comboIcon} aria-hidden="true">
@@ -215,7 +219,6 @@ export function CityPicker({
           </ul>
         </div>
       ) : null}
-      <p className={styles.credit}>{t('citiesCredit')}</p>
     </div>
   );
 }

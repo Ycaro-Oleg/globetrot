@@ -28,6 +28,11 @@ describe('draftEstimate', () => {
     expect(inReais.amountMinor).not.toBe(suggestPlan(suggestion)?.estimate.middle.amountMinor);
   });
 
+  it('adds the flight when the person said where they leave from', () => {
+    const withFlight = draftEstimate(draft({ suggestion: { ...suggestion, origin: 'fortaleza' } }));
+    expect(withFlight.amountMinor).toBeGreaterThan(draftEstimate(draft({})).amountMinor);
+  });
+
   it('falls back to the saved amount for an older draft without the plan', () => {
     expect(draftEstimate(draft({ suggestion: null, cost: '1181', currency: null }))).toMatchObject({
       currency: 'USD',
@@ -55,6 +60,10 @@ describe('readDraft', () => {
       ...plan,
       likes: ['food'],
     });
+    const from = (origin: string) =>
+      readDraft(cookie({ ...base, suggestion: { ...plan, origin } }))?.suggestion?.origin;
+    expect(from('fortaleza')).toBe('fortaleza');
+    expect(from('atlantis')).toBeUndefined();
     for (const broken of [
       { ...plan, destination: 'mars' },
       { ...plan, likes: ['sleeping'] },

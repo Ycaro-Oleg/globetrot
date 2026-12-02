@@ -5,8 +5,6 @@ import { SUGGEST_LIKES, SUGGESTED_DESTINATIONS } from './catalog';
 import { suggestPlan } from './plan';
 import { suggestReferenceRate } from './rates';
 
-const usd = (minor: bigint) => Number(minor / 100n);
-
 describe('the suggested plans catalog', () => {
   it('is complete: ranges low to high, a leg between each pair of stops, real kinds and likes, unique ids', () => {
     const ids = new Set<string>();
@@ -75,39 +73,14 @@ describe('suggestPlan', () => {
     for (const stop of plan.stops) expect(stop.experiences.length).toBeGreaterThan(0);
   });
 
-  it('adds up a range per person: nights × daily costs, experiences and legs; comfort costs more', () => {
-    const budget = suggestPlan({
-      destination: 'portugal',
-      likes: ['food'],
-      days: 8,
-      comfort: 'budget',
-    })!;
-    const comfort = suggestPlan({
-      destination: 'portugal',
-      likes: ['food'],
-      days: 8,
-      comfort: 'comfort',
-    })!;
-    let low = 0;
-    let high = 0;
-    for (const stop of budget.stops) {
-      const daily = stop.stop.daily.budget;
-      low += stop.nights * (daily.stay[0] + daily.food[0] + daily.local[0]);
-      high += stop.nights * (daily.stay[1] + daily.food[1] + daily.local[1]);
-      for (const experience of stop.experiences) {
-        low += experience.cost[0];
-        high += experience.cost[1];
-      }
-      if (stop.next) {
-        low += stop.next.cost[0];
-        high += stop.next.cost[1];
-      }
-    }
-    expect(usd(budget.estimate.low.amountMinor)).toBe(low);
-    expect(usd(budget.estimate.high.amountMinor)).toBe(high);
-    expect(usd(budget.estimate.middle.amountMinor)).toBe(Math.round((low + high) / 2));
-    expect(budget.estimate.low.currency).toBe('USD');
-    expect(comfort.estimate.middle.amountMinor).toBeGreaterThan(budget.estimate.middle.amountMinor);
+  it('costs more in comfort than on a budget', () => {
+    const [budget, comfort] = (['budget', 'comfort'] as const).map(
+      (kind) =>
+        suggestPlan({ destination: 'portugal', likes: ['food'], days: 8, comfort: kind })!.estimate,
+    );
+    expect(budget!.low.currency).toBe('USD');
+    expect(budget!.low.amountMinor).toBeLessThan(budget!.high.amountMinor);
+    expect(budget!.middle.amountMinor).toBeLessThan(comfort!.middle.amountMinor);
   });
 
   it('keeps the length within bounds and answers null for an unknown destination', () => {

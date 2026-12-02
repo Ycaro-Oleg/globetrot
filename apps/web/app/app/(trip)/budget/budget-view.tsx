@@ -11,6 +11,7 @@ import {
   fromDecimal,
   money,
   toLocalDate,
+  type ExpenseCategory,
   type ExpenseStatus,
   type LocalDate,
   type Money,
@@ -176,8 +177,16 @@ function Board({
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [today] = useState(todayLocal);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  /** The category the drawer starts on: the line's, when it was opened from one of the estimate's. */
+  const [drawerCategory, setDrawerCategory] = useState<ExpenseCategory>('food');
   const [toast, setToast] = useState<{ text: string; undo?: ExpenseInput } | null>(null);
-  const openButton = useRef<HTMLButtonElement>(null);
+  const openButton = useRef<HTMLButtonElement | null>(null);
+  const openDrawer = (category: ExpenseCategory, from: HTMLButtonElement) => {
+    // The focus goes back to whichever button opened it.
+    openButton.current = from;
+    setDrawerCategory(category);
+    setDrawerOpen(true);
+  };
 
   const saved = parseAmount(savedText, currency) ?? money(0n, currency);
   const monthlyMoney = parseAmount(String(monthly), currency) ?? money(0n, currency);
@@ -230,6 +239,15 @@ function Board({
           currency: expense.original.currency,
           fxRate: expense.fx?.rate,
           destinationId: expense.destinationId,
+          // The estimate comes back as the estimate, with its parts, not as one more cost.
+          guess: expense.guess
+            ? {
+                lines: (budget.guess?.lines ?? []).map((line) => ({
+                  category: line.category,
+                  amount: line.amount.amount,
+                })),
+              }
+            : undefined,
         },
       });
     });
@@ -257,14 +275,44 @@ function Board({
         </div>
         {pipEnabled ? <AskPipLink topic="budget" /> : null}
         <button
-          ref={openButton}
           type="button"
           className={styles.cta}
-          onClick={() => setDrawerOpen(true)}
+          onClick={(event) => openDrawer('food', event.currentTarget)}
         >
           + {t('addExpense')}
         </button>
       </header>
+
+      {budget.guess && Number(budget.guess.counted.amount) > 0 && budget.guess.lines.length > 0 ? (
+        <section className={styles.card} aria-labelledby="estimate-title">
+          <div className={styles.listHead}>
+            <h2 id="estimate-title">{t('linesTitle')}</h2>
+            <span>≈ {view(budget.guess.counted)}</span>
+          </div>
+          <p className={styles.footnote}>{t('linesBody')}</p>
+          <ul className={styles.rows}>
+            {budget.guess.lines.map((line) => (
+              <li key={line.category} className={styles.estimateLine}>
+                <span>{t(`categories.${line.category}`)}</span>
+                <strong>
+                  {Number(line.counted.amount) > 0 ? `≈ ${view(line.counted)}` : t('lineCovered')}
+                </strong>
+                {line.category === 'buffer' ? null : (
+                  <button
+                    type="button"
+                    aria-label={t('linePriceLabel', {
+                      category: t(`categories.${line.category}`),
+                    })}
+                    onClick={(event) => openDrawer(line.category, event.currentTarget)}
+                  >
+                    {t('linePrice')}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {analytics}
 
@@ -431,6 +479,7 @@ function Board({
           stops={stops}
           people={group?.people ?? null}
           currencies={currencies}
+          category={drawerCategory}
           fmt={fmt}
           onClose={() => {
             setDrawerOpen(false);
@@ -714,6 +763,7 @@ function ExpenseDrawer({
   stops,
   people,
   currencies,
+  category: startCategory,
   fmt,
   onClose,
   onAdded,
@@ -724,6 +774,8 @@ function ExpenseDrawer({
   /** Who can have paid, on a trip planned together; null otherwise. */
   people: GroupMoneyData['people'] | null;
   currencies: readonly Option[];
+  /** The category picked at first. */
+  category: ExpenseCategory;
   fmt: (value: Money, whole?: boolean) => string;
   onClose: () => void;
   onAdded: (stampsEarned: readonly string[]) => void;
@@ -735,7 +787,7 @@ function ExpenseDrawer({
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState(trip.currency);
   const [fxRate, setFxRate] = useState('');
-  const [category, setCategory] = useState<(typeof EXPENSE_CATEGORIES)[number]>('food');
+  const [category, setCategory] = useState<ExpenseCategory>(startCategory);
   const [status, setStatus] = useState<ExpenseStatus>('estimate');
   const [paidBy, setPaidBy] = useState('');
   const [stop, setStop] = useState('');

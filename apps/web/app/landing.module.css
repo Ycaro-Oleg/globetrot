@@ -201,9 +201,11 @@
   gap: 6px;
   min-height: 54px;
   padding: 0 26px;
+  border: 0;
   border-radius: 99px;
   background: var(--coral);
   color: var(--on-coral);
+  font-family: inherit;
   font-size: 16px;
   font-weight: 800;
   text-decoration: none;
@@ -375,6 +377,7 @@
 
 .calcCurrency {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   color: var(--ink-2);
@@ -401,6 +404,8 @@
 
 .calcFields {
   display: grid;
+  /* A long option in a selector must not widen the card. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 18px;
 }
@@ -1866,29 +1871,7 @@
   gap: 12px;
 }
 
-/* On a phone, two compact columns so all the destinations fit in one look. */
-@media (max-width: 560px) {
-  .destinations {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .destinations button {
-    min-height: 84px;
-    padding: 12px;
-    border-radius: 14px;
-  }
-
-  .destinations strong {
-    font-size: 16px;
-  }
-
-  .destinations small {
-    font-size: 12px;
-  }
-}
-
-.destinations button {
+.destinations :is(button, a) {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1900,13 +1883,14 @@
   color: var(--ink);
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition:
     border-color 160ms ease,
     transform 160ms ease;
 }
 
-.destinations button:hover {
+.destinations :is(button, a):hover {
   transform: translateY(-2px);
 }
 
@@ -2016,9 +2000,83 @@
 }
 
 @media (max-width: 719px) {
-  .destinations button {
+  .destinations :is(button, a) {
     min-height: 0;
   }
+
+  /* It leaves the calculator and needs an account: said on the phone too. */
+  .destinations a small {
+    display: block;
+  }
+}
+
+.resultLines {
+  display: grid;
+  width: 100%;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.resultLines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  position: relative;
+  padding: 7px 0 9px;
+}
+
+/* Each line's share of the total, growing from the left, so the eye finds where the money goes. */
+.resultLines li::before,
+.resultLines li::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--hairline);
+  content: '';
+}
+
+.resultLines li::after {
+  width: calc(var(--share) * 100%);
+  background: var(--coral);
+  transform-origin: left;
+  animation: lineShare 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.resultLines li:nth-child(2)::after {
+  animation-delay: 0.1s;
+}
+
+.resultLines li:nth-child(3)::after {
+  animation-delay: 0.2s;
+}
+
+.resultLines li:nth-child(n + 4)::after {
+  animation-delay: 0.3s;
+}
+
+@keyframes lineShare {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+:global([data-motion='reduced']) .resultLines li::after {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resultLines li::after {
+    animation: none;
+  }
+}
+
+.resultLines b {
+  font-variant-numeric: tabular-nums;
 }
 
 .resultNote {
@@ -2050,7 +2108,7 @@
   }
 
   .planningBar::after,
-  .destinations button {
+  .destinations :is(button, a) {
     transition: none;
   }
 }
@@ -2116,14 +2174,14 @@
   text-decoration: underline;
 }
 
-.destinations button:hover:not([aria-pressed='true']) {
+.destinations :is(button, a):hover:not([aria-pressed='true']) {
   border-color: #a1a1a6;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .navCta:hover,
   .planCta:hover,
-  .destinations button:hover {
+  .destinations :is(button, a):hover {
     transform: none;
   }
 }
@@ -2190,4 +2248,53 @@
 
 .liveMapYours button:hover {
   border-color: var(--ink);
+}
+
+/* --- A shorter page on a phone (last, so it wins over the rules above) --- */
+@media (max-width: 719px) {
+  .section,
+  .band {
+    padding-top: 44px;
+    padding-bottom: 44px;
+  }
+
+  /* Two compact columns, names only, so all the destinations fit in one look. */
+  .destinations {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .destinations :is(button, a) {
+    justify-content: center;
+    min-height: 56px;
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+
+  .destinations strong {
+    font-size: 16px;
+  }
+
+  .destinations small {
+    display: none;
+  }
+
+  /* The priced trips slide sideways; the next card always peeks in. */
+  .examples {
+    grid-auto-columns: 82%;
+    grid-auto-flow: column;
+    margin: 0 -16px;
+    padding: 4px 16px;
+    overflow-x: auto;
+    scroll-padding: 0 16px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .examples li {
+    scroll-snap-align: start;
+  }
+
+  .example {
+    padding: 16px;
+  }
 }

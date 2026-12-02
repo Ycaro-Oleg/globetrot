@@ -1,9 +1,12 @@
 import {
-  convert,
   DEFAULT_TRIP_STATUS,
   DEFAULT_TRIP_VISIBILITY,
   distanceKm,
+  ESTIMATE_LINE_CATEGORY,
+  estimatePlan,
   fromDecimal,
+  HOME_CITIES,
+  homeCity,
   SUGGEST_COMFORTS,
   SUGGEST_LIKES,
   SUGGEST_MAX_DAYS,
@@ -11,9 +14,7 @@ import {
   SUGGEST_RATE_CURRENCIES,
   SUGGESTED_DESTINATIONS,
   suggestPlan,
-  suggestReferenceRate,
   toCurrencyCode,
-  type Money,
 } from '@globetrot/domain';
 import { SUPPORTED_LOCALES } from '@globetrot/i18n';
 import { z } from 'zod';
@@ -31,6 +32,8 @@ const DESTINATION_IDS = SUGGESTED_DESTINATIONS.map((destination) => destination.
   ...string[],
 ];
 
+const HOME_CITY_IDS = HOME_CITIES.map((city) => city.id) as [string, ...string[]];
+
 /** A place stays on the stop's A→B→C route only when it is in town (a day trip far away would stretch it). */
 const ROUTE_RADIUS_KM = 60;
 
@@ -42,6 +45,9 @@ export const createTripFromSuggestionFields = z.object({
     .meta({ description: 'What the person enjoys; empty means everything.' }),
   days: z.number().int().min(SUGGEST_MIN_DAYS).max(SUGGEST_MAX_DAYS),
   comfort: z.enum(SUGGEST_COMFORTS),
+  origin: z.enum(HOME_CITY_IDS).optional().meta({
+    description: 'Where the person leaves from: the estimate then includes the way there and back.',
+  }),
   currency: z
     .string()
     .refine((code) => (SUGGEST_RATE_CURRENCIES as readonly string[]).includes(code), {
@@ -72,8 +78,8 @@ export const createTripFromSuggestionFields = z.object({
 
 /**
  * Turns the plan someone built on the landing into their first trip (ADR-0020): the stops with their nights and the
- * way on, the suggested experiences as places on the map, the plan's typical cost as the trip's estimate (converted
- * at the recorded reference rate when the trip is not in USD) and the monthly amount they chose.
+ * way on, the suggested experiences as places on the map, the plan's typical cost (with the way there when the
+ * person said where they leave from) as the trip's estimate, in the trip's currency, and the monthly amount they chose.
  */
 export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids'>) {
   return defineOperation({
@@ -93,10 +99,10 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
       const currency = toCurrencyCode(input.currency);
       const key = input.idempotencyKey;
 
-      // The estimate is researched in USD; another currency reads it at the recorded reference rate.
-      const rate = suggestReferenceRate(currency);
-      const estimate: Money = plan.estimate.middle;
-      const inTripCurrency = rate ? convert(estimate, rate).converted : estimate;
+      const estimated = estimatePlan(plan, homeCity(input.origin), currency);
+      // The input's currencies all have a recorded rate.
+      if (!estimated) throw new Error(`No reference rate for ${currency}`);
+      const estimate = estimated.middle;
       let monthlyMinor: bigint | undefined;
       if (input.monthly !== undefined) {
         try {
@@ -171,12 +177,18 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
           description: input.estimateLabel ?? (pt ? 'Estimativa do plano' : 'Plan estimate'),
           currency: estimate.currency,
           guess: true,
+          guessLines: estimated.lines
+            .filter((line) => line.middle.amountMinor > 0n)
+            .map((line) => ({
+              category: ESTIMATE_LINE_CATEGORY[line.kind],
+              amountMinor: line.middle.amountMinor.toString(),
+            })),
           createdAt: now,
           amountMinor: estimate.amountMinor,
-          tripAmountMinor: inTripCurrency.amountMinor,
-          fxRate: rate ? rate.rate : null,
-          fxSource: rate ? rate.source : null,
-          fxAsOf: rate ? rate.asOf.toISOString().slice(0, 10) : null,
+          tripAmountMinor: estimate.amountMinor,
+          fxRate: null,
+          fxSource: null,
+          fxAsOf: null,
         });
         if (monthlyMinor !== undefined) {
           await tx.savings.upsert(trip.id, { monthlyMinor }, now);

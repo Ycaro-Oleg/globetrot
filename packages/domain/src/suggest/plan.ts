@@ -1,14 +1,17 @@
-import { money, type Money } from '../money/money';
+import { toCurrencyCode } from '../money/currency';
+import type { Money } from '../money/money';
 import type { LegMode } from '../trip/destinations';
 import {
   SUGGEST_RESEARCHED_ON,
   suggestedDestination,
   type SuggestComfort,
+  type SuggestedDestination,
   type SuggestedExperience,
   type SuggestedStop,
   type SuggestLike,
   type UsdRange,
 } from './catalog';
+import { estimatePlan } from './estimate';
 
 /** The shortest and the longest trip a suggestion plans, in days. */
 export const SUGGEST_MIN_DAYS = 4;
@@ -29,11 +32,11 @@ export interface PlannedStop {
   readonly next: { readonly mode: LegMode; readonly cost: UsdRange } | null;
 }
 
-/** A typical range for the whole trip, per person, in USD. Never a quote. */
+/** A typical range for a trip, per person. Never a quote. */
 export interface CostEstimate {
   readonly low: Money;
   readonly high: Money;
-  /** The middle of the range, rounded to whole dollars: what the savings answer uses. */
+  /** The middle of the range: what the savings answer uses. */
   readonly middle: Money;
 }
 
@@ -41,10 +44,18 @@ export interface SuggestedPlan {
   readonly destination: string;
   readonly days: number;
   readonly nights: number;
+  readonly comfort: SuggestComfort;
   readonly stops: readonly PlannedStop[];
+  /** Without the way there, in US dollars. `estimatePlan` adds it and answers in another currency. */
   readonly estimate: CostEstimate;
   /** The day the ranges were researched (shown with the estimate). */
   readonly researchedOn: string;
+}
+
+/** How many days a destination usually takes: every stop at its reference nights, within what a plan can have. */
+export function usualDays(destination: SuggestedDestination): number {
+  const nights = destination.stops.reduce((sum, stop) => sum + stop.nights, 0);
+  return clamp(nights + 1, SUGGEST_MIN_DAYS, SUGGEST_MAX_DAYS);
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -99,8 +110,6 @@ function spreadNights(stops: readonly SuggestedStop[], total: number): number[] 
   return nights;
 }
 
-const dollars = (whole: number) => money(BigInt(Math.round(whole)) * 100n, 'USD');
-
 /**
  * A plan for the chosen destination, likes, length and comfort: which stops and how many nights each, the
  * experiences to suggest in each (the ones few people talk about first), how to move between stops, and a
@@ -145,28 +154,18 @@ export function suggestPlan(input: SuggestInput): SuggestedPlan | null {
     next: stops[index + 1] ? legBetween(stop, stops[index + 1]!) : null,
   }));
 
-  let low = 0;
-  let high = 0;
-  for (const { stop, nights: count, experiences, next } of planned) {
-    const daily = stop.daily[input.comfort];
-    low += count * (daily.stay[0] + daily.food[0] + daily.local[0]);
-    high += count * (daily.stay[1] + daily.food[1] + daily.local[1]);
-    for (const experience of experiences) {
-      low += experience.cost[0];
-      high += experience.cost[1];
-    }
-    if (next) {
-      low += next.cost[0];
-      high += next.cost[1];
-    }
-  }
-
+  const { low, high, middle } = estimatePlan(
+    { stops: planned, comfort: input.comfort },
+    null,
+    toCurrencyCode('USD'),
+  )!;
   return {
     destination: destination.id,
     days,
     nights: nightsTotal,
+    comfort: input.comfort,
     stops: planned,
-    estimate: { low: dollars(low), high: dollars(high), middle: dollars((low + high) / 2) },
+    estimate: { low, high, middle },
     researchedOn: SUGGEST_RESEARCHED_ON,
   };
 }

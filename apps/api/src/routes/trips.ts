@@ -105,7 +105,7 @@ const createFromSuggestionRoute = createRoute({
   summary: 'Turn a suggested plan into a trip',
   description:
     'Creates a private trip from a suggested plan (ADR-0020): its stops, nights and legs, its experiences as ' +
-    'places, its typical cost as the trip’s estimate (at the recorded reference rate when the trip is not in ' +
+    'places, its typical cost (with the flight when `origin` is given) as the trip’s estimate (at the recorded reference rate when the trip is not in ' +
     'USD) and the monthly amount. `Idempotency-Key` works as for `createTrip`.',
   security,
   request: {

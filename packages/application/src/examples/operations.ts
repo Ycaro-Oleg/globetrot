@@ -54,12 +54,13 @@ export function createCreateTripFromExample(deps: Pick<Ports, 'unitOfWork' | 'cl
           }
         }
         await assertTripRoom(tx, actor, now);
+        const preferences = await tx.preferences.find(actor.userId);
         const trip = await tx.trips.insert({
           id: deps.ids.newId(),
           ownerId: actor.userId,
           title,
           startDate: null,
-          currency: DEFAULT_CURRENCY,
+          currency: preferences?.currency ?? DEFAULT_CURRENCY,
           status: DEFAULT_TRIP_STATUS,
           visibility: DEFAULT_TRIP_VISIBILITY,
           createdAt: now,

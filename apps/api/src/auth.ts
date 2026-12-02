@@ -13,6 +13,7 @@ import {
   detectLocale,
   isSupportedLocale,
   localeFromCookieHeader,
+  startingCurrency,
   type SupportedLocale,
 } from '@globetrot/i18n';
 import { betterAuth } from 'better-auth';
@@ -269,16 +270,22 @@ export function createAuth(
         create: {
           // A new account starts with the language the person was using: the language cookie the web app sends
           // along (or the native app's `X-Globetrot-Locale` header), else the language detected from the same
-          // request, as the web app detected it for the pages they were reading (`detectedLocale`). Everything
-          // else takes the defaults (USD, no country, nationality or time zone). If this fails the account still
+          // request, as the web app detected it for the pages they were reading (`detectedLocale`). Its currency
+          // starts as the pages showed it (`startingCurrency`, ADR-0043). Everything else takes the defaults (no
+          // country, nationality or time zone). If this fails the account still
           // exists and `getPreferences` falls back to the same defaults, so sign-up must not fail because of it.
           after: async (created, context) => {
             const locale =
               requestLocale(context?.headers) ??
               requestLocale(context?.request?.headers) ??
               detectedLocale(context?.headers ?? context?.request?.headers);
+            const country = (context?.headers ?? context?.request?.headers)?.get(COUNTRY_HEADER);
             try {
-              await preferences.createDefaults(created.id, locale, new Date());
+              await preferences.createDefaults(
+                created.id,
+                { locale, currency: startingCurrency({ locale, country }) },
+                new Date(),
+              );
             } catch (error) {
               console.error(`could not record the sign-up language (${errorCode(error)})`);
             }

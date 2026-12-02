@@ -6,12 +6,12 @@ import { describe, expect, it, vi } from 'vitest';
 // The server action only matters on submit; keep `next/headers` out of the render test.
 vi.mock('./actions', () => ({ setScaffoldLocale: vi.fn() }));
 
-import HomePage from './page';
+import { Landing } from './landing';
 
-function render(locale: SupportedLocale): string {
+function render(locale: SupportedLocale, currency = 'USD'): string {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale={locale} messages={catalogs[locale]} timeZone="UTC">
-      <HomePage />
+      <Landing currency={currency} />
     </NextIntlClientProvider>,
   );
 }
@@ -47,7 +47,6 @@ describe('Globetrot landing page', () => {
     for (const key of ['step1Title', 'step2Title', 'step3Title', 'pipTitle', 'faq5Q'] as const) {
       expect(visibleText(html)).toContain(copy[key]);
     }
-    expect(visibleText(html)).toContain(copy.trip3Body);
     expect(html).not.toMatch(/landing\.[a-zA-Z.]+/);
   });
 
@@ -68,7 +67,7 @@ describe('Globetrot landing page', () => {
   it('has one coral call to action in the hero, the Pip demo and the FAQ as native disclosures', () => {
     const html = render('en');
     expect(visibleText(html)).toContain(catalogs.en.landing.approve);
-    expect(html.match(/<details/g)).toHaveLength(4);
+    expect(html.match(/<details/g)).toHaveLength(6);
     expect(html).toContain('/world-halftone-sea.svg');
   });
 
@@ -82,7 +81,12 @@ describe('Globetrot landing page', () => {
       expect(text).toContain(copy.step.replace('{n}', '1').replace('{total}', '4'));
       expect(text).toContain(copy.next);
       expect(text).not.toContain(copy.stepMoney);
-      expect(html).toMatch(/aria-pressed="true"[^>]*><strong>(Japan|Japão)<\/strong>/);
+      // In Portuguese the destinations in Brazil come first.
+      expect(html).toMatch(
+        locale === 'en'
+          ? /aria-pressed="true"[^>]*><strong>Japan<\/strong>/
+          : /aria-pressed="true"[^>]*><strong>São Paulo<\/strong>/,
+      );
     },
   );
 
@@ -91,22 +95,29 @@ describe('Globetrot landing page', () => {
     (locale) => {
       const text = visibleText(render(locale));
       const copy = catalogs[locale].landing;
-      for (const key of ['closeTitle', 'faq5Q', 'faq6Q', 'faq7Q', 'faq8Q'] as const) {
+      for (const key of ['closeTitle', 'faq1Q', 'faq2Q', 'faq3Q', 'faq6Q'] as const) {
         expect(text).toContain(copy[key]);
       }
       expect(text).not.toContain('Most popular');
     },
   );
 
-  it('sends each example card through sign-up, keeping the example', () => {
-    const html = render('en');
-    for (const id of ['portugal', 'japan', 'rio-de-la-plata']) {
-      expect(html).toContain(`href="/signup?next=%2Fapp%2Ftrips%3Fexample%3D${id}"`);
-    }
+  it('prices three trips, each leading to its public itinerary, with one in Brazil in Portuguese', () => {
+    for (const address of ['portugal', 'japan', 'paris'])
+      expect(render('en')).toContain(`href="/itineraries/${address}"`);
+    const html = render('pt-BR', 'BRL');
+    expect(html).toContain('href="/roteiros/sao-paulo"');
+    expect(visibleText(html)).toMatch(/≈ R\$\s?[\d.]+ por pessoa/);
+  });
+
+  it('shows how it works on a real estimate: Fortaleza to São Paulo, saving R$600 a month', () => {
+    const text = visibleText(render('pt-BR', 'BRL'));
+    expect(text).toContain('Fortaleza');
+    expect(text).toMatch(/Total R\$\s?2\.780/);
   });
 
   it.each(SUPPORTED_LOCALES)(
-    'shows the free plan, the two paid plans and the trip pass at their real prices, in USD until the visitor picks reais (%s)',
+    'shows the free plan, the two paid plans and the trip pass at their real prices, in US dollars when it starts in them (%s)',
     (locale) => {
       const text = visibleText(render(locale));
       const plans = catalogs[locale].plans;
@@ -145,9 +156,17 @@ describe('Globetrot landing page', () => {
     vi.unstubAllEnvs();
   });
 
-  it('never shows an amount in reais until the visitor picks them: USD is the default currency', () => {
-    for (const locale of SUPPORTED_LOCALES) {
-      expect(visibleText(render(locale))).not.toMatch(/R\$/);
-    }
-  });
+  it.each(SUPPORTED_LOCALES)(
+    'shows every amount in the currency it starts in: reais or US dollars, never both (%s)',
+    (locale) => {
+      const dollars = visibleText(render(locale, 'USD'));
+      expect(dollars).not.toMatch(/R\$/);
+      const reais = visibleText(render(locale, 'BRL'));
+      expect(reais).toMatch(/R\$\s?49[,.]00/);
+      expect(reais).toMatch(/R\$\s?14[,.]90/);
+      expect(reais.replace(/R\$/g, '')).not.toMatch(/\$\s?\d/);
+      // A currency without prices of its own sees the dollar ones.
+      expect(visibleText(render(locale, 'EUR'))).not.toMatch(/R\$/);
+    },
+  );
 });

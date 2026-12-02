@@ -374,6 +374,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     async insert(expense) {
       const record: ExpenseRecord = {
         ...expense,
+        guessLines: expense.guessLines ?? null,
         paidBy: expense.paidBy ?? null,
         destinationId: expense.destinationId ?? null,
         updatedAt: expense.createdAt,

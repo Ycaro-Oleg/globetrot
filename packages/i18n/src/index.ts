@@ -28,6 +28,7 @@ export {
   matchLocale,
   negotiateLocale,
   parseAcceptLanguage,
+  startingCurrency,
   SUPPORTED_LOCALES,
   type LocaleHints,
   type SupportedLocale,

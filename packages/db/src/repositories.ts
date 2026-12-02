@@ -304,13 +304,18 @@ export function createPreferencesRepository(executor: Executor) {
     },
 
     /**
-     * Creates the row for a new account with the language it signed up in, and the defaults for the rest.
+     * Creates the row for a new account with the language it signed up in and the currency it starts with, and the
+     * defaults for the rest.
      * Does nothing when a row already exists. Used by the sign-up hook, not by an application operation.
      */
-    async createDefaults(userId: string, locale: string, now: Date): Promise<void> {
+    async createDefaults(
+      userId: string,
+      { locale, currency }: { readonly locale: string; readonly currency: string },
+      now: Date,
+    ): Promise<void> {
       await executor
         .insert(userPreference)
-        .values({ userId, locale, createdAt: now, updatedAt: now })
+        .values({ userId, locale, currency, createdAt: now, updatedAt: now })
         .onConflictDoNothing();
     },
   };
@@ -567,6 +572,8 @@ export interface ExpenseRow {
   readonly fxAsOf: string | null;
   /** The trip's rough guess (at most one per trip); fixed when the cost is created. */
   readonly guess: boolean;
+  /** The parts of the guess in the trip's currency, or null. */
+  readonly guessLines: { category: string; amountMinor: string }[] | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
   /** Who paid it on a trip planned together; null when nobody said. */
@@ -575,7 +582,11 @@ export interface ExpenseRow {
   readonly destinationId: string | null;
 }
 
-export type NewExpenseRow = Omit<ExpenseRow, 'updatedAt' | 'paidBy' | 'destinationId'> & {
+export type NewExpenseRow = Omit<
+  ExpenseRow,
+  'updatedAt' | 'paidBy' | 'destinationId' | 'guessLines'
+> & {
+  readonly guessLines?: ExpenseRow['guessLines'];
   readonly paidBy?: string | null;
   readonly destinationId?: string | null;
 };

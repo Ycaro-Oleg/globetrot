@@ -1,6 +1,11 @@
 'use server';
 
-import { EXPENSE_CATEGORIES, EXPENSE_STATUSES, type MilesProgram } from '@globetrot/domain';
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_STATUSES,
+  type ExpenseCategory,
+  type MilesProgram,
+} from '@globetrot/domain';
 import { revalidatePath } from 'next/cache';
 import { actionApiClient } from '../../../../lib/action-client';
 
@@ -18,6 +23,10 @@ export interface ExpenseInput {
   readonly paidBy?: string | null | undefined;
   /** The stop it belongs to, or null for the whole trip. */
   readonly destinationId?: string | null | undefined;
+  /** Putting the trip's estimate back after removing it, with its parts. */
+  readonly guess?:
+    | { readonly lines: readonly { readonly category: ExpenseCategory; readonly amount: string }[] }
+    | undefined;
 }
 
 /** Whether a change worked, and the readiness stamps it earned for the first time (for the celebration). */
@@ -47,6 +56,8 @@ export async function addExpense(input: ExpenseInput): Promise<ChangeResult> {
       ...(fxRate ? { fxRate } : {}),
       ...(input.paidBy ? { paidBy: input.paidBy } : {}),
       ...(input.destinationId ? { destinationId: input.destinationId } : {}),
+      ...(input.guess ? { guess: true } : {}),
+      ...(input.guess?.lines.length ? { guessLines: [...input.guess.lines] } : {}),
     },
   });
   if (data) revalidatePath('/app/budget');

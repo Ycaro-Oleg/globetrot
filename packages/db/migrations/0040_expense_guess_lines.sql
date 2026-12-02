@@ -1,0 +1,2 @@
+ALTER TABLE "expense" ADD COLUMN "guess_lines" jsonb;--> statement-breakpoint
+ALTER TABLE "expense" ADD CONSTRAINT "expense_guess_lines_on_guess" CHECK ("expense"."guess_lines" is null or "expense"."guess");

@@ -1249,6 +1249,7 @@ try {
     }
     for (const [name, path, layout] of [
       ['itinerary-pt-phone', '/roteiros/japao', 'phone'],
+      ['route-cost-phone', '/quanto-custa/fortaleza-sao-paulo', 'phone'],
       ['itinerary-en-desktop', '/itineraries/portugal?currency=EUR', 'desktop'],
     ]) {
       entries.push([name, false, async (page) => go(page, `${base}${path}`), VIEWPORTS[layout]]);
@@ -1390,6 +1391,25 @@ try {
         },
         VIEWPORTS[layout],
       ]);
+      // The recommended stay and transport, then the trip's cost in lines: a popular pick, the default dates. On the
+      // phone only: both layouts share the same panel.
+      if (layout !== 'phone') continue;
+      for (const [name, presses, shown] of [
+        ['style', 2, 'input[name=stay]'],
+        ['cost', 3, '#cost-stay'],
+      ])
+        entries.push([
+          `onboarding-${name}-${layout}`,
+          true,
+          async (page) => {
+            await go(page, `${base}/onboarding`);
+            await page.locator('form ul button').first().click();
+            for (let press = 0; press < presses; press++)
+              await page.locator('form button[type=submit]').click();
+            await page.locator(shown).first().waitFor();
+          },
+          VIEWPORTS[layout],
+        ]);
     }
     entries.push([
       'days-add-place',
@@ -1554,6 +1574,9 @@ try {
           const { context, page } = await open(locale, { signedIn, viewport });
           const found = [];
           try {
+            // The onboarding's slide-in starts when GSAP arrives, possibly after the wait below: measured without it.
+            if (name.startsWith('onboarding-'))
+              await page.emulateMedia({ reducedMotion: 'reduce' });
             await reach(page);
             await page.waitForLoadState('networkidle');
             // Let entrance animations finish before measuring contrast: CSS ones (`getAnimations`) and the
