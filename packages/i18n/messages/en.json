@@ -181,6 +181,8 @@
     "google": "Continue with Google",
     "email": "Email",
     "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "newPassword": "New password",
     "firstName": "First name",
     "login": {

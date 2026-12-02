@@ -7,6 +7,30 @@ type Row = [number, string, string | 0, string, number, number, number, number, 
 
 const fold = (text: string) => text.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+/**
+ * How many slips (a letter missing, extra, wrong, or two swapped) turn the query into the start of the name, or
+ * `max + 1` when there are more. The start, because people pick a city before they finish typing it.
+ */
+export function slips(query: string, name: string, max: number): number {
+  let before: number[] = [];
+  let last = Array.from({ length: name.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= query.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= name.length; j++) {
+      const same = query[i - 1] === name[j - 1];
+      let cost = Math.min(last[j]! + 1, row[j - 1]! + 1, last[j - 1]! + (same ? 0 : 1));
+      if (i > 1 && j > 1 && query[i - 1] === name[j - 2] && query[i - 2] === name[j - 1]) {
+        cost = Math.min(cost, before[j - 2]! + 1);
+      }
+      row.push(cost);
+    }
+    if (Math.min(...row) > max) return max + 1;
+    before = last;
+    last = row;
+  }
+  return Math.min(...last);
+}
+
 interface Entry {
   readonly row: Row;
   /** Folded names: the official one first, then the ASCII and other names. */
@@ -21,7 +45,8 @@ const PT_NAMES = new Map(
 /**
  * The built-in city index behind `CityIndexPort`: GeoNames' cities of 15 000 people or more (CC BY 4.0), loaded
  * once per process. A query matches the start of a name, accents and case ignored; exact names first, then the
- * most populous.
+ * most populous. Only when nothing matches, a typing slip is forgiven ("Curitba" finds Curitiba): one, or two in
+ * a name of eight letters or more; the first letter must be right.
  */
 export function createCityIndex(): CityIndexPort {
   const { regions, cities } = data as unknown as { regions: string[]; cities: Row[] };
@@ -51,6 +76,19 @@ export function createCityIndex(): CityIndexPort {
           -Math.log10(Math.max(entry.row[7], 1000)) - (exact ? 0.7 : 0) + (nickname ? 0.4 : 0);
         found.push({ entry, score });
         if (found.length > 400) break;
+      }
+      if (found.length === 0 && q.length >= 4) {
+        const max = q.length >= 8 ? 2 : 1;
+        for (const entry of entries) {
+          const close = Math.min(
+            ...entry.names
+              .slice(0, 3)
+              .filter((name) => name[0] === q[0])
+              .map((name) => slips(q, name, max)),
+          );
+          if (close > max) continue;
+          found.push({ entry, score: close * 10 - Math.log10(Math.max(entry.row[7], 1000)) });
+        }
       }
       return found
         .sort((a, b) => a.score - b.score)

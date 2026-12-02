@@ -466,3 +466,17 @@
   outline: 3px solid var(--auth-blue);
   outline-offset: 3px;
 }
+
+/* "Show password", on the label's line. */
+.reveal {
+  min-height: 24px;
+  border: 0;
+  padding: 0 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
