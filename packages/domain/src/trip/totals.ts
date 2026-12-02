@@ -1,4 +1,4 @@
-import { add, allocate, money, subtract, sum, zero, type Money } from '../money';
+import { add, subtract, sum, zero, type Money } from '../money';
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_STATUSES,
@@ -48,7 +48,7 @@ export function tripTotals(trip: TripPlan): TripTotals {
 }
 
 /**
- * What the onboarding's rough guess still counts for: it stands for the rest of the trip, so the real costs come out
+ * What a rough guess with no lines still counts for (with lines: `guessLinesLeft`): it stands for the rest of the trip, so the real costs come out
  * of it instead of adding on top. `others` is every other cost of the trip; the result is never below zero.
  * Both amounts must be in the same currency (the trip's).
  */
@@ -63,25 +63,29 @@ export interface GuessLine {
   readonly amount: Money;
 }
 
+/** The way there is one line, by plane or by bus: a cost of the other kind comes out of it. */
+const WAYS: readonly ExpenseCategory[] = ['flights', 'intercity_transport'];
+
+/** The line a cost comes out of: its own, the way there, or the buffer for what the estimate did not foresee. */
+function lineFor(category: ExpenseCategory, lined: ReadonlySet<ExpenseCategory>): ExpenseCategory {
+  if (lined.has(category)) return category;
+  const way = WAYS.includes(category) ? WAYS.find((other) => lined.has(other)) : undefined;
+  return way ?? 'buffer';
+}
+
 /**
- * What each part of the guess still counts for; the parts always add up to `counted` (`guessRemainder`). A real cost
- * comes out of its own category first. What goes past it, or has no line, comes out of the buffer, then out of the
- * other lines in proportion.
+ * What each part of the guess still counts for, never below zero. A real cost comes out of its own line and nowhere
+ * else, so one that costs more than its line raises the trip's total. A cost with no line comes out of the buffer.
  */
 export function guessLinesLeft(
   lines: readonly GuessLine[],
   spent: (category: ExpenseCategory) => Money,
-  counted: Money,
 ): Money[] {
-  const left = lines.map((line) => guessRemainder(line.amount, spent(line.category)));
-  const over = guessRemainder(sum(left, counted.currency), counted);
-  const weights = lines.map((line, index) =>
-    Number(
-      (line.category === 'buffer' ? guessRemainder(left[index]!, over) : left[index]!).amountMinor,
-    ),
-  );
-  if (counted.amountMinor === 0n || weights.every((weight) => weight === 0)) {
-    return lines.map(() => money(0n, counted.currency));
-  }
-  return allocate(counted, weights);
+  const lined = new Set(lines.map((line) => line.category));
+  return lines.map((line) => {
+    const costs = EXPENSE_CATEGORIES.filter(
+      (category) => lineFor(category, lined) === line.category,
+    ).map(spent);
+    return guessRemainder(line.amount, sum(costs, line.amount.currency));
+  });
 }

@@ -1119,7 +1119,7 @@
     "stopNone": "The whole trip",
     "stopHelp": "A stay on a stop is that stop’s bed for the “Every night has a bed” stamp.",
     "linesTitle": "What is still an estimate",
-    "linesBody": "The typical cost of each part. When you add a real price, it comes out of its own part.",
+    "linesBody": "The typical cost of each part. When you add a real price, it comes out of its own part. If it costs more, the total goes up.",
     "linePrice": "Add real price",
     "linePriceLabel": "Add real price: {category}",
     "lineCovered": "covered"

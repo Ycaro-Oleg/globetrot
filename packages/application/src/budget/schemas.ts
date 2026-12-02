@@ -132,7 +132,7 @@ export const budgetSchema = z.object({
   currency: z.string(),
   total: moneySchema,
   /**
-   * The rough guess and what it still counts for in the total (the guess minus every other cost, never below zero).
+   * The rough guess and what it still counts for in the total (what is left of its lines, or of the whole guess).
    * Null when the trip has no guess. `lines` are its parts, each with what it still counts for; empty when only the
    * total is known.
    */

@@ -1,53 +1,61 @@
 import { describe, expect, it } from 'vitest';
-import { money, sum } from '../money';
-import { guessLinesLeft, guessRemainder, type GuessLine } from './totals';
+import { money } from '../money';
+import { guessLinesLeft, type GuessLine } from './totals';
 import type { ExpenseCategory } from './types';
 
 const usd = (amount: number) => money(BigInt(amount), 'USD');
 const LINES: readonly GuessLine[] = [
   { category: 'flights', amount: usd(1400) },
   { category: 'stay', amount: usd(600) },
-  { category: 'food', amount: usd(500) },
   { category: 'buffer', amount: usd(250) },
 ];
 
-/** What each line still counts for once these real costs are in the trip. */
-function left(costs: Partial<Record<ExpenseCategory, number>>, lines = LINES) {
-  const guess = sum(
-    lines.map((line) => line.amount),
-    'USD',
+/** What each line still counts for once these real costs are in the trip, and the trip's total. */
+function after(costs: Partial<Record<ExpenseCategory, number>>, lines = LINES) {
+  const left = guessLinesLeft(lines, (category) => usd(costs[category] ?? 0)).map((part) =>
+    Number(part.amountMinor),
   );
-  const others = usd(Object.values(costs).reduce((total, cost) => total + cost, 0));
-  const counted = guessRemainder(guess, others);
-  const parts = guessLinesLeft(lines, (category) => usd(costs[category] ?? 0), counted);
-  // Whatever the costs, the lines add up to what the guess counts.
-  if (lines.length > 0) expect(sum(parts, 'USD')).toEqual(counted);
-  return parts.map((part) => Number(part.amountMinor));
+  const total = [...left, ...Object.values(costs)].reduce((sum, part) => sum + part, 0);
+  return { left, total };
 }
 
 describe('what each part of the guess still counts for', () => {
   it('is the whole line before any real cost', () => {
-    expect(left({})).toEqual([1400, 600, 500, 250]);
+    expect(after({})).toEqual({ left: [1400, 600, 250], total: 2250 });
   });
 
-  it('takes a real cost out of its own line', () => {
-    expect(left({ flights: 1000 })).toEqual([400, 600, 500, 250]);
+  it('takes a real cost out of its own line, and the total stays', () => {
+    expect(after({ flights: 1000 })).toEqual({ left: [400, 600, 250], total: 2250 });
   });
 
-  it('takes what goes past a line out of the buffer', () => {
-    expect(left({ flights: 1600 })).toEqual([0, 600, 500, 50]);
+  it('raises the total by what a real cost goes past its line, and keeps the buffer', () => {
+    expect(after({ stay: 900 })).toEqual({ left: [1400, 0, 250], total: 2550 });
   });
 
-  it('then takes it out of the other lines in proportion, to the cent', () => {
-    expect(left({ flights: 1400, insurance: 800 })).toEqual([0, 300, 250, 0]);
-    expect(left({ flights: 1400, insurance: 801 })).toEqual([0, 299, 250, 0]);
+  it('takes a cost with no line out of the buffer, then raises the total', () => {
+    expect(after({ insurance: 100 })).toEqual({ left: [1400, 600, 150], total: 2250 });
+    expect(after({ insurance: 100, shopping: 200 })).toEqual({ left: [1400, 600, 0], total: 2300 });
   });
 
-  it('counts nothing once real costs cover the guess', () => {
-    expect(left({ flights: 5000 })).toEqual([0, 0, 0, 0]);
+  it('counts the way there once, by plane or by bus', () => {
+    expect(after({ intercity_transport: 500 })).toEqual({ left: [900, 600, 250], total: 2250 });
+    const bus: GuessLine[] = [
+      { category: 'intercity_transport', amount: usd(300) },
+      ...LINES.slice(1),
+    ];
+    expect(after({ flights: 200 }, bus)).toEqual({ left: [100, 600, 250], total: 1150 });
+    const both: GuessLine[] = [{ category: 'intercity_transport', amount: usd(300) }, ...LINES];
+    expect(after({ flights: 1500 }, both)).toEqual({ left: [300, 0, 600, 250], total: 2650 });
+  });
+
+  it('adds a cost on top when there is neither a line nor a buffer for it', () => {
+    expect(after({ insurance: 100 }, LINES.slice(0, 2))).toEqual({
+      left: [1400, 600],
+      total: 2100,
+    });
   });
 
   it('has no lines when only the total is known', () => {
-    expect(guessLinesLeft([], () => usd(0), usd(900))).toEqual([]);
+    expect(guessLinesLeft([], () => usd(0))).toEqual([]);
   });
 });
