@@ -16,6 +16,8 @@ Globetrot had no way to be found: the landing is one page, shared trips are priv
 ## Later changes
 - 2026-12-01, #198: each itinerary opens with the destination's photo (the app's own copy, loaded first) and its credit, in the page's language ([research note](../../product/research/suggested-plans.md#images)).
 
+- 2026-12-02: **what a trip costs from a city**, `/quanto-custa/{cidade}-{destino}`, in Portuguese and reais only: 22 routes chosen by hand (`COST_ROUTES`), not every pair, so none is filler. Each shows the calculator's own estimate with the way there, line by line, by length and comfort, and leads to the calculator with both places picked (`/?plano={id}&de={city}#planner`). The Portuguese itineraries link to them, and their share image shows reais.
+
 ## Alternatives considered
 - **A blog or hand-written guides:** slower to keep honest than pages generated from the same researched catalog the product uses.
 - **Making shared trips indexable:** they are personal; the owner shares them with people, not with search engines.

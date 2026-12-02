@@ -1249,6 +1249,7 @@ try {
     }
     for (const [name, path, layout] of [
       ['itinerary-pt-phone', '/roteiros/japao', 'phone'],
+      ['route-cost-phone', '/quanto-custa/fortaleza-sao-paulo', 'phone'],
       ['itinerary-en-desktop', '/itineraries/portugal?currency=EUR', 'desktop'],
     ]) {
       entries.push([name, false, async (page) => go(page, `${base}${path}`), VIEWPORTS[layout]]);

@@ -1,9 +1,14 @@
-import { formatMoney, type SuggestedDestination } from '@globetrot/domain';
+import {
+  estimatePlan,
+  formatMoney,
+  toCurrencyCode,
+  type SuggestedDestination,
+} from '@globetrot/domain';
 import { ImageResponse } from 'next/og';
 import { getTranslations } from 'next-intl/server';
 import { BrandLockup } from '../brand-mark';
 import { SITE_NAME } from '../site';
-import { referencePlan, type ItineraryLanguage } from './itinerary';
+import { pickedCurrency, referencePlan, type ItineraryLanguage } from './itinerary';
 
 /** The link preview of an itinerary: the destination, the route and the typical cost per person. */
 export async function itineraryImage(
@@ -20,8 +25,11 @@ export async function itineraryImage(
   const route = plan
     ? plan.stops.map(({ stop }) => (pt ? stop.namePt : stop.name)).join(' → ')
     : '';
-  const cost = plan
-    ? `${formatMoney(plan.estimate.low, locale, { precision: 'whole' })}–${formatMoney(plan.estimate.high, locale, { precision: 'whole' })}`
+  // The currency the page itself starts in.
+  const total =
+    plan && estimatePlan(plan, null, toCurrencyCode(pickedCurrency(undefined, language)));
+  const cost = total
+    ? `${formatMoney(total.low, locale, { precision: 'whole' })}–${formatMoney(total.high, locale, { precision: 'whole' })}`
     : '';
   return new ImageResponse(
     <div

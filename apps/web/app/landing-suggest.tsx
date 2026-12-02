@@ -121,14 +121,17 @@ export function LandingSuggest({
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
-  // Arriving from a public itinerary ("Make this trip mine", `/?plano=japan#planner`): that destination is
-  // already picked, so the next step is what the person likes.
+  // Arriving from a public page ("Make this trip mine", `/?plano=japan#planner`, or with the city too,
+  // `&de=fortaleza`): those are already picked, so the next step is what the person likes.
   useEffect(() => {
-    const picked = new URLSearchParams(window.location.search).get('plano');
+    const query = new URLSearchParams(window.location.search);
+    const picked = query.get('plano');
+    const from = homeCity(query.get('de'));
     if (picked && SUGGESTED_DESTINATIONS.some((option) => option.id === picked)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDestination(picked);
     }
+    if (from) setOrigin(from.id);
   }, []);
 
   const currency = toCurrencyCode(code);

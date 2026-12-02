@@ -23,6 +23,7 @@ import { isInterestListEnabled } from '../../lib/flags';
 import { siteOrigin } from '../../lib/site-url';
 import { creditValues, DestinationPhoto } from '../_imagery/destination-photo';
 import { InterestListForm } from '../_interest-list/interest-list-form';
+import { COST_ROUTES, costRoutePath, fromName, toName } from '../_route-cost/routes';
 import { SITE_NAME } from '../site';
 import styles from './itinerary.module.css';
 
@@ -104,6 +105,8 @@ export async function Itinerary({
   const locale = LOCALE[language];
   const t = await getTranslations({ locale, namespace: 'itinerary' });
   const why = await getTranslations({ locale, namespace: 'suggest.why' });
+  const routeCost = await getTranslations({ locale, namespace: 'routeCost' });
+  const costRoutes = COST_ROUTES.filter((route) => route.to === destination);
   const pt = language === 'pt';
   const plan = referencePlan(destination, 'budget');
   const comfort = referencePlan(destination, 'comfort');
@@ -241,6 +244,21 @@ export async function Itinerary({
         >
           <InterestListForm source="itinerary" locale={locale} />
         </NextIntlClientProvider>
+      ) : null}
+
+      {pt && costRoutes.length > 0 ? (
+        <section className={styles.more} aria-labelledby="routes-title">
+          <h2 id="routes-title">{routeCost('fromTitle')}</h2>
+          <ul>
+            {costRoutes.map((route) => (
+              <li key={route.slug}>
+                <Link href={costRoutePath(route)}>
+                  {routeCost('title', { from: fromName(route), to: toName(route) })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       <section className={styles.more} aria-labelledby="more-title">
