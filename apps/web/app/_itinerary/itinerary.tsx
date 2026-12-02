@@ -93,6 +93,7 @@ export async function Itinerary({
 }) {
   const locale = LOCALE[language];
   const t = await getTranslations({ locale, namespace: 'itinerary' });
+  const why = await getTranslations({ locale, namespace: 'suggest.why' });
   const pt = language === 'pt';
   const plan = referencePlan(destination, 'budget');
   const comfort = referencePlan(destination, 'comfort');
@@ -203,6 +204,7 @@ export async function Itinerary({
                       ? t('free')
                       : range(experience.cost[0], experience.cost[1])}
                   </span>
+                  <small className={styles.why}>{why(experience.id as 'tokyo-sensoji-dawn')}</small>
                 </li>
               ))}
             </ul>
