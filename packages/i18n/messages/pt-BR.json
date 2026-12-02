@@ -646,7 +646,9 @@
       "origin": "De onde você sai?",
       "originNone": "Outra cidade (sem somar a passagem)",
       "estimateNoteTravel": "A faixa vai de {low} a {high}, já com ida e volta saindo de {city}. Preços típicos pesquisados em {date}, não é cotação.",
-      "total": "≈ {amount} por pessoa"
+      "total": "≈ {amount} por pessoa",
+      "elsewhere": "Outro lugar",
+      "elsewhereHint": "Qualquer cidade, com conta grátis"
     },
     "cookiePrefs": "Preferências de cookies",
     "stickyCta": "Começar grátis",

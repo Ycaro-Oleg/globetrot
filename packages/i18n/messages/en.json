@@ -646,7 +646,9 @@
       "origin": "Where do you leave from?",
       "originNone": "Another city (without the flight)",
       "estimateNoteTravel": "The range is {low} to {high}, with the round trip from {city}. Typical prices researched in {date}, not a quote.",
-      "total": "≈ {amount} per person"
+      "total": "≈ {amount} per person",
+      "elsewhere": "Somewhere else",
+      "elsewhereHint": "Any city, with a free account"
     },
     "cookiePrefs": "Cookie preferences",
     "stickyCta": "Start free",

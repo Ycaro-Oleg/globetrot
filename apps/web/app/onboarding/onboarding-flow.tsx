@@ -45,10 +45,13 @@ function todayLocal() {
   return toLocalDate(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
 }
 
-/** The first day of the month after the one the money is ready in (`YYYY-MM` or a longer date). */
-function firstDayAfter(month: string) {
-  const [year, number] = month.split('-').map(Number) as [number, number];
-  return new Date(Date.UTC(year, number, 1)).toISOString().slice(0, 10);
+/**
+ * The first day the money is ready by: today, as many months later as the saving takes. It is in the month the answer
+ * names; a day that month does not have falls early in the next one.
+ */
+function readyDay(today: string, months: number) {
+  const [year, month, day] = today.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(year, month - 1 + months, day)).toISOString().slice(0, 10);
 }
 
 /**
@@ -335,7 +338,7 @@ export function OnboardingFlow({
         </header>
 
         <div className={styles.progress} aria-hidden="true">
-          {[WHERE, WHEN, STYLE, COST, SAVINGS, LAST].map((i) => (
+          {[WHERE, WHEN, STYLE, COST, SAVINGS].map((i) => (
             <span key={i} data-on={i <= step || undefined} />
           ))}
         </div>
@@ -548,11 +551,13 @@ export function OnboardingFlow({
                 <button
                   type="button"
                   className={styles.textButton}
-                  onClick={() => setRange(rangeOf(days, firstDayAfter(answer.plan.readyMonth!)))}
+                  onClick={() =>
+                    setRange(rangeOf(days, readyDay(today, answer.plan.monthsNeeded!)))
+                  }
                 >
                   {t('moveTrip', {
                     month: formatYearMonth(
-                      firstDayAfter(answer.plan.readyMonth).slice(0, 7),
+                      readyDay(today, answer.plan.monthsNeeded!).slice(0, 7),
                       locale,
                     ),
                   })}
