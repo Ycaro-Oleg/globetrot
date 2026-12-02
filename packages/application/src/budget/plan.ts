@@ -1,5 +1,6 @@
 import {
   add,
+  guessLinesLeft,
   guessRemainder,
   money,
   toLocalDate,
@@ -21,7 +22,28 @@ export function guessOf(expenses: readonly ExpenseRecord[], currency: string) {
     .filter((expense) => !expense.guess)
     .reduce((sum, expense) => add(sum, money(expense.tripAmountMinor, currency)), zero(currency));
   const amount = money(record.tripAmountMinor, currency);
-  return { record, amount, counted: guessRemainder(amount, others) };
+  const counted = guessRemainder(amount, others);
+  const parts = (record.guessLines ?? []).map((line) => ({
+    category: line.category as ExpenseCategory,
+    amount: money(BigInt(line.amountMinor), currency),
+  }));
+  const left = guessLinesLeft(
+    parts,
+    (category) =>
+      expenses
+        .filter((expense) => !expense.guess && expense.category === category)
+        .reduce(
+          (sum, expense) => add(sum, money(expense.tripAmountMinor, currency)),
+          zero(currency),
+        ),
+    counted,
+  );
+  return {
+    record,
+    amount,
+    counted,
+    lines: parts.map((part, index) => ({ ...part, counted: left[index]! })),
+  };
 }
 
 /** The domain's view of a trip. The budget needs only costs and savings; readiness also reads stops and lists. */

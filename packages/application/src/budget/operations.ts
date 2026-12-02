@@ -1,4 +1,5 @@
 import {
+  add,
   convert,
   EXPENSE_CATEGORIES,
   EXPENSE_STATUSES,
@@ -8,6 +9,7 @@ import {
   MoneyError,
   savingsPlan,
   subtract,
+  sum,
   toDecimalString,
   tripTotals,
   toLocalDate,
@@ -141,6 +143,31 @@ function priceExpense(fields: z.output<typeof expenseFields>, tripCurrency: stri
   };
 }
 
+/** The parts of a guess as stored: one per category, in the trip's currency, adding up exactly to it. */
+function checkedGuessLines(
+  fields: z.output<typeof expenseCreateFields>,
+  tripCurrency: string,
+  guessMinor: bigint,
+): ExpenseRecord['guessLines'] {
+  const lines = fields.guessLines;
+  if (!lines) return null;
+  if (fields.guess !== true) invalid('guessLines', 'Only the rough guess has parts');
+  if (fields.currency !== tripCurrency) {
+    invalid('guessLines', 'The parts must be in the trip’s currency');
+  }
+  if (new Set(lines.map((line) => line.category)).size !== lines.length) {
+    invalid('guessLines', 'Use each category once');
+  }
+  const amounts = lines.map((line) => parseMoney(line.amount, tripCurrency, 'guessLines'));
+  if (sum(amounts, tripCurrency).amountMinor !== guessMinor) {
+    invalid('guessLines', 'The parts must add up to the amount');
+  }
+  return lines.map((line, index) => ({
+    category: line.category,
+    amountMinor: amounts[index]!.amountMinor.toString(),
+  }));
+}
+
 /** The budget of a trip: totals, and "can I afford it, and when?" from the savings plan rule. */
 export function budgetOf(
   trip: TripRecord,
@@ -156,13 +183,31 @@ export function budgetOf(
       ? null
       : money(savings.ceilingMinor, trip.currency);
   const guess = guessOf(expenses, trip.currency);
+  // A guess with parts counts in each part's category, not in the one it was stored under.
+  const inCategory = (category: ExpenseCategory) => {
+    let amount = totals.byCategory[category];
+    if (!guess || guess.lines.length === 0) return amount;
+    if (guess.record.category === category) amount = subtract(amount, guess.counted);
+    const line = guess.lines.find((part) => part.category === category);
+    return line ? add(amount, line.counted) : amount;
+  };
   return {
     currency: trip.currency,
     total: view(totals.total),
-    guess: guess ? { amount: view(guess.amount), counted: view(guess.counted) } : null,
+    guess: guess
+      ? {
+          amount: view(guess.amount),
+          counted: view(guess.counted),
+          lines: guess.lines.map((line) => ({
+            category: line.category,
+            amount: view(line.amount),
+            counted: view(line.counted),
+          })),
+        }
+      : null,
     byCategory: EXPENSE_CATEGORIES.map((category) => ({
       category,
-      amount: view(totals.byCategory[category]),
+      amount: view(inCategory(category)),
     })),
     byStatus: EXPENSE_STATUSES.map((status) => ({ status, amount: view(totals.byStatus[status]) })),
     savings: {
@@ -245,6 +290,7 @@ export function createCreateExpense(deps: Writes) {
           description: input.description,
           currency: input.currency,
           guess,
+          guessLines: checkedGuessLines(input, trip.currency, priced.tripAmountMinor),
           paidBy: paidBy ?? null,
           destinationId: destinationId ?? null,
           createdAt: now,
@@ -288,7 +334,7 @@ export function createUpdateExpense(deps: Writes) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
-        await loadOwnedExpense(tx, trip.id, input.expenseId);
+        const before = await loadOwnedExpense(tx, trip.id, input.expenseId);
         await recordStampsBefore(tx, trip, now);
         const priced = priceExpense(input, trip.currency, now);
         const paidBy = await checkedPayer(tx.trips, trip, input.paidBy);
@@ -303,6 +349,8 @@ export function createUpdateExpense(deps: Writes) {
             ...(paidBy === undefined ? {} : { paidBy }),
             // Left out, the cost keeps its stop.
             ...(destinationId === undefined ? {} : { destinationId }),
+            // A guess with another total no longer matches its parts.
+            ...(priced.tripAmountMinor === before.tripAmountMinor ? {} : { guessLines: null }),
             ...priced,
           },
           now,

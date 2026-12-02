@@ -207,8 +207,37 @@ describe.each(SUPPORTED_LOCALES)('the rough guess (%s)', (locale) => {
     destinationId: null,
     createdAt: '2026-11-08T11:00:00.000Z',
   };
-  const withGuess = (amount: string, counted: string) =>
-    ({ ...budget(), guess: { amount: money(amount), counted: money(counted) } }) as BudgetData;
+  const withGuess = (
+    amount: string,
+    counted: string,
+    lines: NonNullable<BudgetData['guess']>['lines'] = [],
+  ) =>
+    ({
+      ...budget(),
+      guess: { amount: money(amount), counted: money(counted), lines },
+    }) as BudgetData;
+
+  it('shows the parts of the estimate, each with a way to add its real price', () => {
+    const line = (category: 'flights' | 'stay' | 'buffer', counted: string) => ({
+      category,
+      amount: money('1000.00'),
+      counted: money(counted),
+    });
+    const html = render(locale, {
+      expenses: [guess],
+      budget: withGuess('2500.00', '1500.00', [
+        line('flights', '0.00'),
+        line('stay', '1000.00'),
+        line('buffer', '500.00'),
+      ]),
+    });
+    const shown = text(html);
+    expect(shown).toContain(copy.linesTitle);
+    expect(shown).toContain(copy.lineCovered);
+    // Not for the buffer: nobody buys one.
+    expect(shown.split(copy.linePrice).length - 1).toBe(2);
+    expect(text(render(locale))).not.toContain(copy.linesTitle);
+  });
 
   it('says real costs come out of it, and shows only what it still counts for', () => {
     const shown = text(

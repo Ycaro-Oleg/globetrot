@@ -2,6 +2,7 @@
 
 import {
   adviseTrip,
+  ESTIMATE_LINE_CATEGORY,
   estimateTrip,
   formatMoney,
   isCurrencyCode,
@@ -9,6 +10,7 @@ import {
   toDecimalString,
   toLocalDate,
   type CityTransport,
+  type ExpenseCategory,
   type Money,
   type StayKind,
 } from '@globetrot/domain';
@@ -208,16 +210,25 @@ export function OnboardingFlow({
   const estimate = estimateWith();
   // Without figures for the place or the currency, the person types the total.
   const typesTotal = ownTotal !== null || estimate === null;
-  const total = ((): Money | null => {
-    if (typesTotal) return parse(ownTotal ?? '');
-    const amounts: Money[] = [];
+  // Each line as it stands (typical, or the price typed over it); null while one is not an amount.
+  const lines = ((): { category: ExpenseCategory; amount: Money }[] | null => {
+    if (typesTotal) return null;
+    const all: { category: ExpenseCategory; amount: Money }[] = [];
     for (const line of estimate.lines) {
       const typed = edits[line.kind];
       const amount = typed === undefined ? line.middle : parse(typed);
       if (!amount) return null;
-      amounts.push(amount);
+      all.push({ category: ESTIMATE_LINE_CATEGORY[line.kind], amount });
     }
-    return sum(amounts, estimate.middle.currency);
+    return all;
+  })();
+  const total = ((): Money | null => {
+    if (typesTotal) return parse(ownTotal ?? '');
+    if (!lines) return null;
+    return sum(
+      lines.map((line) => line.amount),
+      estimate.middle.currency,
+    );
   })();
   const flies = estimate?.lines.some((line) => line.kind === 'flight') ?? false;
 
@@ -257,6 +268,9 @@ export function OnboardingFlow({
         nights,
         currency: tripCurrency,
         estimate: toDecimalString(total),
+        lines: (lines ?? [])
+          .filter((line) => line.amount.amountMinor > 0n)
+          .map((line) => ({ category: line.category, amount: toDecimalString(line.amount) })),
         saved: toDecimalString(savedMoney),
         monthly: toDecimalString(monthlyMoney),
         domestic: Boolean(home?.countryCode) && home?.countryCode === destination.countryCode,

@@ -9,6 +9,7 @@ import {
   type UsdRange,
 } from './catalog';
 import { costLevelOf, typicalsOfLevel, type DailyTypicals } from './country-costs';
+import type { ExpenseCategory } from '../trip/types';
 import type { SuggestedPlan } from './plan';
 import { suggestReferenceRate } from './rates';
 
@@ -62,6 +63,17 @@ export interface EstimateInput {
   readonly transport: CityTransport;
   readonly currency: CurrencyCode;
 }
+
+/** The budget's category of each line. */
+export const ESTIMATE_LINE_CATEGORY = {
+  flight: 'flights',
+  bus: 'intercity_transport',
+  stay: 'stay',
+  food: 'food',
+  transport: 'local_transport',
+  sights: 'experiences',
+  buffer: 'buffer',
+} as const satisfies Record<EstimateLineKind, ExpenseCategory>;
 
 export interface EstimateLine {
   readonly kind: EstimateLineKind;

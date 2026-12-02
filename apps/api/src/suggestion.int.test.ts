@@ -99,6 +99,16 @@ describe('POST /v1/trips/from-suggestion', () => {
       currency: 'BRL',
     });
     expect(budget.json.guess).not.toBeNull();
+    // The estimate keeps its parts, and they add up to the total.
+    const { guess, total } = budget.json as {
+      guess: { lines: { category: string; counted: { amount: string } }[] };
+      total: { amount: string };
+    };
+    expect(guess.lines.map((line) => line.category)).toContain('stay');
+    expect(guess.lines.reduce((sum, line) => sum + Number(line.counted.amount), 0)).toBeCloseTo(
+      Number(total.amount),
+      2,
+    );
 
     expect((await call(bruno, 'GET', `/v1/trips/${tripId}`)).response.status).toBe(404);
     expect((await call(null, 'POST', '/v1/trips/from-suggestion', plan)).response.status).toBe(401);

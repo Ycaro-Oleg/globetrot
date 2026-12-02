@@ -322,6 +322,8 @@ export interface ExpenseRecord {
   readonly fxAsOf: string | null;
   /** The onboarding's rough guess for the whole trip: it counts minus every other cost (at most one per trip). */
   readonly guess: boolean;
+  /** The parts of the guess in minor units of the trip's currency, or null when only the total is known. */
+  readonly guessLines: { category: string; amountMinor: string }[] | null;
   /** Who paid it, on a trip planned together (ADR-0025); null when nobody said. */
   readonly paidBy: string | null;
   /** The stop it belongs to (a stay in Lisbon), or null for the whole trip. Cleared when the stop leaves the route. */
@@ -330,7 +332,11 @@ export interface ExpenseRecord {
   readonly updatedAt: Date;
 }
 
-export type NewExpense = Omit<ExpenseRecord, 'updatedAt' | 'paidBy' | 'destinationId'> & {
+export type NewExpense = Omit<
+  ExpenseRecord,
+  'updatedAt' | 'paidBy' | 'destinationId' | 'guessLines'
+> & {
+  readonly guessLines?: ExpenseRecord['guessLines'];
   readonly paidBy?: string | null;
   readonly destinationId?: string | null;
 };

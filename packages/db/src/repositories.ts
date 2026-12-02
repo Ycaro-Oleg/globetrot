@@ -572,6 +572,8 @@ export interface ExpenseRow {
   readonly fxAsOf: string | null;
   /** The trip's rough guess (at most one per trip); fixed when the cost is created. */
   readonly guess: boolean;
+  /** The parts of the guess in the trip's currency, or null. */
+  readonly guessLines: { category: string; amountMinor: string }[] | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
   /** Who paid it on a trip planned together; null when nobody said. */
@@ -580,7 +582,11 @@ export interface ExpenseRow {
   readonly destinationId: string | null;
 }
 
-export type NewExpenseRow = Omit<ExpenseRow, 'updatedAt' | 'paidBy' | 'destinationId'> & {
+export type NewExpenseRow = Omit<
+  ExpenseRow,
+  'updatedAt' | 'paidBy' | 'destinationId' | 'guessLines'
+> & {
+  readonly guessLines?: ExpenseRow['guessLines'];
   readonly paidBy?: string | null;
   readonly destinationId?: string | null;
 };

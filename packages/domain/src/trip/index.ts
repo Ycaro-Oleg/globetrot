@@ -29,7 +29,13 @@ export {
   type StampUpdate,
 } from './milestones';
 export { roundUpFriendly, savingsPlan, type SavingsPlan, type SavingsStatus } from './savings';
-export { guessRemainder, tripTotals, type TripTotals } from './totals';
+export {
+  guessLinesLeft,
+  guessRemainder,
+  tripTotals,
+  type GuessLine,
+  type TripTotals,
+} from './totals';
 export {
   CHECKLIST_GROUPS,
   CHECKLIST_LABEL_MAX_LENGTH,
