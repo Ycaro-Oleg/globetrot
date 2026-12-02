@@ -1,6 +1,7 @@
 import {
   convert,
   destinationImage,
+  estimatePlan,
   formatMoney,
   money,
   SUGGEST_RATE_CURRENCIES,
@@ -111,8 +112,13 @@ export async function Itinerary({
   const fmt = (usd: Money) => formatMoney(inCurrency(usd), locale, { precision: 'whole' });
   const usd = (whole: number) => money(BigInt(whole) * 100n, 'USD');
   const range = (low: number, high: number) => `${fmt(usd(low))}–${fmt(usd(high))}`;
+  const whole = (amount: Money) => formatMoney(amount, locale, { precision: 'whole' });
+  const costOf = (reference: typeof plan) =>
+    estimatePlan(reference, null, toCurrencyCode(currency)) ?? reference.estimate;
+  const total = costOf(plan);
+  const comfortTotal = costOf(comfort);
   const monthly = (months: number) =>
-    fmt(money(plan.estimate.middle.amountMinor / BigInt(months), 'USD'));
+    whole(money(total.middle.amountMinor / BigInt(months), total.middle.currency));
   const name = pt ? destination.namePt : destination.name;
   const researched = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(
     new Date(`${plan.researchedOn}T12:00:00Z`),
@@ -174,13 +180,13 @@ export async function Itinerary({
           <div>
             <dt>{t('budget')}</dt>
             <dd>
-              {fmt(plan.estimate.low)}–{fmt(plan.estimate.high)}
+              {whole(total.low)}–{whole(total.high)}
             </dd>
           </div>
           <div>
             <dt>{t('comfort')}</dt>
             <dd>
-              {fmt(comfort.estimate.low)}–{fmt(comfort.estimate.high)}
+              {whole(comfortTotal.low)}–{whole(comfortTotal.high)}
             </dd>
           </div>
         </dl>

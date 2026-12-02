@@ -34,7 +34,7 @@ interface Expense { original: Money; converted: Money /* trip currency */; fxRat
 The two interfaces above are the design. As built (below), a cost keeps its rate, source and day on its own row instead of pointing at a separate rate record.
 
 - Store rates as exact decimal strings (in Postgres, `text` with a CHECK; never a float), with their source and date.
-- **Live** means it follows the latest rate. **Locked** means it was frozen at entry or payment time, which is the default for `paid` expenses. **Manual** means the user entered the rate. As built, a cost's rate is either typed by the person (**manual**) or, for a suggested plan's estimate, the recorded reference rate; nothing follows a live rate yet.
+- **Live** means it follows the latest rate. **Locked** means it was frozen at entry or payment time, which is the default for `paid` expenses. **Manual** means the user entered the rate. As built, a cost's rate is either typed by the person (**manual**) or, for an estimate made before December 2026 from a suggested plan, the recorded reference rate; nothing follows a live rate yet.
 - The UI can always show "converted at 1 USD = 151.20 JPY · source · date". Rates are labelled indicative, not a bank quote.
 - Rounding is half-even, applied once, at conversion.
 - **Planned, not built:** a worker that fetches rates on a schedule from the ECB reference rates (via Frankfurter, self-hostable), with a fallback provider behind an `FxRatePort` for currencies the ECB doesn't cover. Today the only recorded rates are one day of ECB reference rates in the domain (`packages/domain/src/suggest/rates.ts`), used by the suggested plans and the miles card ([ADR-0020](adr/0020-suggested-plans-and-curated-cost-ranges.md), [ADR-0030](adr/0030-miles-in-the-savings.md)).
@@ -64,6 +64,6 @@ Use `formatMoney(money, locale)`, a wrapper over `Intl.NumberFormat`. The **loca
 
 ## In the product today
 
-- A cost is stored as the amount typed (minor units and currency) **and** the same cost in the trip's currency, with the provenance of the conversion: the rate, its source and the day. The person types the rate (source `manual`); a trip created from a suggested plan stores its estimate with the recorded ECB reference rate (#160). A live rates source would only add another `source`. See [data-model](data-model.md#budget-expenses-and-savings).
+- A cost is stored as the amount typed (minor units and currency) **and** the same cost in the trip's currency, with the provenance of the conversion: the rate, its source and the day. The person types the rate (source `manual`); a trip created from a suggested plan stores its estimate in the trip's own currency (ADR-0043; before December 2026 it was stored in USD with the recorded ECB reference rate, #160). A live rates source would only add another `source`. See [data-model](data-model.md#budget-expenses-and-savings).
 - The conversion is computed on the server with `convert` (half-even rounding); the client never sends a converted amount.
 - Totals add up the trip-currency amounts only, so a total never mixes currencies. The trip's currency is locked once it has costs or savings.

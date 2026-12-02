@@ -638,8 +638,7 @@
       "costRange": "≈ {low} to {high}",
       "costUpTo": "up to {high}",
       "leg": "{mode} to {place}",
-      "estimate": "≈ {low} to {high} per person",
-      "estimateNote": "Typical ranges researched in {date}, without the flight.",
+      "estimateNote": "The range is {low} to {high}, without the flight: go back and pick where you leave from to add it. Typical prices researched in {date}, not a quote.",
       "rateNote": "Converted at the European Central Bank reference rate of {date}.",
       "monthly": "Saved each month:",
       "answer": "Saving {monthly} a month, you can go in {month}.",
@@ -663,7 +662,8 @@
       "seeOnMap": "See it on the map",
       "origin": "Where do you leave from?",
       "originNone": "Another city (without the flight)",
-      "estimateNoteTravel": "Typical ranges researched in {date}, with the round-trip {kind, select, bus {bus} other {flight}} from {city} included (≈ {amount})."
+      "estimateNoteTravel": "The range is {low} to {high}, with the round trip from {city}. Typical prices researched in {date}, not a quote.",
+      "total": "≈ {amount} per person"
     },
     "cookiePrefs": "Cookie preferences",
     "stickyCta": "Start free",
@@ -1253,7 +1253,7 @@
     "answerBody": "An answer from the estimate. On the map you adjust stops and days, and swap the estimate for real costs.",
     "leadYes": "Yes:",
     "leadNotYet": "Not yet:",
-    "restYes": "{place} in {month}, saving {amount} a month.",
+    "restYes": "{place} in {month}. Saving {amount} a month, you have it all by {ready}.",
     "restLate": "at this pace you’d be ready in {ready}. Save {needed} a month to go in {month}.",
     "restAlready": "you already have enough for {place}.",
     "restSetMonthly": "set what you can save each month to see when you can go.",
@@ -1377,7 +1377,8 @@
           "s2": "Carry power banks in the cabin bag, never in the checked one"
         }
       }
-    }
+    },
+    "moveTrip": "Move the trip to {month}"
   },
   "profilePage": {
     "title": "Profile",

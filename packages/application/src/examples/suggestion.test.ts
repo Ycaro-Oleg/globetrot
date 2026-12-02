@@ -1,4 +1,10 @@
-import { homeCity, planTotal, suggestPlan, toDecimalString } from '@globetrot/domain';
+import {
+  estimatePlan,
+  homeCity,
+  suggestPlan,
+  toCurrencyCode,
+  toDecimalString,
+} from '@globetrot/domain';
 import { describe, expect, it } from 'vitest';
 import { createApplication, NotFoundError, type Actor, type UserRecord } from '../index';
 import { createFakePorts } from '../testing';
@@ -59,8 +65,8 @@ describe('a trip from the landing’s suggested plan', () => {
       origin: 'fortaleza',
     });
     const { expenses } = await app.listExpenses.execute(as(ana), { tripId: trip.id });
-    const total = planTotal(suggestPlan(japan)!, homeCity('fortaleza'));
-    expect(total.travel).not.toBeNull();
+    const total = estimatePlan(suggestPlan(japan)!, homeCity('fortaleza'), toCurrencyCode('USD'))!;
+    expect(total.withoutTravel).toBe(false);
     expect(expenses.find((expense) => expense.guess)?.original).toMatchObject({
       amount: toDecimalString(total.middle),
     });
@@ -85,7 +91,7 @@ describe('a trip from the landing’s suggested plan', () => {
     expect(budget.savings.monthly).toEqual({ amount: '300.00', currency: 'USD' });
   });
 
-  it('reads the USD estimate at the recorded reference rate when the trip is in reais', async () => {
+  it('keeps the estimate in reais when the trip is in reais', async () => {
     const { app } = setup();
     const trip = await app.createTripFromSuggestion.execute(as(ana), {
       ...japan,
@@ -95,11 +101,9 @@ describe('a trip from the landing’s suggested plan', () => {
     expect(trip.currency).toBe('BRL');
     const { expenses } = await app.listExpenses.execute(as(ana), { tripId: trip.id });
     const guess = expenses.find((expense) => expense.guess)!;
-    expect(guess.original.currency).toBe('USD');
-    expect(guess.inTripCurrency.currency).toBe('BRL');
-    expect(Number(guess.inTripCurrency.amount)).toBeGreaterThan(Number(guess.original.amount));
-    expect(guess.fx?.source).toMatch(/European Central Bank/);
-    expect(guess.fx?.asOf).toBe('2026-11-26');
+    const total = estimatePlan(suggestPlan(japan)!, null, toCurrencyCode('BRL'))!;
+    expect(guess.original).toEqual({ amount: toDecimalString(total.middle), currency: 'BRL' });
+    expect(guess.fx).toBeNull();
   });
 
   it('refuses an unknown destination or currency and replays a retry with the same key', async () => {

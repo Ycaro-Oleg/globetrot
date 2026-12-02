@@ -5,12 +5,13 @@ import { homeCity, HOME_CITIES } from '../geo/home-cities';
 import { costLevelOf } from './country-costs';
 import {
   adviseTrip,
+  estimatePlan,
   estimateTrip,
   firstSights,
-  planTotal,
   researchedStop,
   type EstimateInput,
 } from './estimate';
+import type { SuggestLike } from './catalog';
 import { suggestPlan } from './plan';
 
 const BRL = toCurrencyCode('BRL');
@@ -161,26 +162,53 @@ describe('the sights of a first visit', () => {
   });
 });
 
-describe('a suggested plan with the way there', () => {
-  const plan = suggestPlan({ destination: 'sao-paulo', likes: [], days: 4, comfort: 'budget' })!;
+describe('a suggested plan', () => {
+  const saoPaulo = suggestPlan({
+    destination: 'sao-paulo',
+    likes: ['food'],
+    days: 4,
+    comfort: 'budget',
+  })!;
+  const USD = toCurrencyCode('USD');
 
-  it('adds the flight from where the person leaves', () => {
-    const total = planTotal(plan, homeCity('fortaleza'));
-    expect(total.travel?.kind).toBe('flight');
-    expect(total.middle).toEqual(
-      sum([plan.estimate.middle, total.travel!.middle], toCurrencyCode('USD')),
-    );
+  it('costs the same as the same trip answered in the onboarding, line by line', () => {
+    expect(estimatePlan(saoPaulo, homeCity('fortaleza'), BRL)).toEqual(trip());
+    expect(estimatePlan(saoPaulo, null, BRL)).toEqual(trip({ origin: null }));
   });
 
-  it('is the plan itself without a place to leave from, or leaving from the same city', () => {
-    for (const origin of [null, homeCity('sao-paulo'), homeCity('nowhere')])
-      expect(planTotal(plan, origin)).toEqual({ ...plan.estimate, travel: null });
+  it('counts its own sights when they cost more than typical days', () => {
+    const sights = (likes: SuggestLike[]) => {
+      const plan = suggestPlan({ destination: 'japan', likes, days: 12, comfort: 'budget' })!;
+      const own = plan.stops
+        .flatMap((stop) => stop.experiences)
+        .reduce((total, { cost }) => total + (cost[0] + cost[1]) / 2, 0);
+      const line = estimatePlan(plan, null, USD)!.lines.find(({ kind }) => kind === 'sights')!;
+      return { own, line: major(line.middle) };
+    };
+    const adrenaline = sights(['adrenaline']);
+    expect(Math.abs(adrenaline.line - adrenaline.own)).toBeLessThan(adrenaline.own * 0.05);
+    const culture = sights(['culture']);
+    expect(culture.line).toBeGreaterThan(culture.own * 0.95);
+    expect(culture.line).toBeLessThan(adrenaline.line);
+  });
+
+  it('adds the ways between its stops, and its own estimate is the one without the way there', () => {
+    const japan = suggestPlan({ destination: 'japan', likes: [], days: 12, comfort: 'budget' })!;
+    const alone = estimatePlan(japan, null, USD)!;
+    expect(alone).toMatchObject(japan.estimate);
+    const noLegs = { ...japan, stops: japan.stops.map((stop) => ({ ...stop, next: null })) };
+    expect(estimatePlan(noLegs, null, USD)!.middle.amountMinor).toBeLessThan(
+      alone.middle.amountMinor,
+    );
+    expect(estimatePlan(japan, null, toCurrencyCode('ARS'))).toBeNull();
   });
 
   it('knows how to price the way from every city it offers', () => {
     expect(new Set(HOME_CITIES.map((city) => city.id)).size).toBe(HOME_CITIES.length);
-    for (const city of HOME_CITIES.filter(({ id }) => id !== 'sao-paulo'))
-      expect(planTotal(plan, city).travel, city.id).not.toBeNull();
+    for (const city of HOME_CITIES)
+      expect(estimatePlan(saoPaulo, city, BRL)!.lines[0]!.kind === 'stay', city.id).toBe(
+        city.id === 'sao-paulo',
+      );
   });
 });
 

@@ -1,17 +1,16 @@
 import {
-  convert,
   DEFAULT_CURRENCY,
+  estimatePlan,
   fromDecimal,
   homeCity,
   isCurrencyCode,
-  planTotal,
   SUGGEST_COMFORTS,
   SUGGEST_LIKES,
   SUGGEST_MAX_DAYS,
   SUGGEST_MIN_DAYS,
   SUGGESTED_DESTINATIONS,
   suggestPlan,
-  suggestReferenceRate,
+  toCurrencyCode,
   type Money,
   type SuggestComfort,
   type SuggestLike,
@@ -82,16 +81,15 @@ export function readDraft(raw: string | undefined): PlanDraft | null {
 
 /**
  * The trip's estimated cost for a saved plan, the amount `/app/start` stores as the trip's estimate: the plan's
- * typical cost (the middle of its range, with the way there when they said where they leave from) read in the plan's currency at the recorded reference rate, by the same
- * domain functions. Older drafts without the plan fall back to the amount the landing saved. Always an estimate.
+ * typical cost (the middle of its range, with the way there when they said where they leave from) in the plan's
+ * currency, by the same domain function. Older drafts without the plan fall back to the amount the landing saved. Always an estimate.
  */
 export function draftEstimate(draft: PlanDraft): Money {
   const currency = draft.currency ?? DEFAULT_CURRENCY;
   const plan = draft.suggestion ? suggestPlan(draft.suggestion) : null;
-  if (!plan) return fromDecimal(draft.cost, currency, { rounding: 'half-even' });
-  const rate = suggestReferenceRate(currency);
-  const { middle } = planTotal(plan, homeCity(draft.suggestion?.origin));
-  return rate ? convert(middle, rate).converted : middle;
+  const estimate =
+    plan && estimatePlan(plan, homeCity(draft.suggestion?.origin), toCurrencyCode(currency));
+  return estimate ? estimate.middle : fromDecimal(draft.cost, currency, { rounding: 'half-even' });
 }
 
 /** Keeps what the landing's plan chose for 30 days, so sign-up and onboarding start from it (browser only). */

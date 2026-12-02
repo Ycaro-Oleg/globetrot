@@ -44,6 +44,12 @@ function todayLocal() {
   return toLocalDate(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
 }
 
+/** The first day of the month after the one the money is ready in (`YYYY-MM` or a longer date). */
+function firstDayAfter(month: string) {
+  const [year, number] = month.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(year, number, 1)).toISOString().slice(0, 10);
+}
+
 /**
  * The first trip for someone who has no idea what it costs (ADR-0043): where from and to, when, how they travel (with
  * a recommended choice), what the whole trip typically costs, what they can save, and the answer. Someone who built a
@@ -286,7 +292,12 @@ export function OnboardingFlow({
     return {
       ok: true,
       lead: t('leadYes'),
-      rest: t('restYes', { place: destination.name, month: when, amount: fmt(monthlyMoney) }),
+      rest: t('restYes', {
+        place: destination.name,
+        month: when,
+        amount: fmt(monthlyMoney),
+        ready: formatYearMonth(plan.readyMonth, locale),
+      }),
       plan,
     };
   })();
@@ -523,6 +534,20 @@ export function OnboardingFlow({
                   done: answer.plan.left.amountMinor === 0n ? 'yes' : 'no',
                 })}
               </p>
+              {answer.plan.onTime === false && answer.plan.readyMonth ? (
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  onClick={() => setRange(rangeOf(days, firstDayAfter(answer.plan.readyMonth!)))}
+                >
+                  {t('moveTrip', {
+                    month: formatYearMonth(
+                      firstDayAfter(answer.plan.readyMonth).slice(0, 7),
+                      locale,
+                    ),
+                  })}
+                </button>
+              ) : null}
             </div>
           ) : null}
           {step === LAST && flies ? (

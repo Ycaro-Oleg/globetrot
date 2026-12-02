@@ -1,7 +1,7 @@
 import { distanceKm, type LatLng } from '../geo/distance';
 import { minorUnitExponent, type CurrencyCode } from '../money/currency';
 import { convert } from '../money/exchange-rate';
-import { add, money, sum, type Money } from '../money/money';
+import { money, sum, type Money } from '../money/money';
 import {
   SUGGESTED_DESTINATIONS,
   type SuggestedExperience,
@@ -139,15 +139,19 @@ export function firstSights(place: EstimatePlace, days: number): readonly Sugges
 
 const halfway = (a: UsdRange, b: UsdRange): UsdRange => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 
-/** A researched city's own figures; the kinds it has no research for come from its country's level. */
-function typicalsOfStop(stop: SuggestedStop, country: DailyTypicals): DailyTypicals {
-  const { budget, comfort } = stop.daily;
-  // The median, so one skydive does not make every day expensive.
+/** A day's sights in a researched city: the median, so one skydive does not make every day expensive. */
+function usualSightsOf(stop: SuggestedStop): UsdRange {
   const usual = (end: 0 | 1) => {
     const costs = stop.experiences.map((experience) => experience.cost[end]).sort((a, b) => a - b);
     const half = costs.length / 2;
     return (costs[Math.ceil(half) - 1]! + costs[Math.floor(half)]!) / 2;
   };
+  return [usual(0), usual(1)];
+}
+
+/** A researched city's own figures; the kinds it has no research for come from its country's level. */
+function typicalsOfStop(stop: SuggestedStop, country: DailyTypicals): DailyTypicals {
+  const { budget, comfort } = stop.daily;
   return {
     ...country,
     hostel: budget.stay,
@@ -157,7 +161,7 @@ function typicalsOfStop(stop: SuggestedStop, country: DailyTypicals): DailyTypic
     foodBudget: budget.food,
     foodComfort: comfort.food,
     publicTransport: budget.local,
-    sights: [usual(0), usual(1)],
+    sights: usualSightsOf(stop),
   };
 }
 
@@ -184,101 +188,125 @@ export function estimateTrip(input: EstimateInput): TripEstimate | null {
   const daily = stop ? typicalsOfStop(stop, country) : country;
 
   const days = Math.min(ESTIMATE_MAX_DAYS, Math.max(1, Math.round(input.days)));
-  const nights = days - 1;
-  const line = (kind: EstimateLineKind, [low, high]: UsdRange, times = 1): EstimateLine => {
-    const inCurrency = (usd: number) => {
-      const amount = money(BigInt(Math.round(usd * times * 100)), 'USD');
-      return rounded(rate ? convert(amount, rate).converted : amount);
-    };
-    return {
+  return addUp(
+    [
+      wayThere(origin, destination),
+      { kind: 'stay', cost: times(daily[stay], days - 1) },
+      // A hotel room has no kitchen; a hostel or an apartment does.
+      {
+        kind: 'food',
+        cost: times(stay === 'hotel' ? daily.foodComfort : daily.foodBudget, days),
+      },
+      {
+        kind: 'transport',
+        cost: times(transport === 'public' ? daily.publicTransport : daily[transport], days),
+      },
+      { kind: 'sights', cost: times(daily.sights, days) },
+    ],
+    currency,
+    {
+      precision: stop ? 'city' : 'country',
+      withoutTravel: !pointOf(origin) || !pointOf(destination),
+    },
+  );
+}
+
+interface Cost {
+  readonly kind: EstimateLineKind;
+  /** The whole trip's, in US dollars. */
+  readonly cost: UsdRange;
+}
+
+const times = ([low, high]: UsdRange, count: number): UsdRange => [low * count, high * count];
+const plus = (a: UsdRange, b: UsdRange): UsdRange => [a[0] + b[0], a[1] + b[1]];
+
+/** The round trip by its distance: a bus when it is near, a flight otherwise, nothing within the same city. */
+function wayThere(origin: EstimatePlace | null, destination: EstimatePlace): Cost | null {
+  const from = pointOf(origin);
+  const to = pointOf(destination);
+  if (!from || !to) return null;
+  const km = distanceKm(from, to);
+  if (km <= SAME_CITY_KM) return null;
+  if (km <= BUS_MAX_KM) return { kind: 'bus', cost: inBand(BUS, km) };
+  const withinBrazil = origin?.countryCode === 'BR' && destination.countryCode === 'BR';
+  return { kind: 'flight', cost: inBand(withinBrazil ? BRAZIL_FLIGHTS : FLIGHTS, km) };
+}
+
+/** Each cost as a line in `currency`, a tenth for surprises, and the sums. */
+function addUp(
+  costs: readonly (Cost | null)[],
+  currency: CurrencyCode,
+  about: Pick<TripEstimate, 'precision' | 'withoutTravel'>,
+): TripEstimate {
+  const rate = suggestReferenceRate(currency);
+  const inCurrency = (usd: number) => {
+    const amount = money(BigInt(Math.round(usd * 100)), 'USD');
+    return rounded(rate ? convert(amount, rate).converted : amount);
+  };
+  const lines: EstimateLine[] = costs
+    .filter((cost) => cost !== null)
+    .filter(({ kind, cost }) => kind !== 'stay' || cost[1] > 0)
+    .map(({ kind, cost: [low, high] }) => ({
       kind,
       low: inCurrency(low),
       high: inCurrency(high),
       middle: inCurrency((low + high) / 2),
-    };
-  };
-
-  const from = pointOf(origin);
-  const to = pointOf(destination);
-  const km = from && to ? distanceKm(from, to) : null;
-  const lines: EstimateLine[] = [];
-  if (km !== null && km > SAME_CITY_KM) {
-    if (km <= BUS_MAX_KM) lines.push(line('bus', inBand(BUS, km)));
-    else {
-      const withinBrazil = origin?.countryCode === 'BR' && destination.countryCode === 'BR';
-      lines.push(line('flight', inBand(withinBrazil ? BRAZIL_FLIGHTS : FLIGHTS, km)));
-    }
-  }
-  if (nights > 0) lines.push(line('stay', daily[stay], nights));
-  lines.push(
-    // A hotel room has no kitchen; a hostel or an apartment does.
-    line('food', stay === 'hotel' ? daily.foodComfort : daily.foodBudget, days),
-    line('transport', transport === 'public' ? daily.publicTransport : daily[transport], days),
-    line('sights', daily.sights, days),
-  );
-  const tenth = (amounts: readonly Money[]) =>
-    rounded(money(sum(amounts, currency).amountMinor / 10n, currency));
+    }));
+  const totalOf = (end: 'low' | 'high' | 'middle') =>
+    sum(
+      lines.map((line) => line[end]),
+      currency,
+    );
+  const tenth = (amount: Money) => rounded(money(amount.amountMinor / 10n, currency));
   lines.push({
     kind: 'buffer',
-    low: tenth(lines.map(({ low }) => low)),
-    high: tenth(lines.map(({ high }) => high)),
-    middle: tenth(lines.map(({ middle }) => middle)),
+    low: tenth(totalOf('low')),
+    high: tenth(totalOf('high')),
+    middle: tenth(totalOf('middle')),
   });
-
-  return {
-    lines,
-    low: sum(
-      lines.map(({ low }) => low),
-      currency,
-    ),
-    high: sum(
-      lines.map(({ high }) => high),
-      currency,
-    ),
-    middle: sum(
-      lines.map(({ middle }) => middle),
-      currency,
-    ),
-    precision: stop ? 'city' : 'country',
-    withoutTravel: km === null,
-  };
-}
-
-export interface PlanTotal {
-  readonly low: Money;
-  readonly high: Money;
-  readonly middle: Money;
-  /** The way there and back included above, or null without a place to leave from. */
-  readonly travel: EstimateLine | null;
+  return { lines, low: totalOf('low'), high: totalOf('high'), middle: totalOf('middle'), ...about };
 }
 
 /**
- * A suggested plan's typical cost with the way there and back, in US dollars like the plan itself, so every screen
- * converts the same amount. The way is measured to the plan's first stop.
+ * A suggested plan's whole cost for one person, with the same figures and the same sum as `estimateTrip`, so one trip
+ * never has two totals: "budget" is a hostel and public transport, "comfort" a hotel and ride apps. The way there is
+ * measured to the first stop and left out without `origin`. Sights are the typical day's, or the plan's own when
+ * those cost more. Null when the currency has no recorded rate.
  */
-export function planTotal(plan: SuggestedPlan, origin: EstimatePlace | null): PlanTotal {
-  const destination = plan.stops[0]?.stop;
-  const travel =
-    (origin &&
-      destination &&
-      estimateTrip({
-        origin,
-        destination,
-        days: 1,
-        stay: 'hostel',
-        transport: 'public',
-        currency: 'USD' as CurrencyCode,
-      })?.lines.find((line) => line.kind === 'flight' || line.kind === 'bus')) ||
-    null;
-  const { low, high, middle } = plan.estimate;
-  return travel
-    ? {
-        low: add(low, travel.low),
-        high: add(high, travel.high),
-        middle: add(middle, travel.middle),
-        travel,
-      }
-    : { low, high, middle, travel: null };
+export function estimatePlan(
+  plan: Pick<SuggestedPlan, 'stops' | 'comfort'>,
+  origin: EstimatePlace | null,
+  currency: CurrencyCode,
+): TripEstimate | null {
+  const first = plan.stops[0]?.stop;
+  if (!first || (!suggestReferenceRate(currency) && currency !== 'USD')) return null;
+  const none: UsdRange = [0, 0];
+  let [stay, food, transport, usualSights, plannedSights] = [none, none, none, none, none];
+  plan.stops.forEach(({ stop, nights, experiences, next }, index) => {
+    // The day of the way home belongs to the last stop.
+    const days = nights + (index === plan.stops.length - 1 ? 1 : 0);
+    const daily = stop.daily[plan.comfort];
+    stay = plus(stay, times(daily.stay, nights));
+    food = plus(food, times(daily.food, days));
+    transport = plus(transport, plus(times(daily.local, days), next?.cost ?? none));
+    usualSights = plus(usualSights, times(usualSightsOf(stop), days));
+    plannedSights = experiences.reduce((total, { cost }) => plus(total, cost), plannedSights);
+  });
+  const middle = ([low, high]: UsdRange) => (low + high) / 2;
+  return addUp(
+    [
+      wayThere(origin, first),
+      { kind: 'stay', cost: stay },
+      { kind: 'food', cost: food },
+      { kind: 'transport', cost: transport },
+      {
+        kind: 'sights',
+        cost: middle(plannedSights) > middle(usualSights) ? plannedSights : usualSights,
+      },
+    ],
+    currency,
+    { precision: 'city', withoutTravel: !pointOf(origin) },
+  );
 }
 
 /** From this many days on, an apartment's kitchen and weekly price start to pay off. */

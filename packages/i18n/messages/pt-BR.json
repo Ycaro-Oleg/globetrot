@@ -638,8 +638,7 @@
       "costRange": "≈ {low} a {high}",
       "costUpTo": "até {high}",
       "leg": "{mode} até {place}",
-      "estimate": "≈ {low} a {high} por pessoa",
-      "estimateNote": "Faixas típicas pesquisadas em {date}, sem a passagem aérea.",
+      "estimateNote": "A faixa vai de {low} a {high}, sem a passagem: volte e diga de onde você sai para somar. Preços típicos pesquisados em {date}, não é cotação.",
       "rateNote": "Convertido pela taxa de referência do Banco Central Europeu de {date}.",
       "monthly": "Guardando por mês:",
       "answer": "Guardando {monthly} por mês, você vai em {month}.",
@@ -663,7 +662,8 @@
       "seeOnMap": "Ver no mapa",
       "origin": "De onde você sai?",
       "originNone": "Outra cidade (sem somar a passagem)",
-      "estimateNoteTravel": "Faixas típicas pesquisadas em {date}, já com {kind, select, bus {o ônibus} other {o voo}} de ida e volta saindo de {city} (≈ {amount})."
+      "estimateNoteTravel": "A faixa vai de {low} a {high}, já com ida e volta saindo de {city}. Preços típicos pesquisados em {date}, não é cotação.",
+      "total": "≈ {amount} por pessoa"
     },
     "cookiePrefs": "Preferências de cookies",
     "stickyCta": "Começar grátis",
@@ -1253,7 +1253,7 @@
     "answerBody": "Uma resposta a partir da estimativa. No mapa você ajusta paradas, dias e troca a estimativa por custos reais.",
     "leadYes": "Sim:",
     "leadNotYet": "Ainda não:",
-    "restYes": "{place} em {month}, guardando {amount} por mês.",
+    "restYes": "{place} em {month}. Guardando {amount} por mês, você tem tudo em {ready}.",
     "restLate": "nesse ritmo, só em {ready}. Guarde {needed} por mês para ir em {month}.",
     "restAlready": "você já tem o suficiente para {place}.",
     "restSetMonthly": "diga quanto consegue guardar por mês para ver quando dá para ir.",
@@ -1377,7 +1377,8 @@
           "s2": "Levar a bateria portátil na mala de mão, nunca na despachada"
         }
       }
-    }
+    },
+    "moveTrip": "Mudar a viagem para {month}"
   },
   "profilePage": {
     "title": "Perfil",
