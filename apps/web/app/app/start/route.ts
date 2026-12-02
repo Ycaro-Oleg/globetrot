@@ -6,16 +6,11 @@ import { redirect } from 'next/navigation';
 import { actionApiClient } from '../../../lib/action-client';
 import { queueEvents } from '../../../lib/analytics';
 import { PLAN_DRAFT_COOKIE, readDraft } from '../../../lib/plan-draft';
-import {
-  EARNED_STAMPS_COOKIE,
-  EARNED_STAMPS_OPTIONS,
-  earnedStampsValue,
-} from '../../../lib/earned-stamps';
 import { SELECTED_TRIP_COOKIE } from '../../../lib/trips';
 
 /**
- * Where sign-up lands someone who built a plan on the landing: the plan becomes their trip (ADR-0020) and the map
- * opens on it, with no onboarding to answer again. The key comes from the saved plan itself, so a second visit
+ * Where sign-up lands someone who built a plan on the landing: the plan becomes their trip (ADR-0020) and the trip's
+ * page opens with its total and month, with no onboarding to answer again. The key comes from the saved plan itself, so a second visit
  * (a double tap, a back button) finds the same trip instead of making another.
  */
 export async function GET() {
@@ -74,9 +69,6 @@ export async function GET() {
     ...(Number(draft.monthly) > 0 ? [{ event: 'savings_goal_set' as const, once: data.id }] : []),
   );
   store.delete(PLAN_DRAFT_COOKIE);
-  // The plan's stops and estimate earn the first stamps: the board celebrates them when it opens (a second visit
-  // with the same key answers none, so they are celebrated once).
-  const earned = earnedStampsValue(data.id, data.stampsEarned ?? []);
-  if (earned) store.set(EARNED_STAMPS_COOKIE, earned, EARNED_STAMPS_OPTIONS);
-  redirect('/app/board');
+  // The first stamps are recorded but not celebrated here: the person came for the total and the month.
+  redirect('/app/trip');
 }

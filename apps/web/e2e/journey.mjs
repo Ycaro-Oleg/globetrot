@@ -607,8 +607,13 @@ async function journey(browser, { width, height, locale }) {
       },
     ]);
     await go('/app/start');
-    await page.waitForURL(/\/app\/board$/, { timeout: 15_000 });
-    await page.waitForLoadState('networkidle');
+    // It opens on the trip's page, with nothing celebrated over it: the total and the month come first.
+    await page.waitForURL(/\/app\/trip$/, { timeout: 15_000 });
+    expect(
+      !(await context.cookies()).some((cookie) => cookie.name === 'globetrot.stamps_earned'),
+      "the landing plan's first stamps are handed over to be celebrated",
+    );
+    await go('/app/board');
     const planned = await page
       .waitForFunction(() => document.querySelectorAll('section ol li').length === 4, null, {
         timeout: 15_000,
