@@ -32,6 +32,14 @@ describe('the suggested plans catalog', () => {
 });
 
 describe('suggestPlan', () => {
+  it('carries the day its own destination was researched', () => {
+    const researchedOn = (destination: string) =>
+      suggestPlan({ destination, likes: [], days: 5, comfort: 'budget' })!.researchedOn;
+    expect(researchedOn('japan')).toBe('2026-11-26');
+    expect(researchedOn('paris')).toBe('2026-11-27');
+    expect(researchedOn('foz-do-iguacu')).toBe('2026-12-02');
+  });
+
   it('plans every stop for a long enough trip, nights adding up to the days minus one', () => {
     const plan = suggestPlan({ destination: 'japan', likes: [], days: 12, comfort: 'budget' })!;
     expect(plan.stops.map((stop) => stop.stop.key)).toEqual(['tokyo', 'hakone', 'kyoto', 'osaka']);
