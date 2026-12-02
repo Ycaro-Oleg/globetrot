@@ -1390,7 +1390,9 @@ try {
         },
         VIEWPORTS[layout],
       ]);
-      // The recommended stay and transport, then the trip's cost in lines: a popular pick, the default dates.
+      // The recommended stay and transport, then the trip's cost in lines: a popular pick, the default dates. On the
+      // phone only: both layouts share the same panel.
+      if (layout !== 'phone') continue;
       for (const [name, presses, shown] of [
         ['style', 2, 'input[name=stay]'],
         ['cost', 3, '#cost-stay'],
@@ -1571,6 +1573,9 @@ try {
           const { context, page } = await open(locale, { signedIn, viewport });
           const found = [];
           try {
+            // The onboarding's slide-in starts when GSAP arrives, possibly after the wait below: measured without it.
+            if (name.startsWith('onboarding-'))
+              await page.emulateMedia({ reducedMotion: 'reduce' });
             await reach(page);
             await page.waitForLoadState('networkidle');
             // Let entrance animations finish before measuring contrast: CSS ones (`getAnimations`) and the
