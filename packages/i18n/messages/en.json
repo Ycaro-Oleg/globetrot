@@ -1669,7 +1669,7 @@
       "slower": "Give this trip a calmer pace",
       "places": "Add must-see places for each stop",
       "packing": "Suggest a packing list",
-      "costs": "Estimate the main costs"
+      "costs": "How can I spend less on this trip?"
     },
     "privacy": "Pip sends this trip’s plan (stops, nights, places, lists and cost totals) to DeepSeek, an AI provider, to draft suggestions. Never your name, email, home or other trips.",
     "ask": "Ask Pip",
@@ -1728,7 +1728,7 @@
     "askFrom": {
       "board": "Ask Pip about the route",
       "days": "Ask Pip for places",
-      "budget": "Ask Pip to estimate",
+      "budget": "Ask Pip about the costs",
       "lists": "Ask Pip what to pack"
     },
     "creditsLeft": "{count, plural, one {# Pip credit left} other {# Pip credits left}}",

@@ -14,6 +14,15 @@ export interface PipContext {
   }[];
   readonly checklist: Readonly<Record<string, readonly string[]>>;
   readonly costs: { readonly total: string; readonly byCategory: Readonly<Record<string, string>> };
+  /** Globetrot's own estimate, when the trip has one: each part's typical cost and what is still an estimate of it. */
+  readonly estimate?: {
+    readonly total: string;
+    readonly parts: readonly {
+      readonly category: string;
+      readonly typical: string;
+      readonly stillEstimated: string;
+    }[];
+  };
   readonly savings: { readonly saved: string; readonly monthly: string };
   /** "Fill this pin": real places near one stop, from the person's map. Spots may only be picked among these. */
   readonly candidates?: {
@@ -53,6 +62,8 @@ export function systemPrompt(locale: string): string {
     '- Use the stop ids exactly as given ("s1", "s2", ...). Never invent ids.',
     '- Coordinates of a new stop are the approximate centre of that city.',
     '- Amounts are rough typical-range estimates for planning, in the trip currency, never live prices. Say "estimate" in the reason.',
+    '- When trip.estimate is given, Globetrot already worked out what the trip costs, from researched prices. Use its numbers when you talk about costs; never replace them with your own.',
+    '- With trip.estimate, propose addExpense only for a price the traveller wrote in the request (or that is in a booking they sent): put it in its category, and the app takes it out of the estimate. If they ask you to estimate costs, return no addExpense and say in the summary what the estimate says and that the Budget has it part by part.',
     '- Never claim bookings, availability, opening hours, prices you cannot know, or visa and entry rules. For entry rules, tell the traveller to check the official government site.',
     '- Keep places real and well known. Do not repeat what the trip already has.',
     '- When trip.candidates is given, the traveller asked you to fill that stop: answer only addSpot changes, picking at most 8 of the candidates by their id, with a mix of where to sleep, eat and what to see when the candidates allow it. Never invent a place or an id.',
