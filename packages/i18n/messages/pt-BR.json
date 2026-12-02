@@ -660,7 +660,10 @@
       "planning3": "Somando os custos e o trajeto…",
       "restart": "Refazer",
       "itinerary": "Roteiro",
-      "seeOnMap": "Ver no mapa"
+      "seeOnMap": "Ver no mapa",
+      "origin": "De onde você sai?",
+      "originNone": "Outra cidade (sem somar a passagem)",
+      "estimateNoteTravel": "Faixas típicas pesquisadas em {date}, já com {kind, select, bus {o ônibus} other {o voo}} de ida e volta saindo de {city} (≈ {amount})."
     },
     "cookiePrefs": "Preferências de cookies",
     "stickyCta": "Começar grátis",

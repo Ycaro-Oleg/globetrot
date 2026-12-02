@@ -1,3 +1,4 @@
+import { homeCity } from '@globetrot/domain';
 import { createHash } from 'node:crypto';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
@@ -28,11 +29,13 @@ export async function GET() {
   const locale = (await getLocale()) === 'pt-BR' ? 'pt-BR' : 'en';
   const t = await getTranslations('onboarding');
   const key = `plan-${createHash('sha256').update(raw).digest('hex').slice(0, 40)}`;
+  const { origin, ...suggestion } = draft.suggestion;
   const { data, error } = await client.POST('/v1/trips/from-suggestion', {
     body: {
-      ...draft.suggestion,
+      ...suggestion,
       // `readDraft` only keeps a destination from the catalog, which is what the API takes.
-      destination: draft.suggestion.destination as 'japan',
+      destination: suggestion.destination as 'japan',
+      ...(origin ? { origin: origin as 'fortaleza' } : {}),
       currency: draft.currency ?? 'USD',
       monthly: draft.monthly,
       estimateLabel: t('estimateCost'),
@@ -44,6 +47,18 @@ export async function GET() {
     const code =
       typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
     redirect(code === 'TRIP_LIMIT_REACHED' || code === 'PLAN_REQUIRED' ? '/app/plan' : '/app');
+  }
+  // Where they leave from is their home city, unless they already have one: the map shows the trip starting there.
+  const home = homeCity(origin);
+  if (home) {
+    const { data: preferences } = await client.GET('/v1/me/preferences');
+    if (preferences && !preferences.homeCity)
+      await client.PATCH('/v1/me/preferences', {
+        body: {
+          homeCity: locale === 'pt-BR' ? home.pt : home.en,
+          homePoint: { latitude: home.latitude, longitude: home.longitude },
+        },
+      });
   }
   store.set(SELECTED_TRIP_COOKIE, data.id, {
     httpOnly: true,
