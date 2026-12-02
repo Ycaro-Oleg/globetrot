@@ -1237,7 +1237,7 @@
     "moneyTitle": "How much can you save?",
     "moneyBody": "Only to answer when you can go. Nothing is charged.",
     "estimateLabel": "What the whole trip will cost",
-    "estimateHint": "For one person: flights, stay, food, getting around and sights.",
+    "estimateHint": "For {people, plural, one {one person} other {all # people}}: flights, stay, food, getting around and sights.",
     "savedLabel": "Saved so far",
     "monthlyLabel": "You can save per month",
     "errEstimate": "Check the amounts: numbers only, like 1500 or 1,500.",
@@ -1250,7 +1250,7 @@
     "restLate": "at this pace you’d be ready in {ready}. Save {needed} a month to go in {month}.",
     "restAlready": "you already have enough for {place}.",
     "restSetMonthly": "set what you can save each month to see when you can go.",
-    "answerSub": "≈ {estimate} for {nights, plural, one {# night} other {# nights}} {done, select, yes {· all saved} other {· {left} to go}}",
+    "answerSub": "≈ {estimate} · {people, plural, one {1 person} other {# people}}, {nights, plural, one {# night} other {# nights}} {done, select, yes {· all saved} other {· {left} to go}}",
     "summary": "Trip summary",
     "yourTrip": "Your trip",
     "from": "From",
@@ -1285,7 +1285,7 @@
     "guideCost": "Found a real price? Type it in and I redo the sum.",
     "style": {
       "title": "Where to sleep, and how to get around?",
-      "body": "We picked what usually pays off for someone going alone on a budget. Change it and watch the total move.",
+      "body": "We picked what usually pays off on a budget. Change it and watch the total move.",
       "recommended": "Recommended for you",
       "tripTotal": "whole trip",
       "stayTitle": "Where to stay",
@@ -1321,14 +1321,17 @@
       "reason": {
         "cheapest-alone": "The cheapest when you travel alone. Look for a score above 8.5, close to transport.",
         "long-stay": "For a week or more, cooking and the weekly discount usually pay off.",
-        "city-transit": "The cheapest within the city. Keep ride apps for the night and the airport."
-      }
+        "city-transit": "The cheapest within the city. Keep ride apps for the night and the airport.",
+        "shared": "Shared, it costs about the same as hostel beds, with privacy and a kitchen."
+      },
+      "peopleTitle": "How many people are going?",
+      "people": "{count, plural, one {Just me} other {# people}}"
     },
     "costs": {
       "title": "What the whole trip costs",
-      "body": "For one person, in {place}. Know a price already? Type over it and the sum changes.",
+      "body": "{people, plural, one {For one person} other {For all # people together}}, in {place}. Know a price already? Type over it and the sum changes.",
       "bodyUnknown": "We have no typical costs for {place} in this currency yet. Type what you think you will spend, or change the currency.",
-      "total": "Estimated total for one person",
+      "total": "Estimated total for {people, plural, one {one person} other {# people}}",
       "range": "Usually between {low} and {high}",
       "lineRange": "{low} to {high}",
       "withoutTravel": "Without the flight: go back to the first step and pick the city you leave from in the list.",

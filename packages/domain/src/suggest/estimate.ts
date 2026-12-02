@@ -39,6 +39,11 @@ export type EstimateLineKind = (typeof ESTIMATE_LINES)[number];
 
 /** The longest trip estimated, in days. */
 export const ESTIMATE_MAX_DAYS = 90;
+/** The biggest group estimated. */
+export const ESTIMATE_MAX_PEOPLE = 6;
+/** A room or an apartment sleeps two, a car or a ride takes four: what a group shares. */
+const PEOPLE_PER_ROOM = 2;
+const PEOPLE_PER_CAR = 4;
 
 export interface EstimatePlace {
   readonly latitude: number | null;
@@ -51,6 +56,8 @@ export interface EstimateInput {
   readonly origin: EstimatePlace | null;
   readonly destination: EstimatePlace;
   readonly days: number;
+  /** How many people the total is for; one when left out. */
+  readonly people?: number;
   readonly stay: StayKind;
   readonly transport: CityTransport;
   readonly currency: CurrencyCode;
@@ -174,7 +181,7 @@ function rounded(amount: Money): Money {
 }
 
 /**
- * The typical cost of the whole trip for one person, in `currency` at the recorded reference rate. Null when
+ * The typical cost of the whole trip for everyone going, in `currency` at the recorded reference rate. Null when
  * Globetrot has no figures for the destination's country or no rate for the currency: the person types their own.
  */
 export function estimateTrip(input: EstimateInput): TripEstimate | null {
@@ -188,20 +195,27 @@ export function estimateTrip(input: EstimateInput): TripEstimate | null {
   const daily = stop ? typicalsOfStop(stop, country) : country;
 
   const days = Math.min(ESTIMATE_MAX_DAYS, Math.max(1, Math.round(input.days)));
+  const people = Math.min(ESTIMATE_MAX_PEOPLE, Math.max(1, Math.round(input.people ?? 1)));
+  const beds = stay === 'hostel' ? people : Math.ceil(people / PEOPLE_PER_ROOM);
+  const fares = transport === 'public' ? people : Math.ceil(people / PEOPLE_PER_CAR);
+  const way = wayThere(origin, destination);
   return addUp(
     [
-      wayThere(origin, destination),
-      { kind: 'stay', cost: times(daily[stay], days - 1) },
+      way && { ...way, cost: times(way.cost, people) },
+      { kind: 'stay', cost: times(daily[stay], (days - 1) * beds) },
       // A hotel room has no kitchen; a hostel or an apartment does.
       {
         kind: 'food',
-        cost: times(stay === 'hotel' ? daily.foodComfort : daily.foodBudget, days),
+        cost: times(stay === 'hotel' ? daily.foodComfort : daily.foodBudget, days * people),
       },
       {
         kind: 'transport',
-        cost: times(transport === 'public' ? daily.publicTransport : daily[transport], days),
+        cost: times(
+          transport === 'public' ? daily.publicTransport : daily[transport],
+          days * fares,
+        ),
       },
-      { kind: 'sights', cost: times(daily.sights, days) },
+      { kind: 'sights', cost: times(daily.sights, days * people) },
     ],
     currency,
     {
@@ -314,17 +328,24 @@ const LONG_STAY_DAYS = 7;
 
 export interface TripAdvice {
   readonly stay: StayKind;
-  readonly stayReason: 'cheapest-alone' | 'long-stay';
+  readonly stayReason: 'cheapest-alone' | 'long-stay' | 'shared';
   readonly transport: CityTransport;
   readonly transportReason: 'city-transit';
 }
 
 /** What to start from for someone who does not know: a choice with its reason, never a rule. */
-export function adviseTrip({ days }: { readonly days: number }): TripAdvice {
+export function adviseTrip({
+  days,
+  people = 1,
+}: {
+  readonly days: number;
+  readonly people?: number;
+}): TripAdvice {
   const long = days >= LONG_STAY_DAYS;
+  const shared = people > 1;
   return {
-    stay: long ? 'apartment' : 'hostel',
-    stayReason: long ? 'long-stay' : 'cheapest-alone',
+    stay: long || shared ? 'apartment' : 'hostel',
+    stayReason: shared ? 'shared' : long ? 'long-stay' : 'cheapest-alone',
     transport: 'public',
     transportReason: 'city-transit',
   };

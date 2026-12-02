@@ -2,6 +2,7 @@
 
 import {
   CITY_TRANSPORTS,
+  ESTIMATE_MAX_PEOPLE,
   ESTIMATE_RESEARCHED_ON,
   formatMoney,
   minorUnitExponent,
@@ -73,6 +74,8 @@ function Choice({
 
 /** Where to sleep and how to get around: one choice each is recommended, with its reason and the trip's total. */
 export function StyleStep({
+  people,
+  onPeople,
   stay,
   transport,
   advice,
@@ -80,6 +83,8 @@ export function StyleStep({
   onStay,
   onTransport,
 }: {
+  people: number;
+  onPeople: (people: number) => void;
   stay: StayKind;
   transport: CityTransport;
   advice: TripAdvice;
@@ -91,6 +96,18 @@ export function StyleStep({
   const t = useTranslations('onboarding.style');
   return (
     <div className={styles.money}>
+      <div className={styles.picks} role="group" aria-label={t('peopleTitle')}>
+        <span>{t('peopleTitle')}</span>
+        <ul>
+          {Array.from({ length: ESTIMATE_MAX_PEOPLE }, (_, index) => index + 1).map((count) => (
+            <li key={count}>
+              <button type="button" aria-pressed={people === count} onClick={() => onPeople(count)}>
+                {t('people', { count })}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
       <fieldset className={styles.options}>
         <legend>{t('stayTitle')}</legend>
         {STAY_KINDS.map((kind) => (
@@ -130,6 +147,7 @@ export function StyleStep({
 /** The whole trip's cost in lines, each with its typical range and a field for the real price. */
 export function CostLines({
   estimate,
+  people,
   total,
   edits,
   place,
@@ -137,6 +155,7 @@ export function CostLines({
   onEdit,
 }: {
   estimate: TripEstimate;
+  people: number;
   /** The sum with the person's own prices, or null while one of them is not an amount. */
   total: Money | null;
   edits: LineEdits;
@@ -154,7 +173,7 @@ export function CostLines({
   return (
     <div className={styles.costs}>
       <p className={styles.costTotal} aria-live="polite">
-        <span>{t('total')}</span>
+        <span>{t('total', { people })}</span>
         <strong>{total ? `≈ ${fmt(total)}` : '…'}</strong>
         {edited ? null : (
           <span>{t('range', { low: fmt(estimate.low), high: fmt(estimate.high) })}</span>

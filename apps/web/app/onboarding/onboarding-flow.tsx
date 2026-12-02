@@ -16,6 +16,7 @@ import { formatYearMonth, type SupportedLocale } from '@globetrot/i18n';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
+import { track } from '../../lib/analytics';
 import { confetti } from '../../lib/confetti';
 import { flightSearchUrl } from '../../lib/flight-search';
 import { parseTypedAmount } from '../../lib/typed-amount';
@@ -103,6 +104,7 @@ export function OnboardingFlow({
   // Null means the recommended choice, which follows the trip's length.
   const [pickedStay, setPickedStay] = useState<StayKind | null>(null);
   const [pickedTransport, setPickedTransport] = useState<CityTransport | null>(null);
+  const [people, setPeople] = useState(1);
   const [edits, setEdits] = useState<LineEdits>({});
   const [ownTotal, setOwnTotal] = useState<string | null>(null);
   const [firstFlight, setFirstFlight] = useState(false);
@@ -184,7 +186,7 @@ export function OnboardingFlow({
   const monthlyMoney = parse(monthly.trim() || '0');
 
   const days = nights + 1;
-  const advice = adviseTrip({ days });
+  const advice = adviseTrip({ days, people });
   const stay = pickedStay ?? advice.stay;
   const transport = pickedTransport ?? advice.transport;
   const estimateWith = (change: { stay?: StayKind; transport?: CityTransport } = {}) =>
@@ -193,6 +195,7 @@ export function OnboardingFlow({
           origin: home,
           destination,
           days,
+          people,
           stay,
           transport,
           currency: tripCurrency,
@@ -230,6 +233,8 @@ export function OnboardingFlow({
     if (step < LAST) {
       // Someone who does not know when yet can still go on: a few days, some months ahead.
       if (step === WHERE && !range) setRange(rangeOf(DEFAULT_DAYS));
+      // How many people who sign up get to see their trip's price: no amounts, no places.
+      if (step + 1 === COST && estimate) track('estimate_shown');
       setDirection(1);
       setStep(step + 1);
       return;
@@ -358,6 +363,7 @@ export function OnboardingFlow({
                   t('style.body'),
                   t(estimate ? 'costs.body' : 'costs.bodyUnknown', {
                     place: destination?.name ?? '',
+                    people,
                   }),
                   t('moneyBody'),
                   t('answerBody'),
@@ -396,6 +402,8 @@ export function OnboardingFlow({
 
           {step === STYLE ? (
             <StyleStep
+              people={people}
+              onPeople={(count) => changeTrip(() => setPeople(count))}
               stay={stay}
               transport={transport}
               advice={advice}
@@ -410,6 +418,7 @@ export function OnboardingFlow({
               {estimate && !typesTotal ? (
                 <CostLines
                   estimate={estimate}
+                  people={people}
                   total={total}
                   edits={edits}
                   place={destination?.name ?? ''}
@@ -446,7 +455,7 @@ export function OnboardingFlow({
                       }}
                     />
                   </span>
-                  <small>{t('estimateHint')}</small>
+                  <small>{t('estimateHint', { people })}</small>
                 </label>
               )}
               {estimate ? (
@@ -530,6 +539,7 @@ export function OnboardingFlow({
                 {t('answerSub', {
                   estimate: fmt(total!),
                   nights,
+                  people,
                   left: fmt(answer.plan.left),
                   done: answer.plan.left.amountMinor === 0n ? 'yes' : 'no',
                 })}
