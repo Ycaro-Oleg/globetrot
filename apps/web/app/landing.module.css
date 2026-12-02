@@ -1347,7 +1347,11 @@
 @keyframes trail {
   from {
     clip-path: inset(-2px 100% -2px 0);
-    opacity: 0.5;
+  }
+  /* The trail's head follows the plane; its tail stays behind it. */
+  50% {
+    clip-path: inset(-2px 42% -2px 12%);
+    opacity: 1;
   }
   to {
     clip-path: inset(-2px 0 -2px 100%);

@@ -14,7 +14,7 @@ Validate the core question: *does planning on a map, combined with an honest "ca
 |---|---|---|---|---|---|
 | Auth (email/password, Google, recovery) | Essential MVP | Access | M | — | Low |
 | i18n en + pt-BR, locale formatting | Essential MVP | Global reach | M | — | Medium (text expansion) |
-| Preferences (language, currency (reais in pt-BR or from Brazil, else USD), home country, timezone, theme, motion) | Essential MVP | Personalization | S | Auth | Low |
+| Preferences (language, currency (reais in pt-BR, else USD), home country, timezone, theme, motion) | Essential MVP | Personalization | S | Auth | Low |
 | Multiple trips (list, create, switch, archive) | Essential MVP | Core | S | Auth | Low |
 | Map board: world ⇄ region, stops, airmail route, stop panel, city search | Essential MVP | Differentiator | **L** | Places data, map spike | **High** |
 | Mobile board (bottom sheet, crosshair "Pin here") | Essential MVP | Mobile parity | L | Map board | **High** |
@@ -44,7 +44,7 @@ They need real users, moderation and a stable domain, and they don't answer the 
 
 ## MVP acceptance criteria (release candidate)
 
-- A new user can sign up in either language and confirm their currency (reais in pt-BR or from Brazil, else USD), then create a trip with 3+ stops on desktop **and** on a phone.
+- A new user can sign up in either language and confirm their currency (reais in pt-BR, else USD), then create a trip with 3+ stops on desktop **and** on a phone.
 - The same trip data appears consistently on the board, itinerary, budget and checklists.
 - Expenses can be entered in any ISO 4217 currency. Converted amounts show their rate, source and date.
 - The savings answer sentence is correct for the edge cases in [`business-rules.md`](business-rules.md#savings-plan).
