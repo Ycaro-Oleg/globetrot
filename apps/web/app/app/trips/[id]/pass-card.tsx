@@ -54,7 +54,7 @@ export function PassCard({
     });
 
   return (
-    <section className={styles.card} aria-labelledby={`${id}-title`}>
+    <section className={styles.card} id="pass" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{t('title')}</h2>
       {validUntil ? (
         <p>{t('active', { date: date(validUntil) })}</p>

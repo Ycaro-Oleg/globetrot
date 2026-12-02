@@ -1,10 +1,5 @@
-import {
-  priceCurrencyFor,
-  TRIAL_ENDED_NOTICE_DAYS,
-  TRIAL_ENDING_NOTICE_HOURS,
-  TRIAL_TERMS,
-} from '@globetrot/domain';
-import { SUPPORTED_LOCALES, type SupportedLocale } from '@globetrot/i18n';
+import { TRIAL_ENDED_NOTICE_DAYS, TRIAL_ENDING_NOTICE_HOURS, TRIAL_TERMS } from '@globetrot/domain';
+import { startingCurrency, SUPPORTED_LOCALES, type SupportedLocale } from '@globetrot/i18n';
 import { providerStop, reportFailure, type BatchStop } from '../email/batch';
 import { emailErrorCode, type EmailPort, type EmailSendFailure } from '../email/templates';
 import type { Clock } from '../ports';
@@ -85,7 +80,7 @@ export function createTrialReminders(deps: {
             url: planUrl,
             name: target.name,
             expiresInHours: Math.max(1, Math.round((endsAt - now.getTime()) / HOUR)),
-            priceCurrency: priceCurrencyFor(target.currency),
+            priceCurrency: startingCurrency(locale),
             ...(target.tripTitle ? { tripTitle: target.tripTitle } : {}),
           },
         });

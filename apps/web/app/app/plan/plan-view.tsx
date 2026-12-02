@@ -2,12 +2,14 @@
 
 import { formatMoney, money } from '@globetrot/domain';
 import { useLocale, useTranslations } from 'next-intl';
-import { useId, useState, useTransition } from 'react';
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { BillingView } from '../../../lib/billing';
 import Link from 'next/link';
 import {
+  annualSaving,
   featureValues,
   monthlyOfAnnual,
+  PLAN_FEATURES,
   planCards,
   TOP_UP,
   TOP_UP_SMALL,
@@ -28,6 +30,7 @@ export function PlanView({
   paid = null,
   planRequired = false,
   referral = null,
+  picked = null,
 }: {
   billing: BillingView | null;
   /** The person's referral link and counts; null hides the card. */
@@ -36,17 +39,24 @@ export function PlanView({
   paid?: 'plan' | 'top-up' | null;
   /** Sent here because a change could not be saved: more trips are active than the plan keeps. */
   planRequired?: boolean;
+  /** What the person chose on the landing: the plans come into view with that period. */
+  picked?: { plan: 'explorer' | 'voyager'; interval: Interval } | null;
 }) {
   const t = useTranslations('planPage');
   const p = useTranslations('plans');
   const locale = useLocale();
   const id = useId();
   const [interval, setInterval] = useState<Interval>(
-    billing?.interval === 'year' ? 'year' : 'month',
+    // The year is the offer, except for someone who already pays by the month.
+    picked?.interval ?? billing?.interval ?? 'year',
   );
+  const plans = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (picked) plans.current?.scrollIntoView({ block: 'start' });
+  }, [picked]);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  // Reais for someone who chose reais as their currency, US dollars otherwise (the API decides, ADR-0023).
+  // Reais in Portuguese, US dollars in English (the API decides, ADR-0043).
   const currency = billing?.priceCurrency ?? 'USD';
   const price = (minor: bigint) =>
     formatMoney(money(minor, currency), locale, { precision: 'full' });
@@ -214,17 +224,19 @@ export function PlanView({
         </div>
       </div>
 
-      <div className={styles.plansHead} id="plans">
+      <div className={styles.plansHead} id="plans" ref={plans}>
         <h2>{t('choosePlans')}</h2>
         <div className={styles.toggle} role="group" aria-label={p('billing')}>
-          {(['month', 'year'] as const).map((value) => (
+          {(['year', 'month'] as const).map((value) => (
             <button
               key={value}
               type="button"
               aria-pressed={interval === value}
               onClick={() => setInterval(value)}
             >
-              {value === 'month' ? p('monthly') : p('annual')}
+              {value === 'month'
+                ? p('monthly')
+                : `${p('annual')} ${p('annualBadge', { percent: annualSaving(currency) })}`}
             </button>
           ))}
         </div>
@@ -240,26 +252,30 @@ export function PlanView({
               <li
                 key={plan.id}
                 className={styles.plan}
-                data-highlighted={plan.highlighted || undefined}
+                data-highlighted={
+                  (picked ? plan.id === picked.plan : plan.highlighted) || undefined
+                }
               >
                 <div className={styles.planTop}>
                   <h3>{p(`${plan.id}.name`)}</h3>
                   {plan.highlighted ? <span className={styles.badge}>{p('popular')}</span> : null}
                 </div>
                 <p className={styles.price}>
-                  <strong>{price(yearly ? plan.annualMinor : plan.monthlyMinor)}</strong>
-                  <span>{yearly ? p('perYear') : p('perMonth')}</span>
+                  <strong>
+                    {price(yearly ? monthlyOfAnnual(plan.annualMinor) : plan.monthlyMinor)}
+                  </strong>
+                  <span>{p('perMonth')}</span>
                 </p>
                 <p className={styles.small}>
                   {yearly
-                    ? p('annualNote', { monthly: price(monthlyOfAnnual(plan.annualMinor)) })
+                    ? p('annualNote', { total: price(plan.annualMinor) })
                     : p(`${plan.id}.tagline`)}
                 </p>
                 <ul className={styles.features}>
-                  {(['f1', 'f2', 'f3'] as const).map((feature) => (
+                  {PLAN_FEATURES[plan.id].map((feature) => (
                     <li key={feature}>
                       <span aria-hidden="true">✓</span>
-                      {p(`${plan.id}.${feature}`, featureValues(plan))}
+                      {p(`${plan.id}.${feature}` as 'explorer.f1', featureValues(plan))}
                     </li>
                   ))}
                 </ul>

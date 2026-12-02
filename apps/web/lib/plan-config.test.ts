@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  annualSaving,
   featureValues,
   monthlyOfAnnual,
   planCards,
@@ -30,6 +31,10 @@ describe('plan cards', () => {
 
   it('turns a yearly price into a monthly one', () => {
     expect(monthlyOfAnnual(3999n)).toBe(333n);
+  });
+
+  it('says how much a year saves, true of every plan', () => {
+    expect([annualSaving('BRL'), annualSaving('USD')]).toEqual([33, 33]);
   });
 });
 

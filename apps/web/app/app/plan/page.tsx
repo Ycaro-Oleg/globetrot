@@ -15,9 +15,9 @@ export async function generateMetadata() {
 export default async function PlanPage({
   searchParams,
 }: {
-  searchParams: Promise<{ paid?: string; status?: string }>;
+  searchParams: Promise<{ paid?: string; status?: string; plan?: string; interval?: string }>;
 }) {
-  const { paid, status } = await searchParams;
+  const { paid, status, plan, interval } = await searchParams;
   const store = await cookies();
   const cookieHeader = sessionCookieHeader(store.getAll());
   const options = cookieHeader ? { cookieHeader, apiUrl: apiInternalUrl() } : null;
@@ -36,6 +36,11 @@ export default async function PlanPage({
       billing={billing}
       referral={referral}
       planRequired={status === 'plan-required'}
+      picked={
+        plan === 'explorer' || plan === 'voyager'
+          ? { plan, interval: interval === 'month' ? 'month' : 'year' }
+          : null
+      }
       paid={
         paid === 'top-up' || paid === 'top-up-small'
           ? 'top-up'

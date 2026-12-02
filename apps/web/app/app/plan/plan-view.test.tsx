@@ -80,8 +80,21 @@ describe.each(SUPPORTED_LOCALES)('plan page (%s)', (locale) => {
     expect(text(html)).toContain(plans.explorer.name);
     expect(text(html)).toContain(plans.voyager.name);
     expect(html.match(/class="[^"]*cta[^"]*"/g)).toHaveLength(2);
-    expect(html).toMatch(locale === 'en' ? /\$4\.99/ : /US\$\s?4,99/);
+    // The year comes picked: its price per month, and the whole payment under it.
+    expect(html).toMatch(locale === 'en' ? /\$3\.33/ : /US\$\s?3,33/);
+    expect(html).toMatch(locale === 'en' ? /\$39\.99/ : /US\$\s?39,99/);
     expect(html).not.toMatch(/planPage\.|plans\./);
+  });
+
+  it('keeps the plan and the period picked on the landing', () => {
+    const html = wrap(
+      locale,
+      <PlanView billing={trial} picked={{ plan: 'voyager', interval: 'month' }} />,
+    );
+    expect(html).toMatch(locale === 'en' ? /\$9\.99/ : /US\$\s?9,99/);
+    const highlighted = html.slice(html.indexOf('data-highlighted'));
+    expect(highlighted).toContain(`<h3>${plans.voyager.name}</h3>`);
+    expect(highlighted).not.toContain(`<h3>${plans.explorer.name}</h3>`);
   });
 
   it('says when more trips are active than the free plan keeps, and that nothing is lost', () => {
@@ -101,9 +114,9 @@ describe.each(SUPPORTED_LOCALES)('plan page (%s)', (locale) => {
     expect(shown).toMatch(locale === 'en' ? /1 trip with a pass/ : /1 viagem com passe/);
   });
 
-  it('shows prices in reais to someone who chose reais', () => {
+  it('shows prices in reais when the API says so', () => {
     const html = wrap(locale, <PlanView billing={{ ...free, priceCurrency: 'BRL' }} />);
-    expect(html).toMatch(/R\$\s?14[,.]90/);
+    expect(html).toMatch(/R\$\s?119[,.]00/);
     expect(html).toMatch(/R\$\s?49[,.]00/);
     // The small credit pack sits beside the large one.
     expect(html).toMatch(/R\$\s?4[,.]90/);

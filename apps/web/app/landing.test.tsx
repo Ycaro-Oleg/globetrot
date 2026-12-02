@@ -8,10 +8,10 @@ vi.mock('./actions', () => ({ setScaffoldLocale: vi.fn() }));
 
 import { Landing } from './landing';
 
-function render(locale: SupportedLocale, currency = 'USD'): string {
+function render(locale: SupportedLocale): string {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale={locale} messages={catalogs[locale]} timeZone="UTC">
-      <Landing currency={currency} />
+      <Landing />
     </NextIntlClientProvider>,
   );
 }
@@ -105,30 +105,46 @@ describe('Globetrot landing page', () => {
   it('prices three trips, each leading to its public itinerary, with one in Brazil in Portuguese', () => {
     for (const address of ['portugal', 'japan', 'paris'])
       expect(render('en')).toContain(`href="/itineraries/${address}"`);
-    const html = render('pt-BR', 'BRL');
+    const html = render('pt-BR');
     expect(html).toContain('href="/roteiros/sao-paulo"');
     expect(visibleText(html)).toMatch(/≈ R\$\s?[\d.]+ por pessoa/);
   });
 
   it('shows how it works on a real estimate: Fortaleza to São Paulo, saving R$600 a month', () => {
-    const text = visibleText(render('pt-BR', 'BRL'));
+    const text = visibleText(render('pt-BR'));
     expect(text).toContain('Fortaleza');
     expect(text).toMatch(/Total R\$\s?2\.780/);
   });
 
   it.each(SUPPORTED_LOCALES)(
-    'shows the free plan, the two paid plans and the trip pass at their real prices, in US dollars when it starts in them (%s)',
+    'shows the free plan, the two paid plans with the year picked, and the trip pass (%s)',
     (locale) => {
-      const text = visibleText(render(locale));
+      const html = render(locale);
+      const text = visibleText(html);
       const plans = catalogs[locale].plans;
-      expect(text).toContain(plans.free.name);
-      expect(text).toMatch(locale === 'en' ? /\$0\b/ : /US\$\s?0\b/);
-      expect(text).toContain(plans.pass.name);
-      expect(text).toContain(plans.explorer.name);
-      expect(text).toContain(plans.voyager.name);
-      expect(text).toMatch(locale === 'en' ? /\$4\.99/ : /US\$\s?4,99/);
-      expect(text).toMatch(locale === 'en' ? /\$9\.99/ : /US\$\s?9,99/);
+      for (const name of ['free', 'explorer', 'voyager', 'pass'] as const)
+        expect(text).toContain(plans[name].name);
+      expect(html).toMatch(new RegExp(`aria-pressed="true"[^>]*>${plans.annual}`));
+      // The month's price, the whole payment under it and what the month costs without the year.
+      for (const amount of locale === 'en'
+        ? ['$0', '$3.33', '$39.99', '$4.99', '$79.99', '$9.99']
+        : ['R$ 0', 'R$ 9,91', 'R$ 119,00', 'R$ 14,90', 'R$ 239,00', 'R$ 49,00'])
+        expect(text.replace(/\u00a0/g, ' ')).toContain(amount);
       expect(text).not.toMatch(/placeholder|provisório/i);
+    },
+  );
+
+  it.each(SUPPORTED_LOCALES)(
+    'every price has a button that leads to its own purchase, with no currency to pick (%s)',
+    (locale) => {
+      const html = render(locale).replace(/&amp;/g, '&');
+      for (const path of [
+        '/app/plan?plan=explorer&interval=year',
+        '/app/plan?plan=voyager&interval=year',
+        '/app/pass',
+      ])
+        expect(html).toContain(`href="/signup?next=${encodeURIComponent(path)}"`);
+      expect(html).not.toMatch(/<button[^>]*>(USD|BRL)<\/button>/);
     },
   );
 
@@ -156,17 +172,8 @@ describe('Globetrot landing page', () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(SUPPORTED_LOCALES)(
-    'shows every amount in the currency it starts in: reais or US dollars, never both (%s)',
-    (locale) => {
-      const dollars = visibleText(render(locale, 'USD'));
-      expect(dollars).not.toMatch(/R\$/);
-      const reais = visibleText(render(locale, 'BRL'));
-      expect(reais).toMatch(/R\$\s?49[,.]00/);
-      expect(reais).toMatch(/R\$\s?14[,.]90/);
-      expect(reais.replace(/R\$/g, '')).not.toMatch(/\$\s?\d/);
-      // A currency without prices of its own sees the dollar ones.
-      expect(visibleText(render(locale, 'EUR'))).not.toMatch(/R\$/);
-    },
-  );
+  it('shows every amount in the currency of its language, never both', () => {
+    expect(visibleText(render('en'))).not.toMatch(/R\$/);
+    expect(visibleText(render('pt-BR')).replace(/R\$/g, '')).not.toMatch(/\$\s?\d/);
+  });
 });

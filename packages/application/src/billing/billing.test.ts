@@ -169,11 +169,13 @@ describe('checkout', () => {
     );
   });
 
-  it('charges in reais only for someone who chose reais, and sells a pass only for one’s own trip', async () => {
+  it('charges in the currency of the person’s language, whatever their own currency is, and sells a pass only for one’s own trip', async () => {
     const { app, payments, newTrip } = setup();
     payments.enabled = true;
     const trip = await newTrip();
-    await app.updatePreferences.execute(as(ana), { currency: 'BRL' });
+    await app.updatePreferences.execute(as(ana), { locale: 'en', currency: 'BRL' });
+    expect((await app.getBilling.execute(as(ana), {})).priceCurrency).toBe('USD');
+    await app.updatePreferences.execute(as(ana), { locale: 'pt-BR', currency: 'USD' });
     expect((await app.getBilling.execute(as(ana), {})).priceCurrency).toBe('BRL');
     expect(
       await app.startCheckout.execute(as(ana), { item: 'trip-pass', tripId: trip.id }),

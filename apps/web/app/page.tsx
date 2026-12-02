@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { siteOrigin } from '../lib/site-url';
-import { getStartingCurrency } from '../lib/starting-currency';
 import { Landing } from './landing';
 import { SITE_NAME } from './site';
 
@@ -30,7 +29,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** The landing, with its amounts in the currency this visitor starts in (ADR-0043). */
-export default async function HomePage() {
-  return <Landing currency={await getStartingCurrency()} />;
+export default function HomePage() {
+  return <Landing />;
 }

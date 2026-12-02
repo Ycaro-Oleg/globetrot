@@ -116,19 +116,12 @@ export function detectLocale({ acceptLanguage, country }: LocaleHints): Supporte
 }
 
 /**
- * The currency someone starts with before choosing one (owner decision of 2026-12-02, ADR-0043): reais for whoever
- * reads the site in Brazilian Portuguese or visits from Brazil, US dollars for everyone else. Only a starting point:
- * a currency the person picked, on the page or in their settings, always wins.
+ * The currency a language goes with (owner decision of 2026-12-02, ADR-0043): reais in Brazilian Portuguese, US
+ * dollars in English. It is the price currency everywhere (the landing, the plan page, checkout, emails), and what a
+ * new account's amounts start in; the currency of someone's own trips stays theirs to pick.
  */
-export function startingCurrency({
-  locale,
-  country,
-}: {
-  readonly locale: SupportedLocale;
-  /** The edge's country header (`COUNTRY_HEADER`), when traffic passes through Cloudflare. */
-  readonly country?: string | null | undefined;
-}): 'BRL' | 'USD' {
-  return locale === 'pt-BR' || country?.trim().toUpperCase() === 'BR' ? 'BRL' : 'USD';
+export function startingCurrency(locale: string): 'BRL' | 'USD' {
+  return locale === 'pt-BR' ? 'BRL' : 'USD';
 }
 
 /**

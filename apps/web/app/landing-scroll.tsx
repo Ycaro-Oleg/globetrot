@@ -9,6 +9,7 @@ import { useEffect } from 'react';
  * - `[data-step-path]`: a flight from step 1 to step 3: the route draws itself behind a plane as the section scrolls,
  *   each step's pin drops when the plane reaches it, and the step's card rises.
  * - `[data-words]`: a heading's words come into focus (blur to sharp) one after another as it scrolls up.
+ * - `[data-pass-route]`: the trip pass's plane flies from one airport to the other.
  * - `[data-marquee]`: rows of destinations slide with the scroll (only with it: nothing moves on its own) and lean
  *   into fast scrolling.
  */
@@ -106,6 +107,18 @@ export function LandingScroll() {
                 stagger: 0.12,
                 ease: 'power1.out',
                 scrollTrigger: { trigger: heading, start: 'top 88%', end: 'top 45%', scrub: 0.5 },
+              },
+            );
+          });
+
+          document.querySelectorAll<HTMLElement>('[data-pass-route]').forEach((route) => {
+            gsap.fromTo(
+              route,
+              { '--flown': 0 },
+              {
+                '--flown': 1,
+                ease: 'none',
+                scrollTrigger: { trigger: route, start: 'top 92%', end: 'top 35%', scrub: 0.6 },
               },
             );
           });

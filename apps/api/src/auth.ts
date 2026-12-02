@@ -279,11 +279,10 @@ export function createAuth(
               requestLocale(context?.headers) ??
               requestLocale(context?.request?.headers) ??
               detectedLocale(context?.headers ?? context?.request?.headers);
-            const country = (context?.headers ?? context?.request?.headers)?.get(COUNTRY_HEADER);
             try {
               await preferences.createDefaults(
                 created.id,
-                { locale, currency: startingCurrency({ locale, country }) },
+                { locale, currency: startingCurrency(locale) },
                 new Date(),
               );
             } catch (error) {
