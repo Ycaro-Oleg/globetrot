@@ -25,6 +25,24 @@ export {
   type SuggestedPlan,
   type SuggestInput,
 } from './plan';
+export {
+  adviseTrip,
+  CITY_TRANSPORTS,
+  ESTIMATE_LINES,
+  ESTIMATE_MAX_DAYS,
+  ESTIMATE_RESEARCHED_ON,
+  estimateTrip,
+  researchedStop,
+  STAY_KINDS,
+  type CityTransport,
+  type EstimateInput,
+  type EstimateLine,
+  type EstimateLineKind,
+  type EstimatePlace,
+  type StayKind,
+  type TripAdvice,
+  type TripEstimate,
+} from './estimate';
 export { SUGGEST_RATE_CURRENCIES, suggestReferenceRate } from './rates';
 export {
   DESTINATION_IMAGES,
