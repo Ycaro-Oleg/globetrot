@@ -114,7 +114,8 @@ export async function Itinerary({
   const inCurrency = (usd: Money) => (rate ? convert(usd, rate).converted : usd);
   const fmt = (usd: Money) => formatMoney(inCurrency(usd), locale, { precision: 'whole' });
   const usd = (whole: number) => money(BigInt(whole) * 100n, 'USD');
-  const range = (low: number, high: number) => `${fmt(usd(low))}–${fmt(usd(high))}`;
+  const range = (low: number, high: number) =>
+    low === high ? fmt(usd(low)) : `${fmt(usd(low))}–${fmt(usd(high))}`;
   const whole = (amount: Money) => formatMoney(amount, locale, { precision: 'whole' });
   const costOf = (reference: typeof plan) =>
     estimatePlan(reference, null, toCurrencyCode(currency)) ?? reference.estimate;

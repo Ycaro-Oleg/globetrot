@@ -1,7 +1,6 @@
 export {
   SUGGEST_COMFORTS,
   SUGGEST_LIKES,
-  SUGGEST_RESEARCHED_ON,
   SUGGESTED_DESTINATIONS,
   suggestedDestinationsIn,
   suggestedDestination,

@@ -8,7 +8,6 @@ import {
   PLAN_PRICES,
   POPULAR_PLACES,
   priceCurrencyFor,
-  SUGGEST_RESEARCHED_ON,
   suggestedDestination,
   suggestPlan,
   sum,
@@ -149,6 +148,7 @@ export function Landing({ currency }: { currency: string }) {
     return {
       id,
       days,
+      researchedOn: plan.researchedOn,
       name: pt ? destination.namePt : destination.name,
       // A one-city trip would only repeat its name.
       stops:
@@ -160,6 +160,8 @@ export function Landing({ currency }: { currency: string }) {
       image: destinationImage('destination', id)!,
     };
   });
+  // One note covers the three trips: it gives the oldest research date.
+  const pricedOn = priced.map((trip) => trip.researchedOn).sort()[0]!;
   const price = (minor: bigint) => formatMoney(money(minor, prices), locale, { precision: 'full' });
   // Prices and the trial length come from the domain, so the answer cannot drift from the pricing table.
   const faqValues = {
@@ -409,7 +411,7 @@ export function Landing({ currency }: { currency: string }) {
             ))}
           </ul>
           <p className={styles.examplesCredits}>
-            {t('tripsNote', { date: monthYear(SUGGEST_RESEARCHED_ON, 'long') })}{' '}
+            {t('tripsNote', { date: monthYear(pricedOn, 'long') })}{' '}
             {imagery('credits')}{' '}
             {priced.map(({ image }, index) => (
               <span key={image.id}>
