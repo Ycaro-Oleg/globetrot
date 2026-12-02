@@ -2,7 +2,7 @@
 
 Globetrot is an international travel-planning app with a social layer. It turns "someday" into a plan people can actually reach. Users plan a trip on an interactive world-map board, get a realistic budget and a savings plan that answers *"when can I afford this?"*, and can ask an optional AI companion (Pip). Real milestones are rewarded with stamps in a digital passport.
 
-> **Status:** live in production at [globetrot.com.br](https://globetrot.com.br), on Railway, deployed from `main`; the latest release is v0.5.0 (2026-11-30). Milestones M0 and M2 to M7 are closed; M1 waits on two owner items and M8 on the closed beta, and the native apps (Expo) are in progress. Built: accounts (email and password, Google), preferences, the trip workspace and the map board, the itinerary, the budget and the savings answer, checklists and stamps, Pip (behind `FEATURE_PIP`), the landing, sharing, planning together, plans and Stripe (off until the owner's Stripe settings) and the community (hidden behind `FEATURE_COMMUNITY`). The living status is in [`docs/agents/current-state.md`](docs/agents/current-state.md) and per feature in [`docs/product/progress.md`](docs/product/progress.md).
+> **Status:** live in production at [globetrot.com.br](https://globetrot.com.br), on Railway, deployed from `main`; the latest release is v0.7.0 (2026-12-02). Milestones M0 and M2 to M7 are closed; M1 waits on two owner items and M8 on the closed beta, and the native apps (Expo) are built but not in any store. Built: accounts (email and password, Google), preferences, the trip workspace and the map board, the itinerary, the budget and the savings answer, checklists and stamps, Pip (behind `FEATURE_PIP`), the landing, sharing, planning together, plans and Stripe (off until the owner's Stripe settings) and the community (hidden behind `FEATURE_COMMUNITY`). The living status is in [`docs/agents/current-state.md`](docs/agents/current-state.md) and per feature in [`docs/product/progress.md`](docs/product/progress.md).
 
 ## Start here
 
@@ -18,7 +18,7 @@ Globetrot is an international travel-planning app with a social layer. It turns 
 ## Non-negotiables (short version)
 
 - Global-first: English and Brazilian Portuguese ship from day one, and more languages must be easy to add.
-- USD is the default budgeting currency. Users can change it, and language, location and currency are independent settings.
+- USD is the default budgeting currency; someone who reads in Brazilian Portuguese or visits from Brazil starts in reais ([ADR-0043](docs/architecture/adr/0043-trip-cost-estimates-and-starting-currency.md)). Users can change it, and language, location and currency are independent settings.
 - The interactive map is the core feature. Every map action also has a path outside the map.
 - AI is optional and always user-controlled: it proposes, previews, and changes nothing without user approval.
 - Business rules live in shared domain/application packages, never in UI components.
