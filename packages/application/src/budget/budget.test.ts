@@ -270,23 +270,23 @@ describe('the rough guess', () => {
       categories: ['1000.00', '1000.00', '500.00', '0.00'],
     });
 
-    // 200 past the flight's part comes out of the buffer: the total stays, as the rule says.
+    // 200 past the flight's part raises the total: the buffer stays for surprises.
     await app.createExpense.execute(as(ana), { tripId: trip.id, ...FLIGHTS, amount: '1200.00' });
     expect(await read()).toEqual({
-      total: '2500.00',
-      left: ['0.00', '1000.00', '300.00'],
-      categories: ['1200.00', '1000.00', '300.00', '0.00'],
+      total: '2700.00',
+      left: ['0.00', '1000.00', '500.00'],
+      categories: ['1200.00', '1000.00', '500.00', '0.00'],
     });
 
-    // 900 with no part of its own empties the buffer, then comes out of what is left.
+    // 900 with no part of its own empties the buffer, and the rest adds on top.
     await app.createExpense.execute(as(ana), {
       tripId: trip.id,
       ...FLIGHTS,
       category: 'insurance',
       amount: '900.00',
     });
-    expect((await read()).left).toEqual(['0.00', '400.00', '0.00']);
-    expect((await read()).total).toBe('2500.00');
+    expect((await read()).left).toEqual(['0.00', '1000.00', '0.00']);
+    expect((await read()).total).toBe('3100.00');
   });
 
   it('refuses parts that do not add up, repeat a category or are not the guess’s', async () => {
