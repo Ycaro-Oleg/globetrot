@@ -1,6 +1,6 @@
 'use client';
 
-import { currencyOfCountry, formatMoney, money, toLocalDate, type Money } from '@globetrot/domain';
+import { formatMoney, money, toLocalDate, type Money } from '@globetrot/domain';
 import { formatYearMonth, type SupportedLocale } from '@globetrot/i18n';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -66,10 +66,8 @@ export function OnboardingFlow({
   const [range, setRange] = useState<TripRange | null>(null);
   const nights = nightsOf(range);
   const month = range ? range.start.slice(0, 7) : null;
-  // The trip's money is in the destination's currency unless the person picks another one
-  // (here, or already on the landing page's "Can I go?").
+  // The trip's money starts in the currency the person saves in (ADR-0043), or the one picked on the landing page.
   const [tripCurrency, setTripCurrency] = useState(draft?.currency ?? currency);
-  const [currencyPicked, setCurrencyPicked] = useState(Boolean(draft?.currency));
   const [direction, setDirection] = useState(1);
   const content = useRef<HTMLDivElement>(null);
   const answerCard = useRef<HTMLDivElement>(null);
@@ -142,7 +140,6 @@ export function OnboardingFlow({
   const chooseDestination = (place: OnboardingPlace | null) => {
     setDestination(place);
     setError(null);
-    if (!currencyPicked) setTripCurrency(currencyOfCountry(place?.countryCode) ?? currency);
   };
 
   const fmt = (value: Money) => formatMoney(value, locale, { precision: 'whole' });
@@ -307,10 +304,7 @@ export function OnboardingFlow({
                 <select
                   id="onboarding-currency"
                   value={tripCurrency}
-                  onChange={(event) => {
-                    setTripCurrency(event.target.value);
-                    setCurrencyPicked(true);
-                  }}
+                  onChange={(event) => setTripCurrency(event.target.value)}
                 >
                   {currencyOptions(locale).map((option) => (
                     <option key={option.id} value={option.id}>
@@ -318,11 +312,7 @@ export function OnboardingFlow({
                     </option>
                   ))}
                 </select>
-                <small>
-                  {destination && currencyOfCountry(destination.countryCode) === tripCurrency
-                    ? t('currencyFromDestination', { place: destination.name })
-                    : t('currencyHint')}
-                </small>
+                <small>{t('currencyHint')}</small>
               </label>
               <label className={styles.field}>
                 <span>{t('estimateLabel')}</span>

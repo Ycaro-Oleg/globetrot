@@ -1,0 +1,29 @@
+# 0043. Trip cost estimates and starting currency
+
+- Status: Accepted (owner decision, 2026-12-02)
+- Date: 2026-12-02
+
+## Context
+The owner tried to plan a first trip (Fortaleza to São Paulo, never flown) as a customer and got stuck three times. The onboarding asks for a guess of the whole cost, which is the very thing a beginner wants to find out. No suggested destination is in Brazil. Every amount starts in US dollars, for a product whose first market is Brazil.
+
+## Decision
+- **Starting currency.** Whoever reads the site in Brazilian Portuguese, or visits from Brazil (the edge's `cf-ipcountry`), starts in reais; everyone else starts in US dollars (`startingCurrency` in `@globetrot/i18n`). It is the first value of the landing's calculator and prices, its social image and a new account's preferred currency. A public itinerary follows its address instead: reais in Portuguese, dollars in English. A currency the person picks always wins, and existing accounts keep theirs.
+- **The onboarding's trip currency is the person's own**, not the destination's: people save in the money they earn.
+- **Globetrot estimates the trip** instead of asking for a guess: the flight by distance, the stay, food, transport in the city, sights and a buffer, per person, each as a typical range with its research date and never a quote. The person can replace any line with a real price, or say they already know the total.
+- **Outside the suggested destinations** the estimate uses a typical daily range by the country's cost level, wider and labelled as less precise.
+- **Flights** are a typical range by distance, with a plain link to check the price on Google Flights. Globetrot has no live fares.
+- **Brazilian destinations** join the catalog: São Paulo first, then Rio de Janeiro, Gramado, Salvador, Foz do Iguaçu and Maceió.
+
+The first two points ship first; the estimate, the onboarding built on it and the destinations follow in their own changes, recorded below.
+
+## Alternatives considered
+- **Reais only from the country:** Brazilians abroad, behind a VPN or on an edge that reports no country would see dollars. Rejected.
+- **Reais for everyone:** wrong for the English site. Rejected.
+- **Live fares through an API:** a contract, a key and possibly a price per search, too slow for what is urgent. Not now.
+- **Pip estimates any city:** the AI could invent prices (ADR-0020 already rejected it). Rejected.
+
+## Consequences
+- The language now decides a starting currency, which the rules used to forbid. Someone reading Portuguese in Portugal starts in reais and can switch.
+- Typical ranges show outside suggested plans, so the country table needs the same dated research as the catalog.
+
+## Later changes

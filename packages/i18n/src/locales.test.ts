@@ -10,6 +10,7 @@ import {
   matchLocale,
   negotiateLocale,
   parseAcceptLanguage,
+  startingCurrency,
   SUPPORTED_LOCALES,
 } from './locales';
 
@@ -93,6 +94,17 @@ describe('localeForCountry', () => {
       expect(localeForCountry(country)).toBeNull();
     },
   );
+});
+
+describe('startingCurrency', () => {
+  it('is reais in Brazilian Portuguese or from Brazil, US dollars otherwise', () => {
+    expect(startingCurrency({ locale: 'pt-BR' })).toBe('BRL');
+    expect(startingCurrency({ locale: 'pt-BR', country: 'PT' })).toBe('BRL');
+    expect(startingCurrency({ locale: 'en', country: 'br' })).toBe('BRL');
+    expect(startingCurrency({ locale: 'en', country: 'US' })).toBe('USD');
+    expect(startingCurrency({ locale: 'en', country: null })).toBe('USD');
+    expect(startingCurrency({ locale: 'en' })).toBe('USD');
+  });
 });
 
 describe('detectLocale', () => {

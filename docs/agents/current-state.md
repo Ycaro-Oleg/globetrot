@@ -167,7 +167,7 @@ Open issues on GitHub today: the native apps (#237 to #240), #196 (blocked on th
 - Email goes through a port: Resend's HTTPS API in production (#216), SMTP into Mailpit locally; a password sign-in needs a verified address ([ADR-0012](../architecture/adr/0012-email-delivery-and-verified-sign-in.md)).
 - The Stripe account is in Brazil ([`stripe.md`](../integrations/stripe.md)). Pricing is approved: 7-day trial, Explorer and Voyager, Pip credits ([ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md)).
 - The passport belongs to the account, with a visa page per trip ([business rules](../product/business-rules.md#passport)).
-- Language, currency, country, nationality and time zone are independent, and USD is the default currency.
+- Language, currency, country, nationality and time zone are independent. The one exception is the starting currency: reais in Brazilian Portuguese or from Brazil, US dollars otherwise (ADR-0043).
 - Production runs on Railway; deploys follow `main` ([ADR-0034](../architecture/adr/0034-hosting-on-railway.md)).
 - Destination photos come from Pexels and Wikipedia, hotlinked with credits, never stored ([ADR-0038](../architecture/adr/0038-destination-photos-pexels-and-wikipedia.md)).
 - Connections between pins join stops only: the sequence is derived from the route, plans B and free links are stored, owner and editors change them, and they go with their stop ([ADR-0041](../architecture/adr/0041-connections-between-pins.md), the owner's choices of 2026-11-30).

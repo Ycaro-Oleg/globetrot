@@ -94,12 +94,16 @@ async function harness() {
 }
 
 describe('preferences against a real database', () => {
-  it('gives a new user USD, their sign-up language, and nothing else', async () => {
+  it('gives a new user their sign-up language, its starting currency, and nothing else', async () => {
     const { signUp, call, database } = await harness();
     const ana = await signUp('Ana', 'ana@example.com', 'pt-BR');
     const bruno = await signUp('Bruno', 'bruno@example.com'); // no language cookie
 
-    expect((await call(ana.cookie, 'GET')).json).toEqual({ ...DEFAULTS, locale: 'pt-BR' });
+    expect((await call(ana.cookie, 'GET')).json).toEqual({
+      ...DEFAULTS,
+      locale: 'pt-BR',
+      currency: 'BRL',
+    });
     expect((await call(bruno.cookie, 'GET')).json).toEqual(DEFAULTS);
 
     // The row exists from sign-up, so a returning user is not "new" to the database.
@@ -148,14 +152,21 @@ describe('preferences against a real database', () => {
     }
   });
 
-  it('does not let the sign-up language decide the currency or the country', async () => {
+  it('starts in reais in Brazilian Portuguese or from Brazil, in US dollars otherwise, and never sets the country', async () => {
     const { signUp, call } = await harness();
-    const ana = await signUp('Ana', 'ana@example.com', 'pt-BR');
-    expect((await call(ana.cookie, 'GET')).json).toMatchObject({
-      currency: 'USD',
-      homeCountry: null,
-      nationality: null,
-    });
+    const cases: [string, Record<string, string>, string | undefined, string][] = [
+      ['portuguese', {}, 'pt-BR', 'BRL'],
+      ['from-brazil', { 'cf-ipcountry': 'BR' }, 'en', 'BRL'],
+      ['elsewhere', { 'cf-ipcountry': 'US' }, 'en', 'USD'],
+    ];
+    for (const [who, headers, cookie, currency] of cases) {
+      const person = await signUp(who, `${who}@example.com`, cookie, headers);
+      expect((await call(person.cookie, 'GET')).json).toMatchObject({
+        currency,
+        homeCountry: null,
+        nationality: null,
+      });
+    }
   });
 
   it('changes each field without touching the others', async () => {
