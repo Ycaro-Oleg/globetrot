@@ -37,11 +37,11 @@ export default async function OpengraphImage() {
     string,
     string,
   ];
-  const monthly = formatMoney(
-    (await getStartingCurrency()) === 'BRL' ? money(60000n, 'BRL') : money(30000n, 'USD'),
-    locale,
-    { precision: 'whole' },
-  );
+  // Both are the landing's own demo trips: Fortaleza to São Paulo, New York to Portugal.
+  const reais = (await getStartingCurrency()) === 'BRL';
+  const monthly = formatMoney(reais ? money(60000n, 'BRL') : money(30000n, 'USD'), locale, {
+    precision: 'whole',
+  });
 
   return new ImageResponse(
     <div
@@ -174,7 +174,7 @@ export default async function OpengraphImage() {
             }}
           >
             <span style={{ color: '#15803d', marginRight: 8 }}>{t('ogYes')}</span>
-            <span>{t('ogAnswer', { count: 9, monthly })}</span>
+            <span>{t('ogAnswer', { count: reais ? 5 : 6, monthly })}</span>
           </div>
         </div>
       </div>

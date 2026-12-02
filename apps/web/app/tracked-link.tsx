@@ -9,5 +9,14 @@ export function TrackedLink({
   event,
   ...props
 }: ComponentProps<typeof Link> & { event: ConversionEvent }) {
+  // A section of the same page is a plain anchor, so it glides there (`LandingAnchors`).
+  if (typeof props.href === 'string' && props.href.startsWith('#')) {
+    const { href, className, children } = props;
+    return (
+      <a href={href as string} className={className} onClick={() => track(event)}>
+        {children}
+      </a>
+    );
+  }
   return <Link {...props} onClick={() => track(event)} />;
 }

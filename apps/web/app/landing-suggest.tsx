@@ -184,7 +184,12 @@ export function LandingSuggest({
   if (phase === 'planning') {
     const beat = PLANNING[planning]!;
     return (
-      <section className={styles.calc} aria-labelledby={`${id}-title`} data-phase="planning">
+      <section
+        id="planner"
+        className={styles.calc}
+        aria-labelledby={`${id}-title`}
+        data-phase="planning"
+      >
         <div className={styles.planning} role="status">
           <PipAvatar size={120} pose={beat.pose} bare />
           <h2 id={`${id}-title`} className={styles.srOnly}>
@@ -474,7 +479,7 @@ export function SuggestResult({
   };
 
   return (
-    <section className={styles.calc} aria-labelledby={`${id}-title`} data-phase="done">
+    <section id="planner" className={styles.calc} aria-labelledby={`${id}-title`} data-phase="done">
       <div className={styles.calcHead}>
         <h2 id={`${id}-title`} ref={headingRef} tabIndex={-1} className={styles.calcTitle}>
           {t('planTitle', { destination: pt ? place.namePt : place.name, days: plan.days })}
@@ -502,7 +507,14 @@ export function SuggestResult({
           </p>
           <ul className={styles.resultLines}>
             {total.lines.map((line) => (
-              <li key={line.kind}>
+              <li
+                key={line.kind}
+                style={
+                  {
+                    '--share': Number(line.middle.amountMinor) / Number(total.middle.amountMinor),
+                  } as CSSProperties
+                }
+              >
                 <span>{lineNames(line.kind)}</span>
                 <b>{format(line.middle)}</b>
               </li>

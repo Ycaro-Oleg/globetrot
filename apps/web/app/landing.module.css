@@ -2037,8 +2037,56 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 7px 0;
-  border-top: 1px solid var(--line);
+  position: relative;
+  padding: 7px 0 9px;
+}
+
+/* Each line's share of the total, growing from the left, so the eye finds where the money goes. */
+.resultLines li::before,
+.resultLines li::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--hairline);
+  content: '';
+}
+
+.resultLines li::after {
+  width: calc(var(--share) * 100%);
+  background: var(--coral);
+  transform-origin: left;
+  animation: lineShare 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.resultLines li:nth-child(2)::after {
+  animation-delay: 0.1s;
+}
+
+.resultLines li:nth-child(3)::after {
+  animation-delay: 0.2s;
+}
+
+.resultLines li:nth-child(n + 4)::after {
+  animation-delay: 0.3s;
+}
+
+@keyframes lineShare {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+:global([data-motion='reduced']) .resultLines li::after {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resultLines li::after {
+    animation: none;
+  }
 }
 
 .resultLines b {
