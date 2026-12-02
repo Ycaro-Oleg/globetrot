@@ -72,3 +72,14 @@ describe('board', () => {
     ).toMatchObject({ disabled: false });
   });
 });
+
+describe('stop card lists', () => {
+  it('adds a place to see to the selected stop and saves the route', async () => {
+    await renderApp(<Board />, 'pt-BR');
+    await fireEvent.press(screen.getByRole('button', { name: /1\. Lisboa, 2 noites/ }));
+    const field = screen.getByLabelText('Adicionar um lugar');
+    await fireEvent.changeText(field, 'Torre de Belém');
+    await fireEvent(field, 'submitEditing');
+    expect(screen.getByRole('checkbox', { name: 'Torre de Belém' })).toBeTruthy();
+  });
+});

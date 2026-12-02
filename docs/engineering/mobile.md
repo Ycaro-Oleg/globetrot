@@ -47,7 +47,9 @@ Until store billing lands (#237) the offer's trial button says purchases come in
 - `src/app/budget.tsx`: the savings answer recomputed with the domain's rule as the monthly amount changes (`livePlan` and `chartBars` from `@globetrot/client-core`, moved out of the web's `budget-plan.ts`), six-month bars with a text summary for screen readers, totals by status and by category, costs with an add form (other currencies need a rate) and remove.
 - `src/app/lists.tsx`: the four checklists (tick, add, remove, a suggested starter list from the shared `listsPage.suggestions`), the nine readiness stamps with their state (never by colour alone), a celebration with a haptic when a stamp is earned, and the passport (commemorative visas, decorative).
 - `src/app/pip.tsx`: optional, behind the server's `pip` flag (`/client-config`). Ask in your own words, tick which changes to apply, apply, discard or undo; strings are the web's `pipPage`. A request waits up to 90 s.
-- Still to come: charts like the web's Recharts panel, group money and miles, the story card, offline reading, the stop card's photos.
+- `src/components/group-money-card.tsx` (each person's part and your own savings on a shared trip, ADR-0025), `miles-card.tsx` (balances and miles for the trip, ADR-0030) and `share-card.tsx` (the private public link through the share sheet, ADR-0028) reuse the web's strings (`groupMoney`, `miles`, `tripHub.share`).
+- The stop card (expanded stop on the board) also holds the places to see and the to-dos.
+- Still to come: charts like the web's Recharts panel, the story image, photos on a stop (needs the image picker).
 
 ## Offline reading (#239, [ADR-0027](../architecture/adr/0027-offline-reading.md))
 
