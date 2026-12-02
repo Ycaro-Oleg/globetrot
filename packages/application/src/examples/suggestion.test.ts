@@ -1,4 +1,4 @@
-import { suggestPlan } from '@globetrot/domain';
+import { homeCity, planTotal, suggestPlan, toDecimalString } from '@globetrot/domain';
 import { describe, expect, it } from 'vitest';
 import { createApplication, NotFoundError, type Actor, type UserRecord } from '../index';
 import { createFakePorts } from '../testing';
@@ -49,6 +49,21 @@ describe('a trip from the landing’s suggested plan', () => {
     await expect(app.getTrip.execute(as(bruno), { id: trip.id })).rejects.toBeInstanceOf(
       NotFoundError,
     );
+  });
+
+  it('adds the flight to the estimate when the person said where they leave from', async () => {
+    const { app } = setup();
+    const trip = await app.createTripFromSuggestion.execute(as(ana), {
+      ...japan,
+      currency: 'USD',
+      origin: 'fortaleza',
+    });
+    const { expenses } = await app.listExpenses.execute(as(ana), { tripId: trip.id });
+    const total = planTotal(suggestPlan(japan)!, homeCity('fortaleza'));
+    expect(total.travel).not.toBeNull();
+    expect(expenses.find((expense) => expense.guess)?.original).toMatchObject({
+      amount: toDecimalString(total.middle),
+    });
   });
 
   it('keeps the plan’s estimate as the trip’s guess and the monthly amount as its savings', async () => {

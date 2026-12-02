@@ -660,7 +660,10 @@
       "planning3": "Adding up the costs and the route…",
       "restart": "Start over",
       "itinerary": "Itinerary",
-      "seeOnMap": "See it on the map"
+      "seeOnMap": "See it on the map",
+      "origin": "Where do you leave from?",
+      "originNone": "Another city (without the flight)",
+      "estimateNoteTravel": "Typical ranges researched in {date}, with the round-trip {kind, select, bus {bus} other {flight}} from {city} included (≈ {amount})."
     },
     "cookiePrefs": "Cookie preferences",
     "stickyCta": "Start free",

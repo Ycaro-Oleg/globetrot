@@ -4,6 +4,9 @@ import {
   DEFAULT_TRIP_VISIBILITY,
   distanceKm,
   fromDecimal,
+  HOME_CITIES,
+  homeCity,
+  planTotal,
   SUGGEST_COMFORTS,
   SUGGEST_LIKES,
   SUGGEST_MAX_DAYS,
@@ -31,6 +34,8 @@ const DESTINATION_IDS = SUGGESTED_DESTINATIONS.map((destination) => destination.
   ...string[],
 ];
 
+const HOME_CITY_IDS = HOME_CITIES.map((city) => city.id) as [string, ...string[]];
+
 /** A place stays on the stop's A→B→C route only when it is in town (a day trip far away would stretch it). */
 const ROUTE_RADIUS_KM = 60;
 
@@ -42,6 +47,9 @@ export const createTripFromSuggestionFields = z.object({
     .meta({ description: 'What the person enjoys; empty means everything.' }),
   days: z.number().int().min(SUGGEST_MIN_DAYS).max(SUGGEST_MAX_DAYS),
   comfort: z.enum(SUGGEST_COMFORTS),
+  origin: z.enum(HOME_CITY_IDS).optional().meta({
+    description: 'Where the person leaves from: the estimate then includes the way there and back.',
+  }),
   currency: z
     .string()
     .refine((code) => (SUGGEST_RATE_CURRENCIES as readonly string[]).includes(code), {
@@ -72,8 +80,8 @@ export const createTripFromSuggestionFields = z.object({
 
 /**
  * Turns the plan someone built on the landing into their first trip (ADR-0020): the stops with their nights and the
- * way on, the suggested experiences as places on the map, the plan's typical cost as the trip's estimate (converted
- * at the recorded reference rate when the trip is not in USD) and the monthly amount they chose.
+ * way on, the suggested experiences as places on the map, the plan's typical cost (with the way there when the
+ * person said where they leave from) as the trip's estimate (converted at the recorded reference rate when the trip is not in USD) and the monthly amount they chose.
  */
 export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids'>) {
   return defineOperation({
@@ -95,7 +103,7 @@ export function createCreateTripFromSuggestion(deps: Pick<Ports, 'unitOfWork' | 
 
       // The estimate is researched in USD; another currency reads it at the recorded reference rate.
       const rate = suggestReferenceRate(currency);
-      const estimate: Money = plan.estimate.middle;
+      const estimate: Money = planTotal(plan, homeCity(input.origin)).middle;
       const inTripCurrency = rate ? convert(estimate, rate).converted : estimate;
       let monthlyMinor: bigint | undefined;
       if (input.monthly !== undefined) {

@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { toCurrencyCode } from '../money/currency';
 import { sum } from '../money/money';
+import { homeCity, HOME_CITIES } from '../geo/home-cities';
 import { costLevelOf } from './country-costs';
 import {
   adviseTrip,
   estimateTrip,
   firstSights,
+  planTotal,
   researchedStop,
   type EstimateInput,
 } from './estimate';
+import { suggestPlan } from './plan';
 
 const BRL = toCurrencyCode('BRL');
 const FORTALEZA = { latitude: -3.7319, longitude: -38.5267, countryCode: 'BR' };
@@ -155,6 +158,29 @@ describe('the sights of a first visit', () => {
     expect(weekend.every((sight) => !sight.offbeat)).toBe(true);
     expect(firstSights(SAO_PAULO, 30)).toHaveLength(10);
     expect(firstSights(CURITIBA, 5)).toEqual([]);
+  });
+});
+
+describe('a suggested plan with the way there', () => {
+  const plan = suggestPlan({ destination: 'sao-paulo', likes: [], days: 4, comfort: 'budget' })!;
+
+  it('adds the flight from where the person leaves', () => {
+    const total = planTotal(plan, homeCity('fortaleza'));
+    expect(total.travel?.kind).toBe('flight');
+    expect(total.middle).toEqual(
+      sum([plan.estimate.middle, total.travel!.middle], toCurrencyCode('USD')),
+    );
+  });
+
+  it('is the plan itself without a place to leave from, or leaving from the same city', () => {
+    for (const origin of [null, homeCity('sao-paulo'), homeCity('nowhere')])
+      expect(planTotal(plan, origin)).toEqual({ ...plan.estimate, travel: null });
+  });
+
+  it('knows how to price the way from every city it offers', () => {
+    expect(new Set(HOME_CITIES.map((city) => city.id)).size).toBe(HOME_CITIES.length);
+    for (const city of HOME_CITIES.filter(({ id }) => id !== 'sao-paulo'))
+      expect(planTotal(plan, city).travel, city.id).not.toBeNull();
   });
 });
 

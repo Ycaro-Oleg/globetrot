@@ -207,7 +207,7 @@ export interface paths {
         put?: never;
         /**
          * Turn a suggested plan into a trip
-         * @description Creates a private trip from a suggested plan (ADR-0020): its stops, nights and legs, its experiences as places, its typical cost as the trip’s estimate (at the recorded reference rate when the trip is not in USD) and the monthly amount. `Idempotency-Key` works as for `createTrip`.
+         * @description Creates a private trip from a suggested plan (ADR-0020): its stops, nights and legs, its experiences as places, its typical cost (with the flight when `origin` is given) as the trip’s estimate (at the recorded reference rate when the trip is not in USD) and the monthly amount. `Idempotency-Key` works as for `createTrip`.
          */
         post: operations["createTripFromSuggestion"];
         delete?: never;
@@ -2913,6 +2913,11 @@ export interface operations {
                     days: number;
                     /** @enum {string} */
                     comfort: "budget" | "comfort";
+                    /**
+                     * @description Where the person leaves from: the estimate then includes the way there and back.
+                     * @enum {string}
+                     */
+                    origin?: "aracaju" | "belem" | "belo-horizonte" | "boa-vista" | "brasilia" | "campo-grande" | "cuiaba" | "curitiba" | "florianopolis" | "fortaleza" | "goiania" | "joao-pessoa" | "macapa" | "maceio" | "manaus" | "natal" | "palmas" | "porto-alegre" | "porto-velho" | "recife" | "rio-branco" | "rio-de-janeiro" | "salvador" | "sao-luis" | "sao-paulo" | "teresina" | "vitoria" | "amsterdam" | "berlin" | "boston" | "buenos-aires" | "chicago" | "dublin" | "lisbon" | "london" | "los-angeles" | "madrid" | "mexico-city" | "miami" | "new-york" | "paris" | "porto" | "san-francisco" | "sydney" | "toronto";
                     /** @description The trip’s currency, as picked with the plan (USD by default). */
                     currency: string;
                     /** @description What the person plans to set aside each month, in the trip’s currency. */

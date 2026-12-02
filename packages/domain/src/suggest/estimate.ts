@@ -1,7 +1,7 @@
 import { distanceKm, type LatLng } from '../geo/distance';
 import { minorUnitExponent, type CurrencyCode } from '../money/currency';
 import { convert } from '../money/exchange-rate';
-import { money, sum, type Money } from '../money/money';
+import { add, money, sum, type Money } from '../money/money';
 import {
   SUGGESTED_DESTINATIONS,
   type SuggestedExperience,
@@ -9,6 +9,7 @@ import {
   type UsdRange,
 } from './catalog';
 import { costLevelOf, typicalsOfLevel, type DailyTypicals } from './country-costs';
+import type { SuggestedPlan } from './plan';
 import { suggestReferenceRate } from './rates';
 
 /**
@@ -241,6 +242,43 @@ export function estimateTrip(input: EstimateInput): TripEstimate | null {
     precision: stop ? 'city' : 'country',
     withoutTravel: km === null,
   };
+}
+
+export interface PlanTotal {
+  readonly low: Money;
+  readonly high: Money;
+  readonly middle: Money;
+  /** The way there and back included above, or null without a place to leave from. */
+  readonly travel: EstimateLine | null;
+}
+
+/**
+ * A suggested plan's typical cost with the way there and back, in US dollars like the plan itself, so every screen
+ * converts the same amount. The way is measured to the plan's first stop.
+ */
+export function planTotal(plan: SuggestedPlan, origin: EstimatePlace | null): PlanTotal {
+  const destination = plan.stops[0]?.stop;
+  const travel =
+    (origin &&
+      destination &&
+      estimateTrip({
+        origin,
+        destination,
+        days: 1,
+        stay: 'hostel',
+        transport: 'public',
+        currency: 'USD' as CurrencyCode,
+      })?.lines.find((line) => line.kind === 'flight' || line.kind === 'bus')) ||
+    null;
+  const { low, high, middle } = plan.estimate;
+  return travel
+    ? {
+        low: add(low, travel.low),
+        high: add(high, travel.high),
+        middle: add(middle, travel.middle),
+        travel,
+      }
+    : { low, high, middle, travel: null };
 }
 
 /** From this many days on, an apartment's kitchen and weekly price start to pay off. */

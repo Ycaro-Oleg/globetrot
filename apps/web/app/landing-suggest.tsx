@@ -3,8 +3,11 @@
 import {
   convert,
   formatMoney,
+  HOME_CITIES,
+  homeCity,
   minorUnitExponent,
   money,
+  planTotal,
   SUGGEST_COMFORTS,
   SUGGEST_LIKES,
   SUGGEST_MAX_DAYS,
@@ -71,6 +74,18 @@ function motionAllowed() {
   );
 }
 
+/** The cities to leave from, in the reader's order: Brazil first in Portuguese, last otherwise. */
+function homeCitiesIn(pt: boolean) {
+  const named = HOME_CITIES.map((city) => ({ ...city, name: pt ? city.pt : city.en }));
+  const inBrazil = (city: { countryCode: string }) => (city.countryCode === 'BR') === pt;
+  const byName = (a: { name: string }, b: { name: string }) =>
+    a.name.localeCompare(b.name, pt ? 'pt-BR' : 'en');
+  return [
+    ...named.filter(inBrazil).sort(byName),
+    ...named.filter((city) => !inBrazil(city)).sort(byName),
+  ];
+}
+
 type Phase = number | 'planning' | 'done';
 
 /**
@@ -100,6 +115,7 @@ export function LandingSuggest({
   const [pickedDays, setPickedDays] = useState<number | null>(null);
   const days = pickedDays ?? usualDays(suggestedDestination(destination)!);
   const [comfort, setComfort] = useState<SuggestComfort>('budget');
+  const [origin, setOrigin] = useState('');
   const [code, setCode] = useState<Code>(isCode(starting) ? starting : 'USD');
   const [monthly, setMonthly] = useState(scaleOf(code) / 10);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -193,6 +209,7 @@ export function LandingSuggest({
         plan={plan}
         likes={likes}
         comfort={comfort}
+        origin={origin}
         code={code}
         monthly={monthlyValue}
         headingRef={heading}
@@ -265,6 +282,17 @@ export function LandingSuggest({
 
         {step === 2 ? (
           <div className={styles.calcFields}>
+            <label className={styles.calcCurrency}>
+              <span>{t('origin')}</span>
+              <select value={origin} onChange={(event) => setOrigin(event.target.value)}>
+                <option value="">{t('originNone')}</option>
+                {homeCitiesIn(pt).map((city) => (
+                  <option key={city.id} value={city.id}>
+                    {city.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className={styles.calcField}>
               <label htmlFor={`${id}-days`}>
                 {t('daysLabel')} <strong>{t('days', { count: days })}</strong>
@@ -374,6 +402,7 @@ export function SuggestResult({
   plan,
   likes,
   comfort,
+  origin = '',
   code,
   monthly,
   signupHref,
@@ -383,6 +412,8 @@ export function SuggestResult({
   plan: SuggestedPlan;
   likes: readonly SuggestLike[];
   comfort: SuggestComfort;
+  /** Where the person leaves from (a `HOME_CITIES` id): the estimate then includes the way there. */
+  origin?: string;
   code: string;
   monthly: number;
   signupHref: string;
@@ -409,7 +440,9 @@ export function SuggestResult({
       new Date(`${iso.slice(0, 7)}-15T12:00:00Z`),
     );
 
-  const middle = shown(plan.estimate.middle);
+  const home = homeCity(origin);
+  const total = planTotal(plan, home);
+  const middle = shown(total.middle);
   const answer = livePlan({
     total: middle,
     saved: money(0n, currency),
@@ -429,7 +462,13 @@ export function SuggestResult({
       saved: '0',
       monthly: String(Math.round(monthly)),
       currency: code,
-      suggestion: { destination: plan.destination, likes, days: plan.days, comfort },
+      suggestion: {
+        destination: plan.destination,
+        likes,
+        days: plan.days,
+        comfort,
+        ...(home ? { origin: home.id } : {}),
+      },
     });
   };
 
@@ -456,15 +495,22 @@ export function SuggestResult({
           </p>
           <strong className={styles.resultEstimate}>
             {t('estimate', {
-              low: format(shown(plan.estimate.low)),
-              high: format(shown(plan.estimate.high)),
+              low: format(shown(total.low)),
+              high: format(shown(total.high)),
             })}
           </strong>
           <p className={styles.planAnswer} suppressHydrationWarning>
             {answerText}
           </p>
           <small className={styles.resultNote}>
-            {t('estimateNote', { date: monthName(SUGGEST_RESEARCHED_ON) })}
+            {total.travel && home
+              ? t('estimateNoteTravel', {
+                  date: monthName(SUGGEST_RESEARCHED_ON),
+                  kind: total.travel.kind,
+                  city: pt ? home.pt : home.en,
+                  amount: format(shown(total.travel.middle)),
+                })
+              : t('estimateNote', { date: monthName(SUGGEST_RESEARCHED_ON) })}
             {rate
               ? ` ${t('rateNote', {
                   date: new Intl.DateTimeFormat(locale, {
