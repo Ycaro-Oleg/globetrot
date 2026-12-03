@@ -416,6 +416,48 @@
     "offline": {
       "reading": "You are offline: this is the last version saved on this device.",
       "noCopy": "You are offline. Offline reading comes with a plan or a trip pass."
+    },
+    "phone": {
+      "title": "This trip on your phone, offline",
+      "state": {
+        "off": "See how it works",
+        "saving": "Saving the trip on this device…",
+        "saved": "✓ Saved on this device",
+        "failed": "Not saved yet. See how to try again",
+        "unsupported": "This browser does not keep the trip. See how to do it on your phone"
+      },
+      "offBody": "Your phone keeps a copy of the trip, which opens on a plane or without a SIM. It comes with the plans and with this trip’s pass.",
+      "offLink": "See the trip pass",
+      "install": "Put the icon on your phone’s screen",
+      "steps": {
+        "icon": {
+          "s1": "You are already using the icon.",
+          "s2": "Wait for “Saved on this device” above.",
+          "s3": "To test it, turn on airplane mode and open Globetrot again."
+        },
+        "inApp": {
+          "s1": "You are inside another app, which cannot create the icon.",
+          "s2": "Tap the menu and choose to open in the browser (Chrome or Safari).",
+          "s3": "Come back to this page and follow the steps shown."
+        },
+        "iphone": {
+          "s1": "Tap Share (the square with an arrow pointing up).",
+          "s2": "Choose “Add to Home Screen”.",
+          "s3": "Open Globetrot from the icon while online, and log in if it asks. Wait for “Saved on this device”."
+        },
+        "android": {
+          "s1": "Tap the browser’s menu (the three dots).",
+          "s2": "Choose “Add to Home screen” or “Install app”.",
+          "s3": "Open Globetrot from the icon while online, and wait for “Saved on this device”."
+        },
+        "computer": {
+          "s1": "On your phone, open Globetrot’s site in the browser and log in.",
+          "s2": "Open this trip and tap this same box.",
+          "s3": "Follow the steps shown for your phone."
+        }
+      },
+      "limits": "Offline you can read: days, stops, budget and checklist. Changes, the map’s background and Pip need the internet. Logging out deletes the copy.",
+      "again": "Save again now"
     }
   },
   "tripWorkspace": {
@@ -692,7 +734,27 @@
     "why5Chat": "Gives the idea, and you redo the plan.",
     "why5Ours": "Pip already knows your trip: it proposes the change, and you approve it with one tap.",
     "faq8Q": "And without a connection?",
-    "faq8A": "You can read the trip: days, stops, budget and checklist. Add Globetrot to your phone’s home screen and open the trip from there once while online. After that it opens on that phone without a connection, as it was last saved. Changes, the map’s background and Pip need the internet. It comes with the free week, the plans and a trip with a pass."
+    "faq8A": "You can read the trip: days, stops, budget and checklist. Add Globetrot to your phone’s home screen and open the trip from there once while online. After that it opens on that phone without a connection, as it was last saved. Changes, the map’s background and Pip need the internet. It comes with the free week, the plans and a trip with a pass.",
+    "phone": {
+      "kicker": "On your phone",
+      "title": "No connection? The trip still opens.",
+      "body": "Nothing to download from a store. Globetrot becomes an icon on your phone, and the phone keeps a copy of your trip. That copy is what opens on the plane.",
+      "step1": "Put the icon on your screen",
+      "step1Body": "On the trip’s page, Globetrot shows the steps for your phone.",
+      "step2": "Open it once while online",
+      "step2Body": "Wait for “Saved on this device”. That’s it.",
+      "step3": "Read it anywhere",
+      "step3Body": "Days, stops, budget and checklist open on the plane, on the subway or without a SIM.",
+      "note": "Changes, Pip and the map’s background need the internet. It comes with the free week, the plans and a trip with a pass.",
+      "airplane": "Try it: airplane mode",
+      "lineOn": "✓ Saved on this device",
+      "lineOff": "✓ No connection, and the trip is here. It is the last saved version.",
+      "tripTitle": "Lisbon, day 1",
+      "trip1": "10:00 · Belém Tower",
+      "trip2": "14:00 · Alfama",
+      "trip3": "17:00 · Time Out Market",
+      "link": "How does the trip open offline?"
+    }
   },
   "mapBoard": {
     "legModes": {

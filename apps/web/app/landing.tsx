@@ -29,6 +29,7 @@ import { LandingLiveMap } from './landing-live-map';
 import { LandingSuggest } from './landing-suggest';
 import { HeroRoutes } from './landing-hero-routes';
 import { LandingAnchors } from './landing-anchors';
+import { LandingPhone } from './landing-phone';
 import { LandingPip } from './landing-pip';
 import { LandingReveal } from './landing-reveal';
 import { LandingScroll, Words } from './landing-scroll';
@@ -40,6 +41,7 @@ import { InterestListForm } from './_interest-list/interest-list-form';
 import { TrackedLink } from './tracked-link';
 import { Logomark } from './logomark';
 import { SITE_NAME } from './site';
+import phone from './landing-phone.module.css';
 import styles from './landing.module.css';
 
 /** The three trips priced on the page: near first in Portuguese, far in English. */
@@ -447,6 +449,28 @@ export function Landing() {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        <section className={styles.section} id="phone" aria-labelledby="phone-title">
+          <div className={phone.grid}>
+            <div data-reveal>
+              <div className={styles.heading}>
+                <span className={styles.kicker}>{t('phone.kicker')}</span>
+                <h2 id="phone-title">{t('phone.title')}</h2>
+                <p className={styles.lead}>{t('phone.body')}</p>
+              </div>
+              <ol className={phone.steps}>
+                {([1, 2, 3] as const).map((n) => (
+                  <li key={n}>
+                    <h3>{t(`phone.step${n}`)}</h3>
+                    <p>{t(`phone.step${n}Body`)}</p>
+                  </li>
+                ))}
+              </ol>
+              <p className={phone.note}>{t('phone.note')}</p>
+            </div>
+            <LandingPhone />
           </div>
         </section>
 

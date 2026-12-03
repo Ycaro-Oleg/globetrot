@@ -11,6 +11,7 @@ import { isPipEnabled } from '../../../../lib/flags';
 import { fetchBudget } from '../../../../lib/trips';
 import { loadMoneyExtras } from '../../_components/money/load-money';
 import { MoneyPanel } from '../../_components/money/money-panel';
+import { PhoneCard } from '../../_components/phone-card';
 import { DaysView } from '../../days/days-view';
 import { loadDays } from '../../days/load-days';
 import { TitleEditor } from '../../trips/[id]/title-editor';
@@ -154,6 +155,8 @@ export default async function TripPage() {
             </Link>
           </section>
         )}
+
+        <PhoneCard />
 
         <section id="places" className={styles.section} aria-labelledby="places-title">
           <div className={styles.sectionHead}>

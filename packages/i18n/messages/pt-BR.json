@@ -416,6 +416,48 @@
     "offline": {
       "reading": "Você está offline: esta é a última versão salva neste aparelho.",
       "noCopy": "Você está offline. Ler offline vem com um plano ou um passe da viagem."
+    },
+    "phone": {
+      "title": "Esta viagem no celular, sem internet",
+      "state": {
+        "off": "Veja como funciona",
+        "saving": "Salvando a viagem neste aparelho…",
+        "saved": "✓ Salva neste aparelho",
+        "failed": "Ainda não deu para salvar. Veja como tentar de novo",
+        "unsupported": "Este navegador não guarda a viagem. Veja como fazer no celular"
+      },
+      "offBody": "O celular guarda uma cópia da viagem, que abre no avião ou sem chip. Vem com os planos e com o passe desta viagem.",
+      "offLink": "Ver o passe da viagem",
+      "install": "Colocar o ícone na tela do celular",
+      "steps": {
+        "icon": {
+          "s1": "Você já está usando o ícone.",
+          "s2": "Espere aparecer “Salva neste aparelho” acima.",
+          "s3": "Para testar, ligue o modo avião e abra o Globetrot de novo."
+        },
+        "inApp": {
+          "s1": "Você está dentro de outro aplicativo, que não deixa criar o ícone.",
+          "s2": "Toque no menu e escolha abrir no navegador (Chrome ou Safari).",
+          "s3": "Volte a esta página e siga os passos que aparecerem."
+        },
+        "iphone": {
+          "s1": "Toque em Compartilhar (o quadrado com a seta para cima).",
+          "s2": "Escolha “Adicionar à Tela de Início”.",
+          "s3": "Abra o Globetrot pelo ícone, com internet, e entre na conta se ele pedir. Espere aparecer “Salva neste aparelho”."
+        },
+        "android": {
+          "s1": "Toque no menu do navegador (os três pontinhos).",
+          "s2": "Escolha “Adicionar à tela inicial” ou “Instalar app”.",
+          "s3": "Abra o Globetrot pelo ícone, com internet, e espere aparecer “Salva neste aparelho”."
+        },
+        "computer": {
+          "s1": "No celular, abra o site do Globetrot no navegador e entre na sua conta.",
+          "s2": "Abra esta viagem e toque neste mesmo quadro.",
+          "s3": "Siga os passos que aparecerem para o seu celular."
+        }
+      },
+      "limits": "Sem internet dá para ler: dias, paradas, orçamento e checklist. Mudar algo, o fundo do mapa e o Pip precisam de internet. Sair da conta apaga a cópia.",
+      "again": "Salvar de novo agora"
     }
   },
   "tripWorkspace": {
@@ -692,7 +734,27 @@
     "why5Chat": "Dá a ideia, e você refaz o plano.",
     "why5Ours": "O Pip já conhece a sua viagem: propõe a mudança, e você aprova com um toque.",
     "faq8Q": "E sem internet?",
-    "faq8A": "Dá para ler a viagem: dias, paradas, orçamento e checklist. Adicione o Globetrot à tela inicial do celular e abra a viagem por ali uma vez com internet. Depois ela abre naquele aparelho mesmo sem conexão, na última versão salva. Mudar algo, o fundo do mapa e o Pip precisam de internet. Vale na semana grátis, nos planos e na viagem com passe."
+    "faq8A": "Dá para ler a viagem: dias, paradas, orçamento e checklist. Adicione o Globetrot à tela inicial do celular e abra a viagem por ali uma vez com internet. Depois ela abre naquele aparelho mesmo sem conexão, na última versão salva. Mudar algo, o fundo do mapa e o Pip precisam de internet. Vale na semana grátis, nos planos e na viagem com passe.",
+    "phone": {
+      "kicker": "No seu celular",
+      "title": "Sem internet? A viagem abre assim mesmo.",
+      "body": "Você não baixa nada na loja. O Globetrot vira um ícone na tela do celular, e o celular guarda uma cópia da sua viagem. É essa cópia que abre no avião.",
+      "step1": "Coloque o ícone na tela",
+      "step1Body": "Na página da viagem, o Globetrot mostra o passo a passo do seu celular.",
+      "step2": "Abra uma vez com internet",
+      "step2Body": "Espere aparecer “Salva neste aparelho”. Pronto.",
+      "step3": "Leia em qualquer lugar",
+      "step3Body": "Dias, paradas, orçamento e checklist abrem no avião, no metrô ou sem chip.",
+      "note": "Para mudar algo, falar com o Pip ou ver o fundo do mapa, é preciso internet. Vem na semana grátis, nos planos e na viagem com passe.",
+      "airplane": "Experimente: modo avião",
+      "lineOn": "✓ Salva neste aparelho",
+      "lineOff": "✓ Sem internet, e a viagem está aqui. É a última versão salva.",
+      "tripTitle": "São Paulo, dia 1",
+      "trip1": "10h · Avenida Paulista",
+      "trip2": "14h · MASP",
+      "trip3": "17h · Parque Ibirapuera",
+      "link": "Como a viagem abre sem internet?"
+    }
   },
   "mapBoard": {
     "legModes": {

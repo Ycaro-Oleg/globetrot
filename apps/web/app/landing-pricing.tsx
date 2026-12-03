@@ -201,7 +201,8 @@ export function Pricing({ currency }: { currency: PriceCurrency }) {
         </div>
       </article>
       <p className={styles.placeholderNote}>
-        {p('topUp', { credits: TOP_UP.credits, price: price(topUpPrice(currency)) })} {p('credit')}
+        {p('topUp', { credits: TOP_UP.credits, price: price(topUpPrice(currency)) })} {p('credit')}{' '}
+        <a href="#phone">{t('phone.link')}</a>
       </p>
     </>
   );
