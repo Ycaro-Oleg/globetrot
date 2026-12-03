@@ -73,6 +73,7 @@
 
 .card input {
   flex: none;
+  margin: 0;
   width: 20px;
   height: 20px;
   accent-color: var(--gt-semantic-color-primary);
