@@ -31,8 +31,8 @@ export type ItineraryLanguage = 'en' | 'pt';
 const LOCALE = { en: 'en', pt: 'pt-BR' } as const;
 const BASE = { en: '/itineraries', pt: '/roteiros' } as const;
 const STARTING_CURRENCY = {
-  en: startingCurrency({ locale: LOCALE.en }),
-  pt: startingCurrency({ locale: LOCALE.pt }),
+  en: startingCurrency(LOCALE.en),
+  pt: startingCurrency(LOCALE.pt),
 } as const;
 const CURRENCY_PARAM = { en: 'currency', pt: 'moeda' } as const;
 

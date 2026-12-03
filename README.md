@@ -18,7 +18,7 @@ Globetrot is an international travel-planning app with a social layer. It turns 
 ## Non-negotiables (short version)
 
 - Global-first: English and Brazilian Portuguese ship from day one, and more languages must be easy to add.
-- USD is the default budgeting currency; someone who reads in Brazilian Portuguese or visits from Brazil starts in reais ([ADR-0043](docs/architecture/adr/0043-trip-cost-estimates-and-starting-currency.md)). Users can change it, and language, location and currency are independent settings.
+- USD is the default budgeting currency; Brazilian Portuguese starts in reais, and prices always follow the language ([ADR-0043](docs/architecture/adr/0043-trip-cost-estimates-and-starting-currency.md)). Users can change it, and language, location and currency are independent settings.
 - The interactive map is the core feature. Every map action also has a path outside the map.
 - AI is optional and always user-controlled: it proposes, previews, and changes nothing without user approval.
 - Business rules live in shared domain/application packages, never in UI components.

@@ -11,6 +11,7 @@ Globetrot turns travel dreams into organized, achievable trips. It should feel l
 ## Audience
 
 - **Primary: beginner travellers.** They want to travel but don't know where to start, what things cost, how to build a route or how to save for it. They need guidance and encouragement.
+  - **The first customer (a hypothesis of 2026-12-02, no interviews yet):** a Brazilian aged 20 to 35 with a salary, planning their first or second trip by plane, who saves a few hundred reais a month. They ask "how much is the whole thing, and when can I go?", plan on the phone, distrust subscriptions and go with a friend or a partner. The copy speaks to this person: plain words, reais, no travel jargon. Replace this with what real conversations say.
 - **Secondary: experienced travellers.** They plan complex multi-destination trips, track expenses in detail, prefer manual control, and enjoy recording and sharing trips. Depth must never be sacrificed for approachability.
 
 ## What makes it different (in priority order)

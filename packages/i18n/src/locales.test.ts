@@ -97,13 +97,9 @@ describe('localeForCountry', () => {
 });
 
 describe('startingCurrency', () => {
-  it('is reais in Brazilian Portuguese or from Brazil, US dollars otherwise', () => {
-    expect(startingCurrency({ locale: 'pt-BR' })).toBe('BRL');
-    expect(startingCurrency({ locale: 'pt-BR', country: 'PT' })).toBe('BRL');
-    expect(startingCurrency({ locale: 'en', country: 'br' })).toBe('BRL');
-    expect(startingCurrency({ locale: 'en', country: 'US' })).toBe('USD');
-    expect(startingCurrency({ locale: 'en', country: null })).toBe('USD');
-    expect(startingCurrency({ locale: 'en' })).toBe('USD');
+  it('follows the language: reais in Brazilian Portuguese, US dollars in English', () => {
+    expect(startingCurrency('pt-BR')).toBe('BRL');
+    expect(startingCurrency('en')).toBe('USD');
   });
 });
 

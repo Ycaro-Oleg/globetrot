@@ -58,6 +58,22 @@ export { TOP_UP, TOP_UP_SMALL, TRIP_PASS };
 /** A yearly price as a monthly one, rounded down to the cent. */
 export const monthlyOfAnnual = (annualMinor: bigint) => annualMinor / 12n;
 
+/** What a year costs less than twelve months, in whole percent, true of both plans. */
+export const annualSaving = (currency: PriceCurrency) =>
+  Math.min(
+    ...Object.values(PLAN_PRICES).map((prices) => {
+      const { monthlyMinor, annualMinor } = prices[currency];
+      return Number(((monthlyMinor * 12n - annualMinor) * 100n) / (monthlyMinor * 12n));
+    }),
+  );
+
+/** A plan's feature lines in the `plans` catalog. */
+export const PLAN_FEATURES = {
+  free: ['f1', 'f2', 'f3', 'f4'],
+  explorer: ['f1', 'f2', 'f3', 'f4'],
+  voyager: ['f1', 'f2', 'f3'],
+} as const satisfies Record<PlanCardId, readonly string[]>;
+
 /** The numbers a plan's feature lines quote, so the catalog never repeats a limit the domain owns. */
 export const featureValues = (plan: PlanCard) => ({
   credits: plan.credits,

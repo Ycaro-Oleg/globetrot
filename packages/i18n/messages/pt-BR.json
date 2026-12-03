@@ -575,7 +575,7 @@
     "examplesKicker": "Quanto custa",
     "examplesTitle": "Escolha uma viagem e veja o preço.",
     "pricingKicker": "Preços",
-    "pricingTitle": "Grátis para uma viagem. Pague só quando quiser mais.",
+    "pricingTitle": "Planejar uma viagem é grátis. Pague só para ir além.",
     "faqTitle": "Perguntas",
     "footTagline": "Quanto custa sua viagem, e em que mês você vai.",
     "footTerms": "Termos",
@@ -671,7 +671,26 @@
     "faq2Q": "O Globetrot vende passagem ou hotel?",
     "faq2A": "Não. Ele soma, monta a rota e diz quando dá para ir. Você compra onde preferir.",
     "faq3Q": "Nunca viajei. Consigo usar?",
-    "faq3A": "Sim. A hospedagem e o transporte que costumam servir para quem está começando já vêm marcados, com o motivo. Se for seu primeiro voo, a lista ganha o que levar e a que horas chegar."
+    "faq3A": "Sim. A hospedagem e o transporte que costumam servir para quem está começando já vêm marcados, com o motivo. Se for seu primeiro voo, a lista ganha o que levar e a que horas chegar.",
+    "pricingLead": "Crie a conta sem cartão e use {days} dias com tudo liberado. Depois, uma viagem continua grátis.",
+    "whyKicker": "Por que não só um chat de IA?",
+    "whyTitle": "Um chat responde. O Globetrot vai com você até o embarque.",
+    "whyChat": "Só um chat",
+    "why1": "A conta",
+    "why1Chat": "O total pode mudar a cada pergunta.",
+    "why1Ours": "Faixas pesquisadas, com a data, somadas sempre do mesmo jeito.",
+    "why2": "O plano",
+    "why2Chat": "Um texto para você copiar e organizar.",
+    "why2Ours": "Mapa, dias, orçamento e checklist no mesmo lugar.",
+    "why3": "O dinheiro",
+    "why3Chat": "Só sabe o que você lembrar de contar.",
+    "why3Ours": "Você marca quanto guardou e vê de novo o mês em que dá para ir.",
+    "why4": "Quem vai junto",
+    "why4Chat": "Um print no grupo.",
+    "why4Ours": "Vocês abrem e mudam a mesma viagem.",
+    "why5": "A IA",
+    "why5Chat": "Dá a ideia, e você refaz o plano.",
+    "why5Ours": "O Pip já conhece a sua viagem: propõe a mudança, e você aprova com um toque."
   },
   "mapBoard": {
     "legModes": {
@@ -1939,24 +1958,24 @@
     "monthly": "Mensal",
     "annual": "Anual",
     "perMonth": "/ mês",
-    "perYear": "/ ano",
-    "annualNote": "{monthly} por mês, cobrado por ano. Economize 33%.",
-    "popular": "Para uma grande viagem",
+    "annualNote": "Um pagamento de {total} por ano.",
+    "popular": "Recomendado",
     "explorer": {
       "name": "Explorer",
-      "tagline": "Para a viagem que você está juntando dinheiro.",
-      "f1": "{trips} viagens ativas",
-      "f2": "{credits} créditos do Pip por mês",
-      "f3": "Planeje com quantas pessoas quiser e leia a viagem offline",
-      "cta": "Comece grátis, depois Explorer"
+      "tagline": "Para planejar mais de uma viagem, com o Pip junto.",
+      "f1": "{trips} viagens ativas ao mesmo tempo",
+      "f2": "{credits} pedidos ao Pip por mês",
+      "f3": "Quantas pessoas quiser planejando junto",
+      "cta": "Quero o Explorer",
+      "f4": "A viagem no celular, sem internet"
     },
     "voyager": {
       "name": "Voyager",
       "tagline": "Para quem sempre está planejando a próxima.",
       "f1": "Viagens ilimitadas",
-      "f2": "{credits} créditos do Pip por mês",
+      "f2": "{credits} pedidos ao Pip por mês",
       "f3": "Tudo do Explorer",
-      "cta": "Comece grátis, depois Voyager"
+      "cta": "Quero o Voyager"
     },
     "topUp": "Precisa de mais Pip? {credits, number} créditos extras por {price}, e eles nunca expiram.",
     "topUpSmall": "Só mais alguns? {credits, number} créditos por {price}.",
@@ -1965,22 +1984,30 @@
     "free": {
       "name": "Grátis",
       "tagline": "Uma viagem por vez, pelo tempo que quiser.",
-      "f1": "{trips, plural, one {# viagem ativa} other {# viagens ativas}} com mapa, dias, dinheiro e checklist",
-      "f2": "{credits} créditos do Pip por mês",
+      "f1": "{trips, plural, one {# viagem ativa} other {# viagens ativas}} com mapa, dias, orçamento e checklist",
+      "f2": "{credits} pedidos ao Pip por mês",
       "f3": "Planeje com mais uma pessoa",
       "f4": "Os primeiros {days} dias com tudo liberado",
       "cta": "Começar grátis"
     },
     "pass": {
       "name": "Passe da viagem",
-      "tagline": "Um pagamento para uma viagem: tudo do pago liberado nela, sem assinatura.",
-      "f1": "Não conta na viagem grátis",
-      "f2": "Leia a viagem offline, qualquer pessoa planeja junto",
-      "f3": "Vale até 30 dias depois da volta",
-      "cta": "Comece grátis, adicione o passe depois",
-      "once": "uma vez"
+      "tagline": "Vai fazer uma viagem só? Pague uma vez e libere tudo nela. Sem assinatura.",
+      "cta": "Quero o passe",
+      "once": "uma vez",
+      "kicker": "Uma viagem, um pagamento",
+      "who": "Quem vai",
+      "whoValue": "Quantas pessoas quiser",
+      "pip": "Pip",
+      "pipValue": "{credits} pedidos que não expiram",
+      "until": "Vale até",
+      "untilValue": "{days} dias depois da volta",
+      "offline": "Sem internet",
+      "offlineValue": "A viagem abre no celular",
+      "how": "Você monta a viagem de graça e ativa o passe na página dela."
     },
-    "currency": "Preços em"
+    "annualBadge": "−{percent}%",
+    "monthlyNote": "Cobrado todo mês."
   },
   "planPage": {
     "title": "Plano e créditos",

@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { BrandLockup } from './brand-mark';
-import { getStartingCurrency } from '../lib/starting-currency';
 import { SITE_NAME } from './site';
 
 export const size = { width: 1200, height: 630 };
@@ -38,7 +37,7 @@ export default async function OpengraphImage() {
     string,
   ];
   // Both are the landing's own demo trips: Fortaleza to São Paulo, New York to Portugal.
-  const reais = (await getStartingCurrency()) === 'BRL';
+  const reais = locale === 'pt-BR';
   const monthly = formatMoney(reais ? money(60000n, 'BRL') : money(30000n, 'USD'), locale, {
     precision: 'whole',
   });
