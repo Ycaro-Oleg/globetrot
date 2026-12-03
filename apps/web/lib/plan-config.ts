@@ -49,6 +49,13 @@ export function planCards(currency: PriceCurrency): readonly PlanCard[] {
   ];
 }
 
+/**
+ * The plans on offer (ADR-0044): the pass is the offer for one trip and Explorer for more than one. Voyager is sold only
+ * to someone who already pays for a plan (or asked for it by its link), so a first purchase has less to weigh.
+ */
+export const offeredPlans = (currency: PriceCurrency, withVoyager = false) =>
+  planCards(currency).filter((plan) => withVoyager || plan.id !== 'voyager');
+
 export const topUpPrice = (currency: PriceCurrency) => TOP_UP_PRICES[currency];
 export const topUpSmallPrice = (currency: PriceCurrency) => TOP_UP_SMALL.prices[currency];
 export const tripPassPrice = (currency: PriceCurrency) => TRIP_PASS.prices[currency];
@@ -70,7 +77,7 @@ export const annualSaving = (currency: PriceCurrency) =>
 /** A plan's feature lines in the `plans` catalog. */
 export const PLAN_FEATURES = {
   free: ['f1', 'f2', 'f3', 'f4'],
-  explorer: ['f1', 'f2', 'f3', 'f4'],
+  explorer: ['f1', 'f5', 'f3', 'f4', 'f2'],
   voyager: ['f1', 'f2', 'f3'],
 } as const satisfies Record<PlanCardId, readonly string[]>;
 

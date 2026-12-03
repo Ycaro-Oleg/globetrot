@@ -73,13 +73,14 @@ describe.each(SUPPORTED_LOCALES)('plan page (%s)', (locale) => {
   const copy = catalogs[locale].planPage;
   const plans = catalogs[locale].plans;
 
-  it('shows the trial, the credits meter and both plans with a way to choose each', () => {
+  it('shows the trial, the credits meter, the pass and Explorer, without Voyager', () => {
     const html = wrap(locale, <PlanView billing={trial} />);
     expect(html).toContain('role="meter"');
     expect(html).toContain('aria-valuenow="12"');
     expect(text(html)).toContain(plans.explorer.name);
-    expect(text(html)).toContain(plans.voyager.name);
-    expect(html.match(/class="[^"]*cta[^"]*"/g)).toHaveLength(2);
+    expect(text(html)).not.toContain(plans.voyager.name);
+    expect(html).toContain('href="/app/pass"');
+    expect(html.match(/class="[^"]*cta[^"]*"/g)).toHaveLength(1);
     // The year comes picked: its price per month, and the whole payment under it.
     expect(html).toMatch(locale === 'en' ? /\$3\.33/ : /US\$\s?3,33/);
     expect(html).toMatch(locale === 'en' ? /\$39\.99/ : /US\$\s?39,99/);
@@ -102,7 +103,7 @@ describe.each(SUPPORTED_LOCALES)('plan page (%s)', (locale) => {
     expect(text(html)).toContain(copy.expiredTitle);
     expect(text(html)).toContain(copy.expiredBody);
     expect(html).toContain('href="/app/trips"');
-    expect(html.match(/class="[^"]*cta[^"]*"/g)).toHaveLength(2);
+    expect(html.match(/class="[^"]*cta[^"]*"/g)).toHaveLength(1);
   });
 
   it('describes the free plan: monthly credits, the counted trip and the trip pass', () => {

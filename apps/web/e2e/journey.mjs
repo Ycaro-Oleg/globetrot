@@ -646,8 +646,8 @@ async function journey(browser, { width, height, locale }) {
       'the plan page shows the Pip credits meter',
     );
     expect(
-      (await page.getByText(CATALOGS[locale].plans.voyager.name, { exact: true }).count()) >= 1,
-      'the plan page offers Voyager',
+      (await page.getByText(CATALOGS[locale].plans.explorer.name, { exact: true }).count()) >= 1,
+      'the plan page offers Explorer',
     );
     // From here the journey looks at the lists' celebration itself, so it no longer steps past it.
     await page.removeLocatorHandler(stampCelebration);

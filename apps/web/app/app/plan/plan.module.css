@@ -129,6 +129,11 @@
   border: 2px solid var(--gt-semantic-color-primary);
 }
 
+/* One plan on offer: it takes the whole row instead of leaving half of it empty. */
+.plan:only-child {
+  grid-column: 1 / -1;
+}
+
 .planTop {
   display: flex;
   align-items: center;
@@ -210,11 +215,16 @@
   box-shadow: var(--gt-primitive-shadow-cta);
 }
 
-/* A link that looks like the secondary button (to the trips list). */
+/* Links that look like the buttons. */
+a.cta,
 a.secondary {
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+}
+
+a.cta {
+  align-self: flex-start;
 }
 
 .secondary {

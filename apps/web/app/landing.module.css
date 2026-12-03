@@ -1232,6 +1232,13 @@
   text-wrap: balance;
 }
 
+.pricingHead h3 {
+  margin: 24px 0 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
 .pricingHead p {
   max-width: 560px;
   margin: 0;
@@ -1405,18 +1412,6 @@
   font-size: 24px;
   font-weight: 800;
   letter-spacing: -0.018em;
-}
-
-.popular {
-  position: absolute;
-  top: -15px;
-  left: 26px;
-  padding: 5px 12px;
-  border-radius: 99px;
-  background: var(--coral);
-  color: var(--on-coral);
-  font-size: 13px;
-  font-weight: 800;
 }
 
 /* A cabin window with Pip at it. The shade is half down on the free plan and up on the paid ones. */
@@ -1788,7 +1783,7 @@
 
   .boarding dl {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr));
   }
 
   .boardingStub {
@@ -1985,9 +1980,12 @@
   }
 
   .steps,
-  .examples,
-  .plans {
+  .examples {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .plans {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .change {
