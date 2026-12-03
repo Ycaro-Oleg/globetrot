@@ -3,7 +3,7 @@
 import { formatLocalDate, type SupportedLocale } from '@globetrot/i18n';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useId, useState, useTransition } from 'react';
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { DepartureData } from '../../../lib/trips';
 import { setDepartureStep } from '../today/actions';
 import styles from './departure-plan.module.css';
@@ -30,6 +30,13 @@ export function DeparturePlan({
   const id = useId();
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const card = useRef<HTMLElement>(null);
+
+  // The emails open the page here. It arrives in parts, so the browser has often looked for the card before it was
+  // there; someone who already scrolled stays where they are.
+  useEffect(() => {
+    if (window.location.hash === '#departure' && window.scrollY < 8) card.current?.scrollIntoView();
+  }, []);
 
   if (plan.startDate && plan.total === 0) return null;
   const left = plan.steps.filter((step) => !step.done);
@@ -75,7 +82,7 @@ export function DeparturePlan({
   );
 
   return (
-    <section id="departure" className={styles.card} aria-labelledby={`${id}-title`}>
+    <section ref={card} id="departure" className={styles.card} aria-labelledby={`${id}-title`}>
       <header>
         <h2 id={`${id}-title`}>{t('title')}</h2>
         {plan.startDate ? (

@@ -113,6 +113,12 @@
       "hint": "Um e-mail curto aos domingos quando a semana ainda não tem check-in.",
       "on": "Ligado",
       "off": "Desligado"
+    },
+    "departureReminder": {
+      "label": "Avisos até o embarque",
+      "hint": "Na viagem com passe: um e-mail quando chega a data sugerida de um passo que você ainda não fez.",
+      "on": "Ligado",
+      "off": "Desligado"
     }
   },
   "email": {
@@ -161,6 +167,15 @@
       "action": "Fazer check-in",
       "expiry": "Enviamos aos domingos quando a semana ainda não tem check-in.",
       "ignore": "Para parar estes e-mails, desligue o lembrete semanal em Configurações."
+    },
+    "departureSteps": {
+      "subject": "Próximos passos até o embarque",
+      "subjectTrip": "“{trip}”: próximos passos até o embarque",
+      "body": "Chegou a data sugerida para:",
+      "trip": "Sua viagem “{trip}” está chegando.",
+      "action": "Ver o plano e marcar o que já fiz",
+      "expiry": "As datas são sugestões do Globetrot. Confira prazos e regras nos sites oficiais.",
+      "ignore": "Para parar estes e-mails, desligue “Avisos até o embarque” em Configurações."
     },
     "interestConfirm": {
       "subject": "Confirme seu e-mail para a lista do Globetrot",
@@ -2072,7 +2087,7 @@
       "offlineValue": "Leia a viagem salva no celular",
       "how": "Você monta a viagem de graça e ativa o passe na página dela.",
       "plan": "Até o embarque",
-      "planValue": "O que comprar e fazer, com datas"
+      "planValue": "O que comprar e fazer, com datas e avisos por e-mail"
     },
     "annualBadge": "−{percent}%",
     "monthlyNote": "Cobrado todo mês."

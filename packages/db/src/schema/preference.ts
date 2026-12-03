@@ -65,6 +65,10 @@ export const userPreference = pgTable(
     weeklyReminder: boolean('weekly_reminder')
       .notNull()
       .default(sql`true`),
+    /** The emails with the next steps until departure on a trip with a pass (ADR-0044); on until turned off. */
+    departureReminder: boolean('departure_reminder')
+      .notNull()
+      .default(sql`true`),
     /** Push notifications about the trips from the phone app: countdown, someone joined (ADR-0040). */
     tripNotifications: boolean('trip_notifications')
       .notNull()

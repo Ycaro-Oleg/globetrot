@@ -43,6 +43,7 @@ import {
   tripSavings,
   tripShare,
   tripStamp,
+  departureNotice,
   departureStep,
   user,
   userPreference,
@@ -83,6 +84,7 @@ export const EXPORT_COVERAGE = {
     pin_connection: 'trips[].connections: the plans B and links drawn between the trip’s stops',
     trip_stamp: 'trips[].stamps',
     departure_step: 'trips[].departureSteps',
+    departure_notice: 'trips[].departureEmails: the steps written about by email',
     trip_share: 'trips[].share: whether it shows amounts; never the slug, the link’s secret',
     trip_invite: 'trips[].invites: role and dates; never the token’s hash',
     trip_member:
@@ -308,6 +310,13 @@ export function createAccountRepository(executor: Executor) {
               .from(departureStep)
               .where(inArray(departureStep.tripId, tripIds))
               .orderBy(asc(departureStep.doneAt), asc(departureStep.step))
+          : [],
+        departureEmails: byTrip
+          ? executor
+              .select()
+              .from(departureNotice)
+              .where(inArray(departureNotice.tripId, tripIds))
+              .orderBy(asc(departureNotice.sentAt), asc(departureNotice.step))
           : [],
         // The public link without its slug, which is the link's whole secret.
         shares: byTrip
@@ -606,6 +615,7 @@ export function createAccountRepository(executor: Executor) {
           connections: ofTrip(rows.connections, row.id),
           stamps: ofTrip(rows.stamps, row.id),
           departureSteps: ofTrip(rows.departureSteps, row.id),
+          departureEmails: ofTrip(rows.departureEmails, row.id),
           share: ofTrip(rows.shares, row.id)[0] ?? null,
           invites: ofTrip(rows.invites, row.id),
         })),

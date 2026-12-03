@@ -113,6 +113,12 @@
       "hint": "A short email on Sundays when the week has no check-in yet.",
       "on": "On",
       "off": "Off"
+    },
+    "departureReminder": {
+      "label": "Reminders until departure",
+      "hint": "On a trip with a pass: an email when the suggested date of a step you have not done arrives.",
+      "on": "On",
+      "off": "Off"
     }
   },
   "email": {
@@ -161,6 +167,15 @@
       "action": "Check in",
       "expiry": "We send this on Sundays when the week has no check-in yet.",
       "ignore": "To stop these emails, turn off the weekly reminder in Settings."
+    },
+    "departureSteps": {
+      "subject": "Next steps until departure",
+      "subjectTrip": "“{trip}”: next steps until departure",
+      "body": "The suggested date has come for:",
+      "trip": "Your trip “{trip}” is getting closer.",
+      "action": "See the plan and mark what is done",
+      "expiry": "The dates are Globetrot’s suggestions. Check deadlines and rules on official sites.",
+      "ignore": "To stop these emails, turn off “Reminders until departure” in Settings."
     },
     "interestConfirm": {
       "subject": "Confirm your email for the Globetrot list",
@@ -2072,7 +2087,7 @@
       "offlineValue": "Read the trip saved on your phone",
       "how": "You plan the trip for free and turn the pass on from its page.",
       "plan": "Until departure",
-      "planValue": "What to buy and do, with dates"
+      "planValue": "What to buy and do, with dates and email reminders"
     },
     "annualBadge": "−{percent}%",
     "monthlyNote": "Charged every month."

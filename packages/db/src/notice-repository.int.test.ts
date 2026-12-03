@@ -160,6 +160,77 @@ describe('weekly reminders', () => {
   });
 });
 
+describe('reminders until departure', () => {
+  it('finds trips ahead with a pass in force whose owner gets the emails, with what is done and sent', async () => {
+    const { createDepartureNoticeRepository } = await import('./notice-repository');
+    const database = await createTestDatabase();
+    databases.push(database);
+    const { db } = database;
+    const owners = ['u-pass', 'u-off', 'u-free', 'u-ended', 'u-refunded', 'u-past', 'u-unverified'];
+    const tripOf = (owner: string) => `01a1c28d-afc9-7767-af40-c937c80da${owners.indexOf(owner)}00`;
+    for (const owner of owners) {
+      await db.insert(schema.user).values({
+        id: owner,
+        name: owner,
+        email: `${owner}@example.com`,
+        emailVerified: owner !== 'u-unverified',
+      });
+      await db.insert(schema.trip).values({
+        id: tripOf(owner),
+        ownerId: owner,
+        title: `Trip ${owner}`,
+        currency: 'BRL',
+        status: 'active',
+        visibility: 'private',
+        startDate: owner === 'u-past' ? '2026-11-01' : '2027-01-10',
+      });
+      if (owner === 'u-free') continue;
+      await db.insert(schema.tripPass).values({
+        id: tripOf(owner).replace('da', 'db'),
+        tripId: tripOf(owner),
+        userId: owner,
+        purchasedAt: daysAgo(40),
+        validUntil: owner === 'u-ended' ? daysAgo(1) : daysAgo(-90),
+        providerRef: `ref-${owner}`,
+        revokedAt: owner === 'u-refunded' ? daysAgo(2) : null,
+      });
+    }
+    await db.insert(schema.userPreference).values([
+      { userId: 'u-off', departureReminder: false },
+      { userId: 'u-pass', locale: 'pt-BR', homeCountry: 'BR', timeZone: 'America/Sao_Paulo' },
+    ]);
+    const id = tripOf('u-pass');
+    await db
+      .insert(schema.departureStep)
+      .values({ tripId: id, step: 'flights', doneAt: daysAgo(1) });
+
+    const notices = createDepartureNoticeRepository(db);
+    const [found, ...others] = await notices.page(null, NOW, 10);
+    expect(others).toEqual([]);
+    expect(found).toEqual({
+      tripId: id,
+      tripTitle: 'Trip u-pass',
+      tripCurrency: 'BRL',
+      startDate: '2027-01-10',
+      userId: 'u-pass',
+      email: 'u-pass@example.com',
+      name: 'u-pass',
+      locale: 'pt-BR',
+      timeZone: 'America/Sao_Paulo',
+      homeCountry: 'BR',
+      countryCodes: [],
+      done: ['flights'],
+      sent: [],
+    });
+    expect(await notices.page(id, NOW, 10)).toEqual([]);
+
+    expect(await notices.claim(id, ['stays', 'transfers'], NOW)).toEqual(['stays', 'transfers']);
+    expect(await notices.claim(id, ['stays', 'packing'], NOW)).toEqual(['packing']);
+    await notices.release(id, ['transfers', 'packing']);
+    expect((await notices.page(null, NOW, 10))[0]?.sent).toEqual(['stays']);
+  });
+});
+
 describe('internal metrics', () => {
   it('count accounts, trips by source and paying accounts without returning anyone', async () => {
     const { createMetricsRepository } = await import('./metrics-repository');

@@ -20,6 +20,7 @@ export interface SettingsViewProps {
     readonly homeCity?: string | null;
     readonly pipOptIn?: boolean;
     readonly weeklyReminder?: boolean;
+    readonly departureReminder?: boolean;
     readonly pipLook?: unknown;
     readonly pipName?: string | null;
     readonly units: string;
@@ -203,6 +204,16 @@ export function SettingsView({
             ]}
             defaultValue={values.weeklyReminder === false ? 'off' : 'on'}
             description={t('weeklyReminder.hint')}
+          />
+          <SegmentedControl
+            name="departureReminder"
+            label={t('departureReminder.label')}
+            options={[
+              { id: 'on', label: t('departureReminder.on') },
+              { id: 'off', label: t('departureReminder.off') },
+            ]}
+            defaultValue={values.departureReminder === false ? 'off' : 'on'}
+            description={t('departureReminder.hint')}
           />
           <div className={styles.actions}>
             <Button type="submit" variant="cta">

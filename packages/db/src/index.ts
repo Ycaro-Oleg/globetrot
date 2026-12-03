@@ -52,6 +52,7 @@ export { createBillingRepository, type BillingRepository } from './billing-repos
 export {
   createNoticeRepository,
   createWeeklyNoticeRepository,
+  createDepartureNoticeRepository,
   type NoticeRepository,
 } from './notice-repository';
 export { createShareRepository, type ShareRepository } from './share-repository';
