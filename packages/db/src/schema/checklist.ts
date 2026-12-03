@@ -1,5 +1,5 @@
 // A trip's checklists: items in four groups, each done or not. Conventions: docs/architecture/data-model.md.
-import { CHECKLIST_GROUPS, MILESTONES } from '@globetrot/domain';
+import { CHECKLIST_GROUPS, DEPARTURE_STEP_KEYS, MILESTONES } from '@globetrot/domain';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -61,5 +61,24 @@ export const tripStamp = pgTable(
   (table) => [
     primaryKey({ columns: [table.tripId, table.milestone] }),
     check('trip_stamp_milestone_valid', sql`${table.milestone} in (${milestones})`),
+  ],
+);
+
+/** The steps until departure the people of a trip marked as done (ADR-0044); no row means not done. */
+export const departureStep = pgTable(
+  'departure_step',
+  {
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trip.id, { onDelete: 'cascade' }),
+    step: text('step').notNull(),
+    doneAt: instant('done_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tripId, table.step] }),
+    check(
+      'departure_step_valid',
+      sql`${table.step} in (${sql.raw(DEPARTURE_STEP_KEYS.map((key) => `'${key}'`).join(', '))})`,
+    ),
   ],
 );

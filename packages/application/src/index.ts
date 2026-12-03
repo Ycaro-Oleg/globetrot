@@ -16,6 +16,7 @@ import {
   createRevokeInvite,
 } from './members/operations';
 import { createGetGroupMoney, createSetShares, createUpdateMyMoney } from './members/money';
+import { createGetDeparture, createSetDepartureStep } from './habit/departure';
 import { createCheckIn, createGetHabit } from './habit/operations';
 import { createGetMiles, createSetMiles, createSetTripMiles } from './miles/operations';
 import { createGetAdminMetrics } from './admin/metrics';
@@ -48,6 +49,7 @@ export type { Actor } from './actor';
 export { assertOwner } from './authorization';
 export { billingSchema } from './billing/operations';
 export { groupMoneySchema } from './members/money';
+export { departureSchema, departureStepSchema } from './habit/departure';
 export { habitSchema } from './habit/operations';
 export { savingsHistorySchema } from './budget/history';
 export { referralSchema } from './billing/referrals';
@@ -562,6 +564,8 @@ export function createApplication(ports: Ports) {
     updateMyMoney: createUpdateMyMoney(ports),
     setShares: createSetShares(ports),
     getHabit: createGetHabit(ports),
+    getDeparture: createGetDeparture(ports),
+    setDepartureStep: createSetDepartureStep(ports),
     getSavingsHistory: createGetSavingsHistory(ports),
     checkIn: createCheckIn(ports),
     getReferral: createGetReferral(ports),

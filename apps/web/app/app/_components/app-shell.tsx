@@ -71,7 +71,7 @@ export function AppShell({
           </header>
           <TripTabs variant="row" />
           <PlanBanner billing={billing} />
-          <OfflineSupport enabled={offlineAllowed(billing, activeTripId)} />
+          <OfflineSupport enabled={offlineAllowed(billing, activeTripId)} tripId={activeTripId} />
         </div>
 
         <main id="main" tabIndex={-1} className={styles.main}>

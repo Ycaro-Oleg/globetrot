@@ -87,6 +87,24 @@ export async function fetchBudget(
   }
 }
 
+export type DepartureData =
+  paths['/v1/trips/{id}/departure']['get']['responses'][200]['content']['application/json'];
+
+/** What to do until departure, with dates (ADR-0044), or `null` when it cannot be read. */
+export async function fetchDeparture(
+  options: FetchOptions,
+  tripId: string,
+): Promise<DepartureData | null> {
+  try {
+    const { data } = await createServerApiClient(options).GET('/v1/trips/{id}/departure', {
+      params: { path: { id: tripId } },
+    });
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** A trip's costs, newest first, or `null` when they cannot be read. */
 export async function fetchExpenses(
   options: FetchOptions,

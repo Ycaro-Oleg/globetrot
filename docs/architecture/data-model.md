@@ -1,6 +1,6 @@
 # Data model and migrations
 
-Status: **built: 52 tables in 41 migrations (`0000_extensions` to `0040_expense_guess_lines`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
+Status: **built: 53 tables in 42 migrations (`0000_extensions` to `0041_departure_step`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
 
 ## Where things live
 
@@ -58,6 +58,7 @@ Every table, in the order it was introduced. `pnpm --filter @globetrot/db genera
 | `account_notice` | `0019_account_notice` | `schema/billing.ts` | One-time account emails already sent | `user_id` | [below](#plans-and-credits) |
 | `trip_share` | `0020_trip_share` | `schema/share.ts` | A trip's public link | the trip's owner | [below](#shared-trips) |
 | `trip_stamp` | `0022_stamps_and_route_copies` | `schema/checklist.ts` | The day each readiness stamp was first earned, so it is celebrated once | the trip (through `trip_id`) | [below](#checklists) |
+| `departure_step` | `0041_departure_step` | `schema/checklist.ts` | The steps until departure marked as done | the trip (through `trip_id`) | [below](#checklists) |
 | `trip_pass` | `0025_trip_pass` | `schema/billing.ts` | A trip pass bought for one trip | the buyer and the trip | [below](#plans-and-credits) |
 | `trip_member`, `trip_invite` | `0026_trip_members` | `schema/member.ts` | People who plan someone else's trip, and the invite links | the trip | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
 | `trip_person_money` | `0027_group_money` | `schema/budget.ts` | Each person's part and savings on a shared trip | the trip and the person | [below](#members-shared-money-the-saving-habit-miles-and-forwarding) |
@@ -206,6 +207,7 @@ Migration `0008_checklists`. `checklist_item` references `trip` with `ON DELETE 
 - Items keep the order they were added (`created_at`, then `id`). A batch add spaces its items one millisecond apart so they keep their order.
 - A trip keeps at most 100 items (enforced by the application, `CHECKLIST_MAX_ITEMS`).
 - **The readiness stamps are stored the day they are first earned, and never taken back.** `trip_stamp` (migration `0022_stamps_and_route_copies`: `trip_id` → `trip` cascade, `milestone` CHECKed against `MILESTONES`, `earned_on date`, primary key `(trip_id, milestone)`) keeps the day each stamp was first earned; a row is never updated or deleted, except with its trip. Every command that can earn a stamp calls `recordNewStamps` (`packages/application/src/checklists/stamps.ts`) after writing, in its own transaction: the route (`replaceDestinations`), costs and savings, the weekly check-in, moving a place onto a day, the lists, applying or undoing a Pip proposal, and the commands that make a trip with stops. It evaluates the domain's `milestones` from the route, costs, savings, items and day plan, and inserts the ones not on record yet with `recordStamps` (`ON CONFLICT DO NOTHING`); the checklist commands also return them as `firstTime`, so the celebration shows once. Reads never write: `getChecklist` answers `readiness` as `earnedStamps` (on record, or met now) and `earnedOn` (the day on record, `null` when none). Those that change an existing trip (all but the ones that make a trip), and removing a place from a day, also call `recordStampsBefore` before writing, in the same transaction: the milestones the trip meets before the change are recorded with the change's day, so a milestone met but never recorded (a trip from before every change recorded its stamps) is kept even when that change breaks it, and is not announced in `firstTime`. Until such a trip changes, it reads as earned without a day.
+- **The steps until departure** ([ADR-0044](adr/0044-the-plan-until-departure.md)): `departure_step` (migration `0041_departure_step`: `trip_id` → `trip` cascade, `step` CHECKed against `DEPARTURE_STEP_KEYS`, `done_at`, primary key `(trip_id, step)`) keeps a row per step done; unmarking deletes it. The dates are worked out from the trip's first day and never stored.
 - Audit entries (`checklist.add`, `.update`, `.delete`) hold groups, the changed field names and a count, never a label (a label can be a passport number or a booking code).
 
 ## Day plan (places to see, on days)
