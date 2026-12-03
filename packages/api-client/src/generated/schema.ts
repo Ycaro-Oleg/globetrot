@@ -2307,6 +2307,7 @@ export interface operations {
                         } | null;
                         pipOptIn: boolean;
                         weeklyReminder: boolean;
+                        departureReminder: boolean;
                         tripNotifications: boolean;
                         pipLook: {
                             /** @enum {string} */
@@ -2410,6 +2411,8 @@ export interface operations {
                     pipOptIn?: boolean;
                     /** @description Whether to get the weekly saving reminder email (on by default). */
                     weeklyReminder?: boolean;
+                    /** @description Whether to get the emails with the next steps until departure on a trip with a pass (on by default). */
+                    departureReminder?: boolean;
                     /** @description Whether the phone app may notify about the trips: the countdown and someone joining (on by default). */
                     tripNotifications?: boolean;
                     /** @description The person’s Pip: hat, outfit, bag and bag colour. */
@@ -2465,6 +2468,7 @@ export interface operations {
                         } | null;
                         pipOptIn: boolean;
                         weeklyReminder: boolean;
+                        departureReminder: boolean;
                         tripNotifications: boolean;
                         pipLook: {
                             /** @enum {string} */

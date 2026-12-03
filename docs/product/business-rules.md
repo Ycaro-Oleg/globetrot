@@ -264,6 +264,7 @@ Decided in [ADR-0044](../architecture/adr/0044-the-plan-until-departure.md).
 - Steps for leaving the country are shown only when a stop is outside the person's home country (without one: Brazil for a trip in reais, the United States for one in US dollars). Today's suggestions follow the same rule.
 - People who can edit the trip mark steps as done, for everyone on it.
 - The whole plan comes with a paid plan, the free week or the trip's pass. The free plan sees what is done and the next step with its date, and how many steps wait.
+- On a trip with a pass, its owner gets an email when the suggested date of a step not done arrives: every step due together, each step once. On by default; Settings turns it off.
 
 ## Offline reading
 
@@ -299,6 +300,7 @@ Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), 
 | People to plan with | 1 (unlimited in the first 7 days) | unlimited | unlimited | unlimited on that trip |
 
 - **Price currency:** the language's (above): reais in Brazilian Portuguese, US dollars in English, on the landing, the plan page, the trip pass, checkout and the emails, whatever the person's preferred currency is. There is no currency switch where something is bought (the owner's decision of 2026-12-02).
+- **The trip pass is the first offer** (2026-12-02, left to the team by the owner): the landing shows it before the plans and recommends it for one trip, and the plan page shows it before the plans to someone without one. **Voyager is not offered to new buyers:** it appears only to someone who already pays for a plan, or who opens its link. It keeps working for whoever has it, and the phone apps' offer is unchanged.
 - **The year comes first** (the owner's decision of 2026-12-02): the landing and the plan page open on the yearly price, shown per month with the whole payment under it and the monthly plan's price crossed out on the landing; the saving is worked out from the prices. Someone already paying by the month sees the month.
 - **A price's button leads to its own purchase:** after signing up, the plan page opens on the plan and period picked (`/app/plan?plan=…&interval=…`), and the trip pass on the current trip's page (`/app/pass`), or on the first trip's start for someone with none. Nothing is charged before the person confirms at checkout.
 - **The first 7 days** (the free week) have everything open: 15 credits and up to 10 active trips. After them the account stays on the **free plan for good**.

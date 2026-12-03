@@ -167,8 +167,6 @@ export function Landing() {
     days: TRIAL_TERMS.days,
     explorerMonthly: price(PLAN_PRICES.explorer[prices].monthlyMinor),
     explorerAnnual: price(PLAN_PRICES.explorer[prices].annualMinor),
-    voyagerMonthly: price(PLAN_PRICES.voyager[prices].monthlyMinor),
-    voyagerAnnual: price(PLAN_PRICES.voyager[prices].annualMinor),
     credits: FREE_TERMS.credits,
     pass: price(TRIP_PASS.prices[prices]),
   };

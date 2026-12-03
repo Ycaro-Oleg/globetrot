@@ -167,6 +167,7 @@ async function seed() {
     { tripId: anaTrip, userId: 'u-leo', program: 'azul', miles: 444444444 },
   ]);
   await db.insert(schema.departureStep).values({ tripId: anaTrip, step: 'flights', doneAt: at(4) });
+  await db.insert(schema.departureNotice).values({ tripId: anaTrip, step: 'stays', sentAt: at(4) });
   await db
     .insert(schema.tripStamp)
     .values({ tripId: anaTrip, milestone: 'dest', earnedOn: '2027-01-02' });
@@ -376,6 +377,7 @@ describe('account export (PostgreSQL)', () => {
         ],
         stamps: [{ milestone: 'dest', earnedOn: '2027-01-02' }],
         departureSteps: [{ step: 'flights', doneAt: iso(4) }],
+        departureEmails: [{ step: 'stays', sentAt: iso(4) }],
         connections: [
           { kind: 'alternate', mode: 'train', label: 'Night train', createdAt: iso(4) },
         ],

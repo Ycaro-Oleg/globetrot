@@ -544,7 +544,8 @@ async function journey(browser, { width, height, locale }) {
     expect((await page.getByText('Flights to Tokyo').count()) === 1, 'the cost is not in the list');
     await page.locator('#budget-saved').fill('300');
     await page.locator('#budget-monthly').fill('200');
-    await page.locator('[role=status]', { hasText: budgetCopy.saved }).waitFor({ timeout: 15_000 });
+    // The whole text: the stamp "First 10% saved" is read out in a status too, and may come at the same moment.
+    await page.getByText(`✓ ${budgetCopy.saved}`, { exact: true }).waitFor({ timeout: 15_000 });
     await page.reload();
     await page.waitForLoadState('networkidle');
     await axe('budget');
@@ -645,8 +646,8 @@ async function journey(browser, { width, height, locale }) {
       'the plan page shows the Pip credits meter',
     );
     expect(
-      (await page.getByText(CATALOGS[locale].plans.voyager.name, { exact: true }).count()) >= 1,
-      'the plan page offers Voyager',
+      (await page.getByText(CATALOGS[locale].plans.explorer.name, { exact: true }).count()) >= 1,
+      'the plan page offers Explorer',
     );
     // From here the journey looks at the lists' celebration itself, so it no longer steps past it.
     await page.removeLocatorHandler(stampCelebration);

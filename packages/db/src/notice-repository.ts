@@ -1,10 +1,14 @@
-import { and, eq, gt, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, lte, sql } from 'drizzle-orm';
 import type { Database } from './client';
 import {
   accountNotice,
+  departureNotice,
+  departureStep,
+  destination,
   savingsCheckin,
   subscription,
   trip,
+  tripPass,
   tripPersonMoney,
   tripSavings,
   user,
@@ -120,6 +124,72 @@ export function createWeeklyNoticeRepository(executor: Executor) {
       await executor
         .delete(weeklyNotice)
         .where(and(eq(weeklyNotice.userId, userId), eq(weeklyNotice.week, week)));
+    },
+  };
+}
+
+/** The worker's queries for the steps until departure (packages/application/src/habit/departure-reminders.ts). */
+export function createDepartureNoticeRepository(executor: Executor) {
+  return {
+    /**
+     * Trips with a first day ahead and a pass in force, whose owner is verified and gets these emails, after the trip
+     * `after` in id order. Which steps are due is the domain's rule, so every such trip is read, page by page.
+     */
+    async page(after: string | null, now: Date, limit: number) {
+      const list = (query: ReturnType<typeof sql>) =>
+        sql<string[]>`coalesce((${query}), '[]'::json)`;
+      return executor
+        .select({
+          tripId: trip.id,
+          tripTitle: trip.title,
+          tripCurrency: trip.currency,
+          startDate: sql<string>`${trip.startDate}`,
+          userId: user.id,
+          email: user.email,
+          name: user.name,
+          locale: sql<string>`coalesce(${userPreference.locale}, 'en')`,
+          timeZone: userPreference.timeZone,
+          homeCountry: userPreference.homeCountry,
+          countryCodes: sql<
+            (string | null)[]
+          >`coalesce((select json_agg(${destination.countryCode}) from ${destination} where ${destination.tripId} = ${trip.id}), '[]'::json)`,
+          done: list(
+            sql`select json_agg(${departureStep.step}) from ${departureStep} where ${departureStep.tripId} = ${trip.id}`,
+          ),
+          sent: list(
+            sql`select json_agg(${departureNotice.step}) from ${departureNotice} where ${departureNotice.tripId} = ${trip.id}`,
+          ),
+        })
+        .from(trip)
+        .innerJoin(user, eq(user.id, trip.ownerId))
+        .leftJoin(userPreference, eq(userPreference.userId, user.id))
+        .where(
+          and(
+            after === null ? undefined : gt(trip.id, after),
+            eq(user.emailVerified, true),
+            sql`coalesce(${userPreference.departureReminder}, true)`,
+            sql`${trip.status} <> 'archived'`,
+            // A day of room for time zones: the domain decides with the person's own date.
+            sql`${trip.startDate} >= (${now.toISOString()}::timestamptz at time zone 'UTC')::date`,
+            sql`exists (select 1 from ${tripPass} where ${tripPass.tripId} = ${trip.id} and ${tripPass.revokedAt} is null and ${tripPass.validUntil} > ${now})`,
+          ),
+        )
+        .orderBy(asc(trip.id))
+        .limit(limit);
+    },
+    /** Marks the steps as written about before sending; only the ones no other round had. */
+    async claim(tripId: string, steps: readonly string[], at: Date): Promise<string[]> {
+      const rows = await executor
+        .insert(departureNotice)
+        .values(steps.map((step) => ({ tripId, step, sentAt: at })))
+        .onConflictDoNothing()
+        .returning({ step: departureNotice.step });
+      return rows.map((row) => row.step);
+    },
+    async release(tripId: string, steps: readonly string[]): Promise<void> {
+      await executor
+        .delete(departureNotice)
+        .where(and(eq(departureNotice.tripId, tripId), inArray(departureNotice.step, [...steps])));
     },
   };
 }

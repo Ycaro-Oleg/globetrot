@@ -82,3 +82,22 @@ export const departureStep = pgTable(
     ),
   ],
 );
+
+/** Steps already reminded by email (ADR-0044), so the worker never writes twice about the same one. */
+export const departureNotice = pgTable(
+  'departure_notice',
+  {
+    tripId: uuid('trip_id')
+      .notNull()
+      .references(() => trip.id, { onDelete: 'cascade' }),
+    step: text('step').notNull(),
+    sentAt: instant('sent_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tripId, table.step] }),
+    check(
+      'departure_notice_step_valid',
+      sql`${table.step} in (${sql.raw(DEPARTURE_STEP_KEYS.map((key) => `'${key}'`).join(', '))})`,
+    ),
+  ],
+);

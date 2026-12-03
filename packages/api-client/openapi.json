@@ -1467,6 +1467,9 @@
                     "weeklyReminder": {
                       "type": "boolean"
                     },
+                    "departureReminder": {
+                      "type": "boolean"
+                    },
                     "tripNotifications": {
                       "type": "boolean"
                     },
@@ -1535,6 +1538,7 @@
                     "homePoint",
                     "pipOptIn",
                     "weeklyReminder",
+                    "departureReminder",
                     "tripNotifications",
                     "pipLook",
                     "pipName"
@@ -1726,6 +1730,10 @@
                     "type": "boolean",
                     "description": "Whether to get the weekly saving reminder email (on by default)."
                   },
+                  "departureReminder": {
+                    "type": "boolean",
+                    "description": "Whether to get the emails with the next steps until departure on a trip with a pass (on by default)."
+                  },
                   "tripNotifications": {
                     "type": "boolean",
                     "description": "Whether the phone app may notify about the trips: the countdown and someone joining (on by default)."
@@ -1879,6 +1887,9 @@
                     "weeklyReminder": {
                       "type": "boolean"
                     },
+                    "departureReminder": {
+                      "type": "boolean"
+                    },
                     "tripNotifications": {
                       "type": "boolean"
                     },
@@ -1947,6 +1958,7 @@
                     "homePoint",
                     "pipOptIn",
                     "weeklyReminder",
+                    "departureReminder",
                     "tripNotifications",
                     "pipLook",
                     "pipName"

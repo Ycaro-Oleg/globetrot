@@ -107,6 +107,9 @@ export async function savePreferences(formData: FormData): Promise<void> {
   const submittedReminder = text(formData, 'weeklyReminder');
   const weeklyReminder =
     submittedReminder === 'on' ? true : submittedReminder === 'off' ? false : undefined;
+  const submittedDeparture = text(formData, 'departureReminder');
+  const departureReminder =
+    submittedDeparture === 'on' ? true : submittedDeparture === 'off' ? false : undefined;
   const motion = isMotionChoice(submittedMotion) ? submittedMotion : undefined;
   const body = {
     ...(locale === undefined ? {} : { locale }),
@@ -119,6 +122,7 @@ export async function savePreferences(formData: FormData): Promise<void> {
     ...(theme === undefined ? {} : { theme }),
     ...(motion === undefined ? {} : { motion }),
     ...(weeklyReminder === undefined ? {} : { weeklyReminder }),
+    ...(departureReminder === undefined ? {} : { departureReminder }),
   };
   const client = createServerApiClient({ cookieHeader, apiUrl: apiInternalUrl() });
   const { error } = await client.PATCH('/v1/me/preferences', { body });

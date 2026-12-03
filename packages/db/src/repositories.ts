@@ -199,6 +199,7 @@ export interface PreferencesRow {
   readonly homePoint: { readonly latitude: number; readonly longitude: number } | null;
   readonly pipOptIn: boolean;
   readonly weeklyReminder: boolean;
+  readonly departureReminder: boolean;
   readonly tripNotifications: boolean;
   readonly pipLook: { hat: string; outfit: string; bag: string; bagColor: string };
   readonly pipName: string | null;
@@ -220,6 +221,7 @@ const asPreferencesRow = (row: typeof userPreference.$inferSelect): PreferencesR
       : { latitude: row.homeLatitude, longitude: row.homeLongitude },
   pipOptIn: row.pipOptIn,
   weeklyReminder: row.weeklyReminder,
+  departureReminder: row.departureReminder,
   tripNotifications: row.tripNotifications,
   pipLook: { hat: row.pipHat, outfit: row.pipOutfit, bag: row.pipBag, bagColor: row.pipBagColor },
   pipName: row.pipName,
@@ -257,6 +259,7 @@ export function createPreferencesRepository(executor: Executor) {
           { readonly latitude: number; readonly longitude: number } | null | undefined;
         readonly pipOptIn?: boolean | undefined;
         readonly weeklyReminder?: boolean | undefined;
+        readonly departureReminder?: boolean | undefined;
         readonly tripNotifications?: boolean | undefined;
         readonly pipLook?:
           { hat: string; outfit: string; bag: string; bagColor: string } | undefined;
@@ -282,6 +285,9 @@ export function createPreferencesRepository(executor: Executor) {
             }),
         ...(patch.pipOptIn === undefined ? {} : { pipOptIn: patch.pipOptIn }),
         ...(patch.weeklyReminder === undefined ? {} : { weeklyReminder: patch.weeklyReminder }),
+        ...(patch.departureReminder === undefined
+          ? {}
+          : { departureReminder: patch.departureReminder }),
         ...(patch.tripNotifications === undefined
           ? {}
           : { tripNotifications: patch.tripNotifications }),

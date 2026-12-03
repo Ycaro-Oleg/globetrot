@@ -8,7 +8,7 @@ import {
   featureValues,
   monthlyOfAnnual,
   PLAN_FEATURES,
-  planCards,
+  offeredPlans,
   TOP_UP,
   topUpPrice,
   TRIP_PASS,
@@ -40,7 +40,7 @@ function Plane({ className }: { className?: string | undefined }) {
  * The plans and the trip pass. The year comes picked, shown as a month's price with the whole payment under it; the
  * currency is the language's (ADR-0043), so there is nothing to choose but the period. Every button leads to its own
  * purchase. Pip sits at each plan's window, since the plans differ mostly in how much of it they bring, and the pass
- * is a boarding pass.
+ * is a boarding pass. The pass comes first: it is the offer for one trip (ADR-0044).
  */
 export function Pricing({ currency }: { currency: PriceCurrency }) {
   const t = useTranslations('landing');
@@ -64,6 +64,63 @@ export function Pricing({ currency }: { currency: PriceCurrency }) {
         <span className={styles.kicker}>{t('pricingKicker')}</span>
         <h2 id="pricing-title">{t('pricingTitle')}</h2>
         <p>{t('pricingLead', { days: TRIAL_TERMS.days })}</p>
+      </div>
+      <article className={styles.boarding} aria-labelledby="pass-title" data-reveal>
+        <div className={styles.boardingMain}>
+          <div className={styles.boardingHead}>
+            <span>{p('pass.kicker')}</span>
+            <Plane />
+          </div>
+          <div className={styles.boardingBody}>
+            <div>
+              <h3 id="pass-title">{p('pass.name')}</h3>
+              <p>{p('pass.tagline')}</p>
+            </div>
+            <div className={styles.boardingRoute} data-pass-route aria-hidden="true">
+              <b>{from}</b>
+              <span>
+                <Plane />
+              </span>
+              <b>{to}</b>
+            </div>
+            <dl>
+              <div>
+                <dt>{p('pass.plan')}</dt>
+                <dd>{p('pass.planValue')}</dd>
+              </div>
+              <div>
+                <dt>{p('pass.who')}</dt>
+                <dd>{p('pass.whoValue')}</dd>
+              </div>
+              <div>
+                <dt>{p('pass.pip')}</dt>
+                <dd>{p('pass.pipValue', { credits: TRIP_PASS.credits })}</dd>
+              </div>
+              <div>
+                <dt>{p('pass.offline')}</dt>
+                <dd>{p('pass.offlineValue')}</dd>
+              </div>
+              <div>
+                <dt>{p('pass.until')}</dt>
+                <dd>{p('pass.untilValue', { days: TRIP_PASS.daysAfterTrip })}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+        <div className={styles.boardingStub}>
+          <p className={styles.planPrice}>
+            <strong>{price(tripPassPrice(currency))}</strong>
+            <span>{p('pass.once')}</span>
+          </p>
+          <TrackedLink href={afterSignUp('/app/pass')} className={styles.planCta} event="cta_click">
+            {p('pass.cta')}
+          </TrackedLink>
+          <p>{p('pass.how')}</p>
+          <i className={styles.barcode} aria-hidden="true" />
+        </div>
+      </article>
+      <div className={styles.pricingHead}>
+        <h3>{t('pricingMore')}</h3>
         <div
           className={styles.billing}
           role="group"
@@ -85,7 +142,7 @@ export function Pricing({ currency }: { currency: PriceCurrency }) {
           </span>
         ) : null}
         <ul className={styles.plans}>
-          {planCards(currency).map((plan) => {
+          {offeredPlans(currency).map((plan) => {
             const free = plan.id === 'free';
             const shown = annual ? monthlyOfAnnual(plan.annualMinor) : plan.monthlyMinor;
             return (
@@ -94,7 +151,6 @@ export function Pricing({ currency }: { currency: PriceCurrency }) {
                 className={styles.plan}
                 data-highlighted={plan.highlighted || undefined}
               >
-                {plan.highlighted ? <span className={styles.popular}>{p('popular')}</span> : null}
                 <div className={styles.planTop}>
                   <div>
                     <h3>{p(`${plan.id}.name`)}</h3>
@@ -149,57 +205,6 @@ export function Pricing({ currency }: { currency: PriceCurrency }) {
           })}
         </ul>
       </div>
-
-      <article className={styles.boarding} aria-labelledby="pass-title" data-reveal>
-        <div className={styles.boardingMain}>
-          <div className={styles.boardingHead}>
-            <span>{p('pass.kicker')}</span>
-            <Plane />
-          </div>
-          <div className={styles.boardingBody}>
-            <div>
-              <h3 id="pass-title">{p('pass.name')}</h3>
-              <p>{p('pass.tagline')}</p>
-            </div>
-            <div className={styles.boardingRoute} data-pass-route aria-hidden="true">
-              <b>{from}</b>
-              <span>
-                <Plane />
-              </span>
-              <b>{to}</b>
-            </div>
-            <dl>
-              <div>
-                <dt>{p('pass.who')}</dt>
-                <dd>{p('pass.whoValue')}</dd>
-              </div>
-              <div>
-                <dt>{p('pass.pip')}</dt>
-                <dd>{p('pass.pipValue', { credits: TRIP_PASS.credits })}</dd>
-              </div>
-              <div>
-                <dt>{p('pass.offline')}</dt>
-                <dd>{p('pass.offlineValue')}</dd>
-              </div>
-              <div>
-                <dt>{p('pass.until')}</dt>
-                <dd>{p('pass.untilValue', { days: TRIP_PASS.daysAfterTrip })}</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-        <div className={styles.boardingStub}>
-          <p className={styles.planPrice}>
-            <strong>{price(tripPassPrice(currency))}</strong>
-            <span>{p('pass.once')}</span>
-          </p>
-          <TrackedLink href={afterSignUp('/app/pass')} className={styles.planCta} event="cta_click">
-            {p('pass.cta')}
-          </TrackedLink>
-          <p>{p('pass.how')}</p>
-          <i className={styles.barcode} aria-hidden="true" />
-        </div>
-      </article>
       <p className={styles.placeholderNote}>
         {p('topUp', { credits: TOP_UP.credits, price: price(topUpPrice(currency)) })} {p('credit')}{' '}
         <a href="#phone">{t('phone.link')}</a>

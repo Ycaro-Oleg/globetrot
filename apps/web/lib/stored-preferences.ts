@@ -24,6 +24,7 @@ export interface StoredPreferences {
   readonly homePoint: { readonly latitude: number; readonly longitude: number } | null;
   readonly pipOptIn: boolean;
   readonly weeklyReminder?: boolean;
+  readonly departureReminder?: boolean;
   readonly pipLook: {
     readonly hat: 'straw' | 'helmet' | 'cap' | 'none';
     readonly outfit: 'none' | 'scarf' | 'aloha' | 'vest';

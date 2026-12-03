@@ -20,3 +20,7 @@ Someone planning one trip got almost everything on the free plan, and what the t
 ## Consequences
 - Reminder emails for pass holders can use the same steps and skip the ones done. They are not built.
 - The phone app does not show the plan yet.
+
+## Later changes
+- 2026-12-02: with the plan built, the trip pass became the first offer on the landing and the plan page, and Voyager left the pages for new buyers (`offeredPlans`). Its prices, its checkout and its subscribers are unchanged.
+- 2026-12-03: the reminder emails are built (`departure-reminders.ts`, the worker, migration `0042_departure_notice`). On a trip with a pass in force, when a step's suggested day comes and it is not done, the trip's owner gets one email with every step due and not written about yet, each step once. On by default, off in Settings (`departure_reminder`). Plans do not get them yet: they are part of what the pass adds.
