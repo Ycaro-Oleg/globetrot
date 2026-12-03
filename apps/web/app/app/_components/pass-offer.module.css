@@ -1,0 +1,16 @@
+/* The trip pass offered in one line, after an answer (ADR-0044). Quieter than the answer above it. */
+.offer {
+  margin: 0;
+  padding-top: 12px;
+  border-top: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: var(--gt-primitive-type-app-body);
+}
+
+.offer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--gt-semantic-color-text);
+  font-weight: var(--gt-primitive-type-weight-600);
+}

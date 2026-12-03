@@ -448,7 +448,9 @@ a.galleryCaption:focus-visible {
   gap: 10px;
 }
 
+/* Positioned, so the hidden text inside stays in the row that scrolls instead of widening the page. */
 .placeCard {
+  position: relative;
   display: flex;
   gap: 10px;
   align-items: center;

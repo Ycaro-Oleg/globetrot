@@ -164,6 +164,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  box-sizing: border-box;
   width: 100%;
   min-height: var(--gt-component-hit-target);
   padding: 0 12px;
@@ -459,6 +460,17 @@
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+}
+
+/* On a phone the trip menu takes the bar's width: from the pill it would run past the screen's edge. */
+@media (max-width: 719px) {
+  .tripSwitcher {
+    position: static;
+  }
+
+  .tripSwitcher .menu {
+    inset-inline: 12px;
   }
 }
 

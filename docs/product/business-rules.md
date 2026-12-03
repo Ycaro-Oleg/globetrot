@@ -265,6 +265,7 @@ Decided in [ADR-0044](../architecture/adr/0044-the-plan-until-departure.md).
 - People who can edit the trip mark steps as done, for everyone on it.
 - The whole plan comes with a paid plan, the free week or the trip's pass. The free plan sees what is done and the next step with its date, and how many steps wait.
 - On a trip with a pass, its owner gets an email when the suggested date of a step not done arrives: every step due together, each step once. On by default; Settings turns it off.
+- **The pass is offered once the answer is yes:** one line under "you can go" on the Budget, and one under the plan until departure, to the trip's owner without a paid plan and without a pass on it, in the free week too (the emails are what the pass adds then). Only before a known first day, because the emails follow that date. Never before the answer and never over it.
 
 ## Offline reading
 
