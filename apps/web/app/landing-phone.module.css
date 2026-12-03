@@ -113,7 +113,7 @@
   flex-direction: column;
   gap: 14px;
   width: min(290px, 100%);
-  min-height: 440px;
+  min-height: 380px;
   padding: 16px;
   border: 9px solid #111;
   border-radius: 42px;
