@@ -91,6 +91,12 @@ export function PlanView({
     ? Math.round((billing.credits.monthlyLeft / billing.credits.monthly) * 100)
     : 0;
 
+  const offered = offeredPlans(currency, onPlan || picked?.plan === 'voyager').filter(
+    (plan) => plan.id !== 'free',
+  );
+  // The pass is the first offer, unless the person has a plan or came here for one.
+  const passFirst = !onPlan && !picked;
+
   return (
     <section className={styles.page} aria-labelledby={`${id}-title`}>
       <h1 id={`${id}-title`} className={styles.title}>
@@ -233,14 +239,14 @@ export function PlanView({
               credits: TRIP_PASS.credits,
             })}
           </p>
-          <Link href="/app/pass" className={styles.secondary}>
+          <Link href="/app/pass" className={passFirst ? styles.cta : styles.secondary}>
             {t('passSee')}
           </Link>
         </div>
       )}
 
       <div className={styles.plansHead} id="plans" ref={plans}>
-        <h2>{t('choosePlans')}</h2>
+        <h2>{t(passFirst ? 'plansMore' : 'choosePlans')}</h2>
         <div className={styles.toggle} role="group" aria-label={p('billing')}>
           {(['year', 'month'] as const).map((value) => (
             <button
@@ -258,59 +264,59 @@ export function PlanView({
       </div>
 
       <ul className={styles.plans}>
-        {offeredPlans(currency, onPlan || picked?.plan === 'voyager')
-          .filter((plan) => plan.id !== 'free')
-          .map((plan) => {
-            const current = onPlan && billing.access === plan.id && billing.interval === interval;
-            const yearly = interval === 'year';
-            return (
-              <li
-                key={plan.id}
-                className={styles.plan}
-                data-highlighted={
-                  (picked ? plan.id === picked.plan : plan.highlighted) || undefined
-                }
-              >
-                <div className={styles.planTop}>
-                  <h3>{p(`${plan.id}.name`)}</h3>
-                  {plan.highlighted ? <span className={styles.badge}>{p('popular')}</span> : null}
-                </div>
-                <p className={styles.price}>
-                  <strong>
-                    {price(yearly ? monthlyOfAnnual(plan.annualMinor) : plan.monthlyMinor)}
-                  </strong>
-                  <span>{p('perMonth')}</span>
-                </p>
-                <p className={styles.small}>
-                  {yearly
-                    ? p('annualNote', { total: price(plan.annualMinor) })
-                    : p(`${plan.id}.tagline`)}
-                </p>
-                <ul className={styles.features}>
-                  {PLAN_FEATURES[plan.id].map((feature) => (
-                    <li key={feature}>
-                      <span aria-hidden="true">✓</span>
-                      {p(`${plan.id}.${feature}` as 'explorer.f1', featureValues(plan))}
-                    </li>
-                  ))}
-                </ul>
-                {current ? (
-                  <p className={styles.current}>{t('current')}</p>
-                ) : (
-                  <button
-                    type="button"
-                    className={styles.cta}
-                    disabled={pending}
-                    onClick={() =>
-                      go(() => startCheckout(plan.id as 'explorer' | 'voyager', interval))
-                    }
-                  >
-                    {t('choose', { plan: p(`${plan.id}.name`) })}
-                  </button>
-                )}
-              </li>
-            );
-          })}
+        {offered.map((plan) => {
+          const current = onPlan && billing.access === plan.id && billing.interval === interval;
+          const yearly = interval === 'year';
+          return (
+            <li
+              key={plan.id}
+              className={styles.plan}
+              data-highlighted={
+                (picked ? plan.id === picked.plan : !passFirst && plan.highlighted) || undefined
+              }
+            >
+              <div className={styles.planTop}>
+                <h3>{p(`${plan.id}.name`)}</h3>
+                {plan.highlighted && offered.length > 1 ? (
+                  <span className={styles.badge}>{p('popular')}</span>
+                ) : null}
+              </div>
+              <p className={styles.price}>
+                <strong>
+                  {price(yearly ? monthlyOfAnnual(plan.annualMinor) : plan.monthlyMinor)}
+                </strong>
+                <span>{p('perMonth')}</span>
+              </p>
+              <p className={styles.small}>
+                {yearly
+                  ? p('annualNote', { total: price(plan.annualMinor) })
+                  : p(`${plan.id}.tagline`)}
+              </p>
+              <ul className={styles.features}>
+                {PLAN_FEATURES[plan.id].map((feature) => (
+                  <li key={feature}>
+                    <span aria-hidden="true">✓</span>
+                    {p(`${plan.id}.${feature}` as 'explorer.f1', featureValues(plan))}
+                  </li>
+                ))}
+              </ul>
+              {current ? (
+                <p className={styles.current}>{t('current')}</p>
+              ) : (
+                <button
+                  type="button"
+                  className={passFirst ? styles.secondary : styles.cta}
+                  disabled={pending}
+                  onClick={() =>
+                    go(() => startCheckout(plan.id as 'explorer' | 'voyager', interval))
+                  }
+                >
+                  {t('choose', { plan: p(`${plan.id}.name`) })}
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       {referral ? <ReferralCard referral={referral} /> : null}

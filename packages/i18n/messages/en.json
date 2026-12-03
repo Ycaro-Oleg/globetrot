@@ -755,7 +755,7 @@
       "trip3": "17:00 · Time Out Market",
       "link": "How does the trip open offline?"
     },
-    "pricingMore": "Going on more than one trip a year?"
+    "pricingMore": "Or start free, and subscribe if you travel more"
   },
   "mapBoard": {
     "legModes": {
@@ -2100,6 +2100,7 @@
     "perMonthShort": "{price}/month",
     "tripsTitle": "Active trips",
     "choosePlans": "Choose your plan",
+    "plansMore": "More than one trip a year?",
     "failed": "That did not work. Try again in a moment.",
     "thanksPlan": "Thank you! Your payment went through. Your plan switches on in a moment; reload if it does not show yet.",
     "thanksTopUp": "Thank you! Your extra Pip credits arrive in a moment.",

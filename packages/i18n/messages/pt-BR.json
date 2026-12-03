@@ -755,7 +755,7 @@
       "trip3": "17h · Parque Ibirapuera",
       "link": "Como a viagem abre sem internet?"
     },
-    "pricingMore": "Vai viajar mais de uma vez por ano?"
+    "pricingMore": "Ou comece grátis, e assine se viajar mais"
   },
   "mapBoard": {
     "legModes": {
@@ -2100,6 +2100,7 @@
     "perMonthShort": "{price}/mês",
     "tripsTitle": "Viagens ativas",
     "choosePlans": "Escolha seu plano",
+    "plansMore": "Viaja mais de uma vez por ano?",
     "failed": "Não deu certo. Tente de novo em instantes.",
     "thanksPlan": "Obrigado! Seu pagamento foi aprovado. Seu plano é ativado em instantes; recarregue se ainda não aparecer.",
     "thanksTopUp": "Obrigado! Seus créditos extras do Pip chegam em instantes.",
