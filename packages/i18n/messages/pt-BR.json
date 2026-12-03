@@ -617,7 +617,7 @@
     "examplesKicker": "Quanto custa",
     "examplesTitle": "Escolha uma viagem e veja o preço.",
     "pricingKicker": "Preços",
-    "pricingTitle": "Planejar uma viagem é grátis. Pague só para ir além.",
+    "pricingTitle": "Calcule de graça. Com o passe, vamos com você até o embarque.",
     "faqTitle": "Perguntas",
     "footTagline": "Quanto custa sua viagem, e em que mês você vai.",
     "footTerms": "Termos",
@@ -633,7 +633,7 @@
     "closeLogin": "Já tenho conta",
     "stickyNote": "7 dias grátis",
     "faq5Q": "Quanto custa?",
-    "faq5A": "Planejar uma viagem por vez é grátis, para sempre, com {credits} créditos do Pip por mês; nos primeiros {days} dias tudo fica liberado. O Explorer custa {explorerMonthly} por mês ({explorerAnnual} por ano), o Voyager {voyagerMonthly} por mês ({voyagerAnnual} por ano), e o passe da viagem custa {pass} uma vez só, para uma viagem.",
+    "faq5A": "Planejar uma viagem por vez é grátis, para sempre, com {credits} créditos do Pip por mês; nos primeiros {days} dias tudo fica liberado. O passe da viagem custa {pass} uma vez só e libera tudo em uma viagem. Para mais de uma viagem, o Explorer custa {explorerAnnual} por ano ou {explorerMonthly} por mês.",
     "faq6Q": "Minhas viagens são privadas?",
     "faq6A": "Sim. As viagens são privadas por padrão e ninguém mais consegue abri-las. Em Configurações você baixa todos os seus dados ou exclui sua conta quando quiser.",
     "faq7Q": "Funciona no celular?",
@@ -723,7 +723,7 @@
     "why1Ours": "Faixas pesquisadas, com a data, somadas sempre do mesmo jeito.",
     "why2": "O plano",
     "why2Chat": "Um texto para você copiar e organizar.",
-    "why2Ours": "Mapa, dias, orçamento e checklist no mesmo lugar.",
+    "why2Ours": "Mapa, dias e orçamento no mesmo lugar, e o que comprar e fazer até o embarque, com datas.",
     "why3": "O dinheiro",
     "why3Chat": "Só sabe o que você lembrar de contar.",
     "why3Ours": "Você marca quanto guardou e vê de novo o mês em que dá para ir.",
@@ -754,7 +754,8 @@
       "trip2": "14h · MASP",
       "trip3": "17h · Parque Ibirapuera",
       "link": "Como a viagem abre sem internet?"
-    }
+    },
+    "pricingMore": "Vai viajar mais de uma vez por ano?"
   },
   "mapBoard": {
     "legModes": {
@@ -2026,12 +2027,13 @@
     "popular": "Recomendado",
     "explorer": {
       "name": "Explorer",
-      "tagline": "Para planejar mais de uma viagem, com o Pip junto.",
+      "tagline": "Para planejar mais de uma viagem no ano.",
       "f1": "{trips} viagens ativas ao mesmo tempo",
       "f2": "{credits} pedidos ao Pip por mês",
       "f3": "Quantas pessoas quiser planejando junto",
       "cta": "Quero o Explorer",
-      "f4": "Leia a viagem sem internet"
+      "f4": "Leia a viagem sem internet",
+      "f5": "O plano até o embarque, com datas, em cada viagem"
     },
     "voyager": {
       "name": "Voyager",
@@ -2056,10 +2058,10 @@
     },
     "pass": {
       "name": "Passe da viagem",
-      "tagline": "Vai fazer uma viagem só? Pague uma vez e libere tudo nela. Sem assinatura.",
+      "tagline": "O que comprar e fazer, e até quando, até o dia de embarcar. Pague uma vez, sem assinatura.",
       "cta": "Quero o passe",
       "once": "uma vez",
-      "kicker": "Uma viagem, um pagamento",
+      "kicker": "Recomendado para uma viagem",
       "who": "Quem vai",
       "whoValue": "Quantas pessoas quiser",
       "pip": "Pip",
@@ -2068,7 +2070,9 @@
       "untilValue": "{days} dias depois da volta",
       "offline": "Sem internet",
       "offlineValue": "Leia a viagem salva no celular",
-      "how": "Você monta a viagem de graça e ativa o passe na página dela."
+      "how": "Você monta a viagem de graça e ativa o passe na página dela.",
+      "plan": "Até o embarque",
+      "planValue": "O que comprar e fazer, com datas"
     },
     "annualBadge": "−{percent}%",
     "monthlyNote": "Cobrado todo mês."
@@ -2102,10 +2106,11 @@
     "freeTitle": "Você está no plano grátis",
     "freeBody": "Uma viagem ativa com todas as ferramentas, {credits} créditos do Pip por mês e mais uma pessoa para planejar junto. Viagens com passe não contam.",
     "passTitle": "Só uma viagem?",
-    "passBody": "O passe da viagem libera tudo do pago em uma viagem por {price}, uma vez só, com {credits, number} créditos do Pip que nunca expiram. Compre na página da viagem.",
+    "passBody": "O passe libera tudo em uma viagem por {price}, uma vez só: o plano até o embarque com datas, a viagem sem internet, quantas pessoas quiser e {credits, number} créditos do Pip que nunca expiram.",
     "passTrips": "Ir para minhas viagens",
     "passCounted": "{count, plural, one {# viagem com passe, fora da conta} other {# viagens com passe, fora da conta}}",
-    "managedByStore": "Assinado pelo app do Globetrot: para mudar ou cancelar, use a {store}, em Assinaturas."
+    "managedByStore": "Assinado pelo app do Globetrot: para mudar ou cancelar, use a {store}, em Assinaturas.",
+    "passSee": "Ver o passe da viagem"
   },
   "sharedTrip": {
     "kicker": "Uma viagem planejada no Globetrot",
@@ -2295,7 +2300,7 @@
   },
   "tripPass": {
     "title": "Passe da viagem",
-    "body": "Tudo do pago nesta viagem, uma vez só: não conta na sua viagem grátis, qualquer pessoa planeja junto, vale até 30 dias depois da volta e traz {credits, number} créditos do Pip que nunca expiram.",
+    "body": "Tudo do pago nesta viagem, uma vez só: o plano até o embarque com datas, a viagem no celular sem internet, quantas pessoas quiser planejando junto e {credits, number} créditos do Pip que nunca expiram. Não conta na sua viagem grátis e vale até 30 dias depois da volta.",
     "cta": "Comprar o passe por {price}",
     "active": "Esta viagem tem passe até {date}.",
     "thanks": "Obrigado! O passe é ativado em instantes; recarregue se ainda não aparecer.",

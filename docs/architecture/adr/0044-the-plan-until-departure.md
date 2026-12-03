@@ -20,3 +20,6 @@ Someone planning one trip got almost everything on the free plan, and what the t
 ## Consequences
 - Reminder emails for pass holders can use the same steps and skip the ones done. They are not built.
 - The phone app does not show the plan yet.
+
+## Later changes
+- 2026-12-02: with the plan built, the trip pass became the first offer on the landing and the plan page, and Voyager left the pages for new buyers (`offeredPlans`). Its prices, its checkout and its subscribers are unchanged.

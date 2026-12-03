@@ -30,3 +30,4 @@ ADR-0019 made the account read-only after a 7-day trial. The gap review found th
 - The paid tools that waited for this are built and read the entitlements: planning with any number of people (#163, [ADR-0024](0024-trip-members.md)) and offline reading (#166, [ADR-0027](0027-offline-reading.md)).
 - 2026-12-02 ([ADR-0043](0043-trip-cost-estimates-and-starting-currency.md)): prices start in reais for someone who reads in Brazilian Portuguese or visits from Brazil; the currency the person picks still wins.
 - 2026-12-02 ([ADR-0043](0043-trip-cost-estimates-and-starting-currency.md)): the price currency follows the person's language, not their chosen currency.
+- 2026-12-02 ([ADR-0044](0044-the-plan-until-departure.md)): the trip pass also opens the dated plan until departure and is the first offer; Voyager is offered only to someone who already pays for a plan.

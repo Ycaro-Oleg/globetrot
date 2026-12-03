@@ -117,18 +117,20 @@ describe('Globetrot landing page', () => {
   });
 
   it.each(SUPPORTED_LOCALES)(
-    'shows the free plan, the two paid plans with the year picked, and the trip pass (%s)',
+    'offers the trip pass first, then the free plan and Explorer with the year picked (%s)',
     (locale) => {
       const html = render(locale);
       const text = visibleText(html);
       const plans = catalogs[locale].plans;
-      for (const name of ['free', 'explorer', 'voyager', 'pass'] as const)
+      for (const name of ['free', 'explorer', 'pass'] as const)
         expect(text).toContain(plans[name].name);
+      expect(text).not.toContain(plans.voyager.name);
+      expect(html.indexOf('id="pass-title"')).toBeLessThan(html.indexOf(plans.annual));
       expect(html).toMatch(new RegExp(`aria-pressed="true"[^>]*>${plans.annual}`));
       // The month's price, the whole payment under it and what the month costs without the year.
       for (const amount of locale === 'en'
-        ? ['$0', '$3.33', '$39.99', '$4.99', '$79.99', '$9.99']
-        : ['R$ 0', 'R$ 9,91', 'R$ 119,00', 'R$ 14,90', 'R$ 239,00', 'R$ 49,00'])
+        ? ['$0', '$3.33', '$39.99', '$4.99', '$9.99']
+        : ['R$ 0', 'R$ 9,91', 'R$ 119,00', 'R$ 14,90', 'R$ 49,00'])
         expect(text.replace(/\u00a0/g, ' ')).toContain(amount);
       expect(text).not.toMatch(/placeholder|provisório/i);
     },
@@ -138,11 +140,7 @@ describe('Globetrot landing page', () => {
     'every price has a button that leads to its own purchase, with no currency to pick (%s)',
     (locale) => {
       const html = render(locale).replace(/&amp;/g, '&');
-      for (const path of [
-        '/app/plan?plan=explorer&interval=year',
-        '/app/plan?plan=voyager&interval=year',
-        '/app/pass',
-      ])
+      for (const path of ['/app/plan?plan=explorer&interval=year', '/app/pass'])
         expect(html).toContain(`href="/signup?next=${encodeURIComponent(path)}"`);
       expect(html).not.toMatch(/<button[^>]*>(USD|BRL)<\/button>/);
     },

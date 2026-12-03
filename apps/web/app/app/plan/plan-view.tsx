@@ -10,7 +10,7 @@ import {
   featureValues,
   monthlyOfAnnual,
   PLAN_FEATURES,
-  planCards,
+  offeredPlans,
   TOP_UP,
   TOP_UP_SMALL,
   TRIP_PASS,
@@ -224,6 +224,21 @@ export function PlanView({
         </div>
       </div>
 
+      {onPlan ? null : (
+        <div className={styles.fact}>
+          <h2>{t('passTitle')}</h2>
+          <p>
+            {t('passBody', {
+              price: price(tripPassPrice(currency)),
+              credits: TRIP_PASS.credits,
+            })}
+          </p>
+          <Link href="/app/pass" className={styles.secondary}>
+            {t('passSee')}
+          </Link>
+        </div>
+      )}
+
       <div className={styles.plansHead} id="plans" ref={plans}>
         <h2>{t('choosePlans')}</h2>
         <div className={styles.toggle} role="group" aria-label={p('billing')}>
@@ -243,7 +258,7 @@ export function PlanView({
       </div>
 
       <ul className={styles.plans}>
-        {planCards(currency)
+        {offeredPlans(currency, onPlan || picked?.plan === 'voyager')
           .filter((plan) => plan.id !== 'free')
           .map((plan) => {
             const current = onPlan && billing.access === plan.id && billing.interval === interval;
@@ -297,21 +312,6 @@ export function PlanView({
             );
           })}
       </ul>
-
-      {onPlan ? null : (
-        <div className={styles.fact}>
-          <h2>{t('passTitle')}</h2>
-          <p>
-            {t('passBody', {
-              price: price(tripPassPrice(currency)),
-              credits: TRIP_PASS.credits,
-            })}
-          </p>
-          <Link href="/app/trips" className={styles.secondary}>
-            {t('passTrips')}
-          </Link>
-        </div>
-      )}
 
       {referral ? <ReferralCard referral={referral} /> : null}
 

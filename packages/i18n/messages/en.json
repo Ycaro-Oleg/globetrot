@@ -617,7 +617,7 @@
     "examplesKicker": "What it costs",
     "examplesTitle": "Pick a trip and see its price.",
     "pricingKicker": "Pricing",
-    "pricingTitle": "Planning one trip is free. Pay only to go further.",
+    "pricingTitle": "Work it out for free. With the pass, we come with you to the gate.",
     "faqTitle": "Questions",
     "footTagline": "What your trip costs, and the month you can go.",
     "footTerms": "Terms",
@@ -633,7 +633,7 @@
     "closeLogin": "I already have an account",
     "stickyNote": "7 days free",
     "faq5Q": "How much does it cost?",
-    "faq5A": "Planning one trip at a time is free, for good, with {credits} Pip credits a month; the first {days} days have everything open. Explorer is {explorerMonthly} a month ({explorerAnnual} a year), Voyager {voyagerMonthly} a month ({voyagerAnnual} a year), and a trip pass is {pass} once for a single trip.",
+    "faq5A": "Planning one trip at a time is free, for good, with {credits} Pip credits a month; the first {days} days have everything open. A trip pass is {pass} once and opens everything on one trip. For more than one trip, Explorer is {explorerAnnual} a year or {explorerMonthly} a month.",
     "faq6Q": "Are my trips private?",
     "faq6A": "Yes. Trips are private by default and nobody else can open them. In Settings you can download all your data or delete your account at any time.",
     "faq7Q": "Does it work on my phone?",
@@ -723,7 +723,7 @@
     "why1Ours": "Researched ranges, with their date, always added up the same way.",
     "why2": "The plan",
     "why2Chat": "A text for you to copy and organize.",
-    "why2Ours": "Map, days, budget and checklist in one place.",
+    "why2Ours": "Map, days and budget in one place, and what to buy and do until departure, with dates.",
     "why3": "The money",
     "why3Chat": "Knows only what you remember to tell it.",
     "why3Ours": "You log what you saved and see the month you can go again.",
@@ -754,7 +754,8 @@
       "trip2": "14:00 · Alfama",
       "trip3": "17:00 · Time Out Market",
       "link": "How does the trip open offline?"
-    }
+    },
+    "pricingMore": "Going on more than one trip a year?"
   },
   "mapBoard": {
     "legModes": {
@@ -2026,12 +2027,13 @@
     "popular": "Recommended",
     "explorer": {
       "name": "Explorer",
-      "tagline": "For more than one trip, with Pip along.",
+      "tagline": "For planning more than one trip a year.",
       "f1": "{trips} active trips at the same time",
       "f2": "{credits} requests to Pip a month",
       "f3": "As many people as you like planning together",
       "cta": "Get Explorer",
-      "f4": "Read the trip offline"
+      "f4": "Read the trip offline",
+      "f5": "The dated plan until departure, on every trip"
     },
     "voyager": {
       "name": "Voyager",
@@ -2056,10 +2058,10 @@
     },
     "pass": {
       "name": "Trip pass",
-      "tagline": "Only one trip ahead? Pay once and open everything on it. No subscription.",
+      "tagline": "What to buy and do, and by when, until the day you leave. Pay once, no subscription.",
       "cta": "Get the pass",
       "once": "once",
-      "kicker": "One trip, one payment",
+      "kicker": "Recommended for one trip",
       "who": "Who goes",
       "whoValue": "As many people as you like",
       "pip": "Pip",
@@ -2068,7 +2070,9 @@
       "untilValue": "{days} days after you are back",
       "offline": "Offline",
       "offlineValue": "Read the trip saved on your phone",
-      "how": "You plan the trip for free and turn the pass on from its page."
+      "how": "You plan the trip for free and turn the pass on from its page.",
+      "plan": "Until departure",
+      "planValue": "What to buy and do, with dates"
     },
     "annualBadge": "−{percent}%",
     "monthlyNote": "Charged every month."
@@ -2102,10 +2106,11 @@
     "freeTitle": "You are on the free plan",
     "freeBody": "One active trip with every tool, {credits} Pip credits a month and one person to plan with. Trips with a pass do not count.",
     "passTitle": "Just one trip?",
-    "passBody": "A trip pass opens everything paid on one trip for {price}, once, with {credits, number} Pip credits that never expire. Buy it from the trip’s page.",
+    "passBody": "The pass opens everything on one trip for {price}, once: the dated plan until departure, the trip offline, as many people as you like, and {credits, number} Pip credits that never expire.",
     "passTrips": "Go to my trips",
     "passCounted": "{count, plural, one {# trip with a pass, not counted} other {# trips with a pass, not counted}}",
-    "managedByStore": "Bought in the Globetrot app: change or cancel it in {store}, under your subscriptions."
+    "managedByStore": "Bought in the Globetrot app: change or cancel it in {store}, under your subscriptions.",
+    "passSee": "See the trip pass"
   },
   "sharedTrip": {
     "kicker": "A trip planned on Globetrot",
@@ -2295,7 +2300,7 @@
   },
   "tripPass": {
     "title": "Trip pass",
-    "body": "Everything paid on this trip, once: it does not count towards your free trip, anyone can plan it with you, it lasts until 30 days after you come back, and it adds {credits, number} Pip credits that never expire.",
+    "body": "Everything paid on this trip, once: the dated plan until departure, the trip on your phone offline, as many people as you like planning with you, and {credits, number} Pip credits that never expire. It does not count towards your free trip and lasts until 30 days after you come back.",
     "cta": "Get the pass for {price}",
     "active": "This trip has a pass until {date}.",
     "thanks": "Thank you! The pass switches on in a moment; reload if it does not show yet.",
