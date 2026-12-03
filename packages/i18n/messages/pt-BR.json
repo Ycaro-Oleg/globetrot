@@ -690,7 +690,9 @@
     "why4Ours": "Vocês abrem e mudam a mesma viagem.",
     "why5": "A IA",
     "why5Chat": "Dá a ideia, e você refaz o plano.",
-    "why5Ours": "O Pip já conhece a sua viagem: propõe a mudança, e você aprova com um toque."
+    "why5Ours": "O Pip já conhece a sua viagem: propõe a mudança, e você aprova com um toque.",
+    "faq8Q": "E sem internet?",
+    "faq8A": "Dá para ler a viagem: dias, paradas, orçamento e checklist. Adicione o Globetrot à tela inicial do celular e abra a viagem por ali uma vez com internet. Depois ela abre naquele aparelho mesmo sem conexão, na última versão salva. Mudar algo, o fundo do mapa e o Pip precisam de internet. Vale na semana grátis, nos planos e na viagem com passe."
   },
   "mapBoard": {
     "legModes": {
@@ -1967,7 +1969,7 @@
       "f2": "{credits} pedidos ao Pip por mês",
       "f3": "Quantas pessoas quiser planejando junto",
       "cta": "Quero o Explorer",
-      "f4": "A viagem no celular, sem internet"
+      "f4": "Leia a viagem sem internet"
     },
     "voyager": {
       "name": "Voyager",
@@ -2003,7 +2005,7 @@
       "until": "Vale até",
       "untilValue": "{days} dias depois da volta",
       "offline": "Sem internet",
-      "offlineValue": "A viagem abre no celular",
+      "offlineValue": "Leia a viagem salva no celular",
       "how": "Você monta a viagem de graça e ativa o passe na página dela."
     },
     "annualBadge": "−{percent}%",

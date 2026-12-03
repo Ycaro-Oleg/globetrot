@@ -690,7 +690,9 @@
     "why4Ours": "You all open and change the same trip.",
     "why5": "The AI",
     "why5Chat": "Gives the idea, and you redo the plan.",
-    "why5Ours": "Pip already knows your trip: it proposes the change, and you approve it with one tap."
+    "why5Ours": "Pip already knows your trip: it proposes the change, and you approve it with one tap.",
+    "faq8Q": "And without a connection?",
+    "faq8A": "You can read the trip: days, stops, budget and checklist. Add Globetrot to your phone’s home screen and open the trip from there once while online. After that it opens on that phone without a connection, as it was last saved. Changes, the map’s background and Pip need the internet. It comes with the free week, the plans and a trip with a pass."
   },
   "mapBoard": {
     "legModes": {
@@ -1967,7 +1969,7 @@
       "f2": "{credits} requests to Pip a month",
       "f3": "As many people as you like planning together",
       "cta": "Get Explorer",
-      "f4": "The trip on your phone, offline"
+      "f4": "Read the trip offline"
     },
     "voyager": {
       "name": "Voyager",
@@ -2003,7 +2005,7 @@
       "until": "Valid until",
       "untilValue": "{days} days after you are back",
       "offline": "Offline",
-      "offlineValue": "The trip opens on your phone",
+      "offlineValue": "Read the trip saved on your phone",
       "how": "You plan the trip for free and turn the pass on from its page."
     },
     "annualBadge": "−{percent}%",
