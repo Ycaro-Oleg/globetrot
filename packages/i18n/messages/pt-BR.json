@@ -2323,7 +2323,10 @@
     "soon": "Os pagamentos estão sendo ativados. Nada é cobrado ainda.",
     "failed": "Não deu certo. Tente de novo em instantes.",
     "useFree": "Usar meu passe grátis ({count, plural, one {# disponível} other {# disponíveis}})",
-    "freeUsed": "Pronto: esta viagem tem passe agora."
+    "freeUsed": "Pronto: esta viagem tem passe agora.",
+    "offerAnswer": "Agora é não deixar passar a data de comprar cada coisa. Com o passe desta viagem ({price}, uma vez), a gente te avisa por e-mail até o embarque.",
+    "offerSteps": "Quer um e-mail quando chegar a data de cada passo? Vem com o passe desta viagem: {price}, uma vez.",
+    "offerLink": "Ver o passe"
   },
   "tripMembers": {
     "title": "Pessoas nesta viagem",

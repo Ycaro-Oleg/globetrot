@@ -2323,7 +2323,10 @@
     "soon": "Payments are being switched on. Nothing is charged yet.",
     "failed": "That did not work. Try again in a moment.",
     "useFree": "Use my free pass ({count} left)",
-    "freeUsed": "Done: this trip has a pass now."
+    "freeUsed": "Done: this trip has a pass now.",
+    "offerAnswer": "Now it is about not missing the date to buy each thing. With this trip’s pass ({price}, once), we remind you by email until departure.",
+    "offerSteps": "Want an email when the date of each step arrives? It comes with this trip’s pass: {price}, once.",
+    "offerLink": "See the pass"
   },
   "tripMembers": {
     "title": "People on this trip",

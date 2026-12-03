@@ -74,11 +74,14 @@ export function BudgetView({
   group = null,
   miles = null,
   analytics = null,
+  offer = null,
 }: {
   /** The trip's stops, in route order: a cost can belong to one. */
   stops?: readonly Stop[];
   /** The trip's money charts (the money panel), shown under the header. */
   analytics?: ReactNode;
+  /** The trip's pass in one line, shown under a yes (ADR-0044). */
+  offer?: ReactNode;
   pipEnabled?: boolean;
   trip: Trip | null;
   budget: BudgetData | null;
@@ -123,6 +126,7 @@ export function BudgetView({
       group={group}
       miles={miles}
       analytics={analytics}
+      offer={offer}
     />
   );
 }
@@ -137,8 +141,10 @@ function Board({
   group,
   miles,
   analytics,
+  offer,
 }: {
   analytics: ReactNode;
+  offer: ReactNode;
   pipEnabled: boolean;
   group: GroupMoneyData | null;
   miles: MilesData | null;
@@ -325,6 +331,7 @@ function Board({
           today={today}
           startDate={startDate}
           fmt={fmt}
+          offer={offer}
         >
           <div className={styles.controls}>
             <label className={styles.field}>
@@ -517,6 +524,7 @@ function Answer({
   today,
   startDate,
   fmt,
+  offer,
   children,
 }: {
   plan: ReturnType<typeof livePlan>;
@@ -526,6 +534,8 @@ function Answer({
   today: LocalDate;
   startDate: LocalDate | null;
   fmt: (value: Money, whole?: boolean) => string;
+  /** The trip's pass, offered only under a yes and before a known first day: its emails follow that date. */
+  offer: ReactNode;
   children: React.ReactNode;
 }) {
   const t = useTranslations('budgetPage');
@@ -684,6 +694,7 @@ function Answer({
         </figure>
       ) : null}
       {children}
+      {tone === 'ok' && startDate && startDate > today ? offer : null}
     </section>
   );
 }
