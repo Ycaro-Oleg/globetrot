@@ -8,6 +8,7 @@ const TEMPLATES: EmailTemplate[] = [
   'resetPassword',
   'trialEnding',
   'trialEnded',
+  'departureSteps',
   'interestConfirm',
 ];
 const URL_ = 'https://app.example.test/api/auth/verify-email?token=abc.def&callbackURL=%2F';
@@ -61,8 +62,9 @@ describe.each(SUPPORTED_LOCALES)('renderEmail in %s', (locale) => {
     // Both versions give the link, and the expiry sentence in the same words.
     expect(text).toContain(URL_);
     expect(html).toContain(URL_.replaceAll('&', '&amp;'));
-    // The trial-ended email has no countdown; every other one says how long is left in the same words.
-    if (template !== 'trialEnded') {
+    // The trial-ended email and the steps until departure have no countdown; every other one says how long is left in
+    // the same words.
+    if (template !== 'trialEnded' && template !== 'departureSteps') {
       const expiry = /(\d+) (hours?|horas?)/.exec(text)?.[0];
       expect(expiry).toBeDefined();
       expect(visible).toContain(expiry);
@@ -107,6 +109,24 @@ describe('renderEmail content rules', () => {
       expect(new Set(targets)).toEqual(new Set([URL_.replaceAll('&', '&amp;')]));
     },
   );
+
+  it('lists the steps until departure as the trip’s page names them, in the text and the HTML', () => {
+    for (const locale of SUPPORTED_LOCALES) {
+      const { steps } = catalogs[locale].departure;
+      const { subject, text, html } = renderEmail('departureSteps', locale, {
+        ...DATA,
+        tripTitle: 'São Paulo',
+        steps: ['flights', 'stays'],
+      });
+      expect(subject).toContain('São Paulo');
+      for (const key of ['flights', 'stays'] as const) {
+        expect(text).toContain(`- ${steps[key].title}. ${steps[key].body}`);
+        expect(words(html)).toContain(steps[key].title);
+        expect(words(html)).toContain(steps[key].body);
+      }
+      expect(text).not.toContain(steps.packing.title);
+    }
+  });
 
   it('escapes anything that goes into the HTML', () => {
     const { html, text } = renderEmail('verifyEmail', 'en', {

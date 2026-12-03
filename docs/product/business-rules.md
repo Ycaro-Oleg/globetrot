@@ -264,6 +264,7 @@ Decided in [ADR-0044](../architecture/adr/0044-the-plan-until-departure.md).
 - Steps for leaving the country are shown only when a stop is outside the person's home country (without one: Brazil for a trip in reais, the United States for one in US dollars). Today's suggestions follow the same rule.
 - People who can edit the trip mark steps as done, for everyone on it.
 - The whole plan comes with a paid plan, the free week or the trip's pass. The free plan sees what is done and the next step with its date, and how many steps wait.
+- On a trip with a pass, its owner gets an email when the suggested date of a step not done arrives: every step due together, each step once. On by default; Settings turns it off.
 
 ## Offline reading
 

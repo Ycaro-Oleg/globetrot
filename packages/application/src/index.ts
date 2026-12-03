@@ -79,6 +79,12 @@ export {
   type InterestListTransaction,
 } from './interest/interest-list';
 export {
+  createDepartureReminders,
+  type DepartureNoticeStore,
+  type DepartureReminders,
+  type DepartureTarget,
+} from './habit/departure-reminders';
+export {
   createWeeklyReminders,
   type WeeklyNoticeStore,
   type WeeklyReminders,

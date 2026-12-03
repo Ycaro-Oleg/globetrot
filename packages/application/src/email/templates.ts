@@ -1,4 +1,10 @@
-import { formatMoney, money, PLAN_PRICES, type PriceCurrency } from '@globetrot/domain';
+import {
+  formatMoney,
+  money,
+  PLAN_PRICES,
+  type DepartureStepKey,
+  type PriceCurrency,
+} from '@globetrot/domain';
 import { formatMessage, type SupportedLocale } from '@globetrot/i18n';
 
 /** The transactional emails the product sends. A new template needs its strings in every catalog. */
@@ -8,6 +14,7 @@ export type EmailTemplate =
   | 'trialEnding'
   | 'trialEnded'
   | 'weeklyCheckin'
+  | 'departureSteps'
   | 'interestConfirm';
 
 export interface EmailData {
@@ -21,6 +28,8 @@ export interface EmailData {
   readonly expiresInHours: number;
   /** The person's own trip, named in the trial emails when they have one. User text: always escaped. */
   readonly tripTitle?: string;
+  /** The steps until departure the email is about (ADR-0044), as the trip's page names them. */
+  readonly steps?: readonly DepartureStepKey[];
   /** The currency prices are quoted in (USD unless the person chose reais). */
   readonly priceCurrency?: PriceCurrency;
 }
@@ -78,7 +87,10 @@ const escapeHtml = (value: string) =>
 
 /** Emails about a person's own trip, which name it when there is one. */
 const trialTemplate = (template: EmailTemplate) =>
-  template === 'trialEnding' || template === 'trialEnded' || template === 'weeklyCheckin';
+  template === 'trialEnding' ||
+  template === 'trialEnded' ||
+  template === 'weeklyCheckin' ||
+  template === 'departureSteps';
 
 /** A trip title on one line, without control characters, so a subject header cannot be split. */
 const oneLine = (value: string) =>
@@ -136,6 +148,10 @@ export function renderEmail(
     ? t(`email.${template}.subjectTrip`, { trip })
     : t(`email.${template}.subject`);
   const tripLine = trip ? t(`email.${template}.trip`, { trip }) : null;
+  const steps = (data.steps ?? []).map((key) => ({
+    title: t(`departure.steps.${key}.title`),
+    body: t(`departure.steps.${key}.body`),
+  }));
   const action = t(`email.${template}.action`);
   const expiry = t(`email.${template}.expiry`, { hours });
   const ignore = t(`email.${template}.ignore`);
@@ -147,6 +163,7 @@ export function renderEmail(
     greeting,
     ...(tripLine ? [tripLine] : []),
     body,
+    ...steps.map((step) => `- ${step.title}. ${step.body}`),
     `${action}: ${data.url}`,
     expiry,
     ignore,
@@ -160,6 +177,10 @@ export function renderEmail(
     unsubscribe && data.unsubscribeUrl
       ? `\n<p style="font-size:14px;color:#4f545a">${escapeHtml(unsubscribe)} <a href="${escapeHtml(data.unsubscribeUrl)}" style="color:#1c1c1e;word-break:break-all">${escapeHtml(data.unsubscribeUrl)}</a></p>`
       : '';
+  const stepsHtml =
+    steps.length > 0
+      ? `\n<ul style="padding-left:20px">${steps.map((step) => `<li style="margin:0 0 12px"><strong>${escapeHtml(step.title)}</strong>. ${escapeHtml(step.body)}</li>`).join('')}</ul>`
+      : '';
   const html = `<!doctype html>
 <html lang="${locale}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(subject)}</title></head>
@@ -167,7 +188,7 @@ export function renderEmail(
 <div style="max-width:520px;margin:0 auto;padding:28px;background:#ffffff;border:1px solid #e4e6e9;border-radius:16px">
 <p style="margin:0 0 20px;font-size:20px;font-weight:bold;color:#1c1c1e">Globetrot</p>
 <p>${escapeHtml(greeting)}</p>${tripLine ? `\n<p style="font-size:18px;font-weight:bold;color:#111111">${escapeHtml(tripLine)}</p>` : ''}
-<p>${escapeHtml(body)}</p>
+<p>${escapeHtml(body)}</p>${stepsHtml}
 <p><a href="${url}" style="display:inline-block;padding:12px 22px;background:#d63f24;color:#ffffff;text-decoration:none;font-weight:bold;border-radius:999px">${escapeHtml(action)}</a></p>
 <p style="font-size:14px;color:#4f545a">${escapeHtml(linkHint)}<br><a href="${url}" style="color:#1c1c1e;word-break:break-all">${url}</a></p>
 <p>${escapeHtml(expiry)}</p>

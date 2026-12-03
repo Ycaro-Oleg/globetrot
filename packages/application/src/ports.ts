@@ -118,6 +118,7 @@ export interface PreferencesRecord {
   readonly homePoint: { readonly latitude: number; readonly longitude: number } | null;
   readonly pipOptIn: boolean;
   readonly weeklyReminder: boolean;
+  readonly departureReminder: boolean;
   /** Push notifications about the trips (ADR-0040). */
   readonly tripNotifications: boolean;
   /** The person's Pip: hat, outfit, bag and bag colour (values from the domain's lists). */
@@ -140,6 +141,7 @@ export interface PreferencesPatch {
   readonly homePoint?: { readonly latitude: number; readonly longitude: number } | null | undefined;
   readonly pipOptIn?: boolean | undefined;
   readonly weeklyReminder?: boolean | undefined;
+  readonly departureReminder?: boolean | undefined;
   readonly tripNotifications?: boolean | undefined;
   readonly pipLook?: { hat: string; outfit: string; bag: string; bagColor: string } | undefined;
   readonly pipName?: string | null | undefined;

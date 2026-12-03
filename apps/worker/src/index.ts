@@ -1,5 +1,6 @@
 import {
   createCountdownNotices,
+  createDepartureReminders,
   createErrorReporter,
   createMaintenance,
   createNotifier,
@@ -10,6 +11,7 @@ import {
 } from '@globetrot/application';
 import {
   connectDatabase,
+  createDepartureNoticeRepository,
   createEmailFailureLog,
   createMaintenanceRepository,
   createNoticeRepository,
@@ -94,6 +96,14 @@ const weekly = createWeeklyReminders({
   notifier,
 });
 
+const departures = createDepartureReminders({
+  store: createDepartureNoticeRepository(database.db),
+  email,
+  clock: { now: () => new Date() },
+  appUrl: config.appUrl,
+  onFailure,
+});
+
 const worker = startWorker({
   onError: (error) => monitoring.report(error),
   firstDelayMs: 60_000,
@@ -120,11 +130,20 @@ const worker = startWorker({
         );
         if (notices.stopped) {
           console.log(`weekly reminders: not started${stop(notices.stopped)}`);
+          console.log(`departure reminders: not started${stop(notices.stopped)}`);
         } else {
           const checkins = await weekly.run();
           console.log(
             `weekly reminders: ${checkins.sent} sent, ${checkins.failed} not sent${stop(checkins.stopped)}`,
           );
+          if (checkins.stopped) {
+            console.log(`departure reminders: not started${stop(checkins.stopped)}`);
+          } else {
+            const steps = await departures.run();
+            console.log(
+              `departure reminders: ${steps.sent} sent, ${steps.failed} not sent${stop(steps.stopped)}`,
+            );
+          }
         }
         // Pushes only: the email provider's limits do not apply.
         const counted = await countdown.run();

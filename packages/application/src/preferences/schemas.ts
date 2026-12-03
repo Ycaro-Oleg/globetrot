@@ -79,6 +79,8 @@ export const preferencesSchema = z.object({
   pipOptIn: z.boolean(),
   /** A short email on Sundays when the week's saving is not checked in yet (ADR-0026). */
   weeklyReminder: z.boolean(),
+  /** Emails with the next steps until departure, on a trip with a pass (ADR-0044). */
+  departureReminder: z.boolean(),
   tripNotifications: z.boolean(),
   pipLook: pipLookSchema,
   pipName: z.string().nullable(),
@@ -119,6 +121,10 @@ export const updatePreferencesFields = z.object({
     .boolean()
     .optional()
     .meta({ description: 'Whether to get the weekly saving reminder email (on by default).' }),
+  departureReminder: z.boolean().optional().meta({
+    description:
+      'Whether to get the emails with the next steps until departure on a trip with a pass (on by default).',
+  }),
   tripNotifications: z.boolean().optional().meta({
     description:
       'Whether the phone app may notify about the trips: the countdown and someone joining (on by default).',
@@ -154,6 +160,7 @@ export const DEFAULT_PREFERENCES: PreferencesView = {
   homePoint: null,
   pipOptIn: false,
   weeklyReminder: true,
+  departureReminder: true,
   tripNotifications: true,
   pipLook: { ...DEFAULT_PIP_LOOK },
   pipName: null,
@@ -172,6 +179,7 @@ export const toPreferencesView = (record: PreferencesRecord): PreferencesView =>
   homePoint: record.homePoint,
   pipOptIn: record.pipOptIn,
   weeklyReminder: record.weeklyReminder,
+  departureReminder: record.departureReminder,
   tripNotifications: record.tripNotifications,
   pipLook: toPipLook(record.pipLook),
   pipName: record.pipName,
