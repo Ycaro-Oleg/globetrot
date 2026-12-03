@@ -31,7 +31,7 @@ Main screens: the trip workspace (`/app/trip`: the trip's document with its plac
 ## Capabilities and Constraints
 
 - `en` and `pt-BR` from day one; every user-facing string lives in message catalogs.
-- Money is integer minor units plus an ISO 4217 code; USD is the default, and Brazilian Portuguese or a visit from Brazil starts in reais ([ADR-0043](../../docs/architecture/adr/0043-trip-cost-estimates-and-starting-currency.md)). That start is the only inference, and the person's choice wins.
+- Money is integer minor units plus an ISO 4217 code; USD is the default, Brazilian Portuguese starts in reais, and Globetrot's own prices always follow the language ([ADR-0043](../../docs/architecture/adr/0043-trip-cost-estimates-and-starting-currency.md)). That start is the only inference, and the person's choice wins for their own money.
 - AI is optional; every feature works by hand. Every map action has a non-map path; every drag has a keyboard alternative.
 - Prices come from the domain's `PLAN_TERMS`; no live prices, bookings or availability are ever invented.
 
