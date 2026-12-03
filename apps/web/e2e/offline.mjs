@@ -1,4 +1,4 @@
-/* global document, caches, navigator */
+/* global document, caches */
 // Offline reading, as someone at the airport lives it (ADR-0027): a new account opens its trip once, loses the
 // connection, and then opens the home-screen icon, the site's address and every trip screen, none of them opened
 // before. Run by `journey.mjs`; needs the production build, since development has no service worker.
