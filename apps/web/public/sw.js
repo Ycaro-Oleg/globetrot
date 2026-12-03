@@ -25,11 +25,11 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-/** Saves a trip screen with the styles and scripts its page names: the HTML alone would open bare. */
+/** Saves a trip screen with the styles and scripts its page names (the HTML alone would open bare); says if it did. */
 async function keep(cache, path) {
   const response = await fetch(path, { credentials: 'same-origin' });
   // A redirect is the sign-in page or another screen, never this one.
-  if (!response.ok || response.redirected || stopped) return;
+  if (!response.ok || response.redirected || stopped) return false;
   const html = await response.clone().text();
   await cache.put(path, response);
   const files = new Set(html.match(/\/_next\/static\/[\w\-./~%]+\.(?:css|js|woff2)/g) || []);
@@ -38,6 +38,7 @@ async function keep(cache, path) {
       if (!(await cache.match(file))) await cache.add(file).catch(() => undefined);
     }),
   );
+  return true;
 }
 
 self.addEventListener('message', (event) => {
@@ -52,8 +53,10 @@ self.addEventListener('message', (event) => {
       caches
         .open(CACHE)
         .then((cache) =>
-          Promise.all(TRIP_PAGES.map((path) => keep(cache, path).catch(() => undefined))),
-        ),
+          Promise.all(TRIP_PAGES.map((path) => keep(cache, path).catch(() => false))),
+        )
+        // The page that asked tells the person whether the trip is saved.
+        .then((kept) => event.ports[0] && event.ports[0].postMessage(kept.every(Boolean))),
     );
   }
 });

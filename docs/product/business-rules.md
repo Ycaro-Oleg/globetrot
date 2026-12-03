@@ -261,6 +261,7 @@ Decided in [ADR-0027](../architecture/adr/0027-offline-reading.md).
 
 - On a paid plan, in the free week or on a trip with a pass, the trip's screens (Today, the trip's page with its itinerary, the map, the budget and the checklist) keep their last version on the device and open without a connection, with a line saying it is the last saved version.
 - **It has to be opened once online on that device,** which saves all five screens with their styles and scripts. After that the home-screen icon (`/app`) and the site's address open the trip without a connection. On an iPhone the home-screen app keeps its own copy, so it is opened from the icon once.
+- **The trip's page says whether the trip is saved on this device** and, opened, how to put the icon on the home screen of that phone (a button where the browser offers it). The copy is saved again when the current trip changes and when the person leaves the page, at most once a minute.
 - Changes need a connection; nothing typed offline is saved later. Map tiles are not saved.
 - Signing out deletes the saved screens.
 

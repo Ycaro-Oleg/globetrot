@@ -1,0 +1,191 @@
+/* The trip on the phone, without a connection: three steps beside a phone whose internet can be turned off. */
+.grid {
+  display: grid;
+  gap: 36px;
+  align-items: center;
+}
+
+.steps {
+  display: grid;
+  gap: 22px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: phone;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 2px 14px;
+  counter-increment: phone;
+}
+
+.steps li::before {
+  content: counter(phone);
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 800;
+}
+
+.steps h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.steps p,
+.note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.note {
+  margin-top: 24px;
+}
+
+.demo {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 20px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.switch i {
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: #767b85;
+  transition: background 0.2s;
+}
+
+.switch i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.switch[aria-checked='true'] i {
+  background: var(--coral);
+}
+
+.switch[aria-checked='true'] i::after {
+  transform: translateX(18px);
+}
+
+.switch:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.phone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(290px, 100%);
+  min-height: 440px;
+  padding: 16px;
+  border: 9px solid #111;
+  border-radius: 42px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.app {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mark {
+  width: 28px;
+  height: 28px;
+}
+
+.line {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--band);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.phone[data-offline] .line {
+  background: #d3f7e3;
+  color: #0b4a2d;
+}
+
+.trip strong {
+  font-size: 19px;
+  letter-spacing: -0.015em;
+}
+
+.trip ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip li {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--band);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+@media (min-width: 860px) {
+  .grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch i,
+  .switch i::after {
+    transition: none;
+  }
+}

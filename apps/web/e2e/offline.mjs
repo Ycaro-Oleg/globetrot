@@ -48,6 +48,11 @@ export async function offlineJourney(
       .then(() => true)
       .catch(() => false);
     if (!saved) note(`${tag}: the trip's screens were not saved`);
+    // The trip's page says so, in words: someone at the gate must not have to guess.
+    await page
+      .getByText(copy.shell.phone.state.saved, { exact: true })
+      .waitFor({ timeout: 35_000 })
+      .catch(() => note(`${tag}: the page does not say the trip is saved`));
     await page.waitForLoadState('networkidle');
     // The browser's own cache can be emptied by the phone: every file the screens name must be in ours.
     const missing = await page.evaluate(async (screens) => {

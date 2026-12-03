@@ -1,0 +1,106 @@
+/* "This trip on your phone": a closed line with the state, opened for the steps (ADR-0027). */
+.card {
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: var(--gt-primitive-radius-16);
+  background: var(--gt-semantic-color-surface-card);
+  font-size: var(--gt-primitive-type-app-body);
+}
+
+.card summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: var(--gt-component-hit-target);
+  padding: 12px 20px;
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+
+.card summary::-webkit-details-marker {
+  display: none;
+}
+
+.card summary > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.card small {
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: inherit;
+}
+
+.phone {
+  flex: none;
+  width: 18px;
+  height: 30px;
+  border: 2px solid currentColor;
+  border-bottom-width: 5px;
+  border-radius: 5px;
+}
+
+.more {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.card[open] .more {
+  transform: rotate(45deg);
+}
+
+.body {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 4px 20px 18px;
+}
+
+.body p,
+.body ol {
+  margin: 0;
+}
+
+.body ol {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 20px;
+}
+
+.body p {
+  color: var(--gt-semantic-color-text-secondary);
+}
+
+.body a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--gt-semantic-color-primary);
+  text-underline-offset: 3px;
+}
+
+.body button {
+  min-height: var(--gt-component-hit-target);
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--gt-primitive-radius-pill);
+  background: var(--gt-semantic-color-primary);
+  color: var(--gt-semantic-color-on-primary);
+  font: inherit;
+  font-weight: var(--gt-primitive-type-weight-bold);
+  cursor: pointer;
+}
+
+.body button[data-quiet] {
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  background: transparent;
+  color: inherit;
+}
+
+.card summary:focus-visible,
+.body a:focus-visible,
+.body button:focus-visible {
+  outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
+  outline-offset: 2px;
+}
