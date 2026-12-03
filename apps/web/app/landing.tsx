@@ -457,7 +457,7 @@ export function Landing() {
         <section className={styles.band} id="faq" aria-labelledby="faq-title">
           <div className={styles.faq}>
             <h2 id="faq-title">{t('faqTitle')}</h2>
-            {([1, 2, 3, 5, 6, 7] as const).map((n) => (
+            {([1, 2, 3, 5, 6, 7, 8] as const).map((n) => (
               <details key={n} className={styles.question}>
                 <summary>
                   {t(`faq${n}Q`)}

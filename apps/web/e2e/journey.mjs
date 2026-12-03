@@ -8,7 +8,8 @@
 // and language in the settings -> create a trip -> reload and see it persisted -> switch language back without
 // losing the trip -> theme on the first paint with JavaScript off. Axe checks every page visited, and a
 // keyboard-only pass signs in and creates a trip.
-// Then `workspace.mjs` runs the non-map path, the trip workspace and the budget on fresh accounts (#197).
+// Then `workspace.mjs` runs the non-map path, the trip workspace and the budget on fresh accounts (#197), and
+// `offline.mjs` reads a trip without a connection (ADR-0027).
 //
 // Needs: PostgreSQL migrated and Mailpit up (`pnpm services:up`, `pnpm --filter @globetrot/db migrate`) and the
 // built apps (`pnpm turbo run build --filter=@globetrot/web --filter=@globetrot/api`). Then:
@@ -25,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import en from '../../../packages/i18n/messages/en.json' with { type: 'json' };
 import ptBR from '../../../packages/i18n/messages/pt-BR.json' with { type: 'json' };
+import { offlineJourney } from './offline.mjs';
 import { workspaceJourney } from './workspace.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -861,12 +863,16 @@ try {
   for (const locale of ['en', 'pt-BR']) {
     runs.push({ width: 1440, height: 900, locale }, { width: 390, height: 844, locale });
   }
-  // E2E_ONLY=workspace skips the first journey (a faster local loop on the journeys below).
-  if (process.env.E2E_ONLY !== 'workspace')
-    await Promise.all(runs.map((run) => journey(browser, run)));
+  // E2E_ONLY=workspace or E2E_ONLY=offline runs only that one (a faster local loop).
+  const only = process.env.E2E_ONLY;
+  if (!only) await Promise.all(runs.map((run) => journey(browser, run)));
   // Then the trip workspace, the budget and the non-map path (#197), on fresh accounts at the same sizes.
   const shared = { WEB, CATALOGS, PASSWORD, RUN, mailLink, note };
-  await Promise.all(runs.map((run) => workspaceJourney(browser, run, shared)));
+  if (only !== 'offline')
+    await Promise.all(runs.map((run) => workspaceJourney(browser, run, shared)));
+  // Last, the trip without a connection, on a phone.
+  if (only !== 'workspace')
+    await offlineJourney(browser, { width: 390, height: 844, locale: 'pt-BR' }, shared);
 } finally {
   await browser.close();
   for (const child of children) child.kill();
@@ -879,6 +885,6 @@ if (failures.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    'Journey OK: sign up, confirm, log in, settings, trip, persisted, language switch, theme first paint, keyboard; then the non-map path, the trip workspace and the budget (desktop and phone, en and pt-BR), axe clean.',
+    'Journey OK: sign up, confirm, log in, settings, trip, persisted, language switch, theme first paint, keyboard; then the non-map path, the trip workspace and the budget (desktop and phone, en and pt-BR), axe clean; and the trip without a connection (phone).',
   );
 }
