@@ -18,4 +18,4 @@ Mistakes are possible, so humans and agents must follow the convention. If the p
 
 ## Later changes
 - 2026-11-26 (#152): the repository is public, so GitHub would now enforce rulesets. None is configured yet (checked 2026-11-30: no rulesets, `main` and `develop` unprotected), so protection is still by convention plus CI until the owner enables them.
-- Releases follow the rule: `develop → main` release PRs and production hotfixes are tagged (`v0.1.0` to `v0.7.5`; `v0.3.2` and `v0.3.3` are the hotfixes #200 and #216). A hotfix goes to `main` from `hotfix/*` and `main` is merged back into `develop` (#208, #219).
+- Releases follow the rule: `develop → main` release PRs and production hotfixes are tagged (`v0.1.0` to `v0.7.6`; `v0.3.2` and `v0.3.3` are the hotfixes #200 and #216). A hotfix goes to `main` from `hotfix/*` and `main` is merged back into `develop` (#208, #219).
