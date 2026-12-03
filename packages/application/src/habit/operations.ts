@@ -2,7 +2,9 @@ import {
   checkinStreak,
   type MilestoneKey,
   fromDecimal,
+  isAbroadOnly,
   isoWeekOf,
+  leavesCountry,
   localDateIn,
   money,
   MoneyError,
@@ -106,7 +108,14 @@ export function createGetHabit(
         countdown: {
           daysLeft: countdown.daysLeft,
           phase: countdown.phase,
-          tasks: [...countdown.tasks],
+          // No passport on a trip inside the person's country (ADR-0044).
+          tasks: leavesCountry(
+            stops.map((stop) => stop.countryCode),
+            preferences?.homeCountry ?? null,
+            trip.currency,
+          )
+            ? [...countdown.tasks]
+            : countdown.tasks.filter((task) => !isAbroadOnly(task)),
         },
       };
     },

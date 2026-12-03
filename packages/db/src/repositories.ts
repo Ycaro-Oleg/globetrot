@@ -43,6 +43,7 @@ import {
   tripPlace,
   tripSavings,
   tripStamp,
+  departureStep,
   userPreference,
   visa,
   mediaAsset,
@@ -705,6 +706,23 @@ export function createChecklistRepository(executor: Executor) {
         .select({ milestone: tripStamp.milestone, earnedOn: tripStamp.earnedOn })
         .from(tripStamp)
         .where(eq(tripStamp.tripId, tripId));
+    },
+    /** The steps until departure marked as done. */
+    async departureDone(tripId: string): Promise<string[]> {
+      const rows = await executor
+        .select({ step: departureStep.step })
+        .from(departureStep)
+        .where(eq(departureStep.tripId, tripId));
+      return rows.map((row) => row.step);
+    },
+    async setDepartureDone(tripId: string, step: string, doneAt: Date | null): Promise<void> {
+      if (doneAt) {
+        await executor.insert(departureStep).values({ tripId, step, doneAt }).onConflictDoNothing();
+        return;
+      }
+      await executor
+        .delete(departureStep)
+        .where(and(eq(departureStep.tripId, tripId), eq(departureStep.step, step)));
     },
     /** Records stamps earned for the first time; one already recorded keeps its first day. */
     async addStamps(

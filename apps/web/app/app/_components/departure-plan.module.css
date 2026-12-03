@@ -1,0 +1,119 @@
+/* "Until departure": dated steps, the next ones first (ADR-0044). */
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: var(--gt-primitive-radius-16);
+  background: var(--gt-semantic-color-surface-card);
+  font-size: var(--gt-primitive-type-app-body);
+  scroll-margin-block-start: 128px;
+}
+
+.card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.card h2 {
+  margin: 0;
+  font-family: var(--gt-primitive-font-body);
+  font-size: var(--gt-primitive-type-app-title);
+  font-weight: var(--gt-primitive-type-weight-600);
+}
+
+.card header span,
+.card small,
+.card time,
+.note {
+  color: var(--gt-semantic-color-text-secondary);
+}
+
+.card p {
+  margin: 0;
+}
+
+.status:empty {
+  display: none;
+}
+
+.card ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 10px 0;
+  border-top: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+}
+
+.card label {
+  display: flex;
+  flex: 1 1 240px;
+  gap: 12px;
+  align-items: center;
+  min-height: var(--gt-component-hit-target);
+  cursor: pointer;
+}
+
+.card label > span {
+  display: grid;
+  gap: 2px;
+}
+
+.card input {
+  flex: none;
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gt-semantic-color-primary);
+}
+
+.card small {
+  font-size: inherit;
+}
+
+.card time {
+  padding-inline-start: 32px;
+}
+
+.card li[data-due] time {
+  padding: 4px 10px;
+  border-radius: var(--gt-primitive-radius-pill);
+  background: var(--gt-semantic-color-warning-tint);
+  color: var(--gt-semantic-color-warning-ink);
+  font-weight: var(--gt-primitive-type-weight-bold);
+}
+
+.card li[data-done] strong {
+  text-decoration: line-through;
+}
+
+.card summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--gt-component-hit-target);
+  cursor: pointer;
+}
+
+.card a {
+  color: var(--gt-semantic-color-primary);
+  text-underline-offset: 3px;
+}
+
+.card summary:focus-visible,
+.card a:focus-visible,
+.card input:focus-visible {
+  outline: var(--gt-component-focus-width) solid var(--gt-semantic-color-focus);
+  outline-offset: 2px;
+}

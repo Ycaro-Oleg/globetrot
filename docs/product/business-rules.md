@@ -255,6 +255,16 @@ Decided in [ADR-0037](../architecture/adr/0037-interest-list.md). For visitors w
 - **With an account:** when the account's verified email is on the list, the account export includes the entry and deleting the account deletes it.
 - **No campaign is sent today.** Sending anything to the list needs the owner's yes.
 
+## The plan until departure
+
+Decided in [ADR-0044](../architecture/adr/0044-the-plan-until-departure.md).
+
+- The trip's page lists what to buy and do until departure, each with a suggested date counted back from the first day; a date already past reads "now". Without a first day it asks for one, and it is gone once the trip begins.
+- The dates are Globetrot's suggestions, never a rule, a price or someone else's deadline, and the page says so.
+- Steps for leaving the country are shown only when a stop is outside the person's home country (without one: Brazil for a trip in reais, the United States for one in US dollars). Today's suggestions follow the same rule.
+- People who can edit the trip mark steps as done, for everyone on it.
+- The whole plan comes with a paid plan, the free week or the trip's pass. The free plan sees what is done and the next step with its date, and how many steps wait.
+
 ## Offline reading
 
 Decided in [ADR-0027](../architecture/adr/0027-offline-reading.md).
@@ -297,7 +307,7 @@ Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), 
 - **Coupons:** the trip pass and the top-ups accept Stripe promotion codes, like the plans (the launch and founder offers).
 - **Daily cap:** 40 Pip requests a day on any plan.
 - **Active trips** are trips that are not archived. Archiving frees a place; restoring a trip takes one. **Trips with a valid pass do not count.**
-- **A trip pass** opens everything paid on one trip (any number of people, offline reading), for one payment, and adds 50 Pip credits to the buyer's account (bought credits: they never expire). It lasts until 30 days after the trip's last day, or 12 months from the purchase when the trip has no dates, and never less than 30 days. Only the trip's owner can buy it, from the trip's page.
+- **A trip pass** opens everything paid on one trip (the plan until departure, any number of people, offline reading), for one payment, and adds 50 Pip credits to the buyer's account (bought credits: they never expire). It lasts until 30 days after the trip's last day, or 12 months from the purchase when the trip has no dates, and never less than 30 days. Only the trip's owner can buy it, from the trip's page.
 - **More counted trips than the plan keeps** (after the free week, or when a plan lapses): creating or changing anything else waits, with the way out shown (archive trips, add a pass, or choose a plan).
   - Everything can still be seen and exported, and trips archived or deleted.
   - Settings, the community handle, deleting own posts and comments, reporting, muting and paying stay open, and so do stopping a public link, joining or leaving someone else's trip, removing people and stopping invites on one's own trips, one's own savings on a trip shared with them, the weekly check-in, referrals and free passes, and miles (`OPEN_WHEN_READ_ONLY`).

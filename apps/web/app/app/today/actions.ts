@@ -5,6 +5,7 @@ import {
   CHECKLIST_GROUPS,
   type ChecklistGroup,
   CHECKLIST_LABEL_MAX_LENGTH,
+  type DepartureStepKey,
 } from '@globetrot/domain';
 import { actionApiClient } from '../../../lib/action-client';
 
@@ -26,6 +27,22 @@ export async function checkIn(
     revalidatePath('/app/budget');
   }
   return { ok: Boolean(data), stampsEarned: data?.stampsEarned ?? [] };
+}
+
+/** Marks a step until departure (ADR-0044) as done or not. `true` when it did. */
+export async function setDepartureStep(
+  tripId: string,
+  step: DepartureStepKey,
+  done: boolean,
+): Promise<boolean> {
+  const client = await actionApiClient();
+  if (!client || !tripId) return false;
+  const { data } = await client.PUT('/v1/trips/{id}/departure/{step}', {
+    params: { path: { id: tripId, step } },
+    body: { done },
+  });
+  if (data) revalidatePath('/app/trip');
+  return Boolean(data);
 }
 
 /** Adds a phase's suggestion to the trip's checklist, in the person's language. `true` when it did. */

@@ -448,6 +448,8 @@ export interface ChecklistReader {
   findById(id: string): Promise<ChecklistItemRecord | null>;
   /** The stamps the trip has earned, each with its first day. */
   stamps(tripId: string): Promise<StampRecordRow[]>;
+  /** The steps until departure marked as done (ADR-0044). */
+  departureDone(tripId: string): Promise<string[]>;
 }
 
 export interface ChecklistWriter extends ChecklistReader {
@@ -457,6 +459,8 @@ export interface ChecklistWriter extends ChecklistReader {
   countByTrip(tripId: string): Promise<number>;
   /** Records stamps earned for the first time; one already recorded keeps its first day. */
   addStamps(tripId: string, stamps: readonly StampRecordRow[]): Promise<void>;
+  /** Marks a step until departure as done, or not (`doneAt` null). */
+  setDepartureDone(tripId: string, step: string, doneAt: Date | null): Promise<void>;
 }
 
 // --- Day plan (places to see, each on a day or not yet) -----------------------------------------------

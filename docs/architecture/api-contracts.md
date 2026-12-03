@@ -87,6 +87,8 @@ Today:
 | `updateMyMoney` | `PUT /v1/trips/{id}/money/me` | The caller's own `saved` and `monthly` for their part. Anyone on the trip, viewers too |
 | `setShares` | `PUT /v1/trips/{id}/shares` | Owner only. Everyone's `shareBp` adding up to 10 000, or `shares: null` to split equally |
 | `getHabit` | `GET /v1/trips/{id}/habit` | The ISO `week` in the caller's time zone, `checkedIn` (or null), `streak`, `suggested` and the `countdown` (`daysLeft`, `phase`, `tasks`) ([ADR-0026](adr/0026-saving-habit-and-countdown.md)) |
+| `getDeparture` | `GET /v1/trips/{id}/departure` | The dated plan until departure (ADR-0044); the free plan gets what is done and the next step |
+| `setDepartureStep` | `PUT /v1/trips/{id}/departure/{step}` | Marks a step as done or not, for everyone on the trip |
 | `checkIn` | `POST /v1/trips/{id}/checkin` | `amount` set aside this week; adds to the caller's savings, replacing this week's earlier check-in. Anyone on the trip. Answers the week, the amount and `stampsEarned` (empty on a trip planned together, where the check-in goes to the person's own savings) |
 | `getSavingsHistory` | `GET /v1/trips/{id}/savings/history` | Everyone's weekly check-ins added up per week (oldest first, at most two years) with the running total; `start` is the savings typed in rather than checked in, `saved` what is set aside now. Feeds the money charts. Another person's trip is 404 |
 | `getMiles` | `GET /v1/trips/{id}/miles` | The caller's `programs` (balance, miles on this trip, typical value in reais), `researchedOn`, `sources`, the `applied` value in the trip's currency and the answer `withMiles` (`left`, `readyMonth`) ([ADR-0030](adr/0030-miles-in-the-savings.md)) |

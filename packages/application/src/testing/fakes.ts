@@ -61,6 +61,8 @@ export interface FakeState {
   checklist: Map<string, ChecklistItemRecord>;
   /** First-earned stamps, keyed by `${tripId}\u0000${milestone}`. */
   stamps: Map<string, StampRecordRow & { readonly tripId: string }>;
+  /** Steps until departure done, as `${tripId}\u0000${step}`. */
+  departureDone: Set<string>;
   dayPlaces: Map<string, DayPlaceRecord>;
   /** Keyed by `${userId}\u0000${countryCode}`. */
   visas: Map<string, VisaRecord>;
@@ -176,6 +178,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     expenses: new Map(),
     checklist: new Map(),
     stamps: new Map(),
+    departureDone: new Set(),
     dayPlaces: new Map(),
     visas: new Map(),
     savings: new Map(),
@@ -455,6 +458,16 @@ export function createFakePorts(options: FakeOptions = {}) {
       return [...state.stamps.values()]
         .filter((stamp) => stamp.tripId === tripId)
         .map(({ milestone, earnedOn }) => ({ milestone, earnedOn }));
+    },
+    async departureDone(tripId) {
+      return [...state.departureDone]
+        .filter((key) => key.startsWith(`${tripId}\u0000`))
+        .map((key) => key.slice(tripId.length + 1));
+    },
+    async setDepartureDone(tripId, step, doneAt) {
+      const key = `${tripId}\u0000${step}`;
+      if (doneAt) state.departureDone.add(key);
+      else state.departureDone.delete(key);
     },
     async addStamps(tripId, stamps) {
       for (const stamp of stamps) {
@@ -1066,6 +1079,7 @@ export function createFakePorts(options: FakeOptions = {}) {
           expenses: new Map(state.expenses),
           checklist: new Map(state.checklist),
           stamps: new Map(state.stamps),
+          departureDone: new Set(state.departureDone),
           dayPlaces: new Map(state.dayPlaces),
           visas: new Map(state.visas),
           savings: new Map(state.savings),
@@ -1106,6 +1120,7 @@ export function createFakePorts(options: FakeOptions = {}) {
           state.expenses = before.expenses;
           state.checklist = before.checklist;
           state.stamps = before.stamps;
+          state.departureDone = before.departureDone;
           state.dayPlaces = before.dayPlaces;
           state.visas = before.visas;
           state.savings = before.savings;

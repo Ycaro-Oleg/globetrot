@@ -3071,5 +3071,74 @@
       "title": "Alguém entrou em {trip}",
       "body": "Agora vocês planejam juntos. Abra a viagem para ver quem entrou."
     }
+  },
+  "departure": {
+    "title": "Até o embarque",
+    "progress": "{done} de {total} passos feitos",
+    "noDate": "Defina a data de ida e veja o que comprar e fazer, com a data de cada passo.",
+    "setDate": "Definir a data de ida",
+    "by": "até {date}",
+    "now": "Agora",
+    "done": "Feito",
+    "allDone": "Tudo feito. Boa viagem!",
+    "seeAll": "Ver mais {count, plural, one {# passo} other {# passos}}",
+    "locked": "{count, plural, one {Falta # passo com data} other {Faltam # passos com data}} até o embarque. Eles vêm com os planos e com o passe desta viagem.",
+    "seePass": "Ver o passe",
+    "note": "As datas são sugestões do Globetrot. Confira prazos e regras nos sites oficiais.",
+    "failed": "Não deu para salvar. Tente de novo.",
+    "steps": {
+      "passport": {
+        "title": "Conferir o passaporte",
+        "body": "Veja se ele vale para a viagem toda. Tirar um novo pode demorar."
+      },
+      "entryRules": {
+        "title": "Ver as regras de entrada",
+        "body": "Visto e documentos, sempre no site oficial de cada país."
+      },
+      "flights": {
+        "title": "Comprar a passagem",
+        "body": "Compare com o valor do seu orçamento antes de fechar."
+      },
+      "stays": {
+        "title": "Reservar onde dormir",
+        "body": "Prefira uma reserva que dê para cancelar."
+      },
+      "vaccines": {
+        "title": "Perguntar sobre vacinas",
+        "body": "Um médico ou posto de saúde diz o que vale para o seu destino."
+      },
+      "insurance": {
+        "title": "Escolher o seguro viagem",
+        "body": "Confira o que ele cobre e se o país exige."
+      },
+      "cards": {
+        "title": "Preparar cartão e dinheiro",
+        "body": "Avise o banco e veja as taxas de uso fora do país."
+      },
+      "transfers": {
+        "title": "Planejar a chegada",
+        "body": "Como ir do aeroporto ou da rodoviária até onde você vai dormir."
+      },
+      "esim": {
+        "title": "Garantir internet no celular",
+        "body": "Um eSIM ou chip que funcione no destino."
+      },
+      "documents": {
+        "title": "Separar os documentos",
+        "body": "O original com foto e as reservas salvas no celular."
+      },
+      "packing": {
+        "title": "Fazer a mala",
+        "body": "Use o checklist e confira o limite de bagagem da sua passagem."
+      },
+      "checkin": {
+        "title": "Fazer o check-in",
+        "body": "Veja no site da companhia quando ele abre e salve o cartão de embarque."
+      },
+      "offline": {
+        "title": "Salvar a viagem no celular",
+        "body": "Abra o Globetrot com internet e confira se aparece “Salva neste aparelho”."
+      }
+    }
   }
 }
