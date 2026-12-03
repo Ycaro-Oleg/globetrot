@@ -70,3 +70,4 @@ export { spotMinutes, spreadSpots, type SpreadPlace } from './spread-spots';
 export * from './group';
 export * from './habit';
 export * from './timeline';
+export * from './departure';

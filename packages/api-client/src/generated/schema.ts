@@ -1530,6 +1530,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/trips/{id}/departure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What to buy and do until departure, with dates
+         * @description Suggested dates counted back from the trip’s first day, in the person’s time zone (ADR-0044). The whole plan is a paid tool (a plan, the free week or the trip’s pass); the free plan gets what is done and the next step.
+         */
+        get: operations["getDeparture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/trips/{id}/departure/{step}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a step until departure as done, or not */
+        put: operations["setDepartureStep"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/trips/{id}/habit": {
         parameters: {
             query?: never;
@@ -14148,6 +14185,227 @@ export interface operations {
                 };
             };
             /** @description The parts do not cover everyone or do not add up to the whole trip. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    getDeparture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The plan until departure. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Null until the trip has a first day. */
+                        startDate: string | null;
+                        /** @description In date order; empty without a first day and once the trip begins. */
+                        steps: {
+                            /** @enum {string} */
+                            key: "passport" | "entryRules" | "flights" | "stays" | "vaccines" | "insurance" | "cards" | "transfers" | "esim" | "documents" | "packing" | "checkin" | "offline";
+                            /** @description Suggested last day (YYYY-MM-DD), maybe past. */
+                            dueOn: string;
+                            done: boolean;
+                            /** @description The suggested day is today or past. */
+                            due: boolean;
+                        }[];
+                        total: number;
+                        /** @description Steps left out because the plan until departure is a paid tool. */
+                        locked: number;
+                    };
+                };
+            };
+            /** @description No valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such trip, or not one the caller plans. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    setDepartureStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                step: "passport" | "entryRules" | "flights" | "stays" | "vaccines" | "insurance" | "cards" | "transfers" | "esim" | "documents" | "packing" | "checkin" | "offline";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    done: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The plan after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Null until the trip has a first day. */
+                        startDate: string | null;
+                        /** @description In date order; empty without a first day and once the trip begins. */
+                        steps: {
+                            /** @enum {string} */
+                            key: "passport" | "entryRules" | "flights" | "stays" | "vaccines" | "insurance" | "cards" | "transfers" | "esim" | "documents" | "packing" | "checkin" | "offline";
+                            /** @description Suggested last day (YYYY-MM-DD), maybe past. */
+                            dueOn: string;
+                            done: boolean;
+                            /** @description The suggested day is today or past. */
+                            due: boolean;
+                        }[];
+                        total: number;
+                        /** @description Steps left out because the plan until departure is a paid tool. */
+                        locked: number;
+                    };
+                };
+            };
+            /** @description No valid session. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The caller may only view the trip, or the plan keeps fewer trips. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description No such trip, or not one the caller plans. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** @description A URN identifying the kind of problem. */
+                        type: string;
+                        title: string;
+                        status: number;
+                        /** @description Stable machine-readable code. Clients switch on this. */
+                        code: string;
+                        detail?: string;
+                        /** @description Per-field problems, present for VALIDATION_FAILED. */
+                        errors?: {
+                            field: string;
+                            code: string;
+                            message: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description The step is not valid. */
             422: {
                 headers: {
                     [name: string]: unknown;

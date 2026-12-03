@@ -3071,5 +3071,74 @@
       "title": "Someone joined {trip}",
       "body": "You are planning it together now. Open the trip to see who is in."
     }
+  },
+  "departure": {
+    "title": "Until departure",
+    "progress": "{done} of {total} steps done",
+    "noDate": "Set the first day and see what to buy and do, with a date for each step.",
+    "setDate": "Set the first day",
+    "by": "by {date}",
+    "now": "Now",
+    "done": "Done",
+    "allDone": "All done. Have a great trip!",
+    "seeAll": "See {count, plural, one {# more step} other {# more steps}}",
+    "locked": "{count, plural, one {# more dated step waits} other {# more dated steps wait}} until departure. They come with the plans and with this trip’s pass.",
+    "seePass": "See the pass",
+    "note": "The dates are Globetrot’s suggestions. Check deadlines and rules on official sites.",
+    "failed": "Could not save. Try again.",
+    "steps": {
+      "passport": {
+        "title": "Check your passport",
+        "body": "See if it is valid for the whole trip. A new one can take a while."
+      },
+      "entryRules": {
+        "title": "Read the entry rules",
+        "body": "Visa and documents, always on each country’s official site."
+      },
+      "flights": {
+        "title": "Buy the ticket",
+        "body": "Compare it with your budget before paying."
+      },
+      "stays": {
+        "title": "Book where to sleep",
+        "body": "Prefer a booking you can cancel."
+      },
+      "vaccines": {
+        "title": "Ask about vaccines",
+        "body": "A doctor or clinic knows what applies to your destination."
+      },
+      "insurance": {
+        "title": "Choose travel insurance",
+        "body": "Check what it covers and whether the country asks for it."
+      },
+      "cards": {
+        "title": "Prepare cards and cash",
+        "body": "Tell your bank and check the fees abroad."
+      },
+      "transfers": {
+        "title": "Plan your arrival",
+        "body": "How to get from the airport or station to where you sleep."
+      },
+      "esim": {
+        "title": "Get internet on your phone",
+        "body": "An eSIM or SIM that works at your destination."
+      },
+      "documents": {
+        "title": "Gather your documents",
+        "body": "Your photo ID and the bookings saved on your phone."
+      },
+      "packing": {
+        "title": "Pack",
+        "body": "Use the checklist and check your ticket’s baggage limit."
+      },
+      "checkin": {
+        "title": "Check in",
+        "body": "See on the airline’s site when it opens and save the boarding pass."
+      },
+      "offline": {
+        "title": "Save the trip on your phone",
+        "body": "Open Globetrot while online and look for “Saved on this device”."
+      }
+    }
   }
 }
