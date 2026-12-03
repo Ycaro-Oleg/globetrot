@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  destinationPlaces,
   convert,
   estimatePlan,
   formatMoney,
@@ -12,7 +13,6 @@ import {
   SUGGEST_LIKES,
   SUGGEST_MAX_DAYS,
   SUGGEST_MIN_DAYS,
-  SUGGEST_RESEARCHED_ON,
   SUGGESTED_DESTINATIONS,
   suggestedDestination,
   suggestedDestinationsIn,
@@ -261,12 +261,7 @@ export function LandingSuggest({
                 onClick={() => setDestination(option.id)}
               >
                 <strong>{pt ? option.namePt : option.name}</strong>
-                {/* A one-city trip would only repeat its name: its stops are listed for multi-city ones. */}
-                {option.stops.length > 1 ? (
-                  <small>
-                    {option.stops.map((stop) => (pt ? stop.namePt : stop.name)).join(' · ')}
-                  </small>
-                ) : null}
+                <small>{destinationPlaces(option, pt ? 'pt' : 'en').join(' · ')}</small>
               </button>
             ))}
             {/* Anywhere else: the first-trip flow works out any city, with an account. */}
@@ -532,7 +527,7 @@ export function SuggestResult({
           </ul>
           <small className={styles.resultNote}>
             {t(total.withoutTravel ? 'estimateNote' : 'estimateNoteTravel', {
-              date: monthName(SUGGEST_RESEARCHED_ON),
+              date: monthName(plan.researchedOn),
               low: format(total.low),
               high: format(total.high),
               city: home ? (pt ? home.pt : home.en) : '',

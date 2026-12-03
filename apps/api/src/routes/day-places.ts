@@ -60,6 +60,28 @@ const addRoute = createRoute({
   },
 });
 
+const planSpotsRoute = createRoute({
+  method: 'post',
+  path: '/v1/trips/{id}/day-places/from-map',
+  operationId: 'planMapSpots',
+  tags: ['Days'],
+  summary: 'Lay the map’s spots out on the days',
+  description:
+    'A plan to start from, for a trip with no places yet: each stop’s spots on the days spent there, the close ones ' +
+    'together, at most four a day, the last day and the departure day free. A trip that already has places is left as it is.',
+  security,
+  request: { params: tripParams },
+  responses: {
+    200: {
+      description: `${planResponse.description} With the readiness stamps the plan earned for the first time.`,
+      content: { 'application/json': { schema: dayPlanChangeSchema } },
+    },
+    401: problemResponse('No valid session.'),
+    404: notFound,
+    422: problemResponse('The id is not valid.'),
+  },
+});
+
 const moveRoute = createRoute({
   method: 'patch',
   path: '/v1/trips/{id}/day-places/{placeId}',
@@ -151,6 +173,12 @@ export function registerDayPlaceRoutes(app: OpenAPIHono<Env>, application: Appli
         tripId: c.req.valid('param').id,
       }),
       201,
+    ),
+  );
+  app.openapi(planSpotsRoute, async (c) =>
+    c.json(
+      await application.planMapSpots.execute(c.get('actor'), { tripId: c.req.valid('param').id }),
+      200,
     ),
   );
   app.openapi(moveRoute, async (c) => {

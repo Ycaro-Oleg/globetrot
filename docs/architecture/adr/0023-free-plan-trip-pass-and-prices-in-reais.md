@@ -28,3 +28,5 @@ ADR-0019 made the account read-only after a 7-day trial. The gap review found th
 ## Later changes
 - #173 ([ADR-0033](0033-pricing-adjustments-before-launch.md)): the trip pass costs R$49 (US$9.99 unchanged) and adds 50 Pip credits that never expire; a small pack of 50 credits (R$4,90 or US$0.99) joins the top-up.
 - The paid tools that waited for this are built and read the entitlements: planning with any number of people (#163, [ADR-0024](0024-trip-members.md)) and offline reading (#166, [ADR-0027](0027-offline-reading.md)).
+- 2026-12-02 ([ADR-0043](0043-trip-cost-estimates-and-starting-currency.md)): prices start in reais for someone who reads in Brazilian Portuguese or visits from Brazil; the currency the person picks still wins.
+- 2026-12-02 ([ADR-0043](0043-trip-cost-estimates-and-starting-currency.md)): the price currency follows the person's language, not their chosen currency.

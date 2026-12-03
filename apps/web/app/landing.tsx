@@ -1,4 +1,5 @@
 import {
+  destinationPlaces,
   destinationImage,
   estimatePlan,
   formatMoney,
@@ -7,8 +8,6 @@ import {
   money,
   PLAN_PRICES,
   POPULAR_PLACES,
-  priceCurrencyFor,
-  SUGGEST_RESEARCHED_ON,
   suggestedDestination,
   suggestPlan,
   sum,
@@ -19,6 +18,7 @@ import {
   usualDays,
   type Money,
 } from '@globetrot/domain';
+import { startingCurrency } from '@globetrot/i18n';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { isInterestListEnabled } from '../lib/flags';
@@ -32,7 +32,8 @@ import { LandingAnchors } from './landing-anchors';
 import { LandingPip } from './landing-pip';
 import { LandingReveal } from './landing-reveal';
 import { LandingScroll, Words } from './landing-scroll';
-import { PipDemo, Pricing } from './landing-interactive';
+import { PipDemo } from './landing-interactive';
+import { Pricing } from './landing-pricing';
 import { StickyCta } from './landing-sticky-cta';
 import { ConsentLink } from './analytics';
 import { InterestListForm } from './_interest-list/interest-list-form';
@@ -92,10 +93,9 @@ const DEMO_TRIP = {
 /**
  * The public landing page (white palette, ADR-0035): a light hero over the blue halftone world, how it works in
  * three steps on a real estimate, Pip with a live approve / dismiss demo, three priced destinations, pricing and a FAQ.
- * Amounts start in `currency` (ADR-0043): the calculator in it when it offers it, examples and prices in reais or
- * US dollars.
+ * Every amount follows the language (ADR-0043): reais in Portuguese, US dollars in English.
  */
-export function Landing({ currency }: { currency: string }) {
+export function Landing() {
   const t = useTranslations('landing');
   const auth = useTranslations('auth');
   const imagery = useTranslations('imagery');
@@ -119,7 +119,7 @@ export function Landing({ currency }: { currency: string }) {
     const place = POPULAR_PLACES.find((candidate) => candidate.en === name);
     return place ? [locale === 'pt-BR' ? place.pt : place.en] : [];
   });
-  const prices = priceCurrencyFor(currency);
+  const prices = startingCurrency(locale);
   const priceCurrency = toCurrencyCode(prices);
   const whole = (amount: Money) => formatMoney(amount, locale, { precision: 'whole' });
   const demo = DEMO_TRIP[prices];
@@ -149,17 +149,16 @@ export function Landing({ currency }: { currency: string }) {
     return {
       id,
       days,
+      researchedOn: plan.researchedOn,
       name: pt ? destination.namePt : destination.name,
-      // A one-city trip would only repeat its name.
-      stops:
-        plan.stops.length > 1
-          ? plan.stops.map(({ stop }) => (pt ? stop.namePt : stop.name)).join(' · ')
-          : null,
+      places: destinationPlaces(destination, pt ? 'pt' : 'en').join(' · '),
       cost: estimatePlan(plan, null, priceCurrency)!.middle,
       href: pt ? `/roteiros/${destination.slugPt}` : `/itineraries/${destination.slug}`,
       image: destinationImage('destination', id)!,
     };
   });
+  // One note covers the three trips: it gives the oldest research date.
+  const pricedOn = priced.map((trip) => trip.researchedOn).sort()[0]!;
   const price = (minor: bigint) => formatMoney(money(minor, prices), locale, { precision: 'full' });
   // Prices and the trial length come from the domain, so the answer cannot drift from the pricing table.
   const faqValues = {
@@ -277,7 +276,8 @@ export function Landing({ currency }: { currency: string }) {
           />
           <HeroRoutes labels={heroLabels} />
         </div>
-        <LandingSuggest currency={currency} signupHref="/signup?next=%2Fapp%2Fstart" />
+        {/* Keyed by language: switching it starts the questions again, in that language's currency. */}
+        <LandingSuggest key={locale} currency={prices} signupHref="/signup?next=%2Fapp%2Fstart" />
       </section>
 
       <main>
@@ -400,7 +400,7 @@ export function Landing({ currency }: { currency: string }) {
                     {t('suggest.days', { count: trip.days })}
                   </span>
                   <strong>{trip.name}</strong>
-                  {trip.stops ? <span>{trip.stops}</span> : null}
+                  <span>{trip.places}</span>
                   <b>
                     {t('tripPrice', { amount: whole(trip.cost) })} <span aria-hidden="true">→</span>
                   </b>
@@ -409,8 +409,7 @@ export function Landing({ currency }: { currency: string }) {
             ))}
           </ul>
           <p className={styles.examplesCredits}>
-            {t('tripsNote', { date: monthYear(SUGGEST_RESEARCHED_ON, 'long') })}{' '}
-            {imagery('credits')}{' '}
+            {t('tripsNote', { date: monthYear(pricedOn, 'long') })} {imagery('credits')}{' '}
             {priced.map(({ image }, index) => (
               <span key={image.id}>
                 {index > 0 ? ' · ' : ''}
@@ -427,8 +426,32 @@ export function Landing({ currency }: { currency: string }) {
           </p>
         </section>
 
+        <section className={styles.band} id="why" aria-labelledby="why-title">
+          <div className={styles.why}>
+            <div className={styles.heading} data-reveal>
+              <span className={styles.kicker}>{t('whyKicker')}</span>
+              <h2 id="why-title">{t('whyTitle')}</h2>
+            </div>
+            <ul className={styles.whyRows}>
+              {([1, 2, 3, 4, 5] as const).map((n) => (
+                <li key={n} data-reveal>
+                  <h3>{t(`why${n}`)}</h3>
+                  <p>
+                    <b>{t('whyChat')}</b>
+                    {t(`why${n}Chat`)}
+                  </p>
+                  <p data-ours>
+                    <b>{SITE_NAME}</b>
+                    {t(`why${n}Ours`)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <section className={styles.section} id="pricing" aria-labelledby="pricing-title">
-          <Pricing initialCurrency={prices} />
+          <Pricing currency={prices} />
         </section>
 
         <section className={styles.band} id="faq" aria-labelledby="faq-title">

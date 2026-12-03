@@ -220,7 +220,7 @@ Migration `0012_day_places`. `trip_place` references `trip` with `ON DELETE CASC
 | `day` | 1-based trip day, or null for "No day". A day past the end of the route reads as "No day" |
 | `position` | Order across the trip (0..n-1, renumbered on every move); within a day the places read in this order |
 
-- At most 200 places per trip (`DAY_PLACES_MAX`). Audit entries (`day_place.add`, `.move`, `.remove`) hold the day at most, never a name.
+- At most 200 places per trip (`DAY_PLACES_MAX`). Audit entries (`day_place.add`, `.plan_spots`, `.move`, `.remove`) hold the day or how many places at most, never a name.
 
 ## Community
 

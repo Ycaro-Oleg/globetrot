@@ -2,7 +2,6 @@ import { toCurrencyCode } from '../money/currency';
 import type { Money } from '../money/money';
 import type { LegMode } from '../trip/destinations';
 import {
-  SUGGEST_RESEARCHED_ON,
   suggestedDestination,
   type SuggestComfort,
   type SuggestedDestination,
@@ -166,6 +165,6 @@ export function suggestPlan(input: SuggestInput): SuggestedPlan | null {
     comfort: input.comfort,
     stops: planned,
     estimate: { low, high, middle },
-    researchedOn: SUGGEST_RESEARCHED_ON,
+    researchedOn: destination.researchedOn,
   };
 }

@@ -1,6 +1,11 @@
 'use client';
 
-import { tripCalendar, type TripDay, DAY_PLACE_NAME_MAX_LENGTH } from '@globetrot/domain';
+import {
+  spotMinutes,
+  tripCalendar,
+  type TripDay,
+  DAY_PLACE_NAME_MAX_LENGTH,
+} from '@globetrot/domain';
 import { formatLocalDate, type SupportedLocale } from '@globetrot/i18n';
 import { Banner } from '@globetrot/ui';
 import Link from 'next/link';
@@ -18,7 +23,14 @@ import { flushSync } from 'react-dom';
 import { PipAvatar } from '../_components/pip-avatar';
 import { StartDateForm } from '../_components/start-date-form';
 import { celebrateStamps } from '../_components/stamp-celebration';
-import { addPlace, movePlace, removePlace, type DayIdea, type DayIdeas } from './actions';
+import {
+  addPlace,
+  movePlace,
+  planMapSpots,
+  removePlace,
+  type DayIdea,
+  type DayIdeas,
+} from './actions';
 import { DAY_PLAN_EVENT } from './day-plan-event';
 import {
   buildBoard,
@@ -35,8 +47,6 @@ const LEGS = ['flight', 'train', 'bus', 'car', 'boat', 'walk', 'other'] as const
 type Toast = { text: string; undo?: () => void };
 /** A spot the person marked on the map for a stop, as the Days page offers it. */
 export type MapSpot = { readonly stopId: string; readonly name: string; readonly kind: string };
-/** A typical visit for each kind of map spot, when it goes on a day (sights take longer). */
-const SPOT_MINUTES: Record<string, number> = { sight: 120, food: 60, shop: 60, other: 60 };
 
 /**
  * The days of the current trip (design handoff v2, "Days"): a "No day" tray and one column per day, each with its
@@ -239,6 +249,18 @@ function Board({
         setToast({ text: t('ideaAdded', { name: idea.name }) });
       },
     );
+  };
+  const [spreading, setSpreading] = useState(false);
+  /** The map's spots on the days, as a plan to start from. */
+  const spread = () => {
+    setSpreading(true);
+    void planMapSpots(tripId).then((plan) => {
+      setSpreading(false);
+      if (!plan) return setToast({ text: t('actionError') });
+      setPlaces(plan.places);
+      setToast({ text: t('spreadDone') });
+      celebrateStamps(plan.stampsEarned, { id: tripId, title: tripTitle });
+    });
   };
   const addButton = useRef<HTMLButtonElement>(null);
   // The person's own map spots that are not on the plan yet, grouped by stop, first among the ideas.
@@ -472,12 +494,12 @@ function Board({
                 addIdea(group.stopId, {
                   name: spot.name,
                   kind: 'landmark',
-                  minutes: SPOT_MINUTES[spot.kind] ?? 60,
+                  minutes: spotMinutes(spot.kind),
                 } as DayIdea)
               }
             >
               <span aria-hidden="true">+</span> {spot.name}
-              <span className={styles.ideaTime}>{duration(SPOT_MINUTES[spot.kind] ?? 60)}</span>
+              <span className={styles.ideaTime}>{duration(spotMinutes(spot.kind))}</span>
               <span className="sr-only">{t('ideaAddHint')}</span>
             </button>
           </li>
@@ -557,6 +579,11 @@ function Board({
         <div className={styles.start}>
           <Column>{t('startTitle', { days: days.length })}</Column>
           <p>{hasIdeas ? t('startPick') : t('startText')}</p>
+          {fromMap.length > 0 ? (
+            <button type="button" className={styles.cta} disabled={spreading} onClick={spread}>
+              {t('startSpread')}
+            </button>
+          ) : null}
           {hasIdeas ? (
             <>
               {mapGroups}

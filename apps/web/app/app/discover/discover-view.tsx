@@ -1,4 +1,5 @@
 import {
+  destinationPlaces,
   destinationImage,
   formatMoney,
   SUGGEST_COMFORTS,
@@ -78,7 +79,9 @@ export function DiscoverView({
                 <div className={styles.cardHead}>
                   <h3>{name}</h3>
                   <p className={styles.route}>
-                    {destination.stops.map((stop) => (pt ? stop.namePt : stop.name)).join(' → ')}
+                    {destinationPlaces(destination, pt ? 'pt' : 'en').join(
+                      destination.stops.length > 1 ? ' → ' : ' · ',
+                    )}
                   </p>
                   <p className={styles.range}>
                     {t('range', {

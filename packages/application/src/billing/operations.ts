@@ -4,10 +4,10 @@ import {
   PAID_PLANS,
   PIP_DAILY_CAP,
   PRICE_CURRENCIES,
-  priceCurrencyFor,
   SUBSCRIPTION_STATUSES,
   trialDaysLeft,
 } from '@globetrot/domain';
+import { DEFAULT_LOCALE, startingCurrency } from '@globetrot/i18n';
 import { z } from 'zod';
 import type { Actor } from '../actor';
 import { NotFoundError, UnavailableError } from '../errors';
@@ -74,7 +74,7 @@ export function createGetBilling(
       return {
         access: rights.access,
         overLimit: count.over,
-        priceCurrency: priceCurrencyFor(preferences?.currency),
+        priceCurrency: startingCurrency(preferences?.locale ?? DEFAULT_LOCALE),
         passCredits: account?.passCredits ?? 0,
         passes: (account?.passes ?? [])
           .filter((pass) => passed.has(pass.tripId) && pass.validUntil > now)
@@ -155,7 +155,7 @@ export function createStartCheckout(
         email: user.email,
         item: input.item,
         interval: input.interval,
-        currency: priceCurrencyFor(preferences?.currency),
+        currency: startingCurrency(preferences?.locale ?? DEFAULT_LOCALE),
         ...(tripId ? { tripId } : {}),
       });
       if (!url) throw new UnavailableError('Payments are not switched on yet');

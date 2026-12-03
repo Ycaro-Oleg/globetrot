@@ -34,7 +34,7 @@ flowchart LR
 | `packages/domain` | Built: money, dates, trip derivations, savings and the saving habit, members' money, milestones, plans and billing rules, suggested plans and their reference rates, miles, community visibility, image cleaning, countries and popular places, time zones, ids |
 | `packages/application` | Built: the operation convention, the ports and every feature's operations, the email templates, the worker's jobs and the error reporter |
 | `packages/db` | Built: the Drizzle schema (52 tables), 39 migrations (`0000` to `0038`) and the repositories ([`data-model.md`](data-model.md)) |
-| `packages/api-client`, `tokens`, `ui`, `i18n`, `config`, `mailer`, `storage`, `push` | Built (`push` sends through Expo Push, [ADR-0040](adr/0040-push-notifications.md)) |
+| `packages/api-client`, `client-core` (view logic shared by the web and the apps), `tokens`, `ui`, `i18n`, `config`, `mailer`, `storage`, `push` | Built (`push` sends through Expo Push, [ADR-0040](adr/0040-push-notifications.md)) |
 | Libraries in use | MapLibre GL JS (on Geoapify's hosted tiles), Recharts, React Aria Components, `next-intl`, Lucide, GSAP (the landing's scrolling), open-bot-avatar (Pip), `@sentry/nextjs`, `posthog-js`, `nodemailer`, `aws4fetch` |
 | Chosen once, **not installed** | TanStack Query, Zustand, `motion`, Rive, `pg-boss`, the Vercel AI SDK, d3. Each arrives only with a feature that needs it, with the justification the dependency rules ask for ([`coding-standards.md`](../engineering/coding-standards.md#dependencies-and-comments)) |
 | Ports with an adapter | PostgreSQL repositories for every table; geocoding and place ideas (Geoapify) with a built-in city index; destination photos (Pexels, Wikipedia); AI (DeepSeek, with Claude Haiku as a dormant backup); object storage (S3-compatible); payments (Stripe); email (Resend over HTTPS, or SMTP); push notifications (Expo Push). Not yet: live exchange rates (a cost's rate is typed by the person; suggested plans use recorded reference rates) |
@@ -57,6 +57,7 @@ packages/
   application/  Use cases (commands/queries), Zod schemas, authorization, ports
   db/           Drizzle schema + migrations (PostgreSQL + PostGIS)
   api-client/   Typed client generated from OpenAPI
+  client-core/  View logic shared by the web and the apps
   tokens/       Design tokens (DTCG JSON → CSS vars / TS)
   ui/           Web component library (React Aria + Tailwind) + Storybook
   i18n/         ICU message catalogs + formatting helpers

@@ -12,7 +12,7 @@ Vision: [`docs/product/vision.md`](docs/product/vision.md) · MVP scope: [`docs/
 ## 2. Product constraints you must respect
 
 1. **Global-first i18n.** `en` and `pt-BR` are required from day one. Never hardcode user-facing text in components; use message catalogs. See [`docs/architecture/i18n.md`](docs/architecture/i18n.md).
-2. **USD is the default currency.** Never infer currency from language, country or nationality. Money is integer minor units plus an ISO 4217 code, and every conversion records its rate and source. See [`docs/architecture/money.md`](docs/architecture/money.md).
+2. **USD is the default currency, with one exception:** Brazilian Portuguese *starts* in reais, and Globetrot's own prices always follow the language ([ADR-0043](docs/architecture/adr/0043-trip-cost-estimates-and-starting-currency.md)). The person's choice always wins, and currency is never inferred from language, country or nationality anywhere else. Money is integer minor units plus an ISO 4217 code, and every conversion records its rate and source. See [`docs/architecture/money.md`](docs/architecture/money.md).
 3. **AI is optional.** Every feature must be fully usable manually. AI output is a structured proposal that the user previews and applies, and it can be undone. The AI never invents bookings, prices, availability or entry rules.
 4. **Map actions always have a non-map path**: list, search or form. Every drag-and-drop has a keyboard alternative.
 5. **Accessibility target: WCAG 2.2 AA** in light and dark themes. Never encode status by colour alone.

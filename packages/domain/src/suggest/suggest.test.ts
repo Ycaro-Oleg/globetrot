@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { convert } from '../money/exchange-rate';
 import { SPOT_KINDS } from '../trip/destinations';
-import { SUGGEST_LIKES, SUGGESTED_DESTINATIONS } from './catalog';
+import { destinationPlaces, SUGGEST_LIKES, SUGGESTED_DESTINATIONS } from './catalog';
 import { suggestPlan } from './plan';
 import { suggestReferenceRate } from './rates';
 
@@ -31,7 +31,28 @@ describe('the suggested plans catalog', () => {
   });
 });
 
+describe('destinationPlaces', () => {
+  it('gives every card two to four places, never just the destination’s own name', () => {
+    for (const destination of SUGGESTED_DESTINATIONS) {
+      for (const language of ['en', 'pt'] as const) {
+        const places = destinationPlaces(destination, language);
+        expect(places.length, destination.id).toBeGreaterThanOrEqual(2);
+        expect(places.length, destination.id).toBeLessThanOrEqual(4);
+        expect(places).not.toContain(language === 'pt' ? destination.namePt : destination.name);
+      }
+    }
+  });
+});
+
 describe('suggestPlan', () => {
+  it('carries the day its own destination was researched', () => {
+    const researchedOn = (destination: string) =>
+      suggestPlan({ destination, likes: [], days: 5, comfort: 'budget' })!.researchedOn;
+    expect(researchedOn('japan')).toBe('2026-11-26');
+    expect(researchedOn('paris')).toBe('2026-11-27');
+    expect(researchedOn('foz-do-iguacu')).toBe('2026-12-02');
+  });
+
   it('plans every stop for a long enough trip, nights adding up to the days minus one', () => {
     const plan = suggestPlan({ destination: 'japan', likes: [], days: 12, comfort: 'budget' })!;
     expect(plan.stops.map((stop) => stop.stop.key)).toEqual(['tokyo', 'hakone', 'kyoto', 'osaka']);

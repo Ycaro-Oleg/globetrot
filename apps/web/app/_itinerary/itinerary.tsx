@@ -31,8 +31,8 @@ export type ItineraryLanguage = 'en' | 'pt';
 const LOCALE = { en: 'en', pt: 'pt-BR' } as const;
 const BASE = { en: '/itineraries', pt: '/roteiros' } as const;
 const STARTING_CURRENCY = {
-  en: startingCurrency({ locale: LOCALE.en }),
-  pt: startingCurrency({ locale: LOCALE.pt }),
+  en: startingCurrency(LOCALE.en),
+  pt: startingCurrency(LOCALE.pt),
 } as const;
 const CURRENCY_PARAM = { en: 'currency', pt: 'moeda' } as const;
 
@@ -114,7 +114,8 @@ export async function Itinerary({
   const inCurrency = (usd: Money) => (rate ? convert(usd, rate).converted : usd);
   const fmt = (usd: Money) => formatMoney(inCurrency(usd), locale, { precision: 'whole' });
   const usd = (whole: number) => money(BigInt(whole) * 100n, 'USD');
-  const range = (low: number, high: number) => `${fmt(usd(low))}–${fmt(usd(high))}`;
+  const range = (low: number, high: number) =>
+    low === high ? fmt(usd(low)) : `${fmt(usd(low))}–${fmt(usd(high))}`;
   const whole = (amount: Money) => formatMoney(amount, locale, { precision: 'whole' });
   const costOf = (reference: typeof plan) =>
     estimatePlan(reference, null, toCurrencyCode(currency)) ?? reference.estimate;

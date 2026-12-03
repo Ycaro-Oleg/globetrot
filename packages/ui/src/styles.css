@@ -118,6 +118,7 @@
 }
 
 .gt-field {
+  position: relative;
   display: grid;
   gap: 8px;
   max-width: 32rem;
@@ -150,6 +151,11 @@ textarea.gt-field__control {
 }
 .gt-field__control[data-disabled] {
   opacity: 0.5;
+}
+.gt-field__action {
+  position: absolute;
+  top: 0;
+  right: 0;
 }
 .gt-field__description {
   color: var(--gt-semantic-color-text-secondary);

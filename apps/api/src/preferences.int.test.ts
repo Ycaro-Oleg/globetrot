@@ -152,11 +152,11 @@ describe('preferences against a real database', () => {
     }
   });
 
-  it('starts in reais in Brazilian Portuguese or from Brazil, in US dollars otherwise, and never sets the country', async () => {
+  it('starts in reais in Brazilian Portuguese and in US dollars in English, wherever they are, and never sets the country', async () => {
     const { signUp, call } = await harness();
     const cases: [string, Record<string, string>, string | undefined, string][] = [
       ['portuguese', {}, 'pt-BR', 'BRL'],
-      ['from-brazil', { 'cf-ipcountry': 'BR' }, 'en', 'BRL'],
+      ['from-brazil', { 'cf-ipcountry': 'BR' }, 'en', 'USD'],
       ['elsewhere', { 'cf-ipcountry': 'US' }, 'en', 'USD'],
     ];
     for (const [who, headers, cookie, currency] of cases) {

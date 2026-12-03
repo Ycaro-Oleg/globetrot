@@ -28,6 +28,16 @@ export async function addPlace(
   return data ?? null;
 }
 
+/** Lays the map's spots out on the days (only when the plan is empty). */
+export async function planMapSpots(tripId: string): Promise<MoveResult> {
+  const client = await apiClient();
+  if (!client) return null;
+  const { data } = await client.POST('/v1/trips/{id}/day-places/from-map', {
+    params: { path: { id: tripId } },
+  });
+  return data ?? null;
+}
+
 export async function movePlace(
   tripId: string,
   placeId: string,

@@ -25,3 +25,6 @@ Globetrot had no way to be found: the landing is one page, shared trips are priv
 ## Consequences
 - Each destination added to the catalog gets two indexable pages for free.
 - The progress card needs the trip's public link to be on; turning the link off stops the image too.
+
+## Later changes
+- 2026-12-02 ([ADR-0043](0043-trip-cost-estimates-and-starting-currency.md)): `/roteiros` pages start in reais; `/itineraries` pages still start in US dollars, and the switch still wins.

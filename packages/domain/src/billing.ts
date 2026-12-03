@@ -20,11 +20,11 @@ export interface PlanTerms {
   readonly maxActiveTrips: number | null;
 }
 
-/** The currencies prices are set in. Which one a person sees follows their chosen currency, never their language. */
+/** The currencies prices are set in. Which one a person sees follows their language (`startingCurrency`, ADR-0043). */
 export const PRICE_CURRENCIES = ['USD', 'BRL'] as const;
 export type PriceCurrency = (typeof PRICE_CURRENCIES)[number];
 
-/** Reais for someone who chose reais as their currency; US dollars for everyone else. */
+/** The price currency of a currency: reais for reais, US dollars for the rest. Only the phone app's offer uses it. */
 export function priceCurrencyFor(preferredCurrency: string | null | undefined): PriceCurrency {
   return preferredCurrency === 'BRL' ? 'BRL' : 'USD';
 }

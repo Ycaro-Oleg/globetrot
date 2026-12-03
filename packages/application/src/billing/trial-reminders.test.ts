@@ -85,8 +85,8 @@ describe('trial reminders', () => {
       url: 'https://globetrot.example/app/plan',
       name: 'soon',
       expiresInHours: 36,
-      // Prices in reais only for someone who chose reais, never from the language.
-      priceCurrency: 'USD',
+      // Prices follow the language (ADR-0043).
+      priceCurrency: 'BRL',
     });
   });
 
