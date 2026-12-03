@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { isPipEnabled } from '../../../../lib/flags';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { apiInternalUrl } from '../../../../lib/api-proxy';
+import { fetchBilling } from '../../../../lib/billing';
 import { createServerApiClient, sessionCookieHeader } from '../../../../lib/stored-preferences';
 import {
   fetchBudget,
@@ -13,6 +14,7 @@ import {
 import { currencyOptions } from '../../../settings/options';
 import { loadMoneyExtras } from '../../_components/money/load-money';
 import { MoneyPanel } from '../../_components/money/money-panel';
+import { canOfferPass, PassOffer } from '../../_components/pass-offer';
 import { BudgetView } from './budget-view';
 
 export async function generateMetadata() {
@@ -28,7 +30,7 @@ export default async function BudgetPage() {
   const trips = options ? ((await fetchTrips(options)) ?? []) : [];
   const savedId = store.get(SELECTED_TRIP_COOKIE)?.value;
   const trip = trips.find((candidate) => candidate.id === savedId) ?? trips[0] ?? null;
-  const [budget, expenses, group, miles, extras, stops] =
+  const [budget, expenses, group, miles, extras, stops, billing] =
     options && trip
       ? await Promise.all([
           fetchBudget(options, trip.id),
@@ -43,8 +45,9 @@ export default async function BudgetPage() {
             .catch(() => null),
           loadMoneyExtras(options, trip.id),
           fetchDestinations(options, trip.id),
+          fetchBilling(options),
         ])
-      : [null, null, null, null, null, null];
+      : [null, null, null, null, null, null, null];
 
   return (
     <BudgetView
@@ -62,6 +65,11 @@ export default async function BudgetPage() {
       // The group's money shows only when someone else plans the trip too.
       group={group && group.people.length > 1 ? group : null}
       miles={miles}
+      offer={
+        trip && canOfferPass(billing, trip) ? (
+          <PassOffer tripId={trip.id} currency={billing.priceCurrency} after="answer" />
+        ) : null
+      }
       analytics={
         budget && extras ? (
           <MoneyPanel

@@ -3,7 +3,7 @@
 import { formatLocalDate, type SupportedLocale } from '@globetrot/i18n';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import type { DepartureData } from '../../../lib/trips';
 import { setDepartureStep } from '../today/actions';
 import styles from './departure-plan.module.css';
@@ -20,10 +20,13 @@ export function DeparturePlan({
   tripId,
   plan,
   canEdit,
+  offer = null,
 }: {
   tripId: string;
   plan: DepartureData;
   canEdit: boolean;
+  /** The trip's pass, offered under the whole plan; the free plan's line about the locked steps already does. */
+  offer?: ReactNode;
 }) {
   const t = useTranslations('departure');
   const locale = useLocale() as SupportedLocale;
@@ -110,6 +113,7 @@ export function DeparturePlan({
             </p>
           ) : null}
           <p className={styles.note}>{t('note')}</p>
+          {plan.locked === 0 && left.length > 0 ? offer : null}
         </>
       )}
       <p role="status" aria-live="polite" className={styles.status}>

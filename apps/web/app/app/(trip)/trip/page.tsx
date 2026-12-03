@@ -7,11 +7,13 @@ import {
   loadCurrentTrip,
   loadCurrentTripPhotos,
 } from '../../../../lib/current-trip';
+import { fetchBilling } from '../../../../lib/billing';
 import { isPipEnabled } from '../../../../lib/flags';
 import { fetchBudget, fetchDeparture } from '../../../../lib/trips';
 import { loadMoneyExtras } from '../../_components/money/load-money';
 import { MoneyPanel } from '../../_components/money/money-panel';
 import { DeparturePlan } from '../../_components/departure-plan';
+import { canOfferPass, PassOffer } from '../../_components/pass-offer';
 import { PhoneCard } from '../../_components/phone-card';
 import { DaysView } from '../../days/days-view';
 import { loadDays } from '../../days/load-days';
@@ -62,13 +64,14 @@ export default async function TripPage() {
 
   // The photos are streamed in after the rest (ADR-0038): started now, waited for by each part that shows them.
   const photos = loadCurrentTripPhotos();
-  const [budget, extras, departure] = options
+  const [budget, extras, departure, billing] = options
     ? await Promise.all([
         fetchBudget(options, trip.id),
         loadMoneyExtras(options, trip.id),
         fetchDeparture(options, trip.id),
+        fetchBilling(options),
       ])
-    : [null, null, null];
+    : [null, null, null, null];
   const canEdit = trip.role !== 'viewer';
   const dated = days.days.filter((day) => day.date !== null);
   const date = (value: string) =>
@@ -161,7 +164,18 @@ export default async function TripPage() {
           </section>
         )}
 
-        {departure ? <DeparturePlan tripId={trip.id} plan={departure} canEdit={canEdit} /> : null}
+        {departure ? (
+          <DeparturePlan
+            tripId={trip.id}
+            plan={departure}
+            canEdit={canEdit}
+            offer={
+              canOfferPass(billing, trip) ? (
+                <PassOffer tripId={trip.id} currency={billing.priceCurrency} after="steps" />
+              ) : null
+            }
+          />
+        ) : null}
 
         <PhoneCard />
 

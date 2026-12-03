@@ -97,16 +97,18 @@ const EXPENSES: ExpenseData[] = [
   },
 ];
 
+const TRIP = {
+  id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8d99',
+  title: 'Japan 2027',
+  currency: 'USD',
+  startDate: '2027-07-03',
+};
+
 function render(locale: SupportedLocale, props: Partial<Parameters<typeof BudgetView>[0]> = {}) {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale={locale} messages={catalogs[locale]} timeZone="UTC">
       <BudgetView
-        trip={{
-          id: '0193c0a8-7b1e-7c4a-9e2f-3d5a6b7c8d99',
-          title: 'Japan 2027',
-          currency: 'USD',
-          startDate: '2027-07-03',
-        }}
+        trip={TRIP}
         budget={budget()}
         expenses={EXPENSES}
         stops={[KYOTO]}
@@ -279,6 +281,21 @@ describe('budget answers', () => {
   it('says so when everything is saved', () => {
     const plain = text(render('en', { budget: budget({ saved: money('3000.00') }) }));
     expect(plain).toContain(catalogs.en.budgetPage.restAlready);
+  });
+
+  it('offers the trip pass only under a yes, before a known first day', () => {
+    const offer = <p>the pass</p>;
+    const day = (startDate: string | null) => ({ ...TRIP, startDate });
+    const shows = (props: Parameters<typeof render>[1]) =>
+      text(render('en', { offer, ...props })).includes('the pass');
+    expect(shows({ trip: day('2099-07-03') })).toBe(true);
+    expect(shows({ trip: day('2099-07-03'), budget: budget({ monthly: money('0.00') }) })).toBe(
+      false,
+    );
+    expect(shows({ trip: day(null) })).toBe(false);
+    expect(shows({ trip: day('2020-07-03'), budget: budget({ saved: money('3000.00') }) })).toBe(
+      false,
+    );
   });
 
   it('asks for a cost before answering', () => {
