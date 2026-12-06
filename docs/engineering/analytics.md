@@ -12,7 +12,7 @@ How Globetrot measures the product without personal data, how the team's own vis
 | `plan_built` | the landing calculator shows a plan | plan shown |
 | `estimate_shown` | the onboarding reaches the trip's price | price shown |
 | `plan_saved` | "Save this plan" on the landing | click |
-| `sign_up` | an account is created with email and password (a Google sign-up is not counted) | tab (a second submit does not count) |
+| `sign_up` | an account is created with email and password, or with Google (Google sends a new account to `/welcome` first, which leaves the event for the next page) | tab (a second submit does not count) |
 | `first_trip` | onboarding finished, the trip exists | trip |
 | `trip_created` | a trip exists: created on the trips page, in onboarding, or from a landing plan after sign-up (a copied example is not counted) | trip |
 | `savings_goal_set` | a monthly saving amount above zero is saved (onboarding, a landing plan, the budget) | trip |
@@ -20,6 +20,8 @@ How Globetrot measures the product without personal data, how the team's own vis
 | `member_invited`, `member_joined` | an invite link is created; Join is pressed on an invite (counted on the click, even when the join is then refused) | action |
 | `trip_shared` | a public link is turned on or sent | action |
 | `pass_bought` | the return from a paid trip pass checkout | trip |
+| `pass_offer_seen` | the one-line pass offer after a positive answer is shown (on the Budget or under the plan until departure) | trip and place, per tab |
+| `pass_offer_click` | its "See the pass" link is followed | click |
 | `lead_submitted` | the interest list form ([#192](https://github.com/Ycaro-Oleg/globetrot/issues/192)) is accepted (landing or a public itinerary) | submit |
 | `lead_captured` | the person presses "Confirm my email" on the email's link (`/list/confirm`) and the entry is confirmed; not for "already confirmed", nor for a team or test entry (the API's `internal`). Sent with the page's address as `/list/confirm` (the token is scrubbed, below); never to the Meta Pixel | tab |
 
@@ -84,7 +86,7 @@ Defined by the CEO for the phase before sales (issue [#190](https://github.com/Y
 
 Also on the dashboard:
 
-- **Funnel** (PostHog, unique users, 14-day window): landing `$pageview` → `plan_built` → `sign_up` → `trip_created` → `pass_bought`.
+- **Funnel** (PostHog, unique users, 14-day window): landing `$pageview` → `plan_built` → `sign_up` → `savings_goal_set` → `pass_offer_seen` → `pass_bought`. `savings_goal_set` is the main activation step; `pass_offer_click` ÷ `pass_offer_seen` says whether the offer convinces.
 - **Retention** (PostHog, weekly): `savings_checkin` as both the start and the return event.
 - **The interest list:** `lead_captured` per week (PostHog) shown next to the confirmed count from the database (#191; on `/app/admin/metrics` since #202), which wins when they differ.
 

@@ -119,6 +119,8 @@ export function createAuthClient(fetchImpl: FetchLike = (input, init) => fetch(i
       post<{ url?: string }>(fetchImpl, '/api/auth/sign-in/social', {
         provider: 'google',
         callbackURL,
+        // Only a new account lands here first; it counts the sign-up and goes on to `callbackURL`.
+        newUserCallbackURL: `/welcome?next=${encodeURIComponent(callbackURL)}`,
         ...(origin ? { additionalData: { origin } } : {}),
       }),
   };
