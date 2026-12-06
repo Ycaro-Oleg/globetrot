@@ -16,16 +16,19 @@ describe('the first page of a Google sign-up', () => {
 
   it('counts the sign-up for the next page and goes on to where the person was headed', async () => {
     const response = await GET(new Request('https://globetrot.com.br/welcome?next=%2Fapp%2Fstart'));
-    expect(response.headers.get('location')).toBe('https://globetrot.com.br/app/start');
+    expect(response.status).toBe(307);
+    expect(response.headers.get('location')).toBe('/app/start');
     expect(parsePendingEvents(jar.get(EVENTS_COOKIE))).toEqual([
       { event: 'sign_up', once: 'google' },
     ]);
   });
 
-  it('never leaves the site', async () => {
+  it('sends to a path, never to the request’s host (the proxy’s internal one), and never off the site', async () => {
+    const inside = await GET(new Request('https://0.0.0.0:3000/welcome?next=%2Fapp%2Fstart'));
+    expect(inside.headers.get('location')).toBe('/app/start');
     const response = await GET(
       new Request('https://globetrot.com.br/welcome?next=https%3A%2F%2Fevil.example'),
     );
-    expect(response.headers.get('location')).toBe('https://globetrot.com.br/app');
+    expect(response.headers.get('location')).toBe('/app');
   });
 });
