@@ -85,7 +85,11 @@ describe('auth client requests', () => {
       ok: true,
       data: { url: 'https://accounts.example/o' },
     });
-    expect(bodyOf(calls[0])).toEqual({ provider: 'google', callbackURL: '/app' });
+    expect(bodyOf(calls[0])).toEqual({
+      provider: 'google',
+      callbackURL: '/app',
+      newUserCallbackURL: '/welcome?next=%2Fapp',
+    });
     await client.signOut();
     expect(calls[1]?.path).toBe('/api/auth/sign-out');
   });
@@ -102,6 +106,7 @@ describe('auth client requests', () => {
     expect(bodyOf(calls[2])).toEqual({
       provider: 'google',
       callbackURL: '/app',
+      newUserCallbackURL: '/welcome?next=%2Fapp',
       additionalData: { origin },
     });
   });

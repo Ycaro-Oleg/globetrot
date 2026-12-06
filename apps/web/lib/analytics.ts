@@ -31,6 +31,8 @@ export type ConversionEvent =
   | 'member_invited'
   | 'member_joined'
   | 'pass_bought'
+  | 'pass_offer_seen'
+  | 'pass_offer_click'
   | 'lead_submitted'
   | 'lead_captured';
 
@@ -48,6 +50,8 @@ const CONVERSION_EVENTS: readonly ConversionEvent[] = [
   'member_invited',
   'member_joined',
   'pass_bought',
+  'pass_offer_seen',
+  'pass_offer_click',
   'lead_submitted',
   'lead_captured',
 ];

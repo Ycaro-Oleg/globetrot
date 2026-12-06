@@ -1,8 +1,9 @@
 import { formatMoney, money, type PriceCurrency } from '@globetrot/domain';
-import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import type { BillingView } from '../../../lib/billing';
 import { tripPassPrice } from '../../../lib/plan-config';
+import { TrackedLink } from '../../tracked-link';
+import { PassOfferSeen } from './pass-offer-tracking';
 import styles from './pass-offer.module.css';
 
 /** Whether this trip's pass is worth offering: to its owner, without a paid plan and without a pass on it. */
@@ -18,7 +19,7 @@ export function canOfferPass(
 /**
  * One quiet line offering the trip's pass (ADR-0044), after the answer it follows from: under "you can go" on the
  * Budget (`answer`) and under the plan until departure (`steps`). It names what the pass adds even in the free week,
- * the emails, and its price.
+ * the emails, and its price. Seen and followed are counted (`pass_offer_seen`, `pass_offer_click`).
  */
 export function PassOffer({
   tripId,
@@ -37,7 +38,10 @@ export function PassOffer({
   return (
     <p className={styles.offer}>
       {t(after === 'answer' ? 'offerAnswer' : 'offerSteps', { price })}{' '}
-      <Link href={`/app/trips/${tripId}#pass`}>{t('offerLink')}</Link>
+      <TrackedLink event="pass_offer_click" href={`/app/trips/${tripId}#pass`}>
+        {t('offerLink')}
+      </TrackedLink>
+      <PassOfferSeen tripId={tripId} after={after} />
     </p>
   );
 }
