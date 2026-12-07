@@ -18,7 +18,12 @@ export const MIN_SECRET_LENGTH = 32;
 
 const DAY = 60 * 60 * 24;
 /** Wikimedia asks every API client for a name and a contact; production sets its own (docs/integrations/photos.md). */
-export const DEFAULT_WIKIMEDIA_USER_AGENT = 'trip-planner/1.0 (notable places near trip stops)';
+/**
+ * Wikimedia asks every client for a name and a contact, and refuses scripted requests from cloud hosts without
+ * them (Railway's included), so the default names the app and its site.
+ */
+export const DEFAULT_WIKIMEDIA_USER_AGENT =
+  'Globetrot/1.0 (https://globetrot.com.br) notable places near trip stops';
 
 /** Thrown for any invalid or unsafe setting. Messages name the setting, never its value. */
 export class ApiConfigError extends Error {
