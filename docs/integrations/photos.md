@@ -17,7 +17,7 @@ Terms followed by the page: the "Explore" gallery links to Pexels ("Photos from 
 
 ## Wikipedia: recommended places (no key)
 
-Nothing to set up. Wikimedia asks every API client for a name and a way to reach its owner, and limits unnamed clients more strictly, so in production set `WIKIMEDIA_USER_AGENT` to something like `Globetrot/1.0 (https://your-domain; contact@your-domain)`. Locally the default works.
+Nothing to set up. Wikimedia asks every API client for a name and a way to reach its owner, and refuses scripted requests from cloud hosts without them, so the default `WIKIMEDIA_USER_AGENT` names Globetrot and its site; set it only to name another domain or add an email. Until v0.7.9 the default had no contact, and production showed no photo at all (Wikipedia refused every call from Railway while the same calls worked locally); a refusal now shows in the API's log as `photos: Wikipedia answered <status>`.
 
 The API keeps at most two requests to Wikipedia in flight and, when Wikipedia answers "too many requests" (429), sends none until the wait it asks for is over; meanwhile the trip's page shows without recommended places. Answers are kept for a day, so a trip opened again costs nothing.
 

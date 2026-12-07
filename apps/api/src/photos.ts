@@ -410,7 +410,11 @@ export function createWikipediaPlaces(
       const wait = Number(response.headers.get('retry-after'));
       pausedUntil = now() + (Number.isFinite(wait) && wait > 0 ? wait : 60) * 1000;
     }
-    if (!response.ok) throw new Error(`Wikipedia answered ${response.status}`);
+    if (!response.ok) {
+      // Only the status: the request URL carries the trip's coordinates.
+      console.warn(`photos: Wikipedia answered ${response.status}`);
+      throw new Error(`Wikipedia answered ${response.status}`);
+    }
     return (await response.json()) as { query?: Record<string, unknown> };
   }
 
