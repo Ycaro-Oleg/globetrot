@@ -89,7 +89,7 @@ export const analyticsConfig = () => ({
     ? (process.env.NEXT_PUBLIC_META_PIXEL_ID as string)
     : null,
   posthogKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
-  posthogHost: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
+  posthogHost: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com',
 });
 
 /** Whether any measurement is configured at all; without it there is nothing to exclude or ask. */
