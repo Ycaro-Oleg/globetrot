@@ -2762,6 +2762,9 @@
         "title": "Where do you want to go?",
         "notSure": "Not sure yet"
       },
+      "from": {
+        "skip": "I would rather not say"
+      },
       "when": {
         "title": "When would you like to go?",
         "notSure": "Not sure yet"
@@ -3076,6 +3079,10 @@
       "visaOn": "{country} · {city}",
       "newStamp": "New stamp: {name}",
       "starter": "Add a starter list"
+    },
+    "startDate": {
+      "change": "Change the date",
+      "clear": "Remove the date"
     }
   },
   "push": {

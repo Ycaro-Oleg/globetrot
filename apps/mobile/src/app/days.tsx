@@ -19,6 +19,7 @@ import { useTranslations } from 'use-intl';
 import { Button } from '../components/button';
 import { Screen } from '../components/screen';
 import { Card, Failed, Loading } from '../components/states';
+import { StartDateField } from '../components/start-date-field';
 import { Text } from '../components/text';
 import { TextField } from '../components/text-field';
 import { useCurrentTrip, useDestinations } from '../lib/queries';
@@ -189,6 +190,7 @@ export default function Days() {
           {t('noStartDate')}
         </Text>
       ) : null}
+      <StartDateField tripId={trip.id} startDate={trip.startDate} />
       {days.length === 0 ? (
         <Text variant="body" tone="secondary">
           {t('emptyTitle')}

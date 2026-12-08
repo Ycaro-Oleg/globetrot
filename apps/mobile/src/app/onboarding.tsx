@@ -27,7 +27,9 @@ import { useClientConfig } from '../lib/client-config';
 import { flagEmoji } from '../lib/flags';
 import { useLocale } from '../lib/i18n';
 import {
+  currencyOf,
   EMPTY_ANSWERS,
+  homeCitiesFor,
   loadAnswers,
   onboardingPlan,
   PLAN_CURRENCIES,
@@ -40,7 +42,16 @@ import {
 import { useTheme } from '../lib/theme';
 
 type Step =
-  'planning' | 'map' | 'where' | 'when' | 'savings' | 'who' | 'together' | 'pip' | 'stamps';
+  | 'planning'
+  | 'map'
+  | 'where'
+  | 'from'
+  | 'when'
+  | 'savings'
+  | 'who'
+  | 'together'
+  | 'pip'
+  | 'stamps';
 
 const PLANNING: { value: PlanningAnswer; emoji: string }[] = [
   { value: 'spreadsheet', emoji: '🗂️' },
@@ -63,6 +74,7 @@ const STEP_IN = new Keyframe({
 
 export default function Onboarding() {
   const t = useTranslations('mobile');
+  const to = useTranslations('onboarding');
   const theme = useTheme();
   const { locale } = useLocale();
   const reduced = useReducedMotion();
@@ -76,11 +88,13 @@ export default function Onboarding() {
   }, []);
 
   const steps = useMemo<Step[]>(() => {
-    const list: Step[] = ['planning', 'map', 'where', 'when', 'savings', 'who'];
+    const list: Step[] = ['planning', 'map', 'where'];
+    if (answers.destination) list.push('from');
+    list.push('when', 'savings', 'who');
     list.push(answers.who === 'solo' ? 'stamps' : 'together');
     list.push(config.features.pip ? 'pip' : answers.who === 'solo' ? 'together' : 'stamps');
     return list;
-  }, [answers.who, config.features.pip]);
+  }, [answers.destination, answers.who, config.features.pip]);
   const step = steps[index] ?? 'planning';
 
   const update = (patch: Partial<OnboardingAnswers>) => {
@@ -198,6 +212,35 @@ export default function Onboarding() {
         },
       ]);
       break;
+    case 'from':
+      content = (
+        <View style={{ flex: 1, gap: 16 }}>
+          <Text variant="display" style={{ marginTop: 12 }}>
+            {to('originLabel')}
+          </Text>
+          <Text variant="body" tone="secondary">
+            {to('originHint')}
+          </Text>
+          <View accessibilityRole="radiogroup" style={{ gap: 12 }}>
+            {homeCitiesFor(locale).map((city) => (
+              <OptionCard
+                key={city.id}
+                emoji={flagEmoji(city.countryCode)}
+                label={locale === 'pt-BR' ? city.pt : city.en}
+                selected={answers.origin === city.id}
+                onPress={() => answer({ origin: city.id })}
+              />
+            ))}
+            <OptionCard
+              emoji="🧭"
+              label={t('onboarding.from.skip')}
+              selected={false}
+              onPress={() => answer({ origin: null })}
+            />
+          </View>
+        </View>
+      );
+      break;
     case 'when':
       content = (
         <View style={{ flex: 1, gap: 28 }}>
@@ -279,7 +322,7 @@ export default function Onboarding() {
               contentContainerStyle={{ gap: 8 }}
             >
               {PLAN_CURRENCIES.map((code) => {
-                const selected = answers.currency === code;
+                const selected = currencyOf(answers, locale) === code;
                 return (
                   <PressableScale
                     key={code}

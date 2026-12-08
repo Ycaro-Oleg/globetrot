@@ -1,4 +1,10 @@
-import { formatMoney, SUGGESTED_DESTINATIONS, suggestPlan } from '@globetrot/domain';
+import {
+  estimatePlan,
+  formatMoney,
+  SUGGESTED_DESTINATIONS,
+  suggestPlan,
+  type CurrencyCode,
+} from '@globetrot/domain';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -11,6 +17,7 @@ import { Text } from '../../components/text';
 import { flagEmoji } from '../../lib/flags';
 import { answersKey, CURRENT_TRIP_KEY } from '../../lib/funnel';
 import { useLocale } from '../../lib/i18n';
+import { useOwnCurrency } from '../../lib/queries';
 import { useSession } from '../../lib/session';
 import { writeJson } from '../../lib/storage';
 
@@ -22,6 +29,7 @@ export default function Discover() {
   const tc = useTranslations('mobile.common');
   const { locale } = useLocale();
   const { api } = useSession();
+  const currency = useOwnCurrency(locale);
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   // One key per destination per visit: a double tap finds the same trip, a later visit can make another.
@@ -34,7 +42,7 @@ export default function Discover() {
       likes: [],
       days: DAYS,
       comfort: 'comfort' as const,
-      currency: 'USD',
+      currency,
       estimateLabel: tc('estimate'),
       locale,
     };
@@ -58,6 +66,8 @@ export default function Discover() {
       </Text>
       {SUGGESTED_DESTINATIONS.map((d) => {
         const plan = suggestPlan({ destination: d.id, likes: [], days: DAYS, comfort: 'comfort' });
+        // The same estimate the new trip starts with, in the person's currency.
+        const estimate = plan && estimatePlan(plan, null, currency as CurrencyCode);
         return (
           <Card key={d.id}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -72,8 +82,8 @@ export default function Discover() {
                 <Text variant="heading">{locale === 'pt-BR' ? d.namePt : d.name}</Text>
                 <Text variant="caption" tone="secondary">
                   {t('days', { days: DAYS })}
-                  {plan
-                    ? ` · ≈ ${formatMoney(plan.estimate.middle, locale, { precision: 'whole' })} ${tc('estimate').replace('≈ ', '')}`
+                  {estimate
+                    ? ` · ≈ ${formatMoney(estimate.middle, locale, { precision: 'whole' })} ${tc('estimate').replace('≈ ', '')}`
                     : ''}
                 </Text>
               </View>

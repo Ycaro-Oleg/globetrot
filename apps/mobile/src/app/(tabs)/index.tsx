@@ -4,6 +4,7 @@ import { useTranslations } from 'use-intl';
 import { Button } from '../../components/button';
 import { Screen } from '../../components/screen';
 import { Card, Failed, Loading } from '../../components/states';
+import { DepartureCard } from '../../components/departure-card';
 import { ShareCard } from '../../components/share-card';
 import { TodayCard } from '../../components/today-card';
 import { Text } from '../../components/text';
@@ -85,6 +86,7 @@ export default function TripHome() {
             ))}
           </Card>
           <TodayCard tripId={trip.id} />
+          <DepartureCard tripId={trip.id} />
           <ShareCard tripId={trip.id} title={trip.title} />
           {config.features.pip ? (
             <Button label="Pip" variant="secondary" onPress={() => router.push('/pip')} />
