@@ -12,3 +12,16 @@ export {
   type MapStyleName,
 } from './map-style';
 export { chartBars, livePlan, parseAmount, type ChartBar } from './budget-plan';
+export {
+  categoryRows,
+  mondayOfIsoWeek,
+  moneyFigures,
+  niceCeil,
+  savingsSeries,
+  STATUS_ORDER,
+  statusRows,
+  type Amount,
+  type BudgetMoney,
+  type SavingsHistory,
+  type SavingsPoint,
+} from './money-series';

@@ -1,6 +1,7 @@
 /**
  * The Budget on the phone (#239): the savings answer (the domain's own rule, recomputed as the monthly amount
- * changes), the six-month bars with a text summary, totals by status and where the money goes, and the costs with
+ * changes), the six-month bars with a text summary, the money charts (how the savings grow, how much is settled,
+ * where the money goes; `money-charts.tsx`), and the costs with
  * an add form and remove with undo. The same endpoints as the web's Budget screen.
  */
 import { chartBars, livePlan, parseAmount } from '@globetrot/client-core';
@@ -15,6 +16,7 @@ import { FieldError, Screen } from '../components/screen';
 import { Card, Failed, Loading } from '../components/states';
 import { Text } from '../components/text';
 import { GroupMoneyCard } from '../components/group-money-card';
+import { CategoryBars, SavingsChart, StatusBar } from '../components/money-charts';
 import { MilesCard } from '../components/miles-card';
 import { TextField } from '../components/text-field';
 import { PressableScale } from '../components/pressable-scale';
@@ -47,6 +49,7 @@ const asMoney = (m: { amount: string; currency: string }): Money =>
 
 export default function Budget() {
   const t = useTranslations('mobile.budget');
+  const tm = useTranslations('money');
   const theme = useTheme();
   const { locale } = useLocale();
   const { api } = useSession();
@@ -64,6 +67,16 @@ export default function Budget() {
       if (!data) throw new Error('budget');
       return data;
     },
+  });
+  const history = useQuery({
+    queryKey: ['savings-history', tripId],
+    enabled: !!tripId,
+    queryFn: async () =>
+      (
+        await api.GET('/v1/trips/{id}/savings/history', {
+          params: { path: { id: tripId! } },
+        })
+      ).data ?? null,
   });
   const expenses = useQuery({
     queryKey: ['expenses', tripId],
@@ -87,7 +100,12 @@ export default function Budget() {
   const [error, setError] = useState<string | null>(null);
   const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null);
 
-  const today = useMemo(() => toLocalDate(new Date().toISOString().slice(0, 10)), []);
+  // Today in the phone's own calendar, not UTC's (the evening in Brazil is already tomorrow in UTC).
+  const todayIso = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }, []);
+  const today = useMemo(() => toLocalDate(todayIso), [todayIso]);
   const startDate = trip?.startDate ?? null;
   const live = useMemo(() => {
     if (!data || monthly === null) return null;
@@ -107,6 +125,8 @@ export default function Budget() {
   if (budget.error || !data || !trip) return <Failed onRetry={() => void budget.refetch()} />;
   const tripCurrency = data.currency;
   const fmt = (m: Money) => formatMoney(m, locale, { precision: 'whole' });
+  /** A chart value (major units) in the trip's currency, whole units. */
+  const whole = (value: number) => fmt(fromDecimal(value.toFixed(2), tripCurrency as never));
   const refresh = async () => {
     await Promise.all(
       ['budget', 'expenses', 'habit'].map((key) =>
@@ -278,36 +298,31 @@ export default function Budget() {
         </Card>
       ) : null}
 
-      <Card>
-        <Text variant="label" tone="secondary">
-          {t('byStatus')}
-        </Text>
-        {data.byStatus
-          .filter((row) => Number(row.amount.amount) > 0)
-          .map((row) => (
-            <View
-              key={row.status}
-              style={{ flexDirection: 'row', justifyContent: 'space-between' }}
-            >
-              <Text variant="body">{t(`statuses.${row.status}`)}</Text>
-              <Text variant="bodyStrong">{fmt(asMoney(row.amount))}</Text>
-            </View>
-          ))}
-        <Text variant="label" tone="secondary" style={{ marginTop: 8 }}>
-          {t('byCategory')}
-        </Text>
-        {data.byCategory
-          .filter((row) => Number(row.amount.amount) > 0)
-          .map((row) => (
-            <View
-              key={row.category}
-              style={{ flexDirection: 'row', justifyContent: 'space-between' }}
-            >
-              <Text variant="body">{t(`categories.${row.category}`)}</Text>
-              <Text variant="bodyStrong">{fmt(asMoney(row.amount))}</Text>
-            </View>
-          ))}
-      </Card>
+      {history.data ? (
+        <SavingsChart
+          history={history.data}
+          budget={data}
+          today={todayIso}
+          locale={locale}
+          money={whole}
+        />
+      ) : null}
+      <StatusBar
+        budget={data}
+        money={whole}
+        statusLabel={(status) => t(`statuses.${status}` as never)}
+        estimateNote={tm('estimateNote')}
+      />
+      <CategoryBars
+        budget={data}
+        money={whole}
+        percent={(share) =>
+          new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(
+            share,
+          )
+        }
+        categoryLabel={(category) => t(`categories.${category}` as never)}
+      />
 
       <Card>
         <Text variant="label" tone="secondary">
