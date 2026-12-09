@@ -57,6 +57,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['expo-notifications', { color: '#D63F24' }],
     '@react-native-google-signin/google-signin',
     '@maplibre/maplibre-react-native',
+    [
+      // Photos on a stop come from the system photo picker only: no camera or microphone permission.
+      'expo-image-picker',
+      {
+        photosPermission: 'Globetrot opens your photos only when you add one to a stop.',
+        cameraPermission: false,
+        microphonePermission: false,
+      },
+    ],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
   extra: {

@@ -1,5 +1,6 @@
 import {
   EMPTY_ANSWERS,
+  homeCitiesFor,
   firstTripBody,
   monthsUntil,
   onboardingPlan,
@@ -33,15 +34,32 @@ describe('onboarding plan', () => {
       'pt-BR',
     );
     expect(plan?.destinationName).toBe('Portugal');
-    expect(plan?.estimate.currency).toBe('USD');
+    // Brazilian Portuguese starts in reais until the person picks a currency (ADR-0043).
+    expect(plan?.estimate.currency).toBe('BRL');
     expect(plan?.monthly?.amountMinor ?? 1n).toBeGreaterThan(0n);
     expect((plan?.monthly?.amountMinor ?? 1n) % 100n).toBe(0n);
     const brl = onboardingPlan(
-      { ...EMPTY_ANSWERS, destination: 'portugal', month: '2027-06', currency: 'BRL' },
+      { ...EMPTY_ANSWERS, destination: 'portugal', month: '2027-06', currency: 'EUR' },
       today,
       'pt-BR',
     );
-    expect(brl?.estimate.currency).toBe('BRL');
+    expect(brl?.estimate.currency).toBe('EUR');
+  });
+
+  it('adds the way there when the person says where they leave from', () => {
+    const answers = { ...EMPTY_ANSWERS, destination: 'portugal' };
+    const without = onboardingPlan(answers, today, 'pt-BR');
+    const withFlight = onboardingPlan({ ...answers, origin: 'sao-paulo' }, today, 'pt-BR');
+    expect(withFlight!.estimate.amountMinor).toBeGreaterThan(without!.estimate.amountMinor);
+    expect(firstTripBody({ ...answers, origin: 'sao-paulo' }, today, 'pt-BR', '')).toMatchObject({
+      origin: 'sao-paulo',
+      currency: 'BRL',
+    });
+  });
+
+  it('lists the Brazilian departure cities first in Portuguese', () => {
+    expect(homeCitiesFor('pt-BR')[0]?.countryCode).toBe('BR');
+    expect(homeCitiesFor('en')[0]?.countryCode).not.toBe('BR');
   });
 
   it('turns the answers into the first trip, with the monthly amount only when a month was picked', () => {

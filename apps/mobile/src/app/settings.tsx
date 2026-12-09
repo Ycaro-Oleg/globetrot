@@ -86,7 +86,10 @@ export default function Settings() {
     theme?: 'day' | 'red-eye' | 'system';
     weeklyReminder?: boolean;
     tripNotifications?: boolean;
-  }) => api.PATCH('/v1/me/preferences', { body });
+  }) =>
+    api
+      .PATCH('/v1/me/preferences', { body })
+      .then(() => queryClient.invalidateQueries({ queryKey: ['preferences'] }));
 
   const exportData = async () => {
     const { data } = await api.GET('/v1/me/export');

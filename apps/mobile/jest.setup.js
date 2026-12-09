@@ -80,3 +80,35 @@ jest.mock('react-native-purchases', () => ({
     PURCHASES_ERROR_CODE: { PURCHASE_CANCELLED_ERROR: '1' },
   },
 }));
+
+// Photos: the picker returns one photo, the manipulator re-encodes it, the upload answers 201 with a media id.
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: jest.fn(async () => ({
+    canceled: false,
+    assets: [{ uri: 'file:///picked.jpg', width: 4000, height: 3000 }],
+  })),
+}));
+jest.mock('expo-image-manipulator', () => {
+  const context = {
+    resize: jest.fn(),
+    renderAsync: jest.fn(async () => ({
+      saveAsync: jest.fn(async () => ({ uri: 'file:///small.jpg', width: 2048, height: 1536 })),
+    })),
+  };
+  return { ImageManipulator: { manipulate: jest.fn(() => context) }, SaveFormat: { JPEG: 'jpeg' } };
+});
+jest.mock('expo-file-system', () => ({
+  File: jest.fn().mockImplementation(() => ({
+    upload: jest.fn(async () => ({
+      status: 201,
+      body: JSON.stringify({
+        id: 'b3b0c2a4-0000-4000-8000-000000000001',
+        width: 2048,
+        height: 1536,
+      }),
+      headers: {},
+    })),
+  })),
+  Paths: { document: { uri: 'file:///doc/' }, cache: { uri: 'file:///cache/' } },
+  Directory: jest.fn(),
+}));

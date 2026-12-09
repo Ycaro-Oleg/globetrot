@@ -33,6 +33,8 @@ interface SessionState {
   auth: AuthApi;
   /** Stores a token a sign-in or sign-up returned. */
   start: (token: string) => Promise<void>;
+  /** The bearer header, for requests outside the typed client (photo uploads and images). Read when used. */
+  authHeaders: () => Record<string, string>;
   signOut: () => Promise<void>;
 }
 
@@ -80,6 +82,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await secureSet(TOKEN_KEY, next);
         setStatus('signedIn');
       },
+      authHeaders: () =>
+        token.current
+          ? { authorization: `Bearer ${token.current}` }
+          : ({} as Record<string, string>),
       async signOut() {
         const current = token.current;
         if (current) {

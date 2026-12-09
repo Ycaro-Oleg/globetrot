@@ -5,6 +5,8 @@
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { Share, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { webPage } from '../lib/env';
@@ -18,6 +20,7 @@ export function ShareCard({ tripId, title }: { tripId: string; title: string }) 
   const { api } = useSession();
   const queryClient = useQueryClient();
   const [error, setError] = useState(false);
+  const [story, setStory] = useState(false);
   const share = useQuery({
     queryKey: ['share', tripId],
     queryFn: async () =>
@@ -39,6 +42,23 @@ export function ShareCard({ tripId, title }: { tripId: string; title: string }) 
   };
 
   const slug = share.data?.slug ?? null;
+
+  /** The 1080×1920 progress card from the public link (ADR-0028), saved to the cache and handed to the share sheet. */
+  const shareStory = async () => {
+    if (!slug) return;
+    setStory(true);
+    setError(false);
+    try {
+      const target = new File(Paths.cache, 'globetrot-story.png');
+      if (target.exists) target.delete();
+      const file = await File.downloadFileAsync(webPage(`/t/${slug}/story`), target);
+      await Sharing.shareAsync(file.uri, { mimeType: 'image/png', dialogTitle: t('story') });
+    } catch {
+      setError(true);
+    } finally {
+      setStory(false);
+    }
+  };
   const url = slug ? webPage(`/t/${slug}`) : null;
 
   return (
@@ -57,6 +77,13 @@ export function ShareCard({ tripId, title }: { tripId: string; title: string }) 
           <Button
             label={t('send')}
             onPress={() => void Share.share({ message: `${t('postText', { title })} ${url}`, url })}
+          />
+          <Button
+            label={t('story')}
+            variant="secondary"
+            busy={story}
+            disabled={story}
+            onPress={() => void shareStory()}
           />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}>

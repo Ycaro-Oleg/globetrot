@@ -2762,6 +2762,9 @@
         "title": "Para onde você quer ir?",
         "notSure": "Ainda não sei"
       },
+      "from": {
+        "skip": "Prefiro não dizer"
+      },
       "when": {
         "title": "Quando você quer ir?",
         "notSure": "Ainda não sei"
@@ -3076,6 +3079,10 @@
       "visaOn": "{country} · {city}",
       "newStamp": "Novo carimbo: {name}",
       "starter": "Adicionar uma lista inicial"
+    },
+    "startDate": {
+      "change": "Mudar a data",
+      "clear": "Remover a data"
     }
   },
   "push": {

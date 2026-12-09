@@ -16,11 +16,11 @@
 
 ## Screens (phase 2, #236)
 
-First run: `welcome` → `onboarding` (questions with emoji cards, feature screens built from real UI: the map with an airmail route, the savings answer from `suggestPlan`, planning together, Pip or stamps) → `offer` (Explorer highlighted, yearly chosen, 7-day trial; Voyager one tap away; "Continue with the free plan") → `sign-up` → `verify` (signs in by itself when the person comes back from the email, the password kept in memory only) → `notifications` (explains, then the system prompt) → the tabs. The answers become the first trip (`POST /v1/trips/from-suggestion`, idempotent) and stay on the phone otherwise.
+First run: `welcome` → `onboarding` (questions with emoji cards, feature screens built from real UI: the map with an airmail route, the savings answer, planning together, Pip or stamps; after the destination, "Where do you leave from?" with the domain's `HOME_CITIES`, Brazil's first in Portuguese, which adds the way there)  → `offer` (Explorer highlighted, yearly chosen, 7-day trial; Voyager one tap away; "Continue with the free plan") → `sign-up` → `verify` (signs in by itself when the person comes back from the email, the password kept in memory only) → `notifications` (explains, then the system prompt) → the tabs. The answers become the first trip (`POST /v1/trips/from-suggestion` with `origin`, idempotent) and stay on the phone otherwise. The savings answer is `estimatePlan`, the same calculation as the web's onboarding and the trip it creates. Amounts start in the language's currency (reais in Brazilian Portuguese, else US dollars; ADR-0043) until the person picks one, and the offer's own prices follow the language; Discover creates trips in the person's currency (`useOwnCurrency`: Settings, else the language's).
 
 Tabs follow the web's phone navigation: Trip, Discover, Profile. Also `trips`, `settings` (language, currency, theme, notifications, export, account deletion, legal links), `sign-in`, `recover`.
 
-Until store billing lands (#237) the offer's trial button says purchases come in the next update and continues: the account's free week has everything unlocked.
+When the store is not reachable (no RevenueCat key in the build, or no offering yet) the offer shows Globetrot's own prices in the language's currency (ADR-0043) and its trial button continues with the account's free week, which has everything unlocked.
 
 ## Store purchases (#237, [ADR-0042](../architecture/adr/0042-store-billing-through-revenuecat.md))
 
@@ -40,7 +40,6 @@ Until store billing lands (#237) the offer's trial button says purchases come in
 - Tiles come from Geoapify with a key of its own, `EXPO_PUBLIC_GEOAPIFY_API_KEY` (the site's key is held to its domain). Without it the map falls back to MapLibre's demo tiles, only fit for development.
 - The trip home shows "This week": days left, the amount to put aside, the streak and a one-tap check-in (`/v1/trips/{id}/habit`).
 - Shared view logic lives in `packages/client-core`: the web board and the app import `arcBetween` and the map palettes from it.
-- Still to come in later phases: the stop card's photos, spots and to-dos, the itinerary by day, Discover's example trips.
 
 ## Money, lists, passport and Pip (#239)
 
@@ -48,8 +47,11 @@ Until store billing lands (#237) the offer's trial button says purchases come in
 - `src/app/lists.tsx`: the four checklists (tick, add, remove, a suggested starter list from the shared `listsPage.suggestions`), the nine readiness stamps with their state (never by colour alone), a celebration with a haptic when a stamp is earned, and the passport (commemorative visas, decorative).
 - `src/app/pip.tsx`: optional, behind the server's `pip` flag (`/client-config`). Ask in your own words, tick which changes to apply, apply, discard or undo; strings are the web's `pipPage`. A request waits up to 90 s.
 - `src/components/group-money-card.tsx` (each person's part and your own savings on a shared trip, ADR-0025), `miles-card.tsx` (balances and miles for the trip, ADR-0030) and `share-card.tsx` (the private public link through the share sheet, ADR-0028) reuse the web's strings (`groupMoney`, `miles`, `tripHub.share`).
-- The stop card (expanded stop on the board) also holds the places to see and the to-dos.
-- Still to come: charts like the web's Recharts panel, the story image, photos on a stop (needs the image picker).
+- The stop card (expanded stop on the board) also holds its photos, the places to see and the to-dos. Photos (`src/lib/photos.ts`, like the web's `lib/upload.ts`): the system photo picker (no camera or microphone permission: the `expo-image-picker` plugin blocks both), resized to 2048 px and re-encoded as JPEG on the phone with `expo-image-manipulator` (which leaves the metadata behind), uploaded to `POST /v1/media` with the bearer token through `expo-file-system`, shown with `expo-image` and the same header.
+- Sign-in and sign-up have a "Show password" switch (`PasswordField`).
+- The trip's home also shows **Until departure** (`departure-card.tsx`, ADR-0044): the dated steps from `GET /v1/trips/{id}/departure`, ticked with `PUT .../departure/{step}`; the free plan sees the next step and a line about the rest that leads to the pass. The first day is set on the itinerary (`start-date-field.tsx`: the system date dialog on Android, inline on iOS, `PATCH /v1/trips/{id}`, and it can be removed).
+- Sharing also hands the 1080×1920 stories image of the public link (`/t/{slug}/story`) to the share sheet.
+- Still to come: charts like the web's Recharts panel.
 
 ## Offline reading (#239, [ADR-0027](../architecture/adr/0027-offline-reading.md))
 

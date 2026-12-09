@@ -17,9 +17,9 @@ import { PressableScale } from '../components/pressable-scale';
 import { Screen } from '../components/screen';
 import { Text } from '../components/text';
 import { webPage } from '../lib/env';
+import { startingCurrency } from '@globetrot/i18n';
 import { useLocale } from '../lib/i18n';
 import { wasAsked } from '../lib/notifications';
-import { loadAnswers } from '../lib/onboarding';
 import {
   offerPrice,
   saveOfferChoice,
@@ -49,13 +49,13 @@ export default function Offer() {
   const [plans, setPlans] = useState<PlanPackages>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [currency, setCurrency] = useState<string | null>(null);
+  // Globetrot's own prices follow the language (ADR-0043); the store's price strings replace them when they load.
+  const currency = startingCurrency(locale);
   const [plan, setPlan] = useState<OfferPlan>('explorer');
   const [period, setPeriod] = useState<OfferPeriod>('year');
   const [notice, setNotice] = useState(false);
 
   useEffect(() => {
-    void loadAnswers().then((a) => setCurrency(a.currency));
     if (purchasesAvailable())
       void loadPlans()
         .then(setPlans)
