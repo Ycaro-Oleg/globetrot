@@ -43,7 +43,7 @@ When the store is not reachable (no RevenueCat key in the build, or no offering 
 
 ## Money, lists, passport and Pip (#239)
 
-- `src/app/budget.tsx`: the savings answer recomputed with the domain's rule as the monthly amount changes (`livePlan` and `chartBars` from `@globetrot/client-core`, moved out of the web's `budget-plan.ts`), six-month bars with a text summary for screen readers, totals by status and by category, costs with an add form (other currencies need a rate) and remove.
+- `src/app/budget.tsx`: the savings answer recomputed with the domain's rule as the monthly amount changes (`livePlan` and `chartBars` from `@globetrot/client-core`, moved out of the web's `budget-plan.ts`), six-month bars with a text summary for screen readers, the web's money charts drawn with `react-native-svg` (`src/components/money-charts.tsx`: how the savings grow from `GET /v1/trips/{id}/savings/history` plus the plan, against the trip total; how much is settled, each status with its glyph and word; where the money goes, a bar per category with its share; the numbers from `savingsSeries`, `statusRows` and `categoryRows`, moved from the web to `@globetrot/client-core`), costs with an add form (other currencies need a rate) and remove.
 - `src/app/lists.tsx`: the four checklists (tick, add, remove, a suggested starter list from the shared `listsPage.suggestions`), the nine readiness stamps with their state (never by colour alone), a celebration with a haptic when a stamp is earned, and the passport (commemorative visas, decorative).
 - `src/app/pip.tsx`: optional, behind the server's `pip` flag (`/client-config`). Ask in your own words, tick which changes to apply, apply, discard or undo; strings are the web's `pipPage`. A request waits up to 90 s.
 - `src/components/group-money-card.tsx` (each person's part and your own savings on a shared trip, ADR-0025), `miles-card.tsx` (balances and miles for the trip, ADR-0030) and `share-card.tsx` (the private public link through the share sheet, ADR-0028) reuse the web's strings (`groupMoney`, `miles`, `tripHub.share`).
@@ -51,7 +51,6 @@ When the store is not reachable (no RevenueCat key in the build, or no offering 
 - Sign-in and sign-up have a "Show password" switch (`PasswordField`).
 - The trip's home also shows **Until departure** (`departure-card.tsx`, ADR-0044): the dated steps from `GET /v1/trips/{id}/departure`, ticked with `PUT .../departure/{step}`; the free plan sees the next step and a line about the rest that leads to the pass. The first day is set on the itinerary (`start-date-field.tsx`: the system date dialog on Android, inline on iOS, `PATCH /v1/trips/{id}`, and it can be removed).
 - Sharing also hands the 1080×1920 stories image of the public link (`/t/{slug}/story`) to the share sheet.
-- Still to come: charts like the web's Recharts panel.
 
 ## Offline reading (#239, [ADR-0027](../architecture/adr/0027-offline-reading.md))
 

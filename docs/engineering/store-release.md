@@ -109,5 +109,4 @@ Everything is encrypted in transit. People can ask for deletion (in the app, on 
 ## Not in the app yet
 
 - Error reporting (Sentry) in the app: it adds a native module and needs the owner's DSN; add it after the first build runs, then flip "Crash logs" above.
-- Offline reading, the story card and the group money and miles cards.
 - Sign in with Apple (with the iOS release).
