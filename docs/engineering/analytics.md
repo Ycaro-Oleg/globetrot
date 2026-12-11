@@ -8,10 +8,10 @@ How Globetrot measures the product without personal data, how the team's own vis
 
 | Event | When | Counted once per |
 |---|---|---|
-| `cta_click` | a sign-up call to action: on the landing (the bar, the hero, the closing band, the phone's sticky button) or on a shared trip's page | click |
+| `cta_click` | a planning action on the landing (header, hero, below the map, closing section or sticky button), a plan offer or a sign-up action on a shared trip | click |
 | `plan_built` | the landing calculator shows a plan | plan shown |
 | `estimate_shown` | the onboarding reaches the trip's price | price shown |
-| `plan_saved` | "Save this plan" on the landing | click |
+| `plan_saved` | the action to sign up and save the landing plan | click |
 | `sign_up` | an account is created with email and password, or with Google (Google sends a new account to `/welcome` first, which leaves the event for the next page) | tab (a second submit does not count) |
 | `first_trip` | onboarding finished, the trip exists | trip |
 | `trip_created` | a trip exists: created on the trips page, in onboarding, or from a landing plan after sign-up (a copied example is not counted) | trip |
