@@ -76,6 +76,8 @@ const envSchema = z.object({
   INTEREST_LIST_DAILY_EMAILS: number(50, 0, 10_000),
   // Read as the web reads it: on only for exactly `true`, so any other value (a typo included) keeps it off.
   FEATURE_INTEREST_LIST: z.string().optional(),
+  // Waitlist mode (ADR-0045): sign-up and checkout closed, the interest list open. On only for exactly `true`.
+  FEATURE_WAITLIST: z.string().optional(),
   INBOUND_EMAIL_SECRET: z.string().min(24).optional(),
   INBOUND_EMAIL_DOMAIN: z
     .string()
@@ -167,6 +169,11 @@ export interface AuthConfig {
   readonly emailRequestsPerMinute: number;
   /** Google sign-in, or `null` when no credentials are set (the provider is then off and the button hidden). */
   readonly google: { readonly clientId: string; readonly clientSecret: string } | null;
+  /**
+   * Whether new accounts can be made. `false` in waitlist mode (ADR-0045): the e-mail sign-up answers 403
+   * `SIGN_UP_CLOSED` for every address, and Google signs in existing accounts only.
+   */
+  readonly signUpOpen: boolean;
 }
 
 export interface EmailConfig {
@@ -209,6 +216,11 @@ export interface ApiConfig {
   readonly storage: StorageConfig;
   /** Stripe (ADR-0019); `null` keeps payments off (checkout answers 503). */
   readonly stripe: StripeConfig | null;
+  /**
+   * Waitlist mode (`FEATURE_WAITLIST=true`, ADR-0045): no new accounts, checkout and the billing portal answer 503
+   * as if payments were off (Stripe's webhook keeps working), and the interest list is open.
+   */
+  readonly waitlist: boolean;
   /** Store purchases in the apps through RevenueCat (ADR-0042); `null` keeps them off (sync answers 503). */
   readonly revenueCat: { readonly secretKey: string; readonly webhookAuth: string } | null;
   /** Where unexpected errors are reported (Sentry, ADR-0021); `null` keeps them in the logs only. */
@@ -325,6 +337,7 @@ export function loadApiConfig(
   if ((values.GOOGLE_CLIENT_ID === undefined) !== (values.GOOGLE_CLIENT_SECRET === undefined)) {
     throw new ApiConfigError('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together');
   }
+  const waitlist = values.FEATURE_WAITLIST === 'true';
   const google =
     values.GOOGLE_CLIENT_ID !== undefined && values.GOOGLE_CLIENT_SECRET !== undefined
       ? { clientId: values.GOOGLE_CLIENT_ID, clientSecret: values.GOOGLE_CLIENT_SECRET }
@@ -449,8 +462,10 @@ export function loadApiConfig(
     revenueCat,
     sentryDsn: values.SENTRY_DSN ?? null,
     expoAccessToken: values.EXPO_ACCESS_TOKEN ?? null,
+    waitlist,
     interestList: {
-      open: values.FEATURE_INTEREST_LIST === 'true',
+      // Waitlist mode needs the list: it is where every sign-up and plan button leads.
+      open: values.FEATURE_INTEREST_LIST === 'true' || waitlist,
       dailyEmails: values.INTEREST_LIST_DAILY_EMAILS,
     },
     inboundEmail:
@@ -480,6 +495,7 @@ export function loadApiConfig(
       emailCooldownSeconds: values.EMAIL_COOLDOWN_SECONDS,
       emailRequestsPerMinute: values.AUTH_EMAIL_REQUESTS_PER_MINUTE,
       google,
+      signUpOpen: !waitlist,
     },
     email: {
       host: values.SMTP_HOST,

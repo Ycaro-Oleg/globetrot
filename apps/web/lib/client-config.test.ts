@@ -8,7 +8,16 @@ describe('clientConfig', () => {
       { FEATURE_PIP: 'true', FEATURE_COMMUNITY: 'yes', FEATURE_INTEREST_LIST: undefined },
       NO_PARTNERS,
     );
-    expect(config.features).toEqual({ pip: true, community: false, interestList: false });
+    expect(config.features).toEqual({
+      pip: true,
+      community: false,
+      interestList: false,
+      waitlist: false,
+    });
+    expect(clientConfig({ FEATURE_WAITLIST: 'true' }, NO_PARTNERS).features).toMatchObject({
+      interestList: true,
+      waitlist: true,
+    });
     expect(config.version).toBe(1);
   });
 

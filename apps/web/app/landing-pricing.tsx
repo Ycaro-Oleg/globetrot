@@ -42,7 +42,14 @@ function Plane({ className }: { className?: string | undefined }) {
  * purchase. Pip sits at each plan's window, since the plans differ mostly in how much of it they bring, and the pass
  * is a boarding pass. The pass comes first: it is the offer for one trip (ADR-0044).
  */
-export function Pricing({ currency }: { currency: PriceCurrency }) {
+export function Pricing({
+  currency,
+  waitlist = false,
+}: {
+  currency: PriceCurrency;
+  /** Waitlist mode (ADR-0045): nothing can be bought yet, so every button joins the waitlist on `/signup`. */
+  waitlist?: boolean;
+}) {
   const t = useTranslations('landing');
   const p = useTranslations('plans');
   const locale = useLocale();
@@ -112,8 +119,12 @@ export function Pricing({ currency }: { currency: PriceCurrency }) {
             <strong>{price(tripPassPrice(currency))}</strong>
             <span>{p('pass.once')}</span>
           </p>
-          <TrackedLink href={afterSignUp('/app/pass')} className={styles.planCta} event="cta_click">
-            {p('pass.cta')}
+          <TrackedLink
+            href={waitlist ? '/signup' : afterSignUp('/app/pass')}
+            className={styles.planCta}
+            event="cta_click"
+          >
+            {waitlist ? p('waitlistCta') : p('pass.cta')}
           </TrackedLink>
           <p>{p('pass.how')}</p>
           <i className={styles.barcode} aria-hidden="true" />
@@ -181,7 +192,7 @@ export function Pricing({ currency }: { currency: PriceCurrency }) {
                 </div>
                 <TrackedLink
                   href={
-                    free
+                    free || waitlist
                       ? '/signup'
                       : afterSignUp(
                           `/app/plan?plan=${plan.id}&interval=${annual ? 'year' : 'month'}`,
@@ -190,7 +201,7 @@ export function Pricing({ currency }: { currency: PriceCurrency }) {
                   className={styles.planCta}
                   event="cta_click"
                 >
-                  {p(`${plan.id}.cta`)}
+                  {waitlist ? p('waitlistCta') : p(`${plan.id}.cta`)}
                 </TrackedLink>
                 <ul className={styles.features}>
                   {PLAN_FEATURES[plan.id].map((feature) => (

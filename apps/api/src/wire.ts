@@ -143,7 +143,10 @@ export function createServices(
   const billing = createBillingRepository(db);
   const payments =
     overrides.payments ??
-    createStripePayments(config.stripe, billing, { fetch: overrides.stripeFetch });
+    // Waitlist mode (ADR-0045) closes checkout and the portal as if payments were off; the webhook below stays.
+    createStripePayments(config.waitlist ? null : config.stripe, billing, {
+      fetch: overrides.stripeFetch,
+    });
   const users = createUserReader(db);
   const unitOfWork = createUnitOfWork(db);
   const clock = { now: () => new Date() };

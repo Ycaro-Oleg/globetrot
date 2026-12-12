@@ -16,7 +16,19 @@ type ErrorKey = 'requiredEmail' | 'invalidEmail' | 'consentRequired' | 'rateLimi
  * what the emails are. Every state is text, announced to screen readers, never colour alone. It sits beside the
  * main call to action and never replaces it.
  */
-export function InterestListForm({ source, locale }: { source: LeadSource; locale: ListLocale }) {
+export function InterestListForm({
+  source,
+  locale,
+  heading,
+  primary = false,
+}: {
+  source: LeadSource;
+  locale: ListLocale;
+  /** Replaces the default heading, as on the waitlist page (ADR-0045). */
+  heading?: string;
+  /** The main call to action (waitlist mode), so its button is the solid one. */
+  primary?: boolean;
+}) {
   const t = useTranslations('interestList');
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
@@ -88,7 +100,7 @@ export function InterestListForm({ source, locale }: { source: LeadSource; local
   return (
     <section className={styles.list} aria-labelledby={`${id}-title`} data-interest-list="">
       <h2 id={`${id}-title`} className={styles.title}>
-        {t('title')}
+        {heading ?? t('title')}
       </h2>
       <p className={styles.promise}>{t('promise')}</p>
       {sent ? (
@@ -139,8 +151,8 @@ export function InterestListForm({ source, locale }: { source: LeadSource; local
             ),
           })}
         </p>
-        {/* A quieter button than "Try free": signing up stays the main call to action. */}
-        <Button type="submit" variant="ghost" isPending={pending}>
+        {/* A quieter button than "Try free", where signing up stays the main call to action. */}
+        <Button type="submit" variant={primary ? 'primary' : 'ghost'} isPending={pending}>
           {t('submit')}
         </Button>
         <p role="status" className="sr-only">

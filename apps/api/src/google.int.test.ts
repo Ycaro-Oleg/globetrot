@@ -48,7 +48,7 @@ beforeEach(() => {
 let addressCounter = 0;
 const nextAddress = () => `203.0.113.${++addressCounter}`;
 
-async function harness(withGoogle = true) {
+async function harness(withGoogle = true, extraEnv: Record<string, string> = {}) {
   const database = await createTestDatabase();
   databases.push(database);
   const config = loadApiConfig({
@@ -57,6 +57,7 @@ async function harness(withGoogle = true) {
     BETTER_AUTH_SECRET: randomBytes(32).toString('hex'),
     REQUIRE_VERIFIED_EMAIL: 'false',
     ...(withGoogle ? CLIENT : {}),
+    ...extraEnv,
   });
   const { app } = createServices(database.db, config, { email: createFakeEmail().port });
   const origin = config.auth.baseURL;
@@ -165,6 +166,17 @@ describe('Google sign-in against a real database', () => {
       nationality: null,
       timeZone: null,
     });
+  });
+
+  it('makes no account in waitlist mode: a first Google sign-in lands on the sign-in page (ADR-0045)', async () => {
+    const { signInWithGoogle, database, cookiesOf } = await harness(true, {
+      FEATURE_WAITLIST: 'true',
+    });
+    const { callback, location } = await signInWithGoogle(GOOGLE_ANA);
+    expect(callback.status).toBe(302);
+    expect(new URL(location, 'http://x').pathname).toBe('/login');
+    expect(cookiesOf(callback)).not.toContain('globetrot.session_token=');
+    expect(await database.db.select().from(schema.user)).toHaveLength(0);
   });
 
   it('stores the visit’s origin sent through the flow on a new account only (#202)', async () => {

@@ -207,7 +207,8 @@
       "forgot": "Forgot it?",
       "noAccount": "New to Globetrot?",
       "toSignup": "Create an account",
-      "accountDeleted": "Your account was deleted. Everything in it is gone."
+      "accountDeleted": "Your account was deleted. Everything in it is gone.",
+      "toWaitlist": "Join the waitlist"
     },
     "signup": {
       "title": "Your trip starts here.",
@@ -275,7 +276,13 @@
       "passwordTooLong": "Use at most {max, number} characters.",
       "invalidToken": "This link has expired or was already used. Ask for a new one.",
       "summary": "Please fix the highlighted fields.",
-      "socialFailed": "We could not sign you in with Google. Try again, or use your email and password."
+      "socialFailed": "We could not sign you in with Google. Try again, or use your email and password.",
+      "socialFailedWaitlist": "We could not sign you in with Google. New accounts are not open yet: join the waitlist and we will tell you when they are."
+    },
+    "waitlist": {
+      "title": "Globetrot opens soon.",
+      "lead": "We are letting people in a few at a time. Leave your email and we will tell you when your place is ready.",
+      "formTitle": "Join the waitlist"
     }
   },
   "legal": {
@@ -2090,7 +2097,8 @@
       "planValue": "What to buy and do, with dates and email reminders"
     },
     "annualBadge": "−{percent}%",
-    "monthlyNote": "Charged every month."
+    "monthlyNote": "Charged every month.",
+    "waitlistCta": "Join the waitlist"
   },
   "planPage": {
     "title": "Plan & credits",

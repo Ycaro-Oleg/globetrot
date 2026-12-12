@@ -19,6 +19,7 @@ export function PassCard({
   validUntil,
   justPaid,
   freePasses = 0,
+  paymentsOpen = true,
 }: {
   tripId: string;
   currency: PriceCurrency;
@@ -26,6 +27,8 @@ export function PassCard({
   justPaid: boolean;
   /** Free passes earned by referring friends (ADR-0029). */
   freePasses?: number;
+  /** `false` in waitlist mode (ADR-0045): the buy button gives way to a note that nothing is charged yet. */
+  paymentsOpen?: boolean;
 }) {
   const t = useTranslations('tripPass');
   const locale = useLocale();
@@ -81,14 +84,18 @@ export function PassCard({
               {t('useFree', { count: freePasses })}
             </button>
           ) : null}
-          <button
-            type="button"
-            className={freePasses > 0 ? styles.ghost : styles.primary}
-            disabled={pending}
-            onClick={buy}
-          >
-            {t('cta', { price })}
-          </button>
+          {paymentsOpen ? (
+            <button
+              type="button"
+              className={freePasses > 0 ? styles.ghost : styles.primary}
+              disabled={pending}
+              onClick={buy}
+            >
+              {t('cta', { price })}
+            </button>
+          ) : (
+            <p className={styles.hint}>{t('soon')}</p>
+          )}
         </>
       )}
       <p className={styles.hint} role="status" aria-live="polite">

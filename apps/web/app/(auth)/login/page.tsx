@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { apiInternalUrl } from '../../../lib/api-proxy';
+import { isWaitlistEnabled } from '../../../lib/flags';
 import { fetchEnabledProviders } from '../../../lib/providers';
 import { safeNext } from '../../../lib/safe-next';
 import { SITE_NAME } from '../../site';
@@ -39,6 +40,7 @@ export default async function LoginPage({
         googleEnabled={providers.includes('google')}
         // Better Auth sends a failed provider callback back here with `?error=<code>`: one message for all of them.
         providerFailed={query.error !== undefined}
+        waitlist={isWaitlistEnabled()}
       />
     </>
   );

@@ -54,3 +54,4 @@ ADRs 0010 to 0012 were written after the work they describe (#53 to #61), which 
 | [0041](0041-connections-between-pins.md) | Connections between pins: the sequence derived from the route, plans B and free links between stops, replaced as a whole like the route and gone with their stop | Accepted |
 | [0043](0043-trip-cost-estimates-and-starting-currency.md) | Globetrot estimates the whole trip instead of asking for a guess (flight by distance, stay, food, transport, sights, buffer; country ranges outside the catalog); prices and a new account's currency follow the language: reais in pt-BR, US dollars in English | Accepted |
 | [0044](0044-the-plan-until-departure.md) | The plan until departure | Accepted |
+| [0045](0045-waitlist-mode.md) | Waitlist mode: one switch (`FEATURE_WAITLIST`, web and api) closes sign-up and checkout and sends every sign-up and plan button to the interest list; existing accounts sign in as before | Accepted |
