@@ -4,6 +4,10 @@ _Last updated: 2026-12-06, after release **v0.7.8** (#328, a hotfix, tagged, liv
 
 Read this first. It says where the project is, what exists, what is open, what only the owner can unblock and what to do next. Procedure for working: [`playbook.md`](playbook.md). Feature-by-feature progress: [`../product/progress.md`](../product/progress.md). Milestones and exit criteria: [`../product/roadmap.md`](../product/roadmap.md).
 
+## Travel workspace
+
+The signed-in web app now puts stops and days first, links the itinerary to the map, and keeps phone controls in the bottom bar. See the [web design notes](../../apps/web/DESIGN.md).
+
 ## Snapshot
 
 - The web landing now leads with the personal concierge, a Rio halftone illustration and a free plan before sign-up. See [product progress](../product/progress.md). Pricing and the saved-plan flow are unchanged.

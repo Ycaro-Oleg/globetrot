@@ -86,7 +86,7 @@ export function AppShell({
         <StampCelebrationHost
           trip={activeTrip ? { id: activeTrip.id, title: activeTrip.title } : null}
         />
-        <BottomBar />
+        <BottomBar hasTrip={Boolean(activeTripId)} />
       </div>
     </PipLookProvider>
   );

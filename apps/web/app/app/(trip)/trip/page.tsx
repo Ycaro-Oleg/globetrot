@@ -1,4 +1,6 @@
 import { formatLocalDate, type SupportedLocale } from '@globetrot/i18n';
+import { CalendarDays, Settings2, MapPinned, Route } from 'lucide-react';
+import { LocateStop } from '../_workspace/stop-focus';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
@@ -108,27 +110,11 @@ export default async function TripPage() {
           </div>
           <p className={styles.heroMeta}>
             <span className={styles.heroDates}>
-              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <rect
-                  x="1.75"
-                  y="2.75"
-                  width="12.5"
-                  height="11.5"
-                  rx="2"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-                <path
-                  d="M1.75 6.25h12.5M5 1.5v2.5M11 1.5v2.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <CalendarDays size={16} aria-hidden="true" />
               {range}
             </span>
             <Link href={`/app/trips/${trip.id}`} className={styles.link}>
+              <Settings2 size={16} aria-hidden="true" />
               {t('settings')}
             </Link>
           </p>
@@ -136,6 +122,59 @@ export default async function TripPage() {
       </div>
 
       <article className={styles.document} aria-labelledby="trip-title">
+        <section id="places" className={styles.section} aria-labelledby="places-title">
+          <div className={styles.sectionHead}>
+            <h2 id="places-title" className={styles.sectionTitle}>
+              <Route size={21} aria-hidden="true" />
+              {t('places')}
+            </h2>
+            <Link href="/app/board" className={styles.link}>
+              <MapPinned size={16} aria-hidden="true" />
+              {t('editOnMap')}
+            </Link>
+          </div>
+          {(destinations ?? []).length === 0 ? (
+            <p className={styles.muted}>{t('placesEmpty')}</p>
+          ) : (
+            <ol className={styles.stops}>
+              {(destinations ?? []).map((stop, index) => (
+                // The map knows a stop by its place key, so the pin and this row share it.
+                <li
+                  key={stop.id}
+                  id={`stop-${stop.placeKey}`}
+                  tabIndex={-1}
+                  className={styles.stop}
+                >
+                  <Suspense fallback={<StopBadge index={index} />}>
+                    <StopThumb photos={photos} stopId={stop.id} index={index} />
+                  </Suspense>
+                  <span className={styles.stopText}>
+                    <span className={styles.stopName}>{stop.name}</span>
+                    <span className={styles.muted}>
+                      {[countryOf(stop.countryCode), t('nights', { count: stop.nights })]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
+                  <LocateStop id={stop.placeKey} name={stop.name} />
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section id="itinerary" className={styles.section} aria-label={t('itinerary')}>
+          <DaysView
+            layout="stacked"
+            pipEnabled={isPipEnabled()}
+            trip={days.trip}
+            stops={days.stops}
+            days={days.days}
+            places={days.places}
+            ideas={days.ideas}
+            mapSpots={days.mapSpots}
+          />
+        </section>
         <Suspense fallback={null}>
           <ExploreGallery
             photos={photos}
@@ -179,67 +218,17 @@ export default async function TripPage() {
 
         <PhoneCard />
 
-        <section id="places" className={styles.section} aria-labelledby="places-title">
-          <div className={styles.sectionHead}>
-            <h2 id="places-title" className={styles.sectionTitle}>
-              {t('places')}
-            </h2>
-            <Link href="/app/board" className={styles.link}>
-              {t('editOnMap')}
-            </Link>
-          </div>
-          {(destinations ?? []).length === 0 ? (
-            <p className={styles.muted}>{t('placesEmpty')}</p>
-          ) : (
-            <ol className={styles.stops}>
-              {(destinations ?? []).map((stop, index) => (
-                // The map knows a stop by its place key, so the pin and this row share it.
-                <li
-                  key={stop.id}
-                  id={`stop-${stop.placeKey}`}
-                  tabIndex={-1}
-                  className={styles.stop}
-                >
-                  <Suspense fallback={<StopBadge index={index} />}>
-                    <StopThumb photos={photos} stopId={stop.id} index={index} />
-                  </Suspense>
-                  <span className={styles.stopText}>
-                    <span className={styles.stopName}>{stop.name}</span>
-                    <span className={styles.muted}>
-                      {[countryOf(stop.countryCode), t('nights', { count: stop.nights })]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-          <Suspense fallback={null}>
-            <RecommendedPlacesSection
-              photos={photos}
-              tripId={trip.id}
-              stops={destinations ?? []}
-              canEdit={canEdit}
-            />
-          </Suspense>
-          <Suspense fallback={null}>
-            <PhotoCredits photos={photos} />
-          </Suspense>
-        </section>
-
-        <section id="itinerary" className={styles.section} aria-label={t('itinerary')}>
-          <DaysView
-            layout="stacked"
-            pipEnabled={isPipEnabled()}
-            trip={days.trip}
-            stops={days.stops}
-            days={days.days}
-            places={days.places}
-            ideas={days.ideas}
-            mapSpots={days.mapSpots}
+        <Suspense fallback={null}>
+          <RecommendedPlacesSection
+            photos={photos}
+            tripId={trip.id}
+            stops={destinations ?? []}
+            canEdit={canEdit}
           />
-        </section>
+        </Suspense>
+        <Suspense fallback={null}>
+          <PhotoCredits photos={photos} />
+        </Suspense>
       </article>
     </>
   );

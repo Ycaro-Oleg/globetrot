@@ -795,23 +795,26 @@
 }
 
 .page[data-layout='stacked'] .days {
-  gap: 0;
+  gap: 16px;
 }
 
 .page[data-layout='stacked'] .column {
   gap: 10px;
-  padding: 24px 0;
-  border: 0;
+  padding: 16px;
+  border: 1px solid var(--gt-semantic-color-hairline);
   border-block-start: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
-  border-radius: 0;
-  background: transparent;
+  border-radius: 18px;
+  background: var(--gt-semantic-color-surface-card);
+  box-shadow: var(--lift);
 }
 
 /* "No day": a short, light area above the days, not a heavy box. */
 .page[data-layout='stacked'] .column[data-tray] {
-  padding: 16px 0 24px;
+  padding: 14px;
   border-block-start: 0;
   background: transparent;
+  border: 1px dashed var(--gt-semantic-color-input-border);
+  margin-bottom: 16px;
 }
 
 .page[data-layout='stacked'] .column[data-over] {
@@ -868,9 +871,9 @@
 
 .page[data-layout='stacked'] .card {
   gap: 6px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--gt-semantic-color-surface-card);
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: var(--gt-semantic-color-surface-page);
 }
 
 .page[data-layout='stacked'] .empty {
@@ -903,6 +906,8 @@
   min-height: 36px;
   font-size: 13px;
   font-weight: 600;
+  text-decoration: none;
+  color: var(--ocean);
 }
 
 .page[data-layout='stacked'] .idea {
@@ -966,4 +971,55 @@
   min-height: 40px;
   font-size: 14px;
   font-weight: 600;
+}
+
+.title,
+.calendarButton,
+.cta,
+.stopChip,
+.tags span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.title svg,
+.stopChip svg {
+  color: var(--ocean);
+  flex: none;
+}
+.cardHead > svg {
+  flex: none;
+  color: var(--gt-semantic-color-text-secondary);
+}
+.cardHead :is(h3, h4) {
+  flex: 1;
+}
+.page[data-layout='stacked'] .stopChip {
+  background: var(--wash);
+  color: var(--ocean);
+  font-weight: 700;
+  padding: 5px 9px;
+  overflow-wrap: anywhere;
+}
+.page[data-layout='stacked'] .stopChip::before {
+  content: none;
+}
+.page[data-layout='stacked'] .moveTo select {
+  font-size: 13px;
+  min-height: 40px;
+}
+.page[data-layout='stacked'] .header {
+  justify-content: flex-start;
+  gap: 6px 14px;
+}
+.page[data-layout='stacked'] .heading {
+  flex: 1 0 100%;
+  margin-bottom: 6px;
+}
+.page[data-layout='stacked'] .columnTitle {
+  flex-wrap: wrap;
+}
+.page[data-layout='stacked'] .column[data-over] {
+  background: var(--wash);
+  border-color: var(--ocean);
 }

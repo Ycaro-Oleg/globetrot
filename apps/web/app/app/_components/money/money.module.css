@@ -344,3 +344,28 @@
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   }
 }
+
+.figures,
+.chartCard {
+  box-shadow: var(--lift);
+}
+.figure dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.35;
+}
+.figure dt svg {
+  color: var(--ocean);
+  flex: none;
+}
+.figure:first-child {
+  background: var(--wash);
+}
+.figure:first-child .amount,
+.link {
+  color: var(--ocean);
+}
+.amount {
+  font-variant-numeric: tabular-nums;
+}

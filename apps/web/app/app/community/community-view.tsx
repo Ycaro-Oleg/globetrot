@@ -1,6 +1,7 @@
 'use client';
 
 import { HANDLE_MAX_LENGTH } from '@globetrot/domain';
+import { Users, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, useTransition, type FormEvent } from 'react';
@@ -62,6 +63,7 @@ function Feed({
     <div className={styles.page}>
       <main className={styles.column} aria-labelledby="community-title">
         <h1 id="community-title" className={styles.title}>
+          <Users aria-hidden="true" size={25} />
           {t('title')}
         </h1>
         <nav className={styles.tabs} aria-label={t('feedsLabel')}>
@@ -128,7 +130,7 @@ function Feed({
           composer.current?.focus();
         }}
       >
-        <span aria-hidden="true">+</span>
+        <Plus aria-hidden="true" size={24} />
       </button>
     </div>
   );

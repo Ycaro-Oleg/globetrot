@@ -4,6 +4,7 @@ import { formatMoney, money } from '@globetrot/domain';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { BillingView } from '../../../lib/billing';
+import { CreditCard, Check } from 'lucide-react';
 import Link from 'next/link';
 import {
   annualSaving,
@@ -83,7 +84,10 @@ export function PlanView({
   if (!billing) {
     return (
       <section className={styles.page}>
-        <h1 className={styles.title}>{t('title')}</h1>
+        <h1 className={styles.title}>
+          <CreditCard aria-hidden="true" size={26} />
+          {t('title')}
+        </h1>
         <p role="alert">{t('failed')}</p>
       </section>
     );
@@ -103,6 +107,7 @@ export function PlanView({
   return (
     <section className={styles.page} aria-labelledby={`${id}-title`}>
       <h1 id={`${id}-title`} className={styles.title}>
+        <CreditCard aria-hidden="true" size={26} />
         {t('title')}
       </h1>
 
@@ -303,7 +308,7 @@ export function PlanView({
               <ul className={styles.features}>
                 {PLAN_FEATURES[plan.id].map((feature) => (
                   <li key={feature}>
-                    <span aria-hidden="true">✓</span>
+                    <Check aria-hidden="true" size={16} />
                     {p(`${plan.id}.${feature}` as 'explorer.f1', featureValues(plan))}
                   </li>
                 ))}

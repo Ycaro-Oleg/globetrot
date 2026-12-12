@@ -1,5 +1,14 @@
 'use client';
 
+import {
+  LayoutDashboard,
+  MapPin,
+  CalendarDays,
+  Wallet,
+  ListChecks,
+  ChevronRight,
+  Map,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
@@ -51,11 +60,13 @@ export function TripSidebar({
         <li>
           <Link href={TRIP_HOME} className={styles.section} aria-current={page(TRIP_HOME)}>
             {t('overview')}
+            <LayoutDashboard size={18} aria-hidden="true" />
           </Link>
         </li>
         <li>
           <Link href={`${TRIP_HOME}#places`} className={styles.section}>
             {t('places')}
+            <MapPin size={18} aria-hidden="true" />
           </Link>
         </li>
         <li>
@@ -69,6 +80,7 @@ export function TripSidebar({
             >
               <span>{t('itinerary')}</span>
               {foldedOnReading ? <span className={styles.readingDay}>{reading.label}</span> : null}
+              <CalendarDays size={18} aria-hidden="true" />
             </Link>
             {days.length > 0 ? (
               <button
@@ -80,7 +92,7 @@ export function TripSidebar({
                 onClick={() => onItineraryOpen(!itineraryOpen)}
               >
                 <span aria-hidden="true" className={styles.chevron}>
-                  ›
+                  <ChevronRight size={18} aria-hidden="true" />
                 </span>
               </button>
             ) : null}
@@ -104,11 +116,13 @@ export function TripSidebar({
         <li>
           <Link href="/app/budget" className={styles.section} aria-current={page('/app/budget')}>
             {t('budget')}
+            <Wallet size={18} aria-hidden="true" />
           </Link>
         </li>
         <li>
           <Link href="/app/lists" className={styles.section} aria-current={page('/app/lists')}>
             {t('checklist')}
+            <ListChecks size={18} aria-hidden="true" />
           </Link>
         </li>
       </ul>
@@ -121,7 +135,7 @@ export function ExpandMapLink() {
   const t = useTranslations('workspace');
   return (
     <Link href="/app/board" className={styles.mapAction}>
-      <span aria-hidden="true">◎</span> {t('expandMap')}
+      <Map size={18} aria-hidden="true" /> {t('expandMap')}
     </Link>
   );
 }
@@ -137,15 +151,19 @@ export function TripJumpBar({ pathname }: { pathname: string }) {
     <nav className={styles.jumpBar} aria-label={t('jumpLabel')}>
       <Link href={TRIP_HOME} className={styles.jump} aria-current={page(TRIP_HOME)}>
         {t('overview')}
+        <LayoutDashboard size={18} aria-hidden="true" />
       </Link>
       <Link href={`${TRIP_HOME}#itinerary`} className={styles.jump}>
         {t('itinerary')}
+        <CalendarDays size={18} aria-hidden="true" />
       </Link>
       <Link href="/app/budget" className={styles.jump} aria-current={page('/app/budget')}>
         {t('budget')}
+        <Wallet size={18} aria-hidden="true" />
       </Link>
       <Link href="/app/lists" className={styles.jump} aria-current={page('/app/lists')}>
         {t('checklist')}
+        <ListChecks size={18} aria-hidden="true" />
       </Link>
     </nav>
   );

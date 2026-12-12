@@ -1715,6 +1715,9 @@
     }
   },
   "discoverPage": {
+    "search": "Search destinations or stops",
+    "customize": "Plan {name}",
+    "results": "{count, plural, =0 {No matches. Try another city or destination.} one {# plan} other {# plans}}",
     "title": "Discover",
     "lead": "Ready plans to start from: pick the days, what you enjoy and how you travel, and the trip is on your map with its places and estimated cost.",
     "plans": "Ready plans",
@@ -2637,6 +2640,8 @@
     }
   },
   "workspace": {
+    "locate": "Center map on {place}",
+    "fit": "Show entire route",
     "metaTitle": "Trip",
     "sidebarLabel": "Trip sections",
     "jumpLabel": "Go to a section of the trip",

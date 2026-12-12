@@ -1,4 +1,5 @@
 import { Banner } from '@globetrot/ui';
+import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import type { VisaData } from '../../../lib/trips';
@@ -47,7 +48,10 @@ export function PassportView({ visas }: { visas: readonly VisaData[] | null }) {
 
   return (
     <section className={styles.page}>
-      <p className={styles.eyebrow}>{t('eyebrow')}</p>
+      <p className={styles.eyebrow}>
+        <BookOpen aria-hidden="true" size={18} />
+        {t('eyebrow')}
+      </p>
       <h1>{t('title')}</h1>
       <p className={styles.lead}>
         {t('lead', { count: visas.length })}{' '}

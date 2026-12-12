@@ -1,4 +1,5 @@
 'use client';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
 import {
@@ -162,7 +163,11 @@ export function SidebarDrawer({
         title={toggleLabel}
         onClick={() => (toggle ? toggle.onToggle() : onChange({ ...state, open: !state.open }))}
       >
-        <span aria-hidden="true">{state.open ? '«' : '»'}</span>
+        {state.open ? (
+          <PanelLeftClose size={18} aria-hidden="true" />
+        ) : (
+          <PanelLeftOpen size={18} aria-hidden="true" />
+        )}
       </button>
       <div id={panelId} className={styles.drawerPanel} hidden={!state.open}>
         {children}

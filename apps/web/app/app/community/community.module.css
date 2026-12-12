@@ -1130,3 +1130,24 @@
     display: none;
   }
 }
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.title svg {
+  color: var(--ocean);
+}
+.post,
+.asideBox,
+.composer,
+.routeCard {
+  box-shadow: var(--lift);
+  border-radius: 18px;
+}
+.tabs a[aria-current='page'] {
+  color: var(--ocean);
+  background: var(--wash);
+  border-radius: 12px;
+}

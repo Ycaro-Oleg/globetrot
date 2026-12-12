@@ -1,6 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { Map } from 'lucide-react';
+import { StopFocus } from './stop-focus';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -16,8 +18,17 @@ import styles from './workspace.module.css';
 /** The map and MapLibre load only on a screen wide enough to show them beside the document. */
 const TripMapPane = dynamic(() => import('./trip-map-pane').then((module) => module.TripMapPane), {
   ssr: false,
+  loading: () => <MapPlaceholder />,
 });
 
+function MapPlaceholder() {
+  const t = useTranslations('mapBoard');
+  return (
+    <div role="status" className={`${styles.mapPane} ${styles.loadingMap}`}>
+      {t('mapLoading')}
+    </div>
+  );
+}
 const WIDE = '(min-width: 1100px)';
 
 /** Whether the screen is wide enough for the map beside the document; false until the browser says so. */
@@ -85,6 +96,7 @@ export function TripWorkspace({
   const onHome = pathname === TRIP_HOME;
   const activeDay = useActiveDay(onHome);
   const [selected, setSelected] = useState<string | null>(null);
+  const [request, setRequest] = useState<{ id: string } | null>(null);
   const [drawer, setDrawer] = useDrawer();
   const [sections, setSection] = useSections();
   const [mapShare, setMapShare] = useMapShare();
@@ -173,7 +185,21 @@ export function TripWorkspace({
       </SidebarDrawer>
       <div id={contentId} className={styles.content}>
         <TripJumpBar pathname={pathname} />
-        {children}
+        <StopFocus.Provider
+          value={
+            withMap
+              ? {
+                  selected,
+                  locate(id) {
+                    setSelected(id);
+                    setRequest({ id });
+                  },
+                }
+              : null
+          }
+        >
+          {children}
+        </StopFocus.Provider>
       </div>
       {wide && trip ? (
         <TripMapPane
@@ -191,13 +217,16 @@ export function TripWorkspace({
           }
           stops={stops}
           focusStopId={focusStopId}
+          request={request}
           selectedId={selected}
           onSelect={select}
         />
+      ) : trip ? (
+        <MapPlaceholder />
       ) : null}
       {!wide && trip ? (
         <Link href="/app/board" className={styles.mapButton}>
-          <span aria-hidden="true">◎</span> {t('openMap')}
+          <Map size={18} aria-hidden="true" /> {t('openMap')}
         </Link>
       ) : null}
     </div>
