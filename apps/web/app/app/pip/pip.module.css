@@ -467,3 +467,44 @@
 .page[data-variant='dock'] .note {
   font-size: 12px;
 }
+
+.ask,
+.proposal,
+.history {
+  box-shadow: var(--lift);
+}
+.suggestions button,
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+}
+.suggestions button {
+  color: var(--ocean);
+  background: var(--wash);
+  border-color: transparent;
+  text-align: start;
+}
+.suggestions button:hover {
+  border-color: var(--ocean);
+}
+.suggestions svg,
+.cta svg {
+  flex: none;
+}
+.ask textarea {
+  border-radius: 16px;
+  line-height: 1.5;
+  padding: 14px;
+}
+.changes li[data-on] label {
+  border-color: var(--ocean);
+  background: var(--wash);
+}
+.changes input {
+  accent-color: var(--ocean);
+}
+.eyebrow {
+  color: var(--ocean);
+}

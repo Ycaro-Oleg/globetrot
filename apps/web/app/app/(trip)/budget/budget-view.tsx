@@ -1,4 +1,5 @@
 'use client';
+import { Wallet, Plus, ReceiptText } from 'lucide-react';
 
 import {
   convert,
@@ -97,7 +98,10 @@ export function BudgetView({
   if (trip === null) {
     return (
       <section className={styles.page}>
-        <h1 className={styles.title}>{t('title')}</h1>
+        <h1 className={styles.title}>
+          <Wallet aria-hidden="true" size={24} />
+          {t('title')}
+        </h1>
         <p className={styles.sub}>{t('noTrip')}</p>
         <Link className={styles.secondary} href="/app/trips">
           {t('goTrips')}
@@ -108,7 +112,10 @@ export function BudgetView({
   if (budget === null) {
     return (
       <section className={styles.page}>
-        <h1 className={styles.title}>{t('title')}</h1>
+        <h1 className={styles.title}>
+          <Wallet aria-hidden="true" size={24} />
+          {t('title')}
+        </h1>
         <Banner tone="error" role="alert">
           {t('loadError')}
         </Banner>
@@ -271,7 +278,10 @@ function Board({
     <section className={styles.page}>
       <header className={styles.header}>
         <div className={styles.heading}>
-          <h1 className={styles.title}>{t('title')}</h1>
+          <h1 className={styles.title}>
+            <Wallet aria-hidden="true" size={24} />
+            {t('title')}
+          </h1>
           <span className={styles.sub}>
             {trip.title}
             {trip.startDate
@@ -285,7 +295,8 @@ function Board({
           className={styles.cta}
           onClick={(event) => openDrawer('food', event.currentTarget)}
         >
-          + {t('addExpense')}
+          <Plus aria-hidden="true" size={17} />
+          {t('addExpense')}
         </button>
       </header>
 
@@ -409,7 +420,10 @@ function Board({
 
       <section className={styles.card} aria-labelledby="expenses-title">
         <div className={styles.listHead}>
-          <h2 id="expenses-title">{t('expensesTitle')}</h2>
+          <h2 id="expenses-title">
+            <ReceiptText aria-hidden="true" size={19} />
+            {t('expensesTitle')}
+          </h2>
           <span>{t('itemsCount', { count: expenses.length })}</span>
         </div>
         {expenses.length === 0 ? (

@@ -262,3 +262,23 @@
   gap: 0.5rem;
   border-top: 0;
 }
+
+.header h1 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.header h1 svg,
+.eyebrow {
+  color: var(--ocean, var(--gt-semantic-color-sea));
+}
+.sheet {
+  box-shadow: var(--lift);
+}
+.page :is(input, select) {
+  border-radius: 12px;
+}
+.page button[aria-pressed='true'] {
+  color: var(--ocean, var(--gt-semantic-color-text));
+  background: var(--wash, var(--gt-semantic-color-surface-card));
+}

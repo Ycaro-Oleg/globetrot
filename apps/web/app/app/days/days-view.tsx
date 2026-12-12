@@ -1,4 +1,5 @@
 'use client';
+import { CalendarDays, CalendarPlus, Clock3, MapPin, X, Plus, GripVertical } from 'lucide-react';
 
 import {
   spotMinutes,
@@ -85,7 +86,10 @@ export function DaysView({
   if (trip === null) {
     return (
       <section className={styles.page} data-layout={layout}>
-        <Title className={styles.title}>{t('title')}</Title>
+        <Title className={styles.title}>
+          <CalendarDays aria-hidden="true" size={21} />
+          {t('title')}
+        </Title>
         <p className={styles.sub}>{t('noTrip')}</p>
         <Link className={styles.secondary} href="/app/trips">
           {t('goTrips')}
@@ -96,7 +100,10 @@ export function DaysView({
   if (stops.length === 0) {
     return (
       <section className={styles.page} data-layout={layout}>
-        <Title className={styles.title}>{t('title')}</Title>
+        <Title className={styles.title}>
+          <CalendarDays aria-hidden="true" size={21} />
+          {t('title')}
+        </Title>
         <div className={styles.emptyCard}>
           <PipAvatar size={88} pose="research" />
           <Sub>{t('emptyTitle')}</Sub>
@@ -116,7 +123,10 @@ export function DaysView({
   if (places === null) {
     return (
       <section className={styles.page} data-layout={layout}>
-        <Title className={styles.title}>{t('title')}</Title>
+        <Title className={styles.title}>
+          <CalendarDays aria-hidden="true" size={21} />
+          {t('title')}
+        </Title>
         <Banner tone="error" role="alert">
           {t('loadError')}
         </Banner>
@@ -435,6 +445,7 @@ function Board({
         }}
       >
         <div className={styles.cardHead}>
+          <GripVertical aria-hidden="true" size={16} />
           <CardTitle>{place.name}</CardTitle>
           <button
             type="button"
@@ -442,11 +453,14 @@ function Board({
             aria-label={t('remove', { name: place.name })}
             onClick={() => remove(place)}
           >
-            ×
+            <X aria-hidden="true" size={16} />
           </button>
         </div>
         <div className={styles.tags}>
-          <span className={styles.hoursTag}>{hours(place.minutes / 60)}</span>
+          <span className={styles.hoursTag}>
+            <Clock3 aria-hidden="true" size={13} />
+            {hours(place.minutes / 60)}
+          </span>
           <span>{stopName(place.destinationId) ?? t('noStop')}</span>
         </div>
         {warn ? (
@@ -542,7 +556,10 @@ function Board({
     <section className={styles.page} data-layout={layout}>
       <header className={styles.header}>
         <div className={styles.heading}>
-          <Title className={styles.title}>{t('title')}</Title>
+          <Title className={styles.title}>
+            <CalendarDays aria-hidden="true" size={21} />
+            {t('title')}
+          </Title>
           <span className={styles.sub}>
             {t('summary', {
               days: days.length,
@@ -554,6 +571,7 @@ function Board({
         {pipEnabled ? <AskPipLink topic="days" /> : null}
         {days.some((day) => day.date !== null) ? (
           <button type="button" className={styles.calendarButton} onClick={exportCalendar}>
+            <CalendarPlus aria-hidden="true" size={16} />
             {t('calendar')}
           </button>
         ) : null}
@@ -564,7 +582,8 @@ function Board({
             className={styles.cta}
             onClick={() => setAdding(true)}
           >
-            + {t('addPlace')}
+            <Plus aria-hidden="true" size={16} />
+            {t('addPlace')}
           </button>
         ) : null}
       </header>
@@ -660,7 +679,12 @@ function Board({
               <div className={styles.columnHead}>
                 <div className={styles.columnTitle}>
                   <Column id={`day-${day.index}`}>{t('dayLabel', { index: day.index })}</Column>
-                  {day.stop ? <span className={styles.stopChip}>{day.stop.name}</span> : null}
+                  {day.stop ? (
+                    <span className={styles.stopChip}>
+                      <MapPin aria-hidden="true" size={14} />
+                      {day.stop.name}
+                    </span>
+                  ) : null}
                 </div>
                 {/* In the trip's document the banner above already says there is no start date: no line per day. */}
                 {day.date || !stacked ? (
@@ -897,7 +921,7 @@ function AddPlaceDialog({
         <div className={styles.dialogHead}>
           <h2 id={titleId}>{t('addPlace')}</h2>
           <button type="button" className={styles.close} onClick={onClose} aria-label={t('close')}>
-            ×
+            <X aria-hidden="true" size={16} />
           </button>
         </div>
         <label className={styles.field}>

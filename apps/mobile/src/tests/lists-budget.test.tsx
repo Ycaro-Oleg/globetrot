@@ -54,7 +54,21 @@ jest.mock('../lib/session', () => ({
                 saved: money('300.00'),
                 monthly: money('300.00'),
                 left: money('2700.00'),
+                departure: null,
+                readyMonth: null,
+                monthlyNeeded: null,
+                onTime: null,
+                progressBasisPoints: 1000,
               },
+            },
+          };
+        if (path.endsWith('/savings/history'))
+          return {
+            data: {
+              currency: 'USD',
+              saved: money('300.00'),
+              start: money('0.00'),
+              weeks: [{ week: '2026-W40', amount: money('300.00'), saved: money('300.00') }],
             },
           };
         if (path.endsWith('/money') || path.endsWith('/miles')) return { data: null };
@@ -86,5 +100,14 @@ describe('budget', () => {
     await renderApp(<Budget />, 'pt-BR');
     expect(await screen.findByText(/Guarde .* por mês e você tem tudo em/)).toBeTruthy();
     expect(screen.getAllByText('Voos').length).toBeGreaterThan(0);
+  });
+
+  it('draws the savings chart, the settled bar and where the money goes, each with words', async () => {
+    await renderApp(<Budget />, 'pt-BR');
+    expect(await screen.findByText(/Com o seu plano, você chega lá em/)).toBeTruthy();
+    expect(
+      screen.getByLabelText(/Quanto já está garantido\. Estimativa: US\$\s?3\.000/),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/Voos: US\$\s?1\.200, 40\s?%/)).toBeTruthy();
   });
 });

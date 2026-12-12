@@ -24,11 +24,14 @@ export function LoginForm({
   next,
   googleEnabled,
   providerFailed = false,
+  waitlist = false,
 }: {
   next: string;
   googleEnabled: boolean;
   /** The visitor came back from a provider that did not sign them in (`/login?error=...`). */
   providerFailed?: boolean;
+  /** Waitlist mode (ADR-0045): no new accounts, so a first Google sign-in fails and the link leads to the list. */
+  waitlist?: boolean;
 }) {
   const t = useTranslations('auth');
   const router = useRouter();
@@ -40,7 +43,9 @@ export function LoginForm({
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: MessageRef; password?: MessageRef }>({});
   const [banner, setBanner] = useState<MessageRef | null>(
-    providerFailed ? { key: 'errors.socialFailed' } : null,
+    providerFailed
+      ? { key: waitlist ? 'errors.socialFailedWaitlist' : 'errors.socialFailed' }
+      : null,
   );
   const [offerResend, setOfferResend] = useState(false);
   const [pending, setPending] = useState(false);
@@ -133,7 +138,9 @@ export function LoginForm({
 
       <p className={styles.links}>
         <span>{t('login.noAccount')}</span>
-        <Link href={withNext('/signup', next)}>{t('login.toSignup')}</Link>
+        <Link href={waitlist ? '/signup' : withNext('/signup', next)}>
+          {t(waitlist ? 'login.toWaitlist' : 'login.toSignup')}
+        </Link>
       </p>
     </section>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { PIP_REQUEST_MAX } from '@globetrot/domain';
+import { Send, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -229,6 +230,7 @@ export function PipView({
             <option value="">{t('ideasMenu')}</option>
             {SUGGESTIONS.map((key) => (
               <option key={key} value={key}>
+                <Sparkles aria-hidden="true" size={14} />
                 {t(`suggestions.${key}`)}
               </option>
             ))}
@@ -251,6 +253,7 @@ export function PipView({
                 ask(undefined, text);
               }}
             >
+              <Sparkles aria-hidden="true" size={14} />
               {t(`suggestions.${key}`)}
             </button>
           ))}
@@ -268,6 +271,7 @@ export function PipView({
             ) : null}
           </p>
           <button type="submit" className={styles.cta} disabled={pending || !request.trim()}>
+            <Send aria-hidden="true" size={16} />
             {pending ? t('asking') : t('ask')}
           </button>
         </div>

@@ -6,6 +6,7 @@ import { Button } from '../components/button';
 import { GoogleButton } from '../components/google-button';
 import { FieldError, Screen } from '../components/screen';
 import { Text } from '../components/text';
+import { PasswordField } from '../components/password-field';
 import { TextField } from '../components/text-field';
 import type { AuthError } from '../lib/auth';
 import { setPendingSignUp } from '../lib/pending-signup';
@@ -74,11 +75,10 @@ export default function SignUp() {
         keyboardType="email-address"
         autoCapitalize="none"
       />
-      <TextField
+      <PasswordField
         label={t('password')}
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         autoComplete="new-password"
         textContentType="newPassword"
         hint={t('passwordHint', { min: PASSWORD_MIN_LENGTH })}

@@ -1038,3 +1038,25 @@
   font-weight: 600;
   box-shadow: none;
 }
+
+.title,
+.cta,
+.listHead h2 {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.title svg,
+.listHead svg {
+  flex: none;
+  color: var(--ocean);
+}
+.card {
+  box-shadow: var(--lift);
+}
+.rowMain {
+  gap: 5px;
+}
+.moneyInput:focus-within {
+  border-color: var(--ocean);
+}

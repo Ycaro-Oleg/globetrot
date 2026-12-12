@@ -114,6 +114,10 @@ export const errorCode = (error: unknown) => {
   return typeof code === 'string' && /^[A-Z0-9_]{1,32}$/.test(code) ? code : 'unknown error';
 };
 
+/** Waitlist mode's answer to a sign-up (ADR-0045). */
+const signUpClosed = () =>
+  new APIError('FORBIDDEN', { code: 'SIGN_UP_CLOSED', message: 'Sign-up is closed for now' });
+
 /**
  * Better Auth for Globetrot (ADR-0005): e-mail + password, cookie sessions (bearer for native apps, ADR-0038), rate limits stored in
  * PostgreSQL, e-mail verification and password reset. Passwords are hashed by Better Auth; nothing here
@@ -268,6 +272,11 @@ export function createAuth(
     databaseHooks: {
       user: {
         create: {
+          // Waitlist mode (ADR-0045): no account is made by any path, Google's first sign-in included. The e-mail
+          // sign-up is refused earlier, in `hooks.before`, for every address alike.
+          before: async () => {
+            if (!config.signUpOpen) throw signUpClosed();
+          },
           // A new account starts with the language the person was using: the language cookie the web app sends
           // along (or the native app's `X-Globetrot-Locale` header), else the language detected from the same
           // request, as the web app detected it for the pages they were reading (`detectedLocale`). Its currency
@@ -308,6 +317,8 @@ export function createAuth(
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Refused before anything is looked up, so the answer is the same whether the address has an account.
+        if (!config.signUpOpen && ctx.path === '/sign-up/email') throw signUpClosed();
         const body = ctx.body as { email?: unknown } | undefined;
         if (!body || typeof body.email !== 'string') return;
 

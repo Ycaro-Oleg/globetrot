@@ -4,18 +4,19 @@
  * like the web's `/app/start`). Amounts come from the domain catalog and are always estimates.
  */
 import {
-  convert,
-  DEFAULT_CURRENCY,
+  estimatePlan,
+  HOME_CITIES,
+  homeCity,
   minorUnitExponent,
   money,
   SUGGEST_RATE_CURRENCIES,
   suggestedDestination,
   suggestPlan,
-  suggestReferenceRate,
   toDecimalString,
   type CurrencyCode,
   type Money,
 } from '@globetrot/domain';
+import { startingCurrency } from '@globetrot/i18n';
 import { readJson, removeKey, writeJson } from './storage';
 
 export const PLANNING_ANSWERS = ['spreadsheet', 'notes', 'someone', 'notYet'] as const;
@@ -33,8 +34,13 @@ export interface OnboardingAnswers {
   /** `YYYY-MM`, or null for "not sure yet". */
   readonly month: string | null;
   readonly who: WhoAnswer | null;
-  /** The currency the person picked on the savings screen. USD unless they change it (never inferred). */
-  readonly currency: string;
+  /** Where they leave from (a `HOME_CITIES` id), or null: then the estimate leaves the way there out. */
+  readonly origin?: string | null;
+  /**
+   * The currency the person picked on the savings screen, or null before they pick one: then it is the language's
+   * starting currency (reais in Brazilian Portuguese, else US dollars; ADR-0043). Their pick always wins.
+   */
+  readonly currency: string | null;
 }
 
 export const EMPTY_ANSWERS: OnboardingAnswers = {
@@ -42,8 +48,20 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
   destination: null,
   month: null,
   who: null,
-  currency: DEFAULT_CURRENCY,
+  origin: null,
+  currency: null,
 };
+
+/** The currency the plan is shown and the first trip created in. */
+export const currencyOf = (answers: OnboardingAnswers, locale: string): string =>
+  answers.currency ?? startingCurrency(locale);
+
+/** The departure cities to pick from: Brazil's first for someone reading in Portuguese, the rest first otherwise. */
+export function homeCitiesFor(locale: string) {
+  const brazil = HOME_CITIES.filter((city) => city.countryCode === 'BR');
+  const world = HOME_CITIES.filter((city) => city.countryCode !== 'BR');
+  return locale === 'pt-BR' ? [...brazil, ...world] : [...world, ...brazil];
+}
 
 /** The currencies the suggested plans can be shown in. */
 export const PLAN_CURRENCIES: readonly string[] = SUGGEST_RATE_CURRENCIES;
@@ -89,8 +107,14 @@ export function onboardingPlan(
     comfort: 'comfort',
   });
   if (!destination || !plan) return null;
-  const rate = suggestReferenceRate(answers.currency);
-  const estimate = rate ? convert(plan.estimate.middle, rate).converted : plan.estimate.middle;
+  // The same calculation as the web's onboarding and the trip it creates, so the number never changes on the way.
+  const trip = estimatePlan(
+    plan,
+    homeCity(answers.origin),
+    currencyOf(answers, locale) as CurrencyCode,
+  );
+  if (!trip) return null;
+  const estimate = trip.middle;
   let monthly: Money | null = null;
   if (answers.month) {
     const unit = 10n ** BigInt(minorUnitExponent(estimate.currency as CurrencyCode));
@@ -120,7 +144,8 @@ export function firstTripBody(
     likes: [],
     days: plan.days,
     comfort: 'comfort' as const,
-    currency: answers.currency,
+    ...(homeCity(answers.origin) ? { origin: answers.origin as 'sao-paulo' } : {}),
+    currency: currencyOf(answers, locale),
     ...(plan.monthly ? { monthly: toDecimalString(plan.monthly) } : {}),
     estimateLabel,
     locale,

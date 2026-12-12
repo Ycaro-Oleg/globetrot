@@ -2,6 +2,7 @@
 
 import { formatMoney, fromDecimal, type ChecklistGroup } from '@globetrot/domain';
 import type { SupportedLocale } from '@globetrot/i18n';
+import { CalendarClock, PiggyBank, ClipboardCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -108,7 +109,10 @@ export function TodayView({
   return (
     <section className={styles.page} aria-labelledby={`${id}-title`}>
       <header className={styles.header}>
-        <p className={styles.eyebrow}>{trip.title}</p>
+        <p className={styles.eyebrow}>
+          <CalendarClock aria-hidden="true" size={17} />
+          {trip.title}
+        </p>
         <h1 id={`${id}-title`} className={styles.title}>
           {phase === null
             ? t('noDate')
@@ -126,7 +130,10 @@ export function TodayView({
       </header>
 
       <section className={styles.card} aria-labelledby={`${id}-week`}>
-        <h2 id={`${id}-week`}>{t('weekTitle')}</h2>
+        <h2 id={`${id}-week`}>
+          <PiggyBank aria-hidden="true" size={21} />
+          {t('weekTitle')}
+        </h2>
         <p className={styles.streak}>
           {habit.streak > 0 ? t('streak', { count: habit.streak }) : t('streakStart')}
         </p>
@@ -159,7 +166,10 @@ export function TodayView({
 
       {phase ? (
         <section className={styles.card} aria-labelledby={`${id}-phase`}>
-          <h2 id={`${id}-phase`}>{t(`phase.${phase}`)}</h2>
+          <h2 id={`${id}-phase`}>
+            <ClipboardCheck aria-hidden="true" size={21} />
+            {t(`phase.${phase}`)}
+          </h2>
           <ul className={styles.tasks}>
             {tasks.map((task) => (
               <li key={task}>

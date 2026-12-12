@@ -341,6 +341,7 @@ export function PipDock() {
           ref={button}
           type="button"
           className={styles.fab}
+          data-pip-launcher={onBoard ? undefined : ''}
           aria-expanded={open && !closing}
           aria-controls={open ? panelId : undefined}
           onClick={() => (open && !closing ? close() : show(null))}

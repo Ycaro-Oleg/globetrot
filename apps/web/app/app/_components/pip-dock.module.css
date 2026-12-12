@@ -204,10 +204,22 @@
   }
 }
 
-/* Phones: above the bottom bar; the chat takes the width and most of the height; the button shows Pip only. */
+/* Phones: in the bottom bar; the chat takes the width and most of the height; the button shows Pip only. */
 @media (max-width: 719px) {
   .fab {
     inset-block-end: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .fab[data-pip-launcher] {
+    z-index: 31;
+    inset-block-end: calc(8px + env(safe-area-inset-bottom, 0px));
+    inset-inline-end: 8px;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    justify-content: center;
+    background: var(--wash);
+    box-shadow: none;
+    border: none;
   }
 
   .fab span:last-child {
@@ -221,7 +233,7 @@
 
   .panel {
     inset-inline: 8px;
-    inset-block-end: calc(136px + env(safe-area-inset-bottom, 0px));
+    inset-block-end: calc(76px + env(safe-area-inset-bottom, 0px));
     width: auto;
     max-height: calc(100vh - 220px);
   }

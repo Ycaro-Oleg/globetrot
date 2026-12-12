@@ -29,5 +29,17 @@ export function isCommunityEnabled(
 export function isInterestListEnabled(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): boolean {
-  return env.FEATURE_INTEREST_LIST === 'true';
+  // Waitlist mode needs the list: it is where every sign-up and plan button leads.
+  return env.FEATURE_INTEREST_LIST === 'true' || isWaitlistEnabled(env);
+}
+
+/**
+ * Waitlist mode (ADR-0045): no new accounts and no payments yet. `/signup` shows the interest list instead of the
+ * form, the plan buttons lead there, and the in-app buy buttons are replaced by a note. Existing accounts sign in
+ * as before. **Set the same value on the API**, which refuses sign-ups and checkout while it is on.
+ */
+export function isWaitlistEnabled(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): boolean {
+  return env.FEATURE_WAITLIST === 'true';
 }

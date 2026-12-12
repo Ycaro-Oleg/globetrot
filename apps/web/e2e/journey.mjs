@@ -432,11 +432,19 @@ async function journey(browser, { width, height, locale }) {
         drawer.evaluate(
           (element) => getComputedStyle(element.parentElement).gridTemplateColumns.split(' ')[0],
         );
-      // "Expand map" is in the drawer's footer, not among the sections.
+      // One full-map action. It follows the map pane on wide screens and lives in the drawer on tablets.
+      const expand = { name: workspaceCopy.expandMap, exact: true };
+      const mapHost = besideMap
+        ? page.getByRole('region', { name: workspaceCopy.mapRegion, exact: true })
+        : drawer;
+      await mapHost.getByRole('link', expand).waitFor({ state: 'visible', timeout: 10000 });
       expect(
-        (await drawer.getByRole('link', { name: workspaceCopy.expandMap, exact: true }).count()) ===
-          1,
-        'the drawer has no "Expand map" in its footer',
+        (await page.getByRole('link', expand).count()) === 1,
+        'expected a single visible "Expand map" action',
+      );
+      expect(
+        (await mapHost.getByRole('link', expand).getAttribute('href')) === '/app/board',
+        '"Expand map" does not open the full map',
       );
       expect(
         (await sidebar

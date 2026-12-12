@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { isInterestListEnabled, isPipEnabled } from './flags';
+import { isInterestListEnabled, isPipEnabled, isWaitlistEnabled } from './flags';
+
+describe('isWaitlistEnabled', () => {
+  it('is on only for the exact value "true", and opens the interest list with it', () => {
+    expect(isWaitlistEnabled({})).toBe(false);
+    expect(isWaitlistEnabled({ FEATURE_WAITLIST: 'TRUE' })).toBe(false);
+    expect(isWaitlistEnabled({ FEATURE_WAITLIST: 'true' })).toBe(true);
+    expect(isInterestListEnabled({ FEATURE_WAITLIST: 'true' })).toBe(true);
+  });
+});
 
 describe('isInterestListEnabled', () => {
   it('is off when the variable is missing, and on only for the exact value "true"', () => {

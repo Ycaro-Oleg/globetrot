@@ -52,8 +52,8 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -62,11 +62,12 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px;
+  gap: 12px;
+  padding: 14px;
   border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
   border-radius: 20px;
   background: var(--gt-semantic-color-surface-card);
+  box-shadow: var(--lift);
 }
 
 .cardHead {
@@ -90,12 +91,14 @@
 .range {
   margin: 4px 0 0;
   font-weight: 700;
+  font-size: 14px;
 }
 
 .form {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 16px 2px 2px;
 }
 
 .field {
@@ -156,9 +159,9 @@
 }
 
 .chip input:checked + span {
-  border-color: var(--gt-semantic-color-text);
-  background: var(--gt-semantic-color-text);
-  color: var(--gt-semantic-color-surface-card);
+  border-color: var(--ocean);
+  background: var(--wash);
+  color: var(--ocean);
 }
 
 .chip input:focus-visible + span {
@@ -179,6 +182,11 @@
   color: var(--gt-semantic-color-on-cta);
   font: inherit;
   font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
 }
 
 .build:hover {
@@ -204,9 +212,78 @@
 
 .photo figcaption {
   color: var(--gt-semantic-color-text-secondary);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .photo figcaption a {
   color: inherit;
+}
+
+.head h1,
+.search,
+.options summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.head svg,
+.options summary {
+  color: var(--ocean);
+}
+.search {
+  padding: 0 16px;
+  max-width: 36rem;
+  background: var(--gt-semantic-color-surface-card);
+  border: 1px solid var(--gt-semantic-color-input-border);
+  border-radius: 16px;
+  color: var(--gt-semantic-color-text-secondary);
+  box-shadow: var(--lift);
+}
+.search input {
+  border: 0;
+  background: none;
+  min-width: 0;
+  flex: 1;
+  min-height: 46px;
+  font: inherit;
+  color: var(--gt-semantic-color-text);
+}
+.search input::placeholder {
+  color: var(--gt-semantic-color-text-secondary);
+}
+.card[hidden] {
+  display: none;
+}
+.cards:has(.options[open]) {
+  align-items: start;
+}
+.options {
+  margin-top: auto;
+}
+.options summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--wash);
+  border-radius: 12px;
+  min-height: 46px;
+  padding: 0 14px;
+}
+.options summary::-webkit-details-marker {
+  display: none;
+}
+.options summary svg:last-child {
+  margin-inline-start: auto;
+}
+.options[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.search:focus-within,
+.options summary:focus-visible {
+  outline: 3px solid var(--gt-semantic-color-focus);
+  outline-offset: 2px;
+}
+.search input:focus {
+  outline: none;
 }

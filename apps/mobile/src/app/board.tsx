@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { mapAvailable, MapView } from '../components/board/map-view';
 import { StopLists } from '../components/board/stop-lists';
+import { StopPhotos } from '../components/board/stop-photos';
 import { Button } from '../components/button';
 import { PressableScale } from '../components/pressable-scale';
 import { Loading } from '../components/states';
@@ -384,6 +385,11 @@ export default function Board() {
                       }}
                     />
 
+                    <StopPhotos
+                      stopName={item.name}
+                      photos={item.photos}
+                      onChange={(photos) => route.change((s) => updateStop(s, index, { photos }))}
+                    />
                     <StopLists
                       spots={item.spots}
                       todos={item.todos}

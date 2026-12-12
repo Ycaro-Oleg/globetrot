@@ -5,6 +5,7 @@ import { Button } from '../components/button';
 import { GoogleButton } from '../components/google-button';
 import { FieldError, Screen } from '../components/screen';
 import { Text } from '../components/text';
+import { PasswordField } from '../components/password-field';
 import { TextField } from '../components/text-field';
 import { useSession } from '../lib/session';
 import { useFinishFunnel } from '../lib/use-finish';
@@ -67,11 +68,10 @@ export default function SignIn() {
         keyboardType="email-address"
         autoCapitalize="none"
       />
-      <TextField
+      <PasswordField
         label={t('password')}
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         autoComplete="current-password"
         textContentType="password"
       />

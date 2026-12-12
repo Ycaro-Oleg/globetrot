@@ -47,6 +47,7 @@ jest.mock('../lib/queries', () => ({
 jest.mock('../lib/session', () => ({
   useSession: () => ({
     api: { GET: jest.fn(async () => ({ data: { places: [] } })), PUT: mockPut },
+    authHeaders: () => ({ authorization: 'Bearer t' }),
   }),
 }));
 
@@ -81,5 +82,15 @@ describe('stop card lists', () => {
     await fireEvent.changeText(field, 'Torre de Belém');
     await fireEvent(field, 'submitEditing');
     expect(screen.getByRole('checkbox', { name: 'Torre de Belém' })).toBeTruthy();
+  });
+});
+
+describe('stop card photos', () => {
+  it('adds a photo from the gallery to the selected stop', async () => {
+    await renderApp(<Board />, 'pt-BR');
+    await fireEvent.press(screen.getByRole('button', { name: /1\. Lisboa, 2 noites/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar fotos' }));
+    expect(await screen.findByRole('button', { name: 'Remover foto 1' })).toBeTruthy();
+    expect(screen.getByLabelText('Foto em Lisboa')).toBeTruthy();
   });
 });

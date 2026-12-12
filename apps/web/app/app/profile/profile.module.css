@@ -12,15 +12,17 @@
   border-radius: var(--gt-component-card-radius);
   /* A light cover in both themes (white palette): ink text on the grey halftone world. */
   border: var(--gt-primitive-border-1) solid #e4e6e9;
-  background: radial-gradient(ellipse 80% 70% at 40% 0%, #ffffff 0%, #f3f4f5 70%);
+  background: linear-gradient(110deg, #f7fbff, #d9e8ff);
   color: #1c1c1e;
+  border-color: #cedff6;
+  box-shadow: var(--lift);
 }
 
 .coverArt {
   position: absolute;
   inset: 0;
-  background: url('/world-halftone-ink.svg') center 30% / 110% auto no-repeat;
-  opacity: 0.55;
+  background: url('/world-halftone-sea.svg') right 45% / cover no-repeat;
+  opacity: 0.68;
 }
 
 .identity {
@@ -93,8 +95,10 @@
 }
 
 .cover .ghost {
-  border-color: #cdd1d6;
-  color: #1c1c1e;
+  border-color: transparent;
+  color: #163e7e;
+  background: #fff;
+  gap: 7px;
 }
 
 .cta {
@@ -132,6 +136,7 @@
   font-weight: 800;
   letter-spacing: -0.018em;
   font-variant-numeric: tabular-nums;
+  color: #153e86;
 }
 
 .card {
@@ -143,6 +148,7 @@
   border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
   border-radius: var(--gt-component-card-radius);
   background: var(--gt-semantic-color-surface-card);
+  box-shadow: var(--lift);
 }
 
 .cardHead {
@@ -587,4 +593,20 @@
 /* The name form's actions sit under the field, at its start. */
 .nameForm .editorActions .cta {
   margin-inline-start: 0;
+}
+
+.who svg {
+  vertical-align: middle;
+  margin-inline-end: 4px;
+}
+.cardHead h2,
+.card > h2 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+@media (min-width: 900px) {
+  .page {
+    max-width: 66rem;
+    margin-inline: auto;
+  }
 }

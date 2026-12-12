@@ -4,6 +4,7 @@ import { formatMoney, money } from '@globetrot/domain';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { BillingView } from '../../../lib/billing';
+import { CreditCard, Check } from 'lucide-react';
 import Link from 'next/link';
 import {
   annualSaving,
@@ -31,8 +32,11 @@ export function PlanView({
   planRequired = false,
   referral = null,
   picked = null,
+  paymentsOpen = true,
 }: {
   billing: BillingView | null;
+  /** `false` in waitlist mode (ADR-0045): every buy button gives way to a note that nothing is charged yet. */
+  paymentsOpen?: boolean;
   /** The person's referral link and counts; null hides the card. */
   referral?: { code: string; joined: number; passCredits: number } | null;
   /** Back from a paid checkout: Stripe confirms it to us a moment later. */
@@ -80,7 +84,10 @@ export function PlanView({
   if (!billing) {
     return (
       <section className={styles.page}>
-        <h1 className={styles.title}>{t('title')}</h1>
+        <h1 className={styles.title}>
+          <CreditCard aria-hidden="true" size={26} />
+          {t('title')}
+        </h1>
         <p role="alert">{t('failed')}</p>
       </section>
     );
@@ -100,6 +107,7 @@ export function PlanView({
   return (
     <section className={styles.page} aria-labelledby={`${id}-title`}>
       <h1 id={`${id}-title`} className={styles.title}>
+        <CreditCard aria-hidden="true" size={26} />
         {t('title')}
       </h1>
 
@@ -194,25 +202,30 @@ export function PlanView({
             <p className={styles.small}>{t('topUpLeft', { count: billing.credits.topUpLeft })}</p>
           ) : null}
           <p className={styles.small}>{p('credit')}</p>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={pending}
-            onClick={() => go(() => startCheckout('top-up-small', 'month'))}
-          >
-            {p('topUpSmall', {
-              credits: TOP_UP_SMALL.credits,
-              price: price(topUpSmallPrice(currency)),
-            })}
-          </button>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={pending}
-            onClick={() => go(() => startCheckout('top-up', 'month'))}
-          >
-            {p('topUp', { credits: TOP_UP.credits, price: price(topUpPrice(currency)) })}
-          </button>
+          {paymentsOpen ? null : <p className={styles.small}>{t('checkoutSoon')}</p>}
+          {paymentsOpen ? (
+            <>
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={pending}
+                onClick={() => go(() => startCheckout('top-up-small', 'month'))}
+              >
+                {p('topUpSmall', {
+                  credits: TOP_UP_SMALL.credits,
+                  price: price(topUpSmallPrice(currency)),
+                })}
+              </button>
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={pending}
+                onClick={() => go(() => startCheckout('top-up', 'month'))}
+              >
+                {p('topUp', { credits: TOP_UP.credits, price: price(topUpPrice(currency)) })}
+              </button>
+            </>
+          ) : null}
         </div>
         <div className={styles.fact}>
           <h2>{t('tripsTitle')}</h2>
@@ -295,13 +308,15 @@ export function PlanView({
               <ul className={styles.features}>
                 {PLAN_FEATURES[plan.id].map((feature) => (
                   <li key={feature}>
-                    <span aria-hidden="true">✓</span>
+                    <Check aria-hidden="true" size={16} />
                     {p(`${plan.id}.${feature}` as 'explorer.f1', featureValues(plan))}
                   </li>
                 ))}
               </ul>
               {current ? (
                 <p className={styles.current}>{t('current')}</p>
+              ) : !paymentsOpen ? (
+                <p className={styles.small}>{t('checkoutSoon')}</p>
               ) : (
                 <button
                   type="button"

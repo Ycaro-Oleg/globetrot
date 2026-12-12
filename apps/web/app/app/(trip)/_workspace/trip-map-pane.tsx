@@ -1,5 +1,6 @@
 'use client';
 
+import { Maximize2, Scan, Plus, Minus } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -11,7 +12,7 @@ import styles from './workspace.module.css';
 
 const API_KEY = process.env.NEXT_PUBLIC_GEOAPIFY_API_KEY ?? '';
 const NONE: readonly never[] = [];
-const NO_INSET = { top: 16, right: 16, bottom: 16, left: 16 };
+const PANE_INSET = { top: 60, right: 24, bottom: 56, left: 20 };
 /** How close the map comes when it follows the day being read: a city and its surroundings. */
 const DAY_ZOOM = 7;
 
@@ -25,6 +26,7 @@ export function TripMapPane({
   handle = null,
   stops,
   focusStopId,
+  request,
   selectedId,
   onSelect,
 }: {
@@ -35,6 +37,7 @@ export function TripMapPane({
   stops: readonly RouteStop[];
   /** The stop of the day being read; the map flies there when it changes. */
   focusStopId: string | null;
+  request: { id: string } | null;
   selectedId: string | null;
   onSelect: (stopId: string) => void;
 }) {
@@ -64,6 +67,13 @@ export function TripMapPane({
     const stop = stops.find((candidate) => candidate.id === focusStopId);
     if (stop) controller.current?.flyTo(stop.longitude, stop.latitude, DAY_ZOOM);
   }, [ready, focusStopId, stops]);
+
+  // An explicit request can recenter the same stop again after a manual pan.
+  useEffect(() => {
+    if (!ready || !request) return;
+    const stop = stops.find((candidate) => candidate.id === request.id);
+    if (stop) controller.current?.flyTo(stop.longitude, stop.latitude, 11);
+  }, [ready, request, stops]);
 
   // A click into the map hands it the wheel (scroll zooms); a click anywhere else gives it back to the document.
   const pane = useRef<HTMLDivElement>(null);
@@ -117,7 +127,7 @@ export function TripMapPane({
         locale={locale}
         tool="select"
         visitedCountries={NONE}
-        inset={NO_INSET}
+        inset={PANE_INSET}
         phone={false}
         apiKey={API_KEY}
         // The document scrolls beside the map: the wheel scrolls it, Ctrl + wheel zooms the map, until the
@@ -151,8 +161,36 @@ export function TripMapPane({
         onMove={() => undefined}
         onReady={() => setReady(true)}
       />
+      <div className={styles.mapTools} role="group" aria-label={t('zoomGroup')}>
+        <button
+          type="button"
+          aria-label={t('zoomIn')}
+          title={t('zoomIn')}
+          onClick={() => controller.current?.zoomBy(1)}
+        >
+          <Plus size={19} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={t('zoomOut')}
+          title={t('zoomOut')}
+          onClick={() => controller.current?.zoomBy(-1)}
+        >
+          <Minus size={19} aria-hidden="true" />
+        </button>
+        {stops.length > 0 ? (
+          <button
+            type="button"
+            aria-label={tw('fit')}
+            title={tw('fit')}
+            onClick={() => controller.current?.fitStops(true)}
+          >
+            <Scan size={19} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
       <Link href="/app/board" className={styles.expand}>
-        <span aria-hidden="true">⤢</span> {tw('expandMap')}
+        <Maximize2 size={16} aria-hidden="true" /> {tw('expandMap')}
       </Link>
     </div>
   );

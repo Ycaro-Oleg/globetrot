@@ -1,7 +1,6 @@
 /**
- * The offer's choice and its prices. Until store billing lands (#237) the prices shown are `PLAN_PRICES` in the
- * person's price currency (BRL only when they chose reais); with store billing they become the store's own price
- * strings, as the stores require.
+ * The offer's choice and its fallback prices: `PLAN_PRICES` in the price currency (the language's, ADR-0043) for
+ * when the store's own price strings, which the stores require, are not available.
  */
 import { money, PLAN_PRICES, priceCurrencyFor, type Money } from '@globetrot/domain';
 import { readJson, writeJson } from './storage';

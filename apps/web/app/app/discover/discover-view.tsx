@@ -9,6 +9,8 @@ import {
   suggestedDestinationsIn,
   suggestPlan,
 } from '@globetrot/domain';
+import { SlidersHorizontal, ArrowRight, Compass, ChevronDown } from 'lucide-react';
+import { DestinationGrid } from './destination-grid';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { creditValues, DestinationPhoto } from '../../_imagery/destination-photo';
@@ -42,7 +44,10 @@ export function DiscoverView({
   return (
     <div className={styles.page}>
       <header className={styles.head}>
-        <h1>{t('title')}</h1>
+        <h1>
+          <Compass size={30} aria-hidden="true" />
+          {t('title')}
+        </h1>
         <p>{t('lead')}</p>
       </header>
       {failed ? (
@@ -53,8 +58,8 @@ export function DiscoverView({
 
       <section aria-labelledby="discover-plans" className={styles.section}>
         <h2 id="discover-plans">{t('plans')}</h2>
-        <ul className={styles.cards}>
-          {suggestedDestinationsIn(pt ? 'pt' : 'en').map((destination) => {
+        <DestinationGrid
+          entries={suggestedDestinationsIn(pt ? 'pt' : 'en').map((destination) => {
             const days = destination.stops.reduce((sum, stop) => sum + stop.nights, 0) + 1;
             const plan = suggestPlan({
               destination: destination.id,
@@ -64,84 +69,104 @@ export function DiscoverView({
             })!;
             const name = pt ? destination.namePt : destination.name;
             const image = destinationImage('destination', destination.id);
-            return (
-              <li key={destination.id} className={styles.card}>
-                {image ? (
-                  <figure className={styles.photo}>
-                    <DestinationPhoto
-                      image={image}
-                      alt={imagery(`alt.${image.id}` as 'alt.destination-japan')}
-                      sizes="(min-width: 1100px) 340px, (min-width: 700px) 45vw, calc(100vw - 72px)"
-                    />
-                    <figcaption>{imagery.rich('credit', creditValues(image))}</figcaption>
-                  </figure>
-                ) : null}
-                <div className={styles.cardHead}>
-                  <h3>{name}</h3>
-                  <p className={styles.route}>
-                    {destinationPlaces(destination, pt ? 'pt' : 'en').join(
-                      destination.stops.length > 1 ? ' → ' : ' · ',
-                    )}
-                  </p>
-                  <p className={styles.range}>
-                    {t('range', {
-                      low: money(plan.estimate.low),
-                      high: money(plan.estimate.high),
-                      days,
-                    })}
-                  </p>
-                </div>
-                <form action={buildSuggestedTrip} className={styles.form}>
-                  <input type="hidden" name="destination" value={destination.id} />
-                  <label className={styles.field}>
-                    <span>{t('days')}</span>
-                    <select name="days" defaultValue={String(days)} id={`days-${destination.id}`}>
-                      {[...new Set([...DAY_CHOICES, days])]
-                        .sort((a, b) => a - b)
-                        .map((choice) => (
-                          <option key={choice} value={choice}>
-                            {t('daysValue', { count: choice })}
-                          </option>
+            return {
+              id: destination.id,
+              terms: [
+                name,
+                destination.name,
+                destination.namePt,
+                ...destinationPlaces(destination, pt ? 'pt' : 'en'),
+              ].join(' '),
+              content: (
+                <>
+                  {image ? (
+                    <figure className={styles.photo}>
+                      <DestinationPhoto
+                        image={image}
+                        alt={imagery(`alt.${image.id}` as 'alt.destination-japan')}
+                        sizes="(min-width: 1100px) 340px, (min-width: 700px) 45vw, calc(100vw - 72px)"
+                      />
+                      <figcaption>{imagery.rich('credit', creditValues(image))}</figcaption>
+                    </figure>
+                  ) : null}
+                  <div className={styles.cardHead}>
+                    <h3>{name}</h3>
+                    <p className={styles.route}>
+                      {destinationPlaces(destination, pt ? 'pt' : 'en').join(
+                        destination.stops.length > 1 ? ' → ' : ' · ',
+                      )}
+                    </p>
+                    <p className={styles.range}>
+                      {t('range', {
+                        low: money(plan.estimate.low),
+                        high: money(plan.estimate.high),
+                        days,
+                      })}
+                    </p>
+                  </div>
+                  <details className={styles.options}>
+                    <summary>
+                      <SlidersHorizontal size={17} aria-hidden="true" />
+                      {t('customize', { name })}
+                      <ChevronDown size={16} aria-hidden="true" />
+                    </summary>
+                    <form action={buildSuggestedTrip} className={styles.form}>
+                      <input type="hidden" name="destination" value={destination.id} />
+                      <label className={styles.field}>
+                        <span>{t('days')}</span>
+                        <select
+                          name="days"
+                          defaultValue={String(days)}
+                          id={`days-${destination.id}`}
+                        >
+                          {[...new Set([...DAY_CHOICES, days])]
+                            .sort((a, b) => a - b)
+                            .map((choice) => (
+                              <option key={choice} value={choice}>
+                                {t('daysValue', { count: choice })}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      <fieldset className={styles.likes}>
+                        <legend>{t('likes')}</legend>
+                        {SUGGEST_LIKES.map((like) => (
+                          <label key={like} className={styles.chip}>
+                            <input
+                              type="checkbox"
+                              name="likes"
+                              value={like}
+                              id={`like-${destination.id}-${like}`}
+                            />
+                            <span>{likesCopy(like)}</span>
+                          </label>
                         ))}
-                    </select>
-                  </label>
-                  <fieldset className={styles.likes}>
-                    <legend>{t('likes')}</legend>
-                    {SUGGEST_LIKES.map((like) => (
-                      <label key={like} className={styles.chip}>
-                        <input
-                          type="checkbox"
-                          name="likes"
-                          value={like}
-                          id={`like-${destination.id}-${like}`}
-                        />
-                        <span>{likesCopy(like)}</span>
-                      </label>
-                    ))}
-                  </fieldset>
-                  <fieldset className={styles.likes}>
-                    <legend>{t('comfort')}</legend>
-                    {SUGGEST_COMFORTS.map((option, index) => (
-                      <label key={option} className={styles.chip}>
-                        <input
-                          type="radio"
-                          name="comfort"
-                          value={option}
-                          defaultChecked={index === 0}
-                          id={`comfort-${destination.id}-${option}`}
-                        />
-                        <span>{comfortCopy(option)}</span>
-                      </label>
-                    ))}
-                  </fieldset>
-                  <button type="submit" className={styles.build}>
-                    {t('build', { name })} <span aria-hidden="true">→</span>
-                  </button>
-                </form>
-              </li>
-            );
+                      </fieldset>
+                      <fieldset className={styles.likes}>
+                        <legend>{t('comfort')}</legend>
+                        {SUGGEST_COMFORTS.map((option, index) => (
+                          <label key={option} className={styles.chip}>
+                            <input
+                              type="radio"
+                              name="comfort"
+                              value={option}
+                              defaultChecked={index === 0}
+                              id={`comfort-${destination.id}-${option}`}
+                            />
+                            <span>{comfortCopy(option)}</span>
+                          </label>
+                        ))}
+                      </fieldset>
+                      <button type="submit" className={styles.build}>
+                        {t('build', { name })} <ArrowRight size={16} aria-hidden="true" />
+                      </button>
+                    </form>
+                  </details>
+                </>
+              ),
+            };
           })}
-        </ul>
+        />
         <p className={styles.note}>{t('note')}</p>
       </section>
 
@@ -150,7 +175,7 @@ export function DiscoverView({
           <h2 id="discover-community">{t('community')}</h2>
           <p>{t('communityBody')}</p>
           <Link href="/app/community" className={styles.link}>
-            {t('communityLink')} <span aria-hidden="true">→</span>
+            {t('communityLink')} <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </section>
       ) : null}

@@ -1,6 +1,7 @@
 'use client';
 
 import { formatLocalDate, type SupportedLocale } from '@globetrot/i18n';
+import { Wallet, PiggyBank, Target, CalendarRange } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId } from 'react';
@@ -108,11 +109,17 @@ export function MoneyPanel({
 
       <dl className={styles.figures}>
         <div className={styles.figure}>
-          <dt>{t('total')}</dt>
+          <dt>
+            <Wallet aria-hidden="true" size={16} />
+            {t('total')}
+          </dt>
           <dd className={styles.amount}>{currency.format(figures.total)}</dd>
         </div>
         <div className={styles.figure}>
-          <dt>{t('saved')}</dt>
+          <dt>
+            <PiggyBank aria-hidden="true" size={16} />
+            {t('saved')}
+          </dt>
           <dd className={styles.amount}>{currency.format(figures.saved)}</dd>
           <dd className={styles.note}>
             <span className={styles.meter} aria-hidden="true">
@@ -122,12 +129,18 @@ export function MoneyPanel({
           </dd>
         </div>
         <div className={styles.figure}>
-          <dt>{t('left')}</dt>
+          <dt>
+            <Target aria-hidden="true" size={16} />
+            {t('left')}
+          </dt>
           <dd className={styles.amount}>{currency.format(figures.left)}</dd>
           <dd className={styles.note}>{ready}</dd>
         </div>
         <div className={styles.figure}>
-          <dt>{t('monthly')}</dt>
+          <dt>
+            <CalendarRange aria-hidden="true" size={16} />
+            {t('monthly')}
+          </dt>
           <dd className={styles.amount}>{currency.format(figures.monthly)}</dd>
           <dd className={styles.note}>
             {figures.monthlyNeeded !== null && figures.onTime === false

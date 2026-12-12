@@ -61,6 +61,18 @@ describe.each(SUPPORTED_LOCALES)('auth screens in %s', (locale) => {
     expect(html).toMatch(/autocomplete="current-password"/i);
   });
 
+  it.each(SUPPORTED_LOCALES)(
+    'leads to the waitlist instead of sign-up in waitlist mode (%s)',
+    (locale) => {
+      const html = render(locale, <LoginForm next="/app" googleEnabled providerFailed waitlist />);
+      const auth = catalogs[locale].auth;
+      expect(visible(html)).toContain(auth.login.toWaitlist);
+      expect(visible(html)).not.toContain(auth.login.toSignup);
+      expect(visible(html)).toContain(auth.errors.socialFailedWaitlist);
+      expect(html).toContain('href="/signup"');
+    },
+  );
+
   it('log in: the Google button is there only when the API offers it', () => {
     const without = render(locale, <LoginForm next="/app" googleEnabled={false} />);
     const withGoogle = render(locale, <LoginForm next="/app" googleEnabled />);

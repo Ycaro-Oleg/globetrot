@@ -9,6 +9,7 @@ import {
   PIP_NAME_MAX_LENGTH,
 } from '@globetrot/domain';
 import { Banner } from '@globetrot/ui';
+import { Settings2, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
@@ -62,10 +63,16 @@ export function ProfileView({
           </div>
           <div className={styles.who}>
             <h1>{name}</h1>
-            {homeCity ? <span>{t('homeFrom', { city: homeCity })}</span> : null}
+            {homeCity ? (
+              <span>
+                <MapPin aria-hidden="true" size={15} />
+                {t('homeFrom', { city: homeCity })}
+              </span>
+            ) : null}
           </div>
           <div className={styles.coverActions}>
             <Link href="/settings" className={styles.ghost}>
+              <Settings2 aria-hidden="true" size={16} />
               {t('settings')}
             </Link>
           </div>
