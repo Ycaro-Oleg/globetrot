@@ -7,10 +7,8 @@ import {
   FREE_TERMS,
   money,
   PLAN_PRICES,
-  POPULAR_PLACES,
   suggestedDestination,
   suggestPlan,
-  sum,
   toCurrencyCode,
   toLocalDate,
   TRIAL_TERMS,
@@ -19,6 +17,7 @@ import {
   type Money,
 } from '@globetrot/domain';
 import { startingCurrency } from '@globetrot/i18n';
+import { ArrowRight, CalendarCheck, Check, Map, MapPinned, Sparkles, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { isInterestListEnabled, isWaitlistEnabled } from '../lib/flags';
@@ -27,7 +26,6 @@ import { livePlan } from './app/(trip)/budget/budget-plan';
 import { DestinationPhoto } from './_imagery/destination-photo';
 import { LandingLiveMap } from './landing-live-map';
 import { LandingSuggest } from './landing-suggest';
-import { HeroRoutes } from './landing-hero-routes';
 import { LandingAnchors } from './landing-anchors';
 import { LandingPhone } from './landing-phone';
 import { LandingPip } from './landing-pip';
@@ -50,77 +48,19 @@ const PRICED = {
   en: ['portugal', 'japan', 'paris'],
 } as const;
 
-/** The flight over "how it works": from above step 1's card to step 2's to step 3's (centres at 1/6, 1/2, 5/6). */
-const STEP_PINS = [
-  [200, 128],
-  [600, 128],
-  [1000, 128],
-] as const;
-const STEP_ROUTE = 'M200 126 Q400 14 600 126 Q800 14 1000 126';
-
-/** The scrolling band of destinations: two rows of twelve, spread around the world. */
-const MARQUEE = [
-  'Lisbon',
-  'Tokyo',
-  'Rio de Janeiro',
-  'Paris',
-  'Cape Town',
-  'New York',
-  'Bali',
-  'Buenos Aires',
-  'Rome',
-  'Reykjavik',
-  'Cusco',
-  'Seoul',
-  'Marrakech',
-  'Sydney',
-  'Jericoacoara',
-  'Istanbul',
-  'Mexico City',
-  'Santorini',
-  'Kyoto',
-  'Ushuaia',
-  'Barcelona',
-  'Havana',
-  'Dubai',
-  'Fernando de Noronha',
-];
-
 /** The trip "how it works" walks through, worked out by the same estimate as a real one. */
 const DEMO_TRIP = {
   BRL: { from: 'fortaleza', to: 'sao-paulo', days: 4, monthly: 600n },
   USD: { from: 'new-york', to: 'portugal', days: 8, monthly: 300n },
 } as const;
 
-/**
- * The public landing page (white palette, ADR-0035): a light hero over the blue halftone world, how it works in
- * three steps on a real estimate, Pip with a live approve / dismiss demo, three priced destinations, pricing and a FAQ.
- * Every amount follows the language (ADR-0043): reais in Portuguese, US dollars in English.
- */
+/** The free planner and its worked example use the same estimate as the trip workspace. */
 export function Landing() {
   const t = useTranslations('landing');
   const auth = useTranslations('auth');
   const imagery = useTranslations('imagery');
-  const lineNames = useTranslations('onboarding.costs.lines');
   const locale = useLocale();
   const pt = locale === 'pt-BR';
-  // Destinations for the scrolling band, in the page's language (proper names, not copy).
-  const placeName = (en: string) => {
-    const place = POPULAR_PLACES.find((candidate) => candidate.en === en);
-    return place ? (locale === 'pt-BR' ? place.pt : place.en) : en;
-  };
-  const heroLabels = {
-    fortaleza: placeName('Fortaleza'),
-    saoPaulo: placeName('São Paulo'),
-    newYork: placeName('New York'),
-    lisbon: placeName('Lisbon'),
-    paris: placeName('Paris'),
-    tokyo: placeName('Tokyo'),
-  };
-  const places = MARQUEE.flatMap((name) => {
-    const place = POPULAR_PLACES.find((candidate) => candidate.en === name);
-    return place ? [locale === 'pt-BR' ? place.pt : place.en] : [];
-  });
   const prices = startingCurrency(locale);
   const priceCurrency = toCurrencyCode(prices);
   const whole = (amount: Money) => formatMoney(amount, locale, { precision: 'whole' });
@@ -172,65 +112,24 @@ export function Landing() {
   };
   const accent = (chunks: React.ReactNode) => <span className={styles.accent}>{chunks}</span>;
 
-  const steps = [
-    {
-      n: '01',
-      title: t('step1Title'),
-      body: t('step1Body'),
-      tone: 'light',
-      demo: [
-        ['A', t('demoFrom'), pt ? demoHome.pt : demoHome.en],
-        ['B', t('demoTo'), pt ? demoPlace.namePt : demoPlace.name],
-        ['↔', t('demoLength'), t('suggest.days', { count: demo.days })],
-      ],
-    },
-    {
-      n: '02',
-      title: t('step2Title'),
-      body: t('step2Body'),
-      tone: 'dark',
-      demo: [
-        ...demoCost.lines
-          .slice(0, 2)
-          .map((line) => ['≈', lineNames(line.kind), whole(line.middle)] as const),
-        [
-          '+',
-          t('demoRest'),
-          whole(
-            sum(
-              demoCost.lines.slice(2).map((line) => line.middle),
-              priceCurrency,
-            ),
-          ),
-        ],
-      ],
-    },
-    {
-      n: '03',
-      title: t('step3Title'),
-      body: t('step3Body'),
-      tone: 'blue',
-      demo: [
-        ['=', t('demoTotal'), whole(demoCost.middle)],
-        ['+', t('demoMonthly'), whole(demoMonthly)],
-        ['✓', t('demoReady'), monthYear(demoAnswer.readyMonth!, 'short')],
-      ],
-    },
-  ] as const;
-
+  const benefits = [
+    { Icon: MapPinned, title: t('step1Title'), body: t('step1Body') },
+    { Icon: Wallet, title: t('step2Title'), body: t('step2Body') },
+    { Icon: CalendarCheck, title: t('step3Title'), body: t('step3Body') },
+  ];
   return (
     <div className={styles.site} data-landing>
       <section className={styles.hero} id="top" aria-labelledby="hero-title">
         <header className={styles.nav}>
           <Link href="/" className={styles.brand}>
-            <Logomark className={styles.brandRing} onDark />
+            <Logomark className={styles.brandRing} />
             <span>{SITE_NAME}</span>
           </Link>
           <nav className={styles.navLinks} aria-label={t('navSections')}>
             <a href="#how">{t('navHow')}</a>
-            <a href="#pip">{t('navPip')}</a>
             <a href="#trips">{t('navExamples')}</a>
             <a href="#pricing">{t('navPricing')}</a>
+            <a href="#faq">{t('navFaq')}</a>
           </nav>
           <div className={styles.navActions}>
             <form action={setScaffoldLocale} aria-label={auth('language')} className={styles.lang}>
@@ -244,43 +143,99 @@ export function Landing() {
             <Link href="/login" className={styles.login}>
               {t('navLogin')}
             </Link>
-            <TrackedLink href="/signup" className={styles.navCta} event="cta_click">
+            <TrackedLink href="#planner" className={styles.navCta} event="cta_click">
               {t('navStart')}
             </TrackedLink>
           </div>
         </header>
 
-        <div className={styles.heroCopy}>
-          <span className={styles.heroKicker}>{t('kicker')}</span>
-          <h1 id="hero-title">{t.rich('heroTitle', { accent })}</h1>
-          <p>{t('heroLead')}</p>
-          <div className={styles.heroActions}>
-            <TrackedLink href="#planner" className={styles.cta} event="cta_click">
-              {t('heroCta')} <span aria-hidden="true">→</span>
-            </TrackedLink>
-            <a href="#how" className={styles.heroGhost}>
-              {t('heroCta2')}
-            </a>
+        <div className={styles.spread}>
+          <div className={styles.heroCopy}>
+            <span className={styles.heroKicker}>
+              <Sparkles size={18} aria-hidden="true" />
+              {t('kicker')}
+            </span>
+            <h1 id="hero-title">{t.rich('heroTitle', { accent })}</h1>
+            <p>{t('heroLead')}</p>
+            <div className={styles.heroActions}>
+              <TrackedLink href="#planner" className={styles.cta} event="cta_click">
+                {t('heroCta')} <ArrowRight size={20} aria-hidden="true" />
+              </TrackedLink>
+              <a href="#see" className={styles.heroGhost}>
+                <Map size={21} aria-hidden="true" /> {t('heroCta2')}
+              </a>
+            </div>
+            <small className={styles.reassurance}>
+              <Check size={16} aria-hidden="true" />
+              {t('heroNote')}
+            </small>
+          </div>
+          <div className={styles.art} aria-hidden="true">
+            {/* eslint-disable-next-line @next/next/no-img-element -- precompressed two-ink print, no second lossy pass */}
+            <img src="/rio-halftone.webp" alt="" width={1402} height={1122} fetchPriority="high" />
+            <svg className={styles.trail} viewBox="0 0 300 150" fill="none">
+              <path
+                d="M7 122 C74 147 151 91 118 67 C82 41 55 143 164 106 S245 57 295 43"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeDasharray="6 7"
+                strokeLinecap="round"
+              />
+              <circle cx="7" cy="122" r="5" fill="currentColor" />
+            </svg>
           </div>
         </div>
-
-        <div className={styles.world} aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a decorative SVG, already the right size */}
-          <img
-            src="/world-halftone-sea.svg"
-            alt=""
-            width={1322}
-            height={654}
-            fetchPriority="high"
-            decoding="async"
-          />
-          <HeroRoutes labels={heroLabels} />
-        </div>
-        {/* Keyed by language: switching it starts the questions again, in that language's currency. */}
-        <LandingSuggest key={locale} currency={prices} signupHref="/signup?next=%2Fapp%2Fstart" />
       </section>
-
       <main>
+        <ul className={styles.benefits}>
+          {benefits.map(({ Icon, title, body }) => (
+            <li key={title}>
+              <Icon size={34} strokeWidth={1.7} aria-hidden="true" />
+              <div>
+                <strong>{title}</strong>
+                <p>{body}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <section id="how" className={styles.workshop} aria-labelledby="how-title">
+          <div className={styles.plannerGrid}>
+            <div className={styles.intro}>
+              <div className={styles.heading}>
+                <span className={styles.kicker}>{t('howKicker')}</span>
+                <h2 id="how-title">{t('howTitle')}</h2>
+                <p className={styles.lead}>{t('howBody')}</p>
+              </div>
+              <div className={styles.ticket}>
+                <span>{t('demoLabel', { days: demo.days })}</span>
+                <strong>
+                  {pt ? demoHome.pt : demoHome.en} <ArrowRight size={20} aria-hidden="true" />{' '}
+                  {pt ? demoPlace.namePt : demoPlace.name}
+                </strong>
+                <dl>
+                  <div>
+                    <dt>{t('demoTotal')}</dt>
+                    <dd>{whole(demoCost.middle)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('demoMonthly')}</dt>
+                    <dd>{whole(demoMonthly)}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('demoReady')}</dt>
+                    <dd>{monthYear(demoAnswer.readyMonth!, 'short')}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+            <LandingSuggest
+              key={locale}
+              currency={prices}
+              signupHref="/signup?next=%2Fapp%2Fstart"
+            />
+          </div>
+        </section>
+
         <section className={styles.section} id="see" aria-labelledby="see-title">
           <div className={styles.heading} data-reveal>
             <span className={styles.kicker}>{t('seeKicker')}</span>
@@ -290,90 +245,16 @@ export function Landing() {
             <p className={styles.seeBody}>{t('seeBody')}</p>
           </div>
           <LandingLiveMap />
+          <TrackedLink href="#planner" className={styles.mapLink} event="cta_click">
+            {t('mapCta')} <ArrowRight size={18} aria-hidden="true" />
+          </TrackedLink>
         </section>
-
-        <section className={styles.section} id="how" aria-labelledby="how-title" data-step-path>
-          <div className={styles.heading} data-reveal>
-            <span className={styles.kicker}>{t('howKicker')}</span>
-            <h2 id="how-title">{t('howTitle')}</h2>
-          </div>
-          <div className={styles.stepsWrap}>
-            <svg className={styles.stepPath} viewBox="0 0 1200 150" aria-hidden="true">
-              <defs>
-                <mask id="step-route-mask" maskUnits="userSpaceOnUse">
-                  <path
-                    d={STEP_ROUTE}
-                    pathLength={1}
-                    className={styles.stepRouteDraw}
-                    data-route-draw
-                  />
-                </mask>
-              </defs>
-              <path d={STEP_ROUTE} className={styles.stepRouteTrack} />
-              <path
-                d={STEP_ROUTE}
-                className={styles.stepRoute}
-                mask="url(#step-route-mask)"
-                data-route
-              />
-              {STEP_PINS.map(([x, y], index) => (
-                <g key={x} data-pin data-tip={`${x} ${y}`} className={styles.stepPin}>
-                  <path
-                    d={`M${x} ${y} c-4-7 -14-14 -14-24 a14 14 0 1 1 28 0 c0 10 -10 17 -14 24z`}
-                  />
-                  <text x={x} y={y - 19}>
-                    {index + 1}
-                  </text>
-                </g>
-              ))}
-              <g data-plane className={styles.stepPlane} transform="translate(-60 -60)">
-                <path d="M15 0 L-6 -3.4 L-11 -13 L-15 -13 L-11 -2.6 L-17 -1.8 L-20 -6.5 L-23 -6.5 L-21 0 L-23 6.5 L-20 6.5 L-17 1.8 L-11 2.6 L-15 13 L-11 13 L-6 3.4 Z" />
-              </g>
-            </svg>
-            <ol className={styles.steps}>
-              {steps.map((step) => (
-                <li key={step.n} className={styles.step} data-tone={step.tone} data-path-step>
-                  <span className={styles.stepNumber}>{step.n}</span>
-                  <h3>{step.title}</h3>
-                  <p>{step.body}</p>
-                  <ul className={styles.demo} aria-hidden="true">
-                    {step.demo.map(([glyph, label, value]) => (
-                      <li key={label}>
-                        <span>
-                          <i>{glyph}</i>
-                          {label}
-                        </span>
-                        <b>{value}</b>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        <div className={styles.marquee} data-marquee aria-hidden="true">
-          {[0, 1].map((row) => (
-            <div key={row} className={styles.marqueeRow} data-marquee-row>
-              {[
-                ...places.slice(row * 12, row * 12 + 12),
-                ...places.slice(row * 12, row * 12 + 12),
-              ].map((place, index) => (
-                <span key={index} data-outline={index % 2 === 1 || undefined}>
-                  {place}
-                  <i>✦</i>
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
 
         <section className={styles.band} id="pip" aria-labelledby="pip-title">
           <div className={styles.pipGrid}>
             <div className={styles.heading} data-reveal>
               <LandingPip />
-              <span className={styles.kicker}>Pip</span>
+              <span className={styles.kicker}>{t('navPip')}</span>
               <h2 id="pip-title">{t('pipTitle')}</h2>
               <p className={styles.lead}>{t('pipBody')}</p>
             </div>
@@ -426,28 +307,8 @@ export function Landing() {
           </p>
         </section>
 
-        <section className={styles.band} id="why" aria-labelledby="why-title">
-          <div className={styles.why}>
-            <div className={styles.heading} data-reveal>
-              <span className={styles.kicker}>{t('whyKicker')}</span>
-              <h2 id="why-title">{t('whyTitle')}</h2>
-            </div>
-            <ul className={styles.whyRows}>
-              {([1, 2, 3, 4, 5] as const).map((n) => (
-                <li key={n} data-reveal>
-                  <h3>{t(`why${n}`)}</h3>
-                  <p>
-                    <b>{t('whyChat')}</b>
-                    {t(`why${n}Chat`)}
-                  </p>
-                  <p data-ours>
-                    <b>{SITE_NAME}</b>
-                    {t(`why${n}Ours`)}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <section className={styles.section} id="pricing" aria-labelledby="pricing-title">
+          <Pricing currency={prices} waitlist={isWaitlistEnabled()} />
         </section>
 
         <section className={styles.section} id="phone" aria-labelledby="phone-title">
@@ -472,10 +333,6 @@ export function Landing() {
           </div>
         </section>
 
-        <section className={styles.section} id="pricing" aria-labelledby="pricing-title">
-          <Pricing currency={prices} waitlist={isWaitlistEnabled()} />
-        </section>
-
         <section className={styles.band} id="faq" aria-labelledby="faq-title">
           <div className={styles.faq}>
             <h2 id="faq-title">{t('faqTitle')}</h2>
@@ -492,6 +349,15 @@ export function Landing() {
         </section>
 
         <section className={styles.closing} id="start" aria-labelledby="start-title">
+          {/* eslint-disable-next-line @next/next/no-img-element -- decorative vector map */}
+          <img
+            src="/world-halftone-sea.svg"
+            className={styles.closingWorld}
+            alt=""
+            loading="lazy"
+            width={1322}
+            height={654}
+          />
           <h2 id="start-title" data-words>
             <Words text={t('closeTitle')} />
           </h2>

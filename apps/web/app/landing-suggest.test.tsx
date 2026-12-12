@@ -46,6 +46,7 @@ describe.each(SUPPORTED_LOCALES)('the finished plan (%s)', (locale) => {
     expect(plain).toContain(why['kyoto-hozugawa']);
     expect(plain).toContain(copy.offbeat);
     expect(plain).toContain(copy.restart);
+    expect(plain).toContain(copy.cta);
   });
 
   it('shows another currency with the reference rate it used', () => {

@@ -1,9 +1,8 @@
-/*
- * The landing page. One look in both app themes, on purpose: the white palette (ADR-0035) written out, a light hero
- * over the blue halftone world, near-black type and buttons, one coral action, and a charcoal footer.
- */
+/* The landing stays light in both themes. The blue print and coral sun carry through to the planner. */
 .site {
-  --ink: #1c1c1e;
+  --ink: #171719;
+  --sea: #174fda;
+  --page: min(87vw, 1240px);
   --ink-2: #4f545a;
   --surface: #ffffff;
   --band: #f3f4f5;
@@ -33,45 +32,40 @@
 }
 
 .accent {
-  color: var(--coral);
+  display: block;
+  color: var(--sea);
 }
-
-/* --- Hero --- */
-.hero {
-  position: relative;
-  overflow: hidden;
-  padding: 18px max(16px, env(safe-area-inset-right, 0px)) 40px
-    max(16px, env(safe-area-inset-left, 0px));
-  background: radial-gradient(ellipse 70% 55% at 50% 0%, var(--surface) 0%, var(--band) 75%);
-  color: var(--ink);
-}
-
-/* Where a section link lands: a little air above the section's top. */
 .site [id] {
   scroll-margin-top: 16px;
 }
-
-.nav {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  max-width: 1200px;
-  margin: 0 auto;
+.hero {
+  overflow: clip;
 }
-
+.nav,
+.spread,
+.benefits,
+.plannerGrid {
+  width: var(--page);
+  margin-inline: auto;
+}
+.nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--hairline);
+}
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
   color: inherit;
-  font-size: 24px;
+  font-size: 26px;
+  font-family: var(--gt-primitive-font-display);
   font-weight: 800;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.015em;
   text-decoration: none;
 }
 
@@ -83,123 +77,148 @@
 
 .navLinks {
   display: none;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--hairline);
-  border-radius: 99px;
-  background: var(--surface);
-  font-size: 13px;
+  align-items: center;
+  gap: clamp(20px, 2.4vw, 40px);
+}
+.navLinks a,
+.login {
+  padding-block: 12px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 15px;
   font-weight: 600;
 }
-
-.navLinks a {
-  padding: 9px 14px;
-  border-radius: 99px;
-  color: var(--ink-2);
-  text-decoration: none;
+.navLinks a:hover,
+.login:hover {
+  color: var(--sea);
 }
-
-.navLinks a:hover {
-  background: var(--band);
-  color: var(--ink);
-}
-
-.navActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
+.navActions,
 .lang {
   display: flex;
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--hairline);
-  border-radius: 99px;
-}
-
-.lang button {
-  min-width: 40px;
-  min-height: 36px;
-  border: 0;
-  border-radius: 99px;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.lang button[aria-pressed='true'] {
-  background: var(--deep);
-  color: #fff;
-}
-
-.login {
-  display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--input-border);
-  border-radius: 99px;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
 }
-
+.navActions {
+  gap: 22px;
+}
+.lang {
+  gap: 2px;
+}
+.lang button {
+  color: var(--ink-2);
+  border: 0;
+  min-width: 32px;
+  height: 34px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 12px;
+  background: none;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.lang button[aria-pressed='true'] {
+  background: var(--band);
+  color: var(--ink);
+  font-weight: 800;
+}
+.spread {
+  grid-template-columns: minmax(0, 1fr);
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: min(46vw, 650px);
+}
 .heroCopy {
   position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 22px;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding-top: 48px;
-  text-align: center;
+  z-index: 1;
+  width: 52%;
+  padding-block: clamp(54px, 5vw, 86px);
 }
-
-.heroKicker {
-  color: var(--ink-2);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+.heroKicker,
+.kicker,
+.ticket > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--sea);
+  font: 600 13px/1.4 var(--gt-primitive-font-mono);
+  letter-spacing: 0.085em;
   text-transform: uppercase;
 }
-
 .heroCopy h1 {
-  margin: 0;
-  font-size: var(--gt-primitive-type-hero);
+  margin: 22px 0 24px;
+  font-size: min(7.05vw, 100px);
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 0.93;
-  text-wrap: balance;
+  letter-spacing: -0.018em;
+  line-height: 0.94;
 }
-
 .heroCopy p {
-  max-width: 580px;
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 17px;
-  line-height: 1.55;
+  max-width: min(37vw, 510px);
+  margin: 0 0 30px;
+  color: #444850;
+  font-size: clamp(18px, 1.48vw, 21px);
+  line-height: 1.5;
   text-wrap: pretty;
 }
-
 .heroActions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+  gap: 16px 26px;
 }
-
+.reassurance {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink-2);
+  margin-top: 16px;
+}
+.reassurance svg {
+  color: var(--sea);
+  stroke-width: 2.6;
+}
+.art {
+  position: absolute;
+  bottom: -2%;
+  left: 49%;
+  width: min(54vw, 766px);
+  pointer-events: none;
+}
+.art img {
+  width: 100%;
+  height: auto;
+  display: block;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    1% 94%,
+    0 92%,
+    4% 86%,
+    3.3% 84%,
+    7% 77%,
+    5.6% 75%,
+    6.1% 73%,
+    3.2% 70%,
+    3.5% 68%,
+    1% 66%,
+    2% 64%,
+    0 62%
+  );
+}
+.trail {
+  position: absolute;
+  left: -4%;
+  width: 23%;
+  top: 23.5%;
+  color: var(--sea);
+}
 .cta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 54px;
+  gap: 14px;
+  min-height: 56px;
   padding: 0 26px;
   border: 0;
   border-radius: 99px;
@@ -209,7 +228,7 @@
   font-size: 16px;
   font-weight: 800;
   text-decoration: none;
-  box-shadow: 0 10px 24px -10px var(--coral);
+  cursor: pointer;
 }
 
 .cta {
@@ -230,121 +249,337 @@
 .heroGhost {
   display: inline-flex;
   align-items: center;
-  min-height: 54px;
-  padding: 0 22px;
-  border: 1px solid var(--input-border);
-  border-radius: 99px;
-  background: var(--surface);
-  color: var(--ink);
+  gap: 9px;
+  min-height: 44px;
+  color: inherit;
   font-size: 16px;
   font-weight: 700;
   text-decoration: none;
 }
-
-/* The hero's world keeps the map's blue (world-halftone-sea.svg, tuned for a white page): on white the grey
-   halftone read as washed out, and the blue makes the coral routes stand out. */
-.world {
-  position: relative;
-  z-index: 1;
-  max-width: 1240px;
-  margin: 8px auto -40px;
+.heroGhost:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
-
-.heroRoutes {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  mask-image: linear-gradient(180deg, transparent 0%, #000 14%);
-}
-
-.heroRoute {
-  fill: none;
-  stroke: var(--coral);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 5px rgb(214 63 36 / 0.45));
-}
-
-.heroPlane {
-  fill: var(--deep);
-  filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.9));
-}
-
-.heroRouteEnd {
-  fill: none;
-  stroke: var(--coral);
-  stroke-width: 3;
-  opacity: 0;
-}
-
-.heroCityGlow {
-  fill: rgb(37 99 235 / 0.28);
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: city-glow 2.6s ease-in-out infinite;
-}
-
-.heroCity:nth-of-type(2n) .heroCityGlow {
-  animation-delay: -1.3s;
-}
-
-.heroCityDot {
-  fill: var(--deep);
-}
-
-.heroCityName {
-  fill: var(--ink);
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 4px;
-  stroke-linejoin: round;
-}
-
-@keyframes city-glow {
-  0%,
-  100% {
-    transform: scale(0.8);
-    opacity: 0.6;
-  }
-
-  50% {
-    transform: scale(1.3);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .heroCityGlow {
-    animation: none;
-  }
-}
-
-.world img {
-  display: block;
-  width: 100%;
-  height: auto;
-  mask-image: linear-gradient(180deg, transparent 0%, #000 18%);
-}
-
-/* --- Primary action in the bar --- */
 .navCta {
+  white-space: nowrap;
   display: none;
   align-items: center;
   min-height: 44px;
-  padding: 0 18px;
+  padding: 0 22px;
   border-radius: 99px;
-  background: var(--coral);
-  color: var(--on-coral);
+  background: var(--ink);
+  color: #fff;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 700;
   text-decoration: none;
 }
+.benefits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  list-style: none;
+  padding: 36px 0;
+  margin-block: 0;
+  border-top: 1px solid var(--hairline);
+}
+.benefits li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding-inline: 18px;
+}
+.benefits li + li {
+  border-left: 1px solid var(--hairline);
+}
+.benefits svg {
+  color: var(--sea);
+  flex-shrink: 0;
+}
+.benefits strong,
+.ticket strong {
+  font: 750 20px/1.2 var(--gt-primitive-font-display);
+  letter-spacing: -0.025em;
+}
+.benefits p {
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 5px 0 0;
+}
+.workshop {
+  background: #f0f5ff;
+  padding-block: clamp(54px, 6.5vw, 100px);
+}
+.plannerGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.42fr);
+  align-items: center;
+  gap: min(5vw, 72px);
+}
+.intro {
+  display: grid;
+  gap: 30px;
+}
+.ticket {
+  display: grid;
+  gap: 12px;
+  padding: 22px 24px 24px;
+  border-radius: 20px;
+  background: var(--sea);
+  color: white;
+}
+.ticket > span {
+  font-size: 12px;
+  color: inherit;
+}
+.ticket strong {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: clamp(20px, 1.7vw, 26px);
+}
+.ticket dl {
+  margin: 6px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px dashed #ffffff90;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ticket dt {
+  font-size: 13px;
+}
+.ticket dd {
+  font-size: clamp(16px, 1.25vw, 19px);
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+.plannerGrid:has([data-phase='done']) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.plannerGrid:has([data-phase='done']) .intro {
+  display: none;
+}
+.mapLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--sea);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
 
+@media (min-width: 1490px) {
+  .art img {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 36%,
+      97% 44%,
+      97.6% 45%,
+      95% 53%,
+      96% 55%,
+      93% 68%,
+      95% 70%,
+      95% 75%,
+      93% 83%,
+      95% 88%,
+      91% 100%,
+      0 100%,
+      4% 82%,
+      0 73%,
+      2% 62%,
+      0 60%
+    );
+  }
+}
+@media (min-width: 1161px) {
+  .nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+}
+@media (min-width: 1000px) and (max-width: 1160px) {
+  .navLinks {
+    gap: 16px;
+  }
+  .navActions {
+    gap: 14px;
+  }
+}
+@media (max-width: 1150px) {
+  .site {
+    --page: 91vw;
+  }
+  .art {
+    left: 49%;
+    width: 56vw;
+  }
+  .heroActions {
+    gap: 16px;
+  }
+  .heroCopy p {
+    max-width: 42vw;
+  }
+  .benefits li {
+    gap: 12px;
+  }
+  .benefits strong {
+    font-size: 18px;
+  }
+  .benefits p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 979px) {
+  .plannerGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .intro {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .heroCopy h1 {
+    font-size: 7.1vw;
+  }
+  .heroCopy p {
+    font-size: 17px;
+  }
+  .heroCopy .cta {
+    padding: 0 18px;
+    min-height: 50px;
+    font-size: 15px;
+    gap: 8px;
+  }
+  .heroGhost {
+    font-size: 14px;
+  }
+  .heroKicker {
+    font-size: 11px;
+  }
+  .benefits li {
+    flex-direction: column;
+    text-align: center;
+    justify-content: flex-start;
+  }
+}
+@media (min-width: 760px) and (max-width: 870px) {
+  .heroCopy .heroGhost {
+    display: none;
+  }
+  .art {
+    bottom: -2%;
+    width: 60vw;
+    left: 49%;
+  }
+  .heroCopy {
+    padding: 36px 0;
+  }
+  .trail {
+    left: -3%;
+    width: 22%;
+    top: 24%;
+  }
+}
+@media (max-width: 759px) {
+  .site {
+    --page: min(91vw, 560px);
+  }
+  .nav {
+    padding: 12px 0;
+    gap: 4px;
+  }
+  .brand {
+    font-size: 22px;
+    gap: 5px;
+  }
+  .brandRing {
+    width: 31px;
+    height: 31px;
+  }
+  .navActions {
+    gap: 12px;
+  }
+  .login {
+    font-size: 14px;
+  }
+  .heroCopy {
+    padding: 38px 0 0;
+    width: 100%;
+    text-align: center;
+  }
+  .heroCopy h1 {
+    font-size: min(14.4vw, 82px);
+    margin: 16px 0 18px;
+  }
+  .heroCopy p {
+    max-width: 440px;
+    margin: 0 auto 22px;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .heroKicker,
+  .heroActions,
+  .reassurance {
+    justify-content: center;
+  }
+  .reassurance {
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .art {
+    position: relative;
+    left: 0;
+    bottom: auto;
+    width: 105%;
+    margin: 20px auto -3%;
+    height: min(63vw, 376px);
+  }
+  .trail {
+    left: -3%;
+    width: 23%;
+    top: 28%;
+  }
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ticket {
+    padding: 20px;
+  }
+  .benefits {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 32px 0;
+  }
+  .benefits li {
+    flex-direction: row;
+    text-align: left;
+    align-items: center;
+    gap: 18px;
+    padding: 0 8px;
+  }
+  .benefits li + li {
+    border: 0;
+  }
+  .benefits p {
+    margin-top: 2px;
+  }
+}
+@media (max-width: 436px) {
+  .heroCopy .heroGhost {
+    display: none;
+  }
+  .heroKicker {
+    font-size: 10px;
+  }
+  .lang button {
+    min-width: 27px;
+  }
+}
 /* --- "Can I go?": the live answer --- */
 .calc {
   position: relative;
@@ -352,7 +587,10 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 980px;
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 1168px;
+  box-shadow: 0 14px 52px -24px #193e8444;
   margin: 0 auto;
   padding: 20px;
   border-radius: 26px;
@@ -591,21 +829,23 @@
   outline-color: var(--blue-light);
 }
 
-/* On a phone the map is decoration the calculator should not wait behind, and the headline sets in three lines. */
-@media (max-width: 719px) {
-  .world {
-    display: none;
-  }
-
-  .heroCopy {
-    padding-bottom: 28px;
-  }
-
-  .heroCopy h1 {
-    font-size: clamp(36px, 10.4vw, 46px);
-  }
+.closing {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
 }
-
+.closingWorld {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.24;
+}
+.closing .heroActions {
+  justify-content: center;
+}
 /* --- Phone: the action stays one thumb away --- */
 .sticky {
   position: fixed;
@@ -675,17 +915,9 @@
   margin: 0;
   font-size: clamp(32px, 4.4vw, 52px);
   font-weight: 800;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.015em;
   line-height: 0.98;
   text-wrap: balance;
-}
-
-.kicker {
-  color: var(--blue);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 .kickerRow {
@@ -701,115 +933,6 @@
   color: var(--ink-2);
   font-size: 16px;
   line-height: 1.6;
-}
-
-/* --- How it works --- */
-.steps {
-  display: grid;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.step {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 24px;
-  border: 1px solid var(--hairline);
-  border-radius: 26px;
-  background: var(--surface);
-}
-
-.step[data-tone='dark'] {
-  border-color: var(--deep);
-  background: var(--deep);
-  color: var(--surface);
-}
-
-.step[data-tone='blue'] {
-  border-color: var(--hairline);
-  background: var(--band);
-}
-
-.stepNumber {
-  color: var(--blue);
-  font-family: var(--gt-primitive-font-mono);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.step[data-tone='blue'] .stepNumber {
-  color: var(--ink);
-}
-
-.step[data-tone='dark'] .stepNumber {
-  color: var(--blue-light);
-}
-
-.step h3 {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.022em;
-  line-height: 1;
-}
-
-.step p {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.55;
-}
-
-.demo {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: auto 0 0;
-  padding: 14px;
-  border-radius: 16px;
-  background: #fff;
-  color: var(--ink);
-  list-style: none;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.step[data-tone='dark'] .demo {
-  background: #1c1c1e;
-  color: var(--surface);
-}
-
-.demo li {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.demo li span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.demo i {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--blue);
-  color: #fff;
-  font-size: 13px;
-  font-style: normal;
-}
-
-.demo b {
-  font-family: var(--gt-primitive-font-mono);
-  font-size: 13px;
 }
 
 /* --- Pip --- */
@@ -1104,7 +1227,7 @@
 }
 
 .exampleLength {
-  color: var(--blue);
+  color: var(--sea);
   font-family: var(--gt-primitive-font-mono);
   font-size: 13px;
   font-weight: 600;
@@ -1145,72 +1268,8 @@
 
 .example b {
   margin-top: auto;
-  color: var(--blue);
+  color: var(--sea);
   font-size: 14px;
-}
-
-/* --- Why not just an AI chat --- */
-.why {
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  max-width: 1168px;
-  margin: 0 auto;
-}
-
-.whyRows {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.whyRows li {
-  display: grid;
-  gap: 12px;
-  padding: 20px;
-  border-radius: 22px;
-  background: var(--surface);
-}
-
-.whyRows h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-}
-
-.whyRows p {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-.whyRows b {
-  display: block;
-  margin-bottom: 2px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.whyRows p[data-ours] {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.whyRows p[data-ours] b {
-  color: var(--coral);
-}
-
-@media (min-width: 860px) {
-  .whyRows li {
-    grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1.35fr);
-    align-items: center;
-    gap: 24px;
-    padding: 18px 26px;
-  }
 }
 
 /* --- Pricing --- */
@@ -1227,7 +1286,7 @@
   margin: 0;
   font-size: clamp(32px, 4.4vw, 52px);
   font-weight: 800;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.015em;
   line-height: 0.98;
   text-wrap: balance;
 }
@@ -1510,7 +1569,7 @@
 .planPrice strong {
   font-size: 42px;
   font-weight: 800;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.015em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -1629,7 +1688,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 26px;
-  background: var(--coral);
+  background: var(--sea);
   color: var(--on-coral);
   font-size: 14px;
   font-weight: 800;
@@ -1859,9 +1918,7 @@
 }
 
 .question {
-  border: 1px solid var(--hairline);
-  border-radius: 18px;
-  background: var(--surface);
+  border-bottom: 1px solid var(--input-border);
 }
 
 .question summary {
@@ -1870,7 +1927,7 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 60px;
-  padding: 0 20px;
+  padding: 0;
   font-size: 16px;
   font-weight: 700;
   list-style: none;
@@ -1887,12 +1944,13 @@
 }
 
 .question[open] summary span {
+  color: var(--sea);
   transform: rotate(45deg);
 }
 
 .question p {
   margin: 0;
-  padding: 0 20px 18px;
+  padding: 0 0 18px;
   color: var(--ink-2);
   font-size: 16px;
   line-height: 1.6;
@@ -1952,34 +2010,6 @@
     align-items: stretch;
   }
 
-  .hero {
-    padding-top: 22px;
-    padding-bottom: 56px;
-  }
-
-  .heroCopy {
-    padding-top: 72px;
-  }
-
-  .heroCopy p {
-    font-size: 18px;
-  }
-
-  /*
-   * The calculator overlaps the lower part of the map. The overlap follows the map's own width (never wider than
-   * 1240px): a plain percentage follows the page width, and on wide screens it pulled the card over the headline.
-   */
-  .world {
-    display: block;
-    margin-top: -24px;
-    margin-bottom: calc(min(1240px, 100%) * -0.24);
-  }
-
-  .heroCopy h1 {
-    font-size: var(--gt-primitive-type-hero);
-  }
-
-  .steps,
   .examples {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -2004,12 +2034,6 @@
 }
 
 @media (min-width: 1000px) {
-  /* The section links sit in the exact centre of the page, whatever the widths on either side. */
-  .nav {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-  }
-
   .brand {
     justify-self: start;
   }
@@ -2076,123 +2100,6 @@
 
 .liveMapCredits a {
   color: inherit;
-}
-
-/* --- Scroll story (landing-scroll.tsx): the step path, focus words, the destination band --- */
-
-/* The airmail line across the three steps (wide screens; on phones the steps still rise one by one). */
-.stepsWrap {
-  position: relative;
-}
-
-.stepPath {
-  display: none;
-}
-
-.stepRouteTrack,
-.stepRoute,
-.stepRouteDraw {
-  fill: none;
-  stroke-linecap: round;
-}
-
-.stepRouteTrack {
-  stroke: var(--hairline);
-  stroke-width: 2;
-  stroke-dasharray: 2 10;
-}
-
-.stepRoute {
-  stroke: var(--blue);
-  stroke-width: 3.5;
-  stroke-dasharray: 10 9;
-}
-
-.stepRouteDraw {
-  stroke: #fff;
-  stroke-width: 12;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-
-.stepPin path {
-  fill: var(--coral);
-  stroke: #fff;
-  stroke-width: 3;
-}
-
-.stepPin text {
-  fill: #fff;
-  font-size: 15px;
-  font-weight: 800;
-  text-anchor: middle;
-  dominant-baseline: middle;
-}
-
-.stepPlane path {
-  fill: var(--deep);
-  stroke: #fff;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-
-.marquee {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 40px 0;
-  overflow: hidden;
-  background: var(--deep);
-  color: var(--surface);
-}
-
-.marqueeRow {
-  display: flex;
-  font-family: var(--gt-primitive-font-display);
-  width: max-content;
-  gap: 0;
-  font-size: clamp(36px, 7vw, 88px);
-  font-weight: 800;
-  letter-spacing: -0.022em;
-  line-height: 1.08;
-  white-space: nowrap;
-  will-change: transform;
-}
-
-.marqueeRow span {
-  display: inline-flex;
-  align-items: center;
-}
-
-.marqueeRow span[data-outline] {
-  color: transparent;
-  -webkit-text-stroke: 1.5px var(--blue-light);
-}
-
-.marqueeRow i {
-  padding: 0 0.35em;
-  color: var(--coral);
-  font-size: 0.4em;
-  font-style: normal;
-  -webkit-text-stroke: 0;
-}
-
-@media (min-width: 720px) {
-  /* The flight's drawing is 1200×150: the same share of the width keeps it in proportion at any size. */
-  .stepsWrap {
-    padding-top: 12.5%;
-  }
-
-  .stepPath {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 8;
-    overflow: visible;
-  }
 }
 
 /* --- The suggested plan: stops, experiences, the estimate and the savings answer --- */
@@ -2354,7 +2261,7 @@
 }
 
 .stepBar span[data-on] {
-  background: var(--blue);
+  background: var(--sea);
 }
 
 .stepBody {
@@ -2370,7 +2277,7 @@
 
 .destinations {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -2379,10 +2286,11 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-height: 112px;
-  padding: 18px;
+  min-height: 58px;
+  justify-content: center;
+  padding: 10px 12px;
   border: 2px solid var(--hairline);
-  border-radius: 18px;
+  border-radius: 13px;
   background: #fff;
   color: var(--ink);
   font: inherit;
@@ -2399,22 +2307,22 @@
 }
 
 .destinations button[aria-pressed='true'] {
-  border-color: var(--deep);
-  box-shadow: inset 0 0 0 1px var(--deep);
+  border-color: var(--sea);
+  color: var(--sea);
+  background: #f0f5ff;
 }
-
 .destinations strong {
-  font-size: 20px;
-  font-weight: 800;
-  letter-spacing: -0.015em;
+  font-size: 16px;
+  line-height: 1.25;
 }
-
 .destinations small {
+  font-size: 12px;
+  line-height: 1.25;
   color: var(--ink-2);
-  font-size: 13px;
-  line-height: 1.4;
 }
-
+.destinations button small {
+  display: none;
+}
 .stepActions {
   display: flex;
   align-items: center;
@@ -2661,7 +2569,7 @@
 }
 
 .lang button:hover:not([aria-pressed='true']) {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--band);
 }
 
 .stepBack:hover {
@@ -2764,23 +2672,22 @@
 
   /* Two compact columns, names only, so all the destinations fit in one look. */
   .destinations {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
   .destinations :is(button, a) {
     justify-content: center;
-    min-height: 56px;
-    padding: 10px 12px;
+    min-height: 48px;
+    padding: 8px 10px;
     border-radius: 14px;
   }
 
-  .destinations strong {
-    font-size: 16px;
-  }
-
-  .destinations small {
-    display: none;
+  .destinations a {
+    grid-column: span 2;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
   }
 
   /* The priced trips slide sideways; the next card always peeks in. */

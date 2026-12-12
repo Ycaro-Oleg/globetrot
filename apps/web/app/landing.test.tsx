@@ -50,6 +50,21 @@ describe('Globetrot landing page', () => {
     expect(html).not.toMatch(/landing\.[a-zA-Z.]+/);
   });
 
+  it.each(SUPPORTED_LOCALES)(
+    'offers planning before sign-up and a direct map demo (%s)',
+    (locale) => {
+      const html = render(locale);
+      const hero = html.slice(0, html.indexOf('<main>'));
+      expect(hero).toContain('/rio-halftone.webp');
+      expect(hero).toContain(catalogs[locale].landing.heroNote);
+      expect(hero.match(/href="#planner"/g)).toHaveLength(2);
+      expect(hero).toContain('href="#see"');
+      expect(hero).not.toContain('href="/signup');
+      expect(html.indexOf('id="planner"')).toBeLessThan(html.indexOf('id="see"'));
+      expect(html.indexOf('id="see"')).toBeLessThan(html.indexOf('id="pricing"'));
+    },
+  );
+
   it('shows different copy per locale', () => {
     expect(render('en')).not.toBe(render('pt-BR'));
     expect(catalogs.en.landing.heroTitle).not.toBe(catalogs['pt-BR'].landing.heroTitle);
