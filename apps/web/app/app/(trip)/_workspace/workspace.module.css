@@ -99,13 +99,13 @@
 }
 
 .sidebarTrip {
-  margin: 0 0 8px;
+  margin: 0 0 16px;
   padding: 0 12px;
-  color: var(--gt-semantic-color-text-secondary);
-  font-size: var(--gt-primitive-type-status);
-  font-weight: var(--gt-primitive-type-weight-600);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  color: var(--gt-semantic-color-text);
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  text-transform: none;
   overflow-wrap: anywhere;
 }
 
@@ -140,9 +140,9 @@
 }
 
 .section {
-  gap: 8px;
+  gap: 10px;
   font-size: 14px;
-  font-weight: var(--gt-primitive-type-weight-500);
+  font-weight: 600;
 }
 
 .subLink {
@@ -160,8 +160,8 @@
 
 /* The page you are on: a filled pill, never colour alone (the weight and the fill change together). */
 .section[aria-current='page'] {
-  background: var(--gt-semantic-color-primary);
-  color: var(--gt-semantic-color-on-primary);
+  background: var(--wash);
+  color: var(--ocean);
   font-weight: var(--gt-primitive-type-weight-bold);
 }
 
@@ -196,14 +196,15 @@
   position: sticky;
   inset-block-start: var(--workspace-top);
   z-index: 5;
-  display: flex;
-  gap: 6px;
+  display: grid;
+  gap: 2px;
   margin: 0 -14px;
-  padding: 8px 14px;
+  padding: 6px;
   overflow-x: auto;
   border-block-end: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
-  background: var(--gt-semantic-color-surface-page);
+  background: var(--gt-semantic-color-surface-card);
   scrollbar-width: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .jump {
@@ -211,19 +212,23 @@
   flex: none;
   align-items: center;
   min-height: var(--gt-component-hit-target);
-  padding: 0 16px;
-  border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-input-border);
-  border-radius: var(--gt-primitive-radius-pill);
-  color: var(--gt-semantic-color-text);
-  font-size: 14px;
+  padding: 2px;
+  border: none;
+  border-radius: 11px;
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: clamp(0.625rem, 3vw, 0.75rem);
   font-weight: 700;
   text-decoration: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
 }
 
 .jump[aria-current='page'] {
   border-color: var(--gt-semantic-color-primary);
-  background: var(--gt-semantic-color-primary);
-  color: var(--gt-semantic-color-on-primary);
+  background: var(--wash);
+  color: var(--ocean);
 }
 
 /* --- Map --- */
@@ -303,18 +308,18 @@
   padding: 0 16px;
   border-radius: var(--gt-primitive-radius-pill);
   /* The map is always light, so this button uses the board's own light pair in both themes. */
-  background: var(--surface);
-  color: var(--text);
+  background: var(--gt-semantic-color-surface-card);
+  color: var(--ocean);
   font-size: 14px;
   font-weight: 800;
   text-decoration: none;
-  box-shadow: var(--gt-primitive-shadow-small);
+  box-shadow: var(--lift);
 }
 
 /* Below 1100 px: the map is one tap away, centred so it never sits under Pip's button. */
 .mapButton {
   position: fixed;
-  inset-block-end: calc(96px + env(safe-area-inset-bottom, 0px));
+  inset-block-end: calc(76px + env(safe-area-inset-bottom, 0px));
   inset-inline-start: 50%;
   z-index: 20;
   display: inline-flex;
@@ -323,8 +328,8 @@
   min-height: var(--gt-component-hit-target);
   padding: 0 22px;
   border-radius: var(--gt-primitive-radius-pill);
-  background: var(--gt-semantic-color-text);
-  color: var(--gt-semantic-color-surface-page);
+  background: var(--ocean);
+  color: var(--gt-semantic-color-surface-card);
   font-size: 15px;
   font-weight: 800;
   text-decoration: none;
@@ -363,7 +368,7 @@
 
 /* Points right when folded, down when open; reduced motion drops the turn (globals.css). */
 .chevron {
-  display: inline-block;
+  display: flex;
   transition: transform var(--gt-primitive-duration-button) ease;
 }
 
@@ -510,4 +515,66 @@
   white-space: nowrap;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+.section svg,
+.jump svg {
+  order: -1;
+  flex: none;
+}
+.section:not([aria-current]) svg {
+  color: var(--gt-semantic-color-text-secondary);
+}
+@media (min-width: 1100px) {
+  .workspace[data-workspace-map] .drawerFooter {
+    display: none;
+  }
+}
+.mapTools {
+  position: absolute;
+  inset-block-start: 72px;
+  inset-inline-end: 16px;
+  z-index: 3;
+  display: grid;
+  background: var(--gt-semantic-color-surface-card);
+  box-shadow: var(--lift);
+  border-radius: 15px;
+  border: 1px solid var(--gt-semantic-color-hairline);
+}
+.mapTools button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--gt-semantic-color-text);
+  background: none;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+.mapTools button:hover {
+  background: var(--wash);
+  color: var(--ocean);
+}
+.mapTools button:focus-visible {
+  outline: 3px solid var(--gt-semantic-color-focus);
+}
+
+.locate {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--ocean);
+  cursor: pointer;
+}
+.locate:hover,
+.locate[aria-pressed='true'] {
+  background: var(--ocean);
+  color: var(--gt-semantic-color-surface-card);
 }

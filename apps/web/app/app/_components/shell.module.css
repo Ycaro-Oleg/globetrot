@@ -6,6 +6,23 @@
 .shell {
   min-height: 100dvh;
   background: var(--gt-semantic-color-surface-page);
+  --ocean: color-mix(in srgb, var(--gt-semantic-color-sea) 78%, var(--gt-semantic-color-text));
+  --wash: color-mix(
+    in srgb,
+    var(--gt-semantic-color-sea) 10%,
+    var(--gt-semantic-color-surface-card)
+  );
+  --lift: 0 4px 18px -8px rgb(20 46 85 / 0.18), 0 1px 3px rgb(20 46 85 / 0.05);
+  --gt-semantic-color-surface-page: color-mix(
+    in srgb,
+    var(--gt-semantic-color-surface-card) 96%,
+    var(--gt-semantic-color-sea)
+  );
+  --gt-semantic-color-hairline: color-mix(
+    in srgb,
+    var(--gt-semantic-color-text) 13%,
+    var(--gt-semantic-color-surface-card)
+  );
 }
 
 .skip {
@@ -97,7 +114,7 @@
 }
 
 .tripPill[data-active] {
-  border-color: var(--gt-semantic-color-input-border);
+  border-color: var(--gt-semantic-color-hairline);
   background: var(--gt-semantic-color-input-surface);
 }
 
@@ -108,8 +125,8 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--gt-semantic-color-deep);
-  color: var(--gt-semantic-color-warning);
+  background: var(--ocean);
+  color: var(--gt-semantic-color-surface-card);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -121,7 +138,7 @@
 }
 
 .tripName {
-  max-width: 16rem;
+  max-width: clamp(7rem, 12vw, 16rem);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -129,6 +146,7 @@
 
 .caret {
   color: var(--gt-semantic-color-text-tertiary);
+  display: flex;
 }
 
 /* --- Menus (trip switcher and account) --- */
@@ -139,11 +157,15 @@
   display: flex;
   flex-direction: column;
   min-width: 260px;
-  padding: 6px;
+  padding: 9px;
   border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
   border-radius: 18px;
   background: var(--gt-semantic-color-input-surface);
   box-shadow: var(--gt-primitive-shadow-modal);
+  width: min(310px, calc(100vw - 24px));
+  max-height: calc(100dvh - 86px);
+  overflow: auto;
+  overflow-wrap: anywhere;
 }
 
 .menu[hidden] {
@@ -171,7 +193,7 @@
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: var(--gt-semantic-color-text);
+  color: var(--ocean);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -186,7 +208,7 @@
 }
 
 .tripOption[aria-current='page'] {
-  background: var(--gt-semantic-color-primary-soft);
+  background: var(--wash);
 }
 
 .tripOption:hover,
@@ -246,8 +268,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--gt-semantic-color-primary-tint);
-  color: var(--gt-semantic-color-primary-hover);
+  background: var(--wash);
+  color: var(--ocean);
   font-size: 13px;
 }
 
@@ -264,6 +286,8 @@
 .tabsInline {
   display: none;
   flex: none;
+  background: var(--gt-semantic-color-surface-page);
+  border-radius: 14px;
 }
 
 .tabsRow {
@@ -282,12 +306,13 @@
   align-items: center;
   justify-content: center;
   min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--gt-primitive-radius-pill);
-  color: var(--gt-semantic-color-text);
+  padding: 0 11px;
+  border-radius: 11px;
+  color: var(--gt-semantic-color-text-secondary);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
+  gap: 6px;
 }
 
 .tabsRow .tab {
@@ -295,11 +320,14 @@
   min-height: var(--gt-component-hit-target);
   min-width: 0;
   padding: 0 2px;
+  flex-direction: column;
+  gap: 3px;
+  font-size: clamp(0.625rem, 3vw, 0.75rem);
 }
 
 .tab[aria-current='page'] {
-  background: var(--gt-semantic-color-primary);
-  color: var(--gt-semantic-color-on-primary);
+  background: var(--wash);
+  color: var(--ocean);
 }
 
 /* --- Account places (right of the bar) --- */
@@ -317,12 +345,13 @@
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+  gap: 7px;
 }
 
 .globalLink[aria-current='page'] {
-  color: var(--gt-semantic-color-text);
+  color: var(--ocean);
   font-weight: 800;
-  box-shadow: inset 0 -3px 0 var(--gt-semantic-color-primary);
+  box-shadow: inset 0 -3px 0 var(--ocean);
 }
 
 /* --- Avatar --- */
@@ -341,11 +370,12 @@
   overflow: hidden;
   border: 0;
   border-radius: 50%;
-  background: var(--gt-semantic-color-primary-tint);
-  box-shadow:
-    0 0 0 2px var(--gt-semantic-color-surface-card),
-    0 0 0 3.5px var(--gt-semantic-color-input-border);
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--gt-semantic-color-hairline);
   cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  color: var(--ocean);
 }
 
 .avatarButton[aria-expanded='true'] {
@@ -382,18 +412,8 @@
   text-decoration: none;
 }
 
-.bottomMark {
-  width: 26px;
-  height: 4px;
-  border-radius: var(--gt-primitive-radius-pill);
-}
-
 .bottomLink[aria-current='page'] {
-  color: var(--gt-semantic-color-primary);
-}
-
-.bottomLink[aria-current='page'] .bottomMark {
-  background: var(--gt-semantic-color-primary);
+  color: var(--ocean);
 }
 
 /* Focus rings everywhere in the shell. */
@@ -497,6 +517,7 @@
   border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
   border-radius: var(--gt-component-card-radius);
   background: var(--gt-semantic-color-surface-card);
+  box-shadow: var(--lift);
 }
 
 .eyebrow {
@@ -632,7 +653,7 @@
   border: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
   border-radius: 999px;
   background: var(--gt-semantic-color-surface-card);
-  color: var(--gt-semantic-color-text);
+  color: var(--ocean);
   box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.45);
   font-size: 14px;
   font-weight: 700;
@@ -674,4 +695,48 @@
   font-size: 13px;
   font-weight: 700;
   text-align: center;
+}
+
+.tab svg,
+.globalLink svg {
+  order: -1;
+}
+.tab:hover,
+.globalLink:hover,
+.tripPill:hover,
+.menuItem:hover,
+.menuAction:hover {
+  color: var(--ocean);
+  background: var(--wash);
+}
+.bottomLink[aria-current] svg {
+  stroke-width: 2.5;
+}
+.tripSwitcher[open] .caret {
+  transform: rotate(180deg);
+}
+@media (min-width: 720px) and (max-width: 1199px) {
+  .tabsInline svg {
+    display: none;
+  }
+  .tab {
+    padding: 0 8px;
+  }
+  .bar {
+    gap: 6px;
+    padding: 0 12px;
+  }
+  .globalLink {
+    padding: 0 5px;
+  }
+}
+@media (max-width: 719px) {
+  .pipFab {
+    padding: 6px;
+    min-width: 48px;
+    justify-content: center;
+  }
+  .tripSwitcher .menu {
+    width: auto;
+  }
 }

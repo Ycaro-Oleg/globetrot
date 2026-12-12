@@ -1,3 +1,5 @@
+import { Check, ChevronDown, CalendarDays, Settings2, Luggage } from 'lucide-react';
+import { TripDisclosure } from './trip-disclosure';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { TripView } from '../../../lib/trips';
@@ -23,7 +25,7 @@ export function TripSwitcher({
   const title = activeTrip?.title ?? t('switcher.noTrip');
 
   return (
-    <details className={styles.tripSwitcher}>
+    <TripDisclosure>
       <summary className={styles.tripPill} data-active={activeTrip ? '' : undefined}>
         <span className={styles.tripDisc} aria-hidden="true">
           {activeTrip ? tripCode(activeTrip.title) : '+'}
@@ -31,7 +33,7 @@ export function TripSwitcher({
         <span className="sr-only">{t('switcher.label')}: </span>
         <span className={styles.tripName}>{title}</span>
         <span className={styles.caret} aria-hidden="true">
-          ⌄
+          <ChevronDown size={18} aria-hidden="true" />
         </span>
       </summary>
       <div className={styles.menu} data-align="start">
@@ -63,7 +65,7 @@ export function TripSwitcher({
                   </span>
                   {current ? (
                     <span className={styles.check} aria-hidden="true">
-                      ✓
+                      <Check size={18} aria-hidden="true" />
                     </span>
                   ) : null}
                 </button>
@@ -77,17 +79,20 @@ export function TripSwitcher({
         {activeTrip ? (
           <>
             <Link className={styles.menuAction} href="/app/today">
+              <CalendarDays size={18} aria-hidden="true" />
               {t('switcher.today')}
             </Link>
             <Link className={styles.menuAction} href={`/app/trips/${activeTrip.id}`}>
+              <Settings2 size={18} aria-hidden="true" />
               {t('switcher.details')}
             </Link>
           </>
         ) : null}
         <Link className={styles.menuAction} href="/app/trips">
+          <Luggage size={18} aria-hidden="true" />
           {t('switcher.manage')}
         </Link>
       </div>
-    </details>
+    </TripDisclosure>
   );
 }

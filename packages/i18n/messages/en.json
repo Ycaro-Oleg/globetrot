@@ -2654,6 +2654,8 @@
     }
   },
   "workspace": {
+    "locate": "Center map on {place}",
+    "fit": "Show entire route",
     "metaTitle": "Trip",
     "sidebarLabel": "Trip sections",
     "jumpLabel": "Go to a section of the trip",

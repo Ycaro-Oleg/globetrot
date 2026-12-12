@@ -2654,6 +2654,8 @@
     }
   },
   "workspace": {
+    "locate": "Centralizar mapa em {place}",
+    "fit": "Ver rota completa",
     "metaTitle": "Viagem",
     "sidebarLabel": "Seções da viagem",
     "jumpLabel": "Ir para uma seção da viagem",

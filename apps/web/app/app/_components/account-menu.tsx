@@ -1,9 +1,10 @@
 'use client';
 
+import { CircleUserRound, CreditCard, Luggage, BookOpen, Settings2 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
-import { PipAvatar } from './pip-avatar';
+
 import { SETTINGS_HREF } from './nav-model';
 import { SignOutButton } from './sign-out-button';
 import styles from './shell.module.css';
@@ -15,7 +16,7 @@ export function initialOf(name: string): string {
 }
 
 /**
- * The avatar button (the person's Pip) and the account panel: the name, the account's places, settings and log
+ * The avatar button (the person's initial) and the account panel: the name, the account's places, settings and log
  * out. A disclosure, not an ARIA menu: Tab moves through it like anywhere else. It closes on Escape (focus
  * returns to the button), on a click outside and when a link in it is followed.
  */
@@ -56,7 +57,7 @@ export function AccountMenu({ name }: { name: string }) {
         aria-label={t('account.menu', { name })}
         onClick={() => setOpen((value) => !value)}
       >
-        <PipAvatar size={38} still />
+        {initialOf(name)}
       </button>
       <div
         id={panelId}
@@ -75,18 +76,23 @@ export function AccountMenu({ name }: { name: string }) {
           {name}
         </p>
         <Link href="/app/profile" className={styles.menuItem}>
+          <CircleUserRound size={18} aria-hidden="true" />
           {t('nav.profileMenu')}
         </Link>
         <Link href="/app/plan" className={styles.menuItem}>
+          <CreditCard size={18} aria-hidden="true" />
           {t('nav.plan')}
         </Link>
         <Link href="/app/trips" className={styles.menuItem}>
+          <Luggage size={18} aria-hidden="true" />
           {t('nav.trips')}
         </Link>
         <Link href="/app/passport" className={styles.menuItem}>
+          <BookOpen size={18} aria-hidden="true" />
           {t('nav.passport')}
         </Link>
         <Link href={SETTINGS_HREF} className={styles.menuItem}>
+          <Settings2 size={18} aria-hidden="true" />
           {t('account.settings')}
         </Link>
         <span className={styles.menuRule} aria-hidden="true" />
