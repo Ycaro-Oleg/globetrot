@@ -37,3 +37,7 @@ The owner wants the trip to feel alive: real photos of the destination, so peopl
 - Wikipedia's notability and beauty guesses (incoming links, the short description) can miss a sight or keep a dull one; the list is only suggestions.
 - Wikimedia limits requests per client; a busy hour may leave a new trip without recommended places until its pause ends, and an unnamed client (no `WIKIMEDIA_USER_AGENT`) is limited sooner.
 - Photos the providers remove stop showing until the day-old answer is refreshed.
+
+## Later changes
+
+- 2026-12-12. #331 identifies the app and its site to Wikimedia. #334 adds mobile stop photos. #341 keeps the cover and stop thumbnails with the itinerary and puts the Explore gallery below the days.

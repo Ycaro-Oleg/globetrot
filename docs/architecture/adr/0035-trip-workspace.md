@@ -31,3 +31,4 @@ The trip was spread over separate screens switched by tabs in the TopBar: the ma
 - #228: a click into the workspace map hands it the scroll wheel (zoom); a click elsewhere or Escape gives it back.
 - #229 ([ADR-0038](0038-destination-photos-pexels-and-wikipedia.md)): the document opens on a cover banner with the trip's name on a card, then the "Explore" gallery; the places show a photo each and recommended places.
 - #231: beside the map, the drawer's one arrow shows the map alone (the drawer folds to its rail and the document folds away) and brings both back; below 1100px it folds the drawer only.
+- 2026-12-12. #341 brings stops and days to the top of the trip. Rows center their pins. Map and Pip have space in the phone navigation. Desktop expansion lives on the map, and the tablet drawer keeps its shortcut.
