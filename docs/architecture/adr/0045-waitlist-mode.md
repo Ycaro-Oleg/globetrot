@@ -23,3 +23,7 @@ Production runs Stripe in test mode, so the plan buttons led to a sandbox checko
 - Turning it on is the owner's: `FEATURE_WAITLIST=true` on `web` and `api` in Railway, then a restart. Turning it off restores sign-up and checkout with nothing else to change.
 - People who left their email are on the list; inviting them when sign-up opens is a campaign, which needs the owner's yes ([ADR-0037](0037-interest-list.md)).
 - The landing's hero and suggestion buttons keep their wording ("Try free" and the like) and lead to the waitlist page.
+
+## Later changes
+
+- 2026-12-12. The v0.8.0 release (#337) includes waitlist support (#336). The redesigned landing passes the flag to pricing (#340). The default stays off.
