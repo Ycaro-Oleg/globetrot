@@ -68,6 +68,23 @@ describe('environment parsing', () => {
     expect(loadApiConfig(env).interestList.open).toBe(open);
   });
 
+  it.each([
+    [undefined, false],
+    ['TRUE', false],
+    ['true', true],
+  ])(
+    'closes sign-up and payments and opens the list only for FEATURE_WAITLIST=true (%s)',
+    (value, on) => {
+      const config = loadApiConfig({
+        DATABASE_URL,
+        ...(value === undefined ? {} : { FEATURE_WAITLIST: value }),
+      });
+      expect(config.waitlist).toBe(on);
+      expect(config.auth.signUpOpen).toBe(!on);
+      expect(config.interestList.open).toBe(on);
+    },
+  );
+
   it('prefers PORT (set by the platform) over API_PORT (local .env)', () => {
     expect(loadApiConfig({ DATABASE_URL, API_PORT: '4100' }).port).toBe(4100);
     expect(loadApiConfig({ DATABASE_URL, API_PORT: '4100', PORT: '8080' }).port).toBe(8080);

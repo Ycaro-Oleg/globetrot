@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { apiInternalUrl } from '../../../../lib/api-proxy';
+import { isWaitlistEnabled } from '../../../../lib/flags';
 import { createServerApiClient, sessionCookieHeader } from '../../../../lib/stored-preferences';
 import {
   fetchBudget,
@@ -233,6 +234,7 @@ export default async function TripHub({
               validUntil={pass?.validUntil ?? null}
               justPaid={paid === 'trip-pass'}
               freePasses={billing.passCredits}
+              paymentsOpen={!isWaitlistEnabled()}
             />
           ) : null}
 

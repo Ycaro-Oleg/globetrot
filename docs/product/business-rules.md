@@ -40,6 +40,7 @@ This is the authoritative list. The prototype's executable spec is `design/refer
 Implemented in #53, #54, #55, #57 and #58. Mechanics: [`../architecture/authentication.md`](../architecture/authentication.md); decisions: [ADR-0005](../architecture/adr/0005-authentication.md), [ADR-0012](../architecture/adr/0012-email-delivery-and-verified-sign-in.md).
 
 - Sign-in is by email and password, and by Google (#55; the owner confirmed it works in production on 2026-11-30). **One account per email address**, compared case-insensitively; addresses are stored in lower case.
+- **Waitlist mode** ([ADR-0045](../architecture/adr/0045-waitlist-mode.md), asked by the owner on 2026-12-12): while `FEATURE_WAITLIST` is on, **no new account can be made**, by email or by Google, and the sign-up page offers the [interest list](#interest-list) instead. The refusal is the same for every address, so it never says whether one has an account. Existing accounts sign in as before. Nothing can be bought either ([plans](#plans-trial-and-pip-credits)).
 - **Password:** 8 to 128 characters and no composition rules (they do not make passwords better; passphrases are welcome). The strength meter on the screens is guidance and never blocks submitting. There is **no account lockout** (it would let anyone lock a victim out); abuse is limited per client address by rate limits.
 - **A password sign-in needs a verified email**, and Google sign-in counts as verified. This is the default chosen in #54, which **the owner confirmed on 2026-11-14** ([ADR-0012](../architecture/adr/0012-email-delivery-and-verified-sign-in.md)); it is a setting (`REQUIRE_VERIFIED_EMAIL`, `true` by default).
 - **Verification link:** valid 24 hours; following it verifies the address and signs the person in. **Reset link:** valid 1 hour, works once, and a successful reset ends every session of the account.
@@ -290,7 +291,7 @@ Decided in [ADR-0026](../architecture/adr/0026-saving-habit-and-countdown.md).
 
 ## Plans, trial and Pip credits
 
-Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), changed by [ADR-0023](../architecture/adr/0023-free-plan-trip-pass-and-prices-in-reais.md) and [ADR-0033](../architecture/adr/0033-pricing-adjustments-before-launch.md). Prices come from `PLAN_PRICES`, `TRIP_PASS`, `TOP_UP_PRICES` and `TOP_UP_SMALL` in the domain, never from components.
+Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), changed by [ADR-0023](../architecture/adr/0023-free-plan-trip-pass-and-prices-in-reais.md) and [ADR-0033](../architecture/adr/0033-pricing-adjustments-before-launch.md). While **waitlist mode** is on ([ADR-0045](../architecture/adr/0045-waitlist-mode.md)), nothing can be bought: the prices are shown, every plan and pass button leads to the waitlist, and inside the app a note replaces the buy buttons. Prices come from `PLAN_PRICES`, `TRIP_PASS`, `TOP_UP_PRICES` and `TOP_UP_SMALL` in the domain, never from components.
 
 | | Free | Explorer | Voyager | Trip pass |
 |---|---|---|---|---|

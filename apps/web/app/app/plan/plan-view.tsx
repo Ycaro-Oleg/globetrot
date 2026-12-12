@@ -31,8 +31,11 @@ export function PlanView({
   planRequired = false,
   referral = null,
   picked = null,
+  paymentsOpen = true,
 }: {
   billing: BillingView | null;
+  /** `false` in waitlist mode (ADR-0045): every buy button gives way to a note that nothing is charged yet. */
+  paymentsOpen?: boolean;
   /** The person's referral link and counts; null hides the card. */
   referral?: { code: string; joined: number; passCredits: number } | null;
   /** Back from a paid checkout: Stripe confirms it to us a moment later. */
@@ -194,25 +197,30 @@ export function PlanView({
             <p className={styles.small}>{t('topUpLeft', { count: billing.credits.topUpLeft })}</p>
           ) : null}
           <p className={styles.small}>{p('credit')}</p>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={pending}
-            onClick={() => go(() => startCheckout('top-up-small', 'month'))}
-          >
-            {p('topUpSmall', {
-              credits: TOP_UP_SMALL.credits,
-              price: price(topUpSmallPrice(currency)),
-            })}
-          </button>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={pending}
-            onClick={() => go(() => startCheckout('top-up', 'month'))}
-          >
-            {p('topUp', { credits: TOP_UP.credits, price: price(topUpPrice(currency)) })}
-          </button>
+          {paymentsOpen ? null : <p className={styles.small}>{t('checkoutSoon')}</p>}
+          {paymentsOpen ? (
+            <>
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={pending}
+                onClick={() => go(() => startCheckout('top-up-small', 'month'))}
+              >
+                {p('topUpSmall', {
+                  credits: TOP_UP_SMALL.credits,
+                  price: price(topUpSmallPrice(currency)),
+                })}
+              </button>
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={pending}
+                onClick={() => go(() => startCheckout('top-up', 'month'))}
+              >
+                {p('topUp', { credits: TOP_UP.credits, price: price(topUpPrice(currency)) })}
+              </button>
+            </>
+          ) : null}
         </div>
         <div className={styles.fact}>
           <h2>{t('tripsTitle')}</h2>
@@ -302,6 +310,8 @@ export function PlanView({
               </ul>
               {current ? (
                 <p className={styles.current}>{t('current')}</p>
+              ) : !paymentsOpen ? (
+                <p className={styles.small}>{t('checkoutSoon')}</p>
               ) : (
                 <button
                   type="button"

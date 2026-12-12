@@ -1,4 +1,9 @@
-import { isCommunityEnabled, isInterestListEnabled, isPipEnabled } from './flags';
+import {
+  isCommunityEnabled,
+  isInterestListEnabled,
+  isPipEnabled,
+  isWaitlistEnabled,
+} from './flags';
 import { partnersFromEnv, type Partners } from './partners';
 
 /** Bumped when a field changes meaning, so an old app build can tell. */
@@ -15,6 +20,8 @@ export interface ClientConfig {
     readonly pip: boolean;
     readonly community: boolean;
     readonly interestList: boolean;
+    /** Waitlist mode (ADR-0045): no new accounts and no payments; the interest list stands in for both. */
+    readonly waitlist: boolean;
   };
   readonly partners: Partners;
 }
@@ -29,6 +36,7 @@ export function clientConfig(
       pip: isPipEnabled(env),
       community: isCommunityEnabled(env),
       interestList: isInterestListEnabled(env),
+      waitlist: isWaitlistEnabled(env),
     },
     partners,
   };

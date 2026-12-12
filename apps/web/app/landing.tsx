@@ -21,7 +21,7 @@ import {
 import { startingCurrency } from '@globetrot/i18n';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { isInterestListEnabled } from '../lib/flags';
+import { isInterestListEnabled, isWaitlistEnabled } from '../lib/flags';
 import { setScaffoldLocale } from './actions';
 import { livePlan } from './app/(trip)/budget/budget-plan';
 import { DestinationPhoto } from './_imagery/destination-photo';
@@ -473,7 +473,7 @@ export function Landing() {
         </section>
 
         <section className={styles.section} id="pricing" aria-labelledby="pricing-title">
-          <Pricing currency={prices} />
+          <Pricing currency={prices} waitlist={isWaitlistEnabled()} />
         </section>
 
         <section className={styles.band} id="faq" aria-labelledby="faq-title">

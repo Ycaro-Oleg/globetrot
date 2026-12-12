@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { apiInternalUrl } from '../../../lib/api-proxy';
 import { fetchBilling } from '../../../lib/billing';
+import { isWaitlistEnabled } from '../../../lib/flags';
 import { createServerApiClient, sessionCookieHeader } from '../../../lib/stored-preferences';
 import { SITE_NAME } from '../../site';
 import { PlanView } from './plan-view';
@@ -35,6 +36,7 @@ export default async function PlanPage({
     <PlanView
       billing={billing}
       referral={referral}
+      paymentsOpen={!isWaitlistEnabled()}
       planRequired={status === 'plan-required'}
       picked={
         plan === 'explorer' || plan === 'voyager'

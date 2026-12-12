@@ -87,6 +87,13 @@ describe.each(SUPPORTED_LOCALES)('plan page (%s)', (locale) => {
     expect(html).not.toMatch(/planPage\.|plans\./);
   });
 
+  it('offers nothing to buy in waitlist mode, and says nothing is charged yet', () => {
+    const html = wrap(locale, <PlanView billing={trial} paymentsOpen={false} />);
+    expect(text(html)).toContain(copy.checkoutSoon);
+    expect(text(html)).not.toContain(copy.choose.replace(/\{plan\}.*/, '').trim());
+    expect(html).not.toMatch(/<button[^>]*>[^<]*(\$|R\$)/);
+  });
+
   it('keeps the plan and the period picked on the landing', () => {
     const html = wrap(
       locale,
