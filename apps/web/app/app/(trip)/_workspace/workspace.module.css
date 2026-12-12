@@ -234,6 +234,7 @@
 /* --- Map --- */
 /* Two classes: the board's `.stage` (its palette and pins) sets `position: relative`, and this must win. */
 .workspace .mapPane {
+  --panel-inset: 0px;
   position: sticky;
   align-self: start;
   inset-block-start: var(--workspace-top);

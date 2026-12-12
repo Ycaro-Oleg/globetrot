@@ -1078,6 +1078,7 @@ export function WorldMapBoard({
         {
           height: demo ? undefined : view.stageH || undefined,
           '--panel-inset': `${panelInset}px`,
+          '--sheet-inset': phone ? `${sheetHeight}px` : undefined,
         } as CSSProperties
       }
     >

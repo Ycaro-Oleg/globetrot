@@ -887,8 +887,20 @@
   height: 36px;
 }
 
-.stage:not([data-phone]) .mapHost :global(.maplibregl-ctrl-bottom-right) {
+/* Keep the map credits and their disclosure clear of the route panel, phone sheet and Pip. */
+.stage[data-drawer]:not([data-phone]) .mapHost :global(.maplibregl-ctrl-bottom-right) {
   right: var(--panel-inset, 412px);
+}
+.stage:not([data-drawer]) .mapHost :global(.maplibregl-ctrl-bottom-right),
+.stage[data-phone] .mapHost :global(.maplibregl-ctrl-bottom-right) {
+  left: 0;
+  right: auto;
+  bottom: var(--sheet-inset, 68px);
+  max-width: calc(100% - 68px);
+}
+.stage .mapHost :global(.maplibregl-ctrl-attrib-inner) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .zoom button {
@@ -940,6 +952,10 @@
   border: 2px solid var(--coral);
   border-radius: 50%;
   background: transparent;
+}
+
+.stage[data-phone]:has(:global(.maplibregl-compact-show)) .pinHere {
+  margin-bottom: 52px;
 }
 
 .pinHere {
