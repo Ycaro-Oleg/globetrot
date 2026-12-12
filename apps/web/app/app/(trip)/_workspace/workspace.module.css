@@ -216,7 +216,7 @@
   border: none;
   border-radius: 11px;
   color: var(--gt-semantic-color-text-secondary);
-  font-size: clamp(0.625rem, 3vw, 0.75rem);
+  font-size: clamp(0.6875rem, 3vw, 0.75rem);
   font-weight: 700;
   text-decoration: none;
   flex-direction: column;
@@ -316,7 +316,7 @@
   box-shadow: var(--lift);
 }
 
-/* Below 1100 px: the map is one tap away, centred so it never sits under Pip's button. */
+/* Tablet shortcut. On phones the full map lives in the bottom bar. */
 .mapButton {
   position: fixed;
   inset-block-end: calc(76px + env(safe-area-inset-bottom, 0px));
@@ -577,4 +577,24 @@
 .locate[aria-pressed='true'] {
   background: var(--ocean);
   color: var(--gt-semantic-color-surface-card);
+}
+
+@media (max-width: 719px), (min-width: 1100px) {
+  .mapButton {
+    display: none;
+  }
+}
+.loadingMap {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .loadingMap {
+    display: grid;
+    place-items: center;
+    background:
+      url('/world-halftone-sea.svg') center/120% auto no-repeat,
+      var(--wash);
+    color: var(--ocean);
+    font-weight: 700;
+  }
 }

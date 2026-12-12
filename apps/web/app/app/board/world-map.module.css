@@ -4,21 +4,21 @@
  * and every pair below meets WCAG 2.2 AA.
  */
 .stage {
-  --ink: #111111;
-  --ink-2: #1c1c1e;
-  --on-ink: #f2f2f2;
-  --on-ink-muted: #bdbdc2;
+  --ink: #13223c;
+  --ink-2: #1e3150;
+  --on-ink: #f8fbff;
+  --on-ink-muted: #c0cde0;
   --line: rgba(242, 242, 242, 0.16);
   --surface: #ffffff;
   --text: #1c1c1e;
   --text-2: #4f545a;
-  --blue: #2563eb;
+  --blue: #2159cf;
   --blue-tint: #dbeafe;
-  --coral: #d63f24;
+  --coral: #c83c22;
   --green: #10b981;
   --green-strong: #047857;
-  --amber: #f59e0b;
-  --red: #ef4444;
+
+  --red: #c93e27;
   --overlay: 0 20px 50px -12px rgba(15, 23, 42, 0.35);
   position: relative;
   min-height: 420px;
@@ -124,26 +124,32 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid white;
   border-radius: 50% 50% 50% 0;
-  background: var(--amber);
-  box-shadow: -3px 5px 10px -3px rgba(0, 0, 0, 0.45);
+  background: var(--blue);
+  box-shadow:
+    -2px 4px 9px #11224750,
+    0 0 0 1px #13223c20;
   transform: rotate(-45deg);
   transition: background-color 0.25s;
+  box-sizing: border-box;
 }
 
 .pinHead[data-state='selected'] {
   background: var(--red);
+  box-shadow:
+    0 0 0 5px #c93e2736,
+    -2px 4px 9px #11224755;
 }
 
 .pinHead[data-state='visited'] {
-  background: var(--green);
+  background: var(--green-strong);
 }
 
 .pinNum {
   transform: rotate(45deg);
-  color: var(--ink);
-  font-size: 13px;
+  color: white;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -161,6 +167,7 @@
   border-radius: 50%;
   background: var(--ink);
   pointer-events: none;
+  box-shadow: 0 0 0 2px white;
 }
 
 .pinRing {
@@ -169,10 +176,11 @@
   top: 35px;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--amber);
+  border: 2px solid var(--blue);
   border-radius: 50%;
   opacity: 0;
   pointer-events: none;
+  border-color: var(--blue);
 }
 
 .pinLabel {
@@ -181,14 +189,15 @@
   top: 4px;
   padding: 4px 9px;
   border-radius: 99px;
-  background: var(--ink);
-  color: #f8f9fa;
-  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.4);
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 2px 8px #10274626;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: -0.01em;
   white-space: nowrap;
   pointer-events: none;
+  border: 1px solid #d7deea;
 }
 
 .pinButton {
@@ -216,14 +225,15 @@
   inset: 0;
   display: grid;
   place-items: center;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid white;
   border-radius: 50%;
-  background: var(--amber);
+  background: var(--blue);
   box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.55);
   transition:
     transform 0.18s ease,
     background-color 0.25s;
   pointer-events: none;
+  border-color: white;
 }
 
 /* Two pins peeking out behind: it reads as a stack, not as one stop. */
@@ -232,9 +242,9 @@
   position: absolute;
   inset: -2.5px;
   z-index: -1;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid white;
   border-radius: 50%;
-  background: var(--amber);
+  background: var(--blue);
   content: '';
 }
 
@@ -249,7 +259,7 @@
 }
 
 .clusterCount {
-  color: var(--ink);
+  color: white;
   font-size: 14px;
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -270,14 +280,15 @@
   top: 6px;
   padding: 4px 9px;
   border-radius: 99px;
-  background: var(--ink);
-  color: #f8f9fa;
-  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.4);
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 2px 8px #10274626;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: -0.01em;
   white-space: nowrap;
   pointer-events: none;
+  border: 1px solid #d7deea;
 }
 
 .clusterButton {
@@ -345,8 +356,8 @@
   margin-inline-start: 6px;
   padding: 0 5px;
   border-radius: 99px;
-  background: var(--blue);
-  color: #fff;
+  background: var(--blue-tint);
+  color: #143a80;
   font-size: 10px;
   font-weight: 800;
 }
@@ -469,9 +480,9 @@
   max-width: calc(100% - var(--panel-inset, 412px) - 28px);
   padding: 4px;
   border: 1px solid var(--line);
-  border-radius: 99px;
-  background: var(--ink);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: 0 4px 20px #11224428;
   pointer-events: auto;
 }
 
@@ -486,13 +497,15 @@
 
 .stage:not([data-phone]) .toolbar .search {
   flex: 1 1 360px;
-  min-width: 180px;
+  min-width: 132px;
   width: 360px;
 }
 
 .stage:not([data-phone]) .toolbar .searchBox {
   height: 38px;
   box-shadow: none;
+  background: #f0f4fb;
+  border-radius: 12px;
 }
 
 /* On a phone: the search on its own row, the place and the tools together under it. */
@@ -534,13 +547,16 @@
 .crumbs button,
 .tools button {
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 11px;
   border: 0;
   border-radius: 99px;
   background: transparent;
   color: var(--on-ink);
   font-weight: 600;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .crumbs button[aria-current] {
@@ -679,13 +695,15 @@
   z-index: 4;
   padding: 10px 16px;
   border: 1px solid var(--coral);
-  border-radius: 99px;
+  border-radius: 14px;
   background: var(--ink);
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
   font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
+  white-space: normal;
   transform: translateX(-50%);
+  max-width: min(92%, 500px);
+  width: max-content;
 }
 
 .stage[data-phone] .hint {
@@ -836,8 +854,9 @@
   gap: 2px;
   padding: 4px;
   border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--ink);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--overlay);
 }
 
 /* Layers and zoom share the lower-left corner on a computer; the map's credits stay clear on the right. */
@@ -878,13 +897,15 @@
   border: 0;
   border-radius: 99px;
   background: transparent;
-  color: var(--on-ink);
+  color: var(--ink);
   font-size: 20px;
   cursor: pointer;
+  display: grid;
+  place-items: center;
 }
 
 .zoom button:hover {
-  background: rgba(241, 243, 245, 0.1);
+  background: var(--blue-tint);
 }
 
 .crosshair {
@@ -969,7 +990,7 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  border: 2.5px solid var(--ink);
+  border: 2.5px solid white;
   border-radius: 50%;
   background: var(--red);
   color: #fff;
@@ -1265,9 +1286,9 @@
   width: 384px;
   overflow: hidden;
   border: 1px solid rgba(241, 243, 245, 0.14);
-  border-radius: 26px;
+  border-radius: 22px;
   background: var(--ink);
-  box-shadow: 0 20px 60px -20px rgba(0, 0, 0, 0.7);
+  box-shadow: var(--overlay);
   transition:
     transform 260ms cubic-bezier(0.2, 0.7, 0.3, 1),
     visibility 0s linear 0s;
@@ -1406,6 +1427,7 @@
   padding: 10px;
   border: 1px solid transparent;
   border-radius: 16px;
+  background: rgb(255 255 255 / 0.055);
 }
 
 .stopRow[data-state='selected'] {
@@ -1418,12 +1440,13 @@
   height: 36px;
   border: 2px solid var(--ink);
   border-radius: 50%;
-  background: var(--amber);
-  box-shadow: 0 0 0 1.5px var(--amber);
-  color: var(--ink);
+  background: var(--blue);
+  box-shadow: 0 0 0 1.5px #83adff;
+  color: white;
   font-size: 14px;
   font-weight: 800;
   cursor: pointer;
+  border-color: var(--ink);
 }
 
 .disc[data-state='selected'] {
@@ -1433,7 +1456,7 @@
 }
 
 .disc[data-state='visited'] {
-  background: var(--green);
+  background: var(--green-strong);
   box-shadow: 0 0 0 1.5px var(--green);
 }
 
@@ -1460,8 +1483,9 @@
 
 .stopMain small {
   color: var(--on-ink-muted);
-  font-family: var(--gt-primitive-font-mono);
-  font-size: 11px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .order {
@@ -2034,10 +2058,10 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 54px;
-  border-radius: 99px;
+  min-height: 48px;
+  border-radius: 15px;
   background: var(--coral);
-  box-shadow: 0 10px 24px -10px var(--coral);
+  box-shadow: none;
   color: #ffffff;
   font-size: 16px;
   font-weight: 800;
@@ -2340,12 +2364,13 @@
   padding: 0 14px 0 10px;
   border: 1px solid var(--line);
   border-radius: 99px;
-  background: var(--ink);
-  color: #f8f9fa;
+  background: white;
+  color: var(--ink);
   font: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: var(--overlay);
 }
 
 .legendClose {
@@ -2946,4 +2971,55 @@
 
 .partnerLinks small {
   color: var(--gt-semantic-color-text-secondary);
+}
+
+.stage:not([data-phone]) .toolbar {
+  --on-ink: #233c5d;
+  --on-ink-muted: #576880;
+}
+.crumbs button {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: clamp(94px, 11vw, 172px);
+}
+.stage:not([data-phone]) .crumbs button[aria-current],
+.stage:not([data-phone]) .tools button[aria-pressed='false']:hover {
+  color: #173e88;
+  background: var(--blue-tint);
+}
+.stopRow:hover {
+  background: rgb(255 255 255 / 0.11);
+}
+.stopRow[data-state='selected'] {
+  border-color: #ff9f89;
+  background: #512f37;
+}
+.undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 1200px) {
+  .tools svg {
+    display: none;
+  }
+  .tools button,
+  .crumbs button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}
+.stage[data-phone] .crumbs button {
+  max-width: 21vw;
+}
+.stage[data-phone] .toolbar {
+  gap: 5px;
+}
+@media (max-width: 370px) {
+  .stage[data-phone] .tools button,
+  .stage[data-phone] .crumbs button {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
 }

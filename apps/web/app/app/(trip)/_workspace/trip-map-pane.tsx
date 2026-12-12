@@ -12,7 +12,7 @@ import styles from './workspace.module.css';
 
 const API_KEY = process.env.NEXT_PUBLIC_GEOAPIFY_API_KEY ?? '';
 const NONE: readonly never[] = [];
-const NO_INSET = { top: 16, right: 16, bottom: 16, left: 16 };
+const PANE_INSET = { top: 60, right: 24, bottom: 56, left: 20 };
 /** How close the map comes when it follows the day being read: a city and its surroundings. */
 const DAY_ZOOM = 7;
 
@@ -127,7 +127,7 @@ export function TripMapPane({
         locale={locale}
         tool="select"
         visitedCountries={NONE}
-        inset={NO_INSET}
+        inset={PANE_INSET}
         phone={false}
         apiKey={API_KEY}
         // The document scrolls beside the map: the wheel scrolls it, Ctrl + wheel zooms the map, until the

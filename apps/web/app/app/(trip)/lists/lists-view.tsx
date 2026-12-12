@@ -1,4 +1,5 @@
 'use client';
+import { Files, Wallet, Ticket, Luggage, Plus, ListChecks, BookOpen, Star, X } from 'lucide-react';
 
 import {
   CHECKLIST_GROUPS,
@@ -24,6 +25,7 @@ type Milestone = (typeof MILESTONES)[number];
 type Tab = 'lists' | 'passport';
 
 /** The stamp a list is working towards: documents earn their own, every list together earns "checklist complete". */
+const GROUP_ICONS = { documents: Files, money: Wallet, bookings: Ticket, packing: Luggage };
 const LIST_STAMP: Record<ChecklistGroup, Milestone> = {
   documents: 'docs',
   money: 'check',
@@ -180,6 +182,11 @@ function Lists({
               aria-controls={`panel-${key}`}
               onClick={() => pickTab(key)}
             >
+              {key === 'lists' ? (
+                <ListChecks aria-hidden="true" size={18} />
+              ) : (
+                <BookOpen aria-hidden="true" size={18} />
+              )}
               {key === 'lists' ? t('tabLists') : t('tabPassport')}
             </button>
           ))}
@@ -212,6 +219,7 @@ function Lists({
             const done = items.filter((item) => item.done).length;
             const name = t(`groups.${group}`);
             const stamp = LIST_STAMP[group];
+            const GroupIcon = GROUP_ICONS[group];
             const draft = drafts[group] ?? '';
             const add = (event: FormEvent) => {
               event.preventDefault();
@@ -222,14 +230,17 @@ function Lists({
             return (
               <section key={group} className={styles.list} aria-labelledby={`group-${group}`}>
                 <div className={styles.listHead}>
-                  <h2 id={`group-${group}`}>{name}</h2>
+                  <h2 id={`group-${group}`}>
+                    <GroupIcon aria-hidden="true" size={20} />
+                    {name}
+                  </h2>
                   <span>{t('progress', { done, total: items.length })}</span>
                 </div>
                 <div className={styles.bar} aria-hidden="true">
                   <span style={{ width: `${items.length ? (done / items.length) * 100 : 0}%` }} />
                 </div>
                 <p className={styles.reward} data-earned={checklist.readiness[stamp] || undefined}>
-                  <span aria-hidden="true">★</span>{' '}
+                  <Star aria-hidden="true" size={13} />{' '}
                   {checklist.readiness[stamp]
                     ? t('rewardEarned', { stamp: names(stamp) })
                     : t('rewardStamp', { stamp: names(stamp) })}
@@ -263,7 +274,7 @@ function Lists({
                           aria-label={t('removeItem', { label: item.label })}
                           onClick={() => void apply(removeItem(tripId, item.id))}
                         >
-                          ×
+                          <X aria-hidden="true" size={16} />
                         </button>
                       </li>
                     ))}
@@ -281,7 +292,7 @@ function Lists({
                     }
                   />
                   <button type="submit" aria-label={t('addLabel', { group: name })}>
-                    +
+                    <Plus aria-hidden="true" size={18} />
                   </button>
                 </form>
               </section>

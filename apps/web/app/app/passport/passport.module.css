@@ -159,3 +159,22 @@
   border-style: dashed;
   rotate: -6deg;
 }
+
+.page {
+  max-width: 70rem;
+  margin-inline: auto;
+}
+.eyebrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--ocean);
+}
+.visa,
+.empty {
+  box-shadow: var(--lift);
+  background: linear-gradient(var(--wash), transparent 65%), var(--gt-semantic-color-surface-card);
+}
+.visa {
+  border-radius: 18px;
+}

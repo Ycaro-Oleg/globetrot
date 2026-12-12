@@ -18,8 +18,17 @@ import styles from './workspace.module.css';
 /** The map and MapLibre load only on a screen wide enough to show them beside the document. */
 const TripMapPane = dynamic(() => import('./trip-map-pane').then((module) => module.TripMapPane), {
   ssr: false,
+  loading: () => <MapPlaceholder />,
 });
 
+function MapPlaceholder() {
+  const t = useTranslations('mapBoard');
+  return (
+    <div role="status" className={`${styles.mapPane} ${styles.loadingMap}`}>
+      {t('mapLoading')}
+    </div>
+  );
+}
 const WIDE = '(min-width: 1100px)';
 
 /** Whether the screen is wide enough for the map beside the document; false until the browser says so. */
@@ -212,6 +221,8 @@ export function TripWorkspace({
           selectedId={selected}
           onSelect={select}
         />
+      ) : trip ? (
+        <MapPlaceholder />
       ) : null}
       {!wide && trip ? (
         <Link href="/app/board" className={styles.mapButton}>

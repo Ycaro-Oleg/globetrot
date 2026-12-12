@@ -1732,6 +1732,9 @@
     }
   },
   "discoverPage": {
+    "search": "Buscar destino ou parada",
+    "customize": "Planejar {name}",
+    "results": "{count, plural, =0 {Nenhum resultado. Tente outra cidade ou destino.} one {# plano} other {# planos}}",
     "title": "Descobrir",
     "lead": "Planos prontos para começar: escolha os dias, do que você gosta e como viaja, e a viagem aparece no seu mapa com os lugares e o custo estimado.",
     "plans": "Planos prontos",

@@ -8,6 +8,18 @@ import {
   PIP_SPOT_NAME_MAX_LENGTH,
 } from '@globetrot/domain';
 import { useLocale, useTranslations } from 'next-intl';
+import {
+  ChevronRight,
+  ChevronLeft,
+  Search,
+  Plus,
+  Minus,
+  Undo2,
+  ArrowRight,
+  MousePointer2,
+  MapPin,
+  Check,
+} from 'lucide-react';
 import Link from 'next/link';
 import {
   useCallback,
@@ -299,6 +311,7 @@ export function WorldMapBoard({
   /** A spot whose mini-pin was tapped, brought into view in its card. */
   const [focusSpot, setFocusSpot] = useState<{ stopId: string; index: number } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const crosshair = useRef<HTMLDivElement>(null);
   const controller = useRef<BoardMapController | null>(null);
   const nearbyTimer = useRef(0);
   const selectedRef = useRef<string | null>(null);
@@ -1128,7 +1141,7 @@ export function WorldMapBoard({
           <button type="button" onClick={() => (select(null), controller.current?.fitWorld())}>
             {t('world')}
           </button>
-          <span aria-hidden="true">›</span>
+          <ChevronRight size={16} aria-hidden="true" />
           <button
             type="button"
             aria-current={selected ? undefined : 'location'}
@@ -1140,7 +1153,7 @@ export function WorldMapBoard({
         </nav>
         <div className={styles.search}>
           <label className={styles.searchBox}>
-            <span aria-hidden="true">⌕</span>
+            <Search size={16} aria-hidden="true" />
             <span className="sr-only">{t('search')}</span>
             <input
               id="place-search"
@@ -1195,6 +1208,11 @@ export function WorldMapBoard({
                 if (key === 'pin' && phone) setSheet('peek');
               }}
             >
+              {key === 'select' ? (
+                <MousePointer2 size={16} aria-hidden="true" />
+              ) : (
+                <MapPin size={16} aria-hidden="true" />
+              )}
               {t(`tool.${key}`)}
             </button>
           ))}
@@ -1320,14 +1338,14 @@ export function WorldMapBoard({
             onClick={() => controller.current?.zoomBy(1)}
             aria-label={t('zoomIn')}
           >
-            +
+            <Plus size={18} aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={() => controller.current?.zoomBy(-1)}
             aria-label={t('zoomOut')}
           >
-            −
+            <Minus size={18} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -1335,6 +1353,7 @@ export function WorldMapBoard({
       {phone && tool === 'pin' ? (
         <>
           <div
+            ref={crosshair}
             className={styles.crosshair}
             aria-hidden="true"
             style={{ top: Math.round((inset.top + (view.stageH - sheetHeight)) / 2) }}
@@ -1344,7 +1363,8 @@ export function WorldMapBoard({
             className={styles.pinHere}
             style={{ bottom: sheetHeight + 24 }}
             onClick={() => {
-              const center = controller.current?.center();
+              const target = crosshair.current?.getBoundingClientRect();
+              const center = target && controller.current?.atCrosshair(target);
               if (center) pinAt(center.longitude, center.latitude, null);
             }}
           >
@@ -1453,7 +1473,11 @@ export function WorldMapBoard({
           aria-controls="board-panel"
           onClick={() => toggleDrawer(!drawerOpen)}
         >
-          <span aria-hidden="true">{drawerOpen ? '›' : '‹'}</span>
+          {drawerOpen ? (
+            <ChevronRight size={17} aria-hidden="true" />
+          ) : (
+            <ChevronLeft size={17} aria-hidden="true" />
+          )}
           {drawerOpen ? (
             <span className="sr-only">{t('drawerClose')}</span>
           ) : (
@@ -1595,7 +1619,7 @@ export function WorldMapBoard({
                 aria-pressed={active.visited}
                 onClick={() => toggleVisited(active)}
               >
-                <span aria-hidden="true">✓ </span>
+                <Check size={16} aria-hidden="true" />
                 {active.visited ? t('visitedUndo') : t('markVisited')}
               </button>
               <small className={styles.muted}>{t('visitHelp')}</small>
@@ -1619,7 +1643,7 @@ export function WorldMapBoard({
                   onClick={undo}
                   disabled={!history.length}
                 >
-                  <span aria-hidden="true">↶</span> {t('undo')}
+                  <Undo2 size={16} aria-hidden="true" /> {t('undo')}
                 </button>
               </div>
               <h1>{tripTitle ?? t('title')}</h1>
@@ -1649,7 +1673,7 @@ export function WorldMapBoard({
                       if (openPipDock()) event.preventDefault();
                     }}
                   >
-                    {t('pip.review')} <span aria-hidden="true">→</span>
+                    {t('pip.review')} <ArrowRight size={16} aria-hidden="true" />
                   </Link>
                 </div>
               ) : pipEnabled && tripId ? (
@@ -1764,7 +1788,7 @@ export function WorldMapBoard({
 
         <div className={styles.panelFoot}>
           <Link href={demo ? '/signup' : '/app/trip#itinerary'} className={styles.cta}>
-            {demo ? t('demoCta') : t('cta')} <span aria-hidden="true">→</span>
+            {demo ? t('demoCta') : t('cta')} <ArrowRight size={16} aria-hidden="true" />
           </Link>
           <span className={styles.saveStatus} role="status" aria-live="polite">
             {saveStatus}

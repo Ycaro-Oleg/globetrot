@@ -188,3 +188,28 @@
   font-size: 13px;
   font-weight: 700;
 }
+
+.header {
+  background:
+    linear-gradient(90deg, var(--wash) 18%, transparent),
+    url('/world-halftone-sea.svg') right center / 62% auto no-repeat,
+    var(--wash);
+  padding: 22px;
+  border-radius: 20px;
+}
+.eyebrow,
+.card h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.eyebrow,
+.card svg {
+  color: var(--ocean);
+}
+.card {
+  box-shadow: var(--lift);
+}
+.ghost {
+  color: var(--ocean);
+}

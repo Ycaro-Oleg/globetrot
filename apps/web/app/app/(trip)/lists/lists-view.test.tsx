@@ -68,7 +68,7 @@ describe.each(SUPPORTED_LOCALES)('lists (%s)', (locale) => {
     expect(plain).toContain(
       copy.progress.replace('{done, number}', '1').replace('{total, number}', '2'),
     );
-    expect(plain).toContain('★');
+    expect(render(locale).match(/<svg[^>]+lucide-star[^>]+>/g)).toHaveLength(4);
   });
 
   it('uses real checkboxes and labelled add and remove controls', () => {

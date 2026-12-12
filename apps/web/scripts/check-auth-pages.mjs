@@ -1312,7 +1312,7 @@ try {
 
   /** The signed-in shell: each layout, the placeholder pages, the open account menu, and Pip switched on. */
   function shellScenarios(copy) {
-    const shellCopy = CATALOGS[copy === CATALOGS.en.auth ? 'en' : 'pt-BR'].shell;
+    const { shell: shellCopy, daysPage } = CATALOGS[copy === CATALOGS.en.auth ? 'en' : 'pt-BR'];
     const menuLabel = shellCopy.account.menu.replace('{name}', USER.name);
     const openMenu = async (page) => {
       await page.getByRole('button', { name: menuLabel }).click();
@@ -1416,8 +1416,10 @@ try {
       true,
       async (page) => {
         await go(page, `${base}/app/trip`);
-        // The days' own "+", not a recommended place's (those add at once, ADR-0038).
-        await page.locator('#itinerary button', { hasText: '+' }).first().click();
+        await page
+          .locator('#itinerary')
+          .getByRole('button', { name: daysPage.addPlace, exact: true })
+          .click();
         await page.locator('#place-name').waitFor();
       },
       VIEWPORTS.desktop,
@@ -2342,7 +2344,11 @@ try {
           if (!onMap) {
             check(
               JSON.stringify(await names(bottom)) ===
-                JSON.stringify([nav.trip, nav.discover, nav.profile]),
+                JSON.stringify(
+                  inWorkspace
+                    ? [nav.trip, nav.board, nav.discover, nav.profile]
+                    : [nav.trip, nav.discover, nav.profile],
+                ),
               `${where}: the bottom bar is ${JSON.stringify(await names(bottom))}`,
             );
           }
@@ -2361,7 +2367,11 @@ try {
             }
           }
           if (inWorkspace) {
-            // The jump bar scrolls sideways inside itself on the narrowest phones; its links stay touch targets.
+            // All four trip sections fit without sideways scrolling.
+            check(
+              await jump.evaluate((node) => node.scrollWidth <= node.clientWidth),
+              `${where}: the jump bar clips a section`,
+            );
             for (const link of await jump.getByRole('link').all()) {
               const box = await link.boundingBox();
               check(
@@ -2445,6 +2455,13 @@ try {
       check(!(await mapButton.isVisible()), '1100px: the map button stays beside the map');
       // The sidebar is a drawer: it folds to a rail and opens again, and its edge resizes with the keyboard.
       const ws = CATALOGS.en.workspace;
+      const locate = page.getByRole('button', { name: ws.locate.replace('{place}', 'Kyoto') });
+      await locate.click();
+      check(
+        (await locate.getAttribute('aria-pressed')) === 'true',
+        'locating Kyoto did not select it',
+      );
+      await mapRegion.getByRole('button', { name: ws.fit }).click();
       const edge = page.getByRole('separator', { name: ws.sidebarResize });
       const before = Number(await edge.getAttribute('aria-valuenow'));
       await edge.focus();
@@ -2576,6 +2593,18 @@ try {
           shell.nav.discover,
         'Discover is not the marked place on /app/discover',
       );
+      const search = page.getByRole('searchbox', { name: CATALOGS.en.discoverPage.search });
+      await search.fill('sao paulo');
+      const city = page.getByRole('heading', { name: 'São Paulo', exact: true });
+      await city.waitFor();
+      const card = page.getByRole('listitem').filter({ has: city });
+      await card.locator('summary').click();
+      const days = card.locator('select[name=days]');
+      await days.selectOption('14');
+      await search.fill('zzzz-no-city');
+      check(!(await city.isVisible()), 'destination filter did not hide unrelated plans');
+      await search.clear();
+      check((await days.inputValue()) === '14', 'filtering lost the customized plan');
       await context.close();
     }
 

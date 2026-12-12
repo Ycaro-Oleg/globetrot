@@ -71,7 +71,10 @@ describe.each(SUPPORTED_LOCALES)('days (%s)', (locale) => {
   it('stacked in the trip document, keeps the day anchors one heading level down', () => {
     const html = render(locale, { layout: 'stacked' });
     expect(html).not.toContain('<h1');
-    expect(html).toMatch(new RegExp(`<h2[^>]*>${copy.title}</h2>`));
+    // Decorative icons do not change the heading text or outline.
+    expect(html.replace(/<svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>/g, '')).toMatch(
+      new RegExp(`<h2[^>]*>${copy.title}</h2>`),
+    );
     const headings = [...html.matchAll(/<h3 id="(day-[^"]+)">/g)].map((m) => m[1]);
     expect(headings).toEqual(['day-tray', 'day-1', 'day-2', 'day-3', 'day-4']);
     expect(html).toContain('data-layout="stacked"');

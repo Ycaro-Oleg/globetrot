@@ -1,5 +1,6 @@
 import { FREE_TERMS, TRIP_TITLE_MAX_LENGTH } from '@globetrot/domain';
 import { randomUUID } from 'node:crypto';
+import { Plane, CalendarDays, Check, MapPinned, Route, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
@@ -305,11 +306,13 @@ export default async function TripsPage({
                   <div className={styles.cardHeader}>
                     <p className={styles.tripStatus}>
                       <span aria-hidden="true">
-                        {trip.status === 'completed'
-                          ? '✓'
-                          : trip.status === 'traveling'
-                            ? '✈'
-                            : '◇'}
+                        {trip.status === 'completed' ? (
+                          <Check size={15} />
+                        ) : trip.status === 'traveling' ? (
+                          <Plane size={15} />
+                        ) : (
+                          <MapPinned size={15} />
+                        )}
                       </span>
                       {t(`status.${trip.status}`)}
                     </p>
@@ -319,16 +322,21 @@ export default async function TripsPage({
                   </div>
                   <h3 className={styles.tripTitle}>{trip.title}</h3>
                   <p className={styles.tripMeta}>
+                    <CalendarDays size={16} aria-hidden="true" />
                     {trip.startDate ? dateLabel(trip.startDate, locale) : t('dateNotSet')}
                     <span aria-hidden="true"> · </span>
                     {displayCurrency(trip.currency, locale)}
                   </p>
-                  <p className={styles.tripSummary}>{routeSummary(trip.id)}</p>
+                  <p className={styles.tripSummary}>
+                    <Route size={17} aria-hidden="true" />
+                    {routeSummary(trip.id)}
+                  </p>
                   <div className={styles.cardActions}>
                     <form action={openTrip}>
                       <input type="hidden" name="tripId" value={trip.id} />
                       <button className={styles.primaryAction} type="submit">
                         {t('open')}
+                        <ArrowUpRight size={17} aria-hidden="true" />
                       </button>
                     </form>
                     {trip.status !== 'archived' ? (

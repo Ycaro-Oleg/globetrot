@@ -297,3 +297,21 @@ a.cta {
   color: var(--gt-semantic-color-text);
   font: inherit;
 }
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.title svg,
+.features svg {
+  flex: none;
+  color: var(--ocean);
+}
+.current,
+.plan {
+  box-shadow: var(--lift);
+}
+.plan[data-highlighted] {
+  border-color: var(--ocean);
+}

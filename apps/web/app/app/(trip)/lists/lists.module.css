@@ -86,8 +86,8 @@
 }
 
 .tabs button[aria-selected='true'] {
-  background: var(--gt-semantic-color-primary);
-  color: var(--gt-semantic-color-on-primary);
+  background: var(--wash);
+  color: var(--ocean);
 }
 
 /* --- Lists --- */
@@ -136,15 +136,18 @@
 
 .listHead h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.018em;
+  display: flex;
+  gap: 9px;
+  align-items: center;
 }
 
 .listHead span {
   color: var(--gt-semantic-color-text-secondary);
-  font-family: var(--gt-primitive-font-mono);
-  font-size: 12px;
+  font-family: inherit;
+  font-size: 13px;
 }
 
 .bar {
@@ -262,11 +265,13 @@
   min-height: var(--gt-component-hit-target);
   border: 0;
   border-radius: 14px;
-  background: var(--gt-semantic-color-primary);
-  color: var(--gt-semantic-color-on-primary);
+  background: var(--ocean);
+  color: var(--gt-semantic-color-surface-card);
   font-size: 20px;
   font-weight: 700;
   cursor: pointer;
+  display: grid;
+  place-items: center;
 }
 
 /* --- Passport --- */
@@ -466,4 +471,27 @@
   :global([data-workspace-map]) .passport {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.listHead svg,
+.reward svg {
+  color: var(--ocean);
+}
+.reward svg {
+  vertical-align: middle;
+}
+.list,
+.start,
+.booklet,
+.stampsCard {
+  box-shadow: var(--lift);
+}
+.items input[type='checkbox'] {
+  accent-color: var(--ocean);
+}
+.tabs button {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
 }

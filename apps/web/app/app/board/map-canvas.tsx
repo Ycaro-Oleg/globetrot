@@ -18,6 +18,7 @@ import {
 } from './board-route';
 import type { DrawnConnectionKind } from './board-connections';
 import { PIN, relabel, restyle, styleCountries, type MapStyleName } from './map-styles';
+import { crosshairPosition, nearbySymbol, wrapLongitude } from './pin-position';
 import styles from './world-map.module.css';
 import { fitPadding } from './fit-padding';
 import { legIconMarkup } from './leg-icon';
@@ -35,7 +36,7 @@ export type BoardMapController = {
   /** Frames a few places (a city's spots), never closer than street level, clear of `left` px on the left. */
   fitPoints(points: [number, number][], left?: number): void;
   zoomBy(delta: 1 | -1): void;
-  center(): { longitude: number; latitude: number };
+  atCrosshair(target: DOMRect): { longitude: number; latitude: number } | null;
   /** Screen position of a place inside the map box, or null when the map is not ready. */
   project(longitude: number, latitude: number): { x: number; y: number } | null;
   /** Named points of interest drawn near a stop (from the tiles already on screen). */
@@ -252,7 +253,7 @@ export function MapCanvas(props: Props) {
       expandCluster(key);
     });
     el.append(spokes, bubble, label, button);
-    const marker = new Marker({ element: el, anchor: 'center' })
+    const marker = new Marker({ subpixelPositioning: true, element: el, anchor: 'center' })
       .setLngLat([0, 0])
       .addTo(mapRef.current!);
     return { marker, el, count, label, button, spokes, ids };
@@ -402,7 +403,7 @@ export function MapCanvas(props: Props) {
   };
 
   // Labels: shown from z4 (always for the selected stop and for pins fanned out of a cluster). One that would
-  // slide under the panel, or cover another label, pin or cluster, flips to the left, and hides if that side is
+  // slide under the panel or cover another marker tries the left, above and below. It hides if those are
   // taken too: a name over a pin would keep that pin from a click. The selected stop wins, then clusters, then pins.
   const updateLabels = () => {
     const map = mapRef.current;
@@ -410,7 +411,7 @@ export function MapCanvas(props: Props) {
     updateClusters();
     const { selectedId, inset } = latest.current;
     const zoom = map.getZoom();
-    const right = host.current.getBoundingClientRect().right - inset.right;
+    const bounds = host.current.getBoundingClientRect();
     const boxes: DOMRect[] = [];
     const markers = markerBoxes();
     type Entry = {
@@ -458,27 +459,42 @@ export function MapCanvas(props: Props) {
         label.style.display = 'none';
         continue;
       }
-      const place = (side: 'right' | 'left') => {
-        label.style.left = side === 'right' ? entry.gap : 'auto';
-        label.style.right = side === 'right' ? 'auto' : entry.gap;
-        return label.getBoundingClientRect();
-      };
       const free = (box: DOMRect) =>
+        box.left >= bounds.left + inset.left &&
+        box.right <= bounds.right - inset.right &&
+        box.top >= bounds.top + inset.top &&
+        box.bottom <= bounds.bottom - inset.bottom &&
         !boxes.some((other) => overlaps(box, other, 4, 2)) &&
         !markers.some((marker) => marker.el !== entry.owner && overlaps(box, marker.box));
       label.style.display = 'block';
-      let box = place('right');
-      const underPanel = box.right > right;
-      if (underPanel || !free(box)) {
-        const left = place('left');
-        if (underPanel || free(left)) box = left;
-        else box = place('right');
+      const sides = [
+        [entry.gap, 'auto', '4px', 'none'],
+        ['auto', entry.gap, '4px', 'none'],
+        ['50%', 'auto', '-34px', 'translateX(-50%)'],
+        ['50%', 'auto', 'calc(100% + 8px)', 'translateX(-50%)'],
+      ] as const;
+      let box: DOMRect | undefined;
+      for (const [left, right, top, transform] of sides) {
+        Object.assign(label.style, { left, right, top, transform });
+        const position = label.getBoundingClientRect();
+        if (free(position)) {
+          box = position;
+          break;
+        }
       }
-      if (!free(box) && entry.rank !== 0) {
+      if (!box) {
         label.style.display = 'none';
         continue;
       }
       boxes.push(box);
+    }
+    // Place names win over distance and connection badges, which also appear in the route list.
+    for (const marker of [...legBadges.current, ...connectionBadges.current]) {
+      const el = marker.getElement();
+      if (el.style.display === 'none') continue;
+      const rect = el.getBoundingClientRect();
+      if (boxes.some((box) => overlaps(box, rect, 4, 3))) el.style.display = 'none';
+      else boxes.push(rect);
     }
   };
 
@@ -551,7 +567,7 @@ export function MapCanvas(props: Props) {
       event.stopPropagation();
       latest.current.onOpenCard(stop.id, null);
     });
-    pin.marker = new Marker({ element: el, anchor: 'bottom' })
+    pin.marker = new Marker({ subpixelPositioning: true, element: el, anchor: 'bottom' })
       .setLngLat([stop.longitude, stop.latitude])
       .addTo(mapRef.current!);
     return pin;
@@ -671,7 +687,9 @@ export function MapCanvas(props: Props) {
       distance.textContent = km;
       badge.append(icon, distance);
       legBadges.current.push(
-        new Marker({ element: badge }).setLngLat(arc[Math.floor(arc.length / 2)]!).addTo(map),
+        new Marker({ subpixelPositioning: true, element: badge })
+          .setLngLat(arc[Math.floor(arc.length / 2)]!)
+          .addTo(map),
       );
       legBadgeEnds.current.push([stop.id, stops[i + 1]!.id]);
     });
@@ -719,7 +737,7 @@ export function MapCanvas(props: Props) {
       words.textContent = connection.label || text.connection?.(connection.kind) || '';
       badge.append(words);
       connectionBadges.current.push(
-        new Marker({ element: badge })
+        new Marker({ subpixelPositioning: true, element: badge })
           .setLngLat(coordinates[Math.floor(coordinates.length / 2)]!)
           .addTo(map),
       );
@@ -833,7 +851,7 @@ export function MapCanvas(props: Props) {
           latest.current.onOpenSpot(stop.id, index);
         });
         spotMarks.current.push(
-          new Marker({ element: el, anchor: 'center' })
+          new Marker({ subpixelPositioning: true, element: el, anchor: 'center' })
             .setLngLat([spot.longitude, spot.latitude])
             .addTo(map),
         );
@@ -854,7 +872,7 @@ export function MapCanvas(props: Props) {
       label.textContent = spot.name;
       el.append(icon, label);
       spotMarks.current.push(
-        new Marker({ element: el, anchor: 'center' })
+        new Marker({ subpixelPositioning: true, element: el, anchor: 'center' })
           .setLngLat([spot.longitude, spot.latitude])
           .addTo(map),
       );
@@ -1199,22 +1217,30 @@ export function MapCanvas(props: Props) {
           }
           if (latest.current.tool !== 'pin' || latest.current.phone) return;
           const point = event.point;
-          const feature = map!
+          const candidates = map!
             .queryRenderedFeatures([
-              [point.x - 8, point.y - 8],
-              [point.x + 8, point.y + 8],
+              [point.x - 12, point.y - 12],
+              [point.x + 12, point.y + 12],
             ])
-            .find(
-              (candidate) =>
-                candidate.layer.type === 'symbol' &&
-                candidate.properties?.name &&
-                !/shield|housenumber/.test(candidate.layer.id) &&
-                !candidate.layer.id.startsWith('gt-'),
-            );
+            .flatMap((feature) => {
+              if (
+                feature.layer.type !== 'symbol' ||
+                feature.geometry.type !== 'Point' ||
+                /shield|housenumber/.test(feature.layer.id) ||
+                feature.layer.id.startsWith('gt-')
+              )
+                return [];
+              const name = nameOf(feature, latest.current.locale);
+              const [longitude, latitude] = feature.geometry.coordinates;
+              return name && longitude !== undefined && latitude !== undefined
+                ? [{ name, longitude, latitude }]
+                : [];
+            });
+          const match = nearbySymbol(point, map!.getZoom(), candidates, (pos) => map!.project(pos));
           latest.current.onPin(
-            event.lngLat.lng,
-            event.lngLat.lat,
-            nameOf(feature, latest.current.locale),
+            match?.longitude ?? wrapLongitude(event.lngLat.lng),
+            match?.latitude ?? event.lngLat.lat,
+            match?.name ?? null,
           );
         });
         // Moving the map (a drag, a zoom, a fly to a stop) folds a fanned-out cluster back.
@@ -1306,12 +1332,15 @@ export function MapCanvas(props: Props) {
       zoomBy(delta) {
         const current = mapRef.current;
         if (!current) return;
-        if (delta > 0) current.zoomIn({ duration: 400 });
-        else current.zoomOut({ duration: 400 });
+        if (delta > 0) current.zoomIn({ duration: reducedMotion() ? 0 : 400 });
+        else current.zoomOut({ duration: reducedMotion() ? 0 : 400 });
       },
-      center() {
-        const center = mapRef.current?.getCenter();
-        return { longitude: center?.lng ?? 0, latitude: center?.lat ?? 0 };
+      atCrosshair(target) {
+        const current = mapRef.current;
+        if (!current) return null;
+        return crosshairPosition(target, current.getContainer().getBoundingClientRect(), (pixel) =>
+          current.unproject(pixel),
+        );
       },
       project(longitude, latitude) {
         const point = mapRef.current?.project([longitude, latitude]);
@@ -1428,7 +1457,7 @@ export function MapCanvas(props: Props) {
       label.textContent = stop.name;
       el.append(head, label);
       pencilMarks.current.push(
-        new Marker({ element: el, anchor: 'bottom' })
+        new Marker({ subpixelPositioning: true, element: el, anchor: 'bottom' })
           .setLngLat([stop.longitude, stop.latitude])
           .addTo(map),
       );
@@ -1495,7 +1524,7 @@ export function MapCanvas(props: Props) {
     label.className = styles.homeLabel ?? '';
     label.textContent = latest.current.text.home(home.name);
     el.append(head, label);
-    homeMark.current = new Marker({ element: el, anchor: 'bottom' })
+    homeMark.current = new Marker({ subpixelPositioning: true, element: el, anchor: 'bottom' })
       .setLngLat([home.longitude, home.latitude])
       .addTo(map);
     return () => {

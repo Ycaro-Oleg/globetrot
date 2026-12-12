@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
+  type NavKey,
   BOTTOM_ITEMS,
   GLOBAL_LINKS,
   isCurrent,
@@ -21,7 +22,7 @@ import {
   isWorkspacePage,
   TRIP_TABS,
 } from './nav-model';
-import type { NavKey } from './nav-model';
+
 import styles from './shell.module.css';
 
 const navigationIcons: Partial<Record<NavKey, typeof Compass>> = {
@@ -91,13 +92,19 @@ export function GlobalNav() {
  * The phone's bottom bar. It steps aside on the map, where the route sheet takes the bottom of the screen.
  * `data-shell-tabbar` lets the board measure what is left of the viewport.
  */
-export function BottomBar() {
+export function BottomBar({ hasTrip }: { hasTrip: boolean }) {
   const t = useTranslations('shell');
   const pathname = usePathname();
+  const items =
+    hasTrip && isWorkspacePage(pathname)
+      ? BOTTOM_ITEMS.flatMap((item) =>
+          item.key === 'trip' ? [item, ...TRIP_TABS.filter((tab) => tab.key === 'board')] : [item],
+        )
+      : BOTTOM_ITEMS;
   if (pathname === '/app/board' || pathname.startsWith('/app/board/')) return null;
   return (
     <nav aria-label={t('nav.globalLabel')} className={styles.bottomBar} data-shell-tabbar="">
-      {BOTTOM_ITEMS.map((entry) => (
+      {items.map((entry) => (
         <Link
           key={entry.key}
           href={entry.href}

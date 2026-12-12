@@ -1,4 +1,5 @@
 'use client';
+import { Globe2 } from 'lucide-react';
 
 import { isMotionChoice, isThemeChoice, HOME_CITY_MAX_LENGTH } from '@globetrot/domain';
 import { Banner, Button, SegmentedControl, SelectField, TextField } from '@globetrot/ui';
@@ -112,7 +113,10 @@ export function SettingsView({
     <div className={styles.page}>
       <header className={styles.header}>
         <p className={styles.eyebrow}>{t('eyebrow')}</p>
-        <h1>{t('title')}</h1>
+        <h1>
+          <Globe2 aria-hidden="true" size={25} />
+          {t('title')}
+        </h1>
         <p className={styles.description}>{t('description')}</p>
       </header>
       <section className={styles.sheet} aria-label={t('title')}>
