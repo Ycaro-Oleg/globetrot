@@ -13,7 +13,9 @@ import styles from './pip.module.css';
 
 type Change = ProposalData['changes'][number];
 
-const SUGGESTIONS = ['slower', 'places', 'packing', 'costs'] as const;
+const SUGGESTIONS = ['itinerary', 'slower', 'places', 'packing', 'costs'] as const;
+/** Ideas a screen may write into the box: the chips above, and "today" from the Today screen while travelling. */
+type Idea = (typeof SUGGESTIONS)[number] | 'today';
 const GLYPH: Record<ProposalData['status'], string> = {
   proposed: '✎',
   applied: '✓',
@@ -40,7 +42,7 @@ export function PipView({
   stops: readonly { id: string; name: string }[];
   initial: readonly ProposalData[];
   /** An idea that fits the screen the person came from, written into the box (not sent). */
-  idea?: (typeof SUGGESTIONS)[number] | null;
+  idea?: Idea | null;
   /** Pip credits left (monthly plus bought), or null when unknown. */
   credits?: number | null;
 }) {
@@ -159,7 +161,13 @@ export function PipView({
       case 'reorder':
         return t('change.reorder', { order: change.order.map(stopName).join(' → ') });
       case 'addPlace':
-        return t('change.addPlace', { name: change.name, stop: stopName(change.stopId) });
+        return change.day === null
+          ? t('change.addPlace', { name: change.name, stop: stopName(change.stopId) })
+          : t('change.addPlaceDay', {
+              name: change.name,
+              stop: stopName(change.stopId),
+              day: change.day,
+            });
       case 'addSpot':
         return t('change.addSpot', { name: change.name, stop: stopName(change.stopId) });
       case 'addChecklistItem':

@@ -11187,6 +11187,8 @@ export interface operations {
                                 name: string;
                                 /** @default 90 */
                                 minutes: number;
+                                /** @default null */
+                                day: number | null;
                                 /** @default  */
                                 reason: string;
                             } | {
@@ -11371,6 +11373,8 @@ export interface operations {
                             name: string;
                             /** @default 90 */
                             minutes: number;
+                            /** @default null */
+                            day: number | null;
                             /** @default  */
                             reason: string;
                         } | {
@@ -11631,6 +11635,8 @@ export interface operations {
                             name: string;
                             /** @default 90 */
                             minutes: number;
+                            /** @default null */
+                            day: number | null;
                             /** @default  */
                             reason: string;
                         } | {
@@ -11817,6 +11823,8 @@ export interface operations {
                             name: string;
                             /** @default 90 */
                             minutes: number;
+                            /** @default null */
+                            day: number | null;
                             /** @default  */
                             reason: string;
                         } | {
@@ -12003,6 +12011,8 @@ export interface operations {
                             name: string;
                             /** @default 90 */
                             minutes: number;
+                            /** @default null */
+                            day: number | null;
                             /** @default  */
                             reason: string;
                         } | {

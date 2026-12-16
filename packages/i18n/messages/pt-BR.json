@@ -1762,10 +1762,12 @@
     "placeholder": "ex.: Deixe a viagem com dez dias e adicione lugares imperdíveis em Kyoto",
     "suggestionsLabel": "Ideias",
     "suggestions": {
+      "itinerary": "Monte meu roteiro dia a dia, com lugares próximos em cada dia",
       "slower": "Deixe a viagem com um ritmo mais calmo",
       "places": "Adicione lugares imperdíveis em cada parada",
       "packing": "Sugira uma lista de mala",
-      "costs": "Como gastar menos nesta viagem?"
+      "costs": "Como gastar menos nesta viagem?",
+      "today": "Monte o meu dia de hoje: alguns lugares perto do que já tenho hoje"
     },
     "privacy": "O Pip envia o plano desta viagem (paradas, noites, lugares, listas e totais de custos) para a DeepSeek, um provedor de IA, para rascunhar sugestões. Nunca seu nome, e-mail, cidade ou outras viagens.",
     "ask": "Perguntar ao Pip",
@@ -1809,6 +1811,7 @@
       "setNights": "{stop}: {nights, plural, =0 {bate-volta} one {# noite} other {# noites}}",
       "reorder": "Nova ordem: {order}",
       "addPlace": "{name} → {stop}",
+      "addPlaceDay": "{name} → {stop}, dia {day}",
       "addChecklistItem": "{group}: {label}",
       "addExpense": "Custo: {description}",
       "setMonthly": "Guardar {amount} por mês",
@@ -1823,9 +1826,10 @@
     },
     "askFrom": {
       "board": "Pergunte ao Pip sobre a rota",
-      "days": "Peça lugares ao Pip",
+      "days": "Peça ao Pip para montar seus dias",
       "budget": "Pergunte ao Pip sobre os custos",
-      "lists": "Pergunte ao Pip o que levar"
+      "lists": "Pergunte ao Pip o que levar",
+      "today": "Pergunte ao Pip sobre hoje"
     },
     "creditsLeft": "{count, plural, one {# crédito do Pip restante} other {# créditos do Pip restantes}}",
     "seePlans": "Ver planos",
@@ -2441,7 +2445,19 @@
       "memories": "Marque os lugares que visitou",
       "settle": "Acerte as contas com quem viajou com você"
     },
-    "partnerLink": "Ver opções (link de parceiro)"
+    "partnerLink": "Ver opções (link de parceiro)",
+    "road": {
+      "day": "Dia {day} de {total}",
+      "arrival": "Chegando em {stop}",
+      "in": "Hoje em {stop}",
+      "departure": "Saindo de {stop} hoje",
+      "minutes": "{minutes, plural, one {cerca de # min} other {cerca de # min}}",
+      "directions": "Como chegar",
+      "empty": "Nada planejado para hoje ainda.",
+      "itinerary": "Abrir o roteiro",
+      "tomorrow": "Amanhã: {stop}, {count, plural, =0 {nada planejado ainda} one {# lugar planejado} other {# lugares planejados}}.",
+      "lastDay": "Este é o último dia da viagem."
+    }
   },
   "itinerary": {
     "navLabel": "Globetrot",

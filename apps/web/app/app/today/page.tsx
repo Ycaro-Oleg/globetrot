@@ -2,7 +2,13 @@ import { cookies } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { apiInternalUrl } from '../../../lib/api-proxy';
 import { createServerApiClient, sessionCookieHeader } from '../../../lib/stored-preferences';
-import { fetchTrips, SELECTED_TRIP_COOKIE } from '../../../lib/trips';
+import { isPipEnabled } from '../../../lib/flags';
+import {
+  fetchDayPlaces,
+  fetchDestinations,
+  fetchTrips,
+  SELECTED_TRIP_COOKIE,
+} from '../../../lib/trips';
 import { partnersFromEnv } from '../../../lib/partners';
 import { TodayView } from './today-view';
 
@@ -22,18 +28,33 @@ export default async function TodayPage() {
   const trips = options ? ((await fetchTrips(options)) ?? []) : [];
   const savedId = store.get(SELECTED_TRIP_COOKIE)?.value;
   const trip = trips.find((candidate) => candidate.id === savedId) ?? trips[0] ?? null;
-  const habit =
+  // The route and the day plan feed "on the road": what today holds while travelling (read only when dated).
+  const [habit, stops, plan] =
     options && trip
-      ? await createServerApiClient(options)
-          .GET('/v1/trips/{id}/habit', { params: { path: { id: trip.id } } })
-          .then((response) => response.data ?? null)
-          .catch(() => null)
-      : null;
+      ? await Promise.all([
+          createServerApiClient(options)
+            .GET('/v1/trips/{id}/habit', { params: { path: { id: trip.id } } })
+            .then((response) => response.data ?? null)
+            .catch(() => null),
+          trip.startDate ? fetchDestinations(options, trip.id) : Promise.resolve(null),
+          trip.startDate ? fetchDayPlaces(options, trip.id) : Promise.resolve(null),
+        ])
+      : [null, null, null];
   return (
     <TodayView
       trip={trip ? { id: trip.id, title: trip.title, canEdit: trip.role !== 'viewer' } : null}
       habit={habit}
       partners={partnersFromEnv()}
+      road={
+        trip?.startDate && stops
+          ? {
+              startDate: trip.startDate,
+              stops: stops.map((stop) => ({ id: stop.id, name: stop.name, nights: stop.nights })),
+              places: plan?.places ?? [],
+              pip: isPipEnabled(),
+            }
+          : null
+      }
     />
   );
 }

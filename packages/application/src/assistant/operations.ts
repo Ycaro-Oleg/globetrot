@@ -13,6 +13,9 @@ import {
   type ProposalStatus,
   type SpotKind,
   PIP_SPOT_CANDIDATE_RADIUS_KM,
+  PIP_DAY_MAX,
+  toLocalDate,
+  tripDays,
 } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
@@ -120,7 +123,17 @@ async function contextFor(
     deps.savings.find(trip.id),
   ]);
   const refs = new Map(stops.map((stop, index) => [`s${index + 1}`, stop.id]));
+  const refOf = new Map(stops.map((stop, index) => [stop.id, `s${index + 1}`]));
   const budget = budgetOf(trip, expenses, savings, now);
+  const days = tripDays({
+    startDate: trip.startDate ? toLocalDate(trip.startDate) : null,
+    stops: stops.map((stop) => ({
+      id: stop.id,
+      nights: stop.nights,
+      state: 'planned',
+      places: [],
+    })),
+  }).slice(0, PIP_DAY_MAX);
   return {
     refs,
     stops,
@@ -138,6 +151,20 @@ async function contextFor(
           ...places.filter((place) => place.destinationId === stop.id).map((place) => place.name),
         ].slice(0, 30),
       })),
+      ...(days.length > 0
+        ? {
+            days: days.map((day) => ({
+              day: day.index,
+              date: day.date,
+              stop: refOf.get(day.stopId) ?? '',
+              departure: day.departure,
+              places: places
+                .filter((place) => place.day === day.index)
+                .map((place) => place.name)
+                .slice(0, 8),
+            })),
+          }
+        : {}),
       checklist: Object.fromEntries(
         CHECKLIST_GROUPS.map((group) => [
           group,
@@ -530,6 +557,18 @@ async function apply(
   const places = changes.filter((c) => c.kind === 'addPlace');
   if (places.length > 0) {
     const existing = await tx.dayPlaces.listByTrip(trip.id);
+    // A planned day holds only when the route, as applying leaves it, spends that day at the place's stop.
+    const dayStop = new Map(
+      tripDays({
+        startDate: null,
+        stops: route.map((stop) => ({
+          id: stop.id,
+          nights: stop.nights,
+          state: 'planned',
+          places: [],
+        })),
+      }).map((day) => [day.index, day.stopId]),
+    );
     let position = existing.reduce((max, place) => Math.max(max, place.position + 1), 0);
     for (const change of places.slice(0, Math.max(0, DAY_PLACES_MAX - existing.length))) {
       const id = deps.ids.newId();
@@ -539,7 +578,10 @@ async function apply(
         destinationId: change.stopId && stopIds.has(change.stopId) ? change.stopId : null,
         name: change.name,
         minutes: change.minutes,
-        day: null,
+        day:
+          change.day !== null && change.stopId !== null && dayStop.get(change.day) === change.stopId
+            ? change.day
+            : null,
         position: position++,
         createdAt: now,
       });
