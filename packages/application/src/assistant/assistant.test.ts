@@ -254,6 +254,47 @@ describe('applying, discarding and undoing', () => {
     );
   });
 
+  it('sees the trip day by day and plans places on days spent at their stop', async () => {
+    const { ai, answer, ask, app, trip } = await setup();
+    answer({
+      summary: 'Your days, planned.',
+      changes: [
+        { kind: 'addPlace', stopId: 's1', name: 'Senso-ji', minutes: 90, day: 1 },
+        { kind: 'addPlace', stopId: 's1', name: 'Ueno Park', minutes: 60, day: 1 },
+        { kind: 'addPlace', stopId: 's2', name: 'Fushimi Inari', minutes: 120, day: 4 },
+        // Day 2 is spent in Tokyo, not Kyoto: the place is kept, without a day.
+        { kind: 'addPlace', stopId: 's2', name: 'Kinkaku-ji', minutes: 90, day: 2 },
+      ],
+    });
+    const proposal = await ask('Plan each day for me');
+    const sent = JSON.parse(ai.requests[0]!.user) as {
+      trip: { days: { day: number; stop: string; departure: boolean }[] };
+    };
+    expect(sent.trip.days.map((d) => [d.day, d.stop, d.departure])).toEqual([
+      [1, 's1', false],
+      [2, 's1', false],
+      [3, 's1', false],
+      [4, 's2', false],
+      [5, 's2', false],
+      [6, 's2', true],
+    ]);
+    expect(ai.requests[0]!.system).toContain('day-by-day');
+    expect(proposal.changes).toHaveLength(4);
+
+    await app.applyProposal.execute(as(ana), { proposalId: proposal.id, include: [0, 1, 2, 3] });
+    const plan = await app.listDayPlaces.execute(as(ana), { tripId: trip.id });
+    expect(plan.places.map((p) => [p.name, p.day])).toEqual([
+      ['Senso-ji', 1],
+      ['Ueno Park', 1],
+      ['Fushimi Inari', 4],
+      ['Kinkaku-ji', null],
+    ]);
+
+    // Asked again, Pip sees what each day already holds.
+    await ask('And the rest?');
+    expect(ai.requests[1]!.user).toContain('"places":["Senso-ji","Ueno Park"]');
+  });
+
   it('discards, and nobody else can touch a proposal', async () => {
     const { answer, ask, app } = await setup();
     answer({ summary: 'x', changes: [{ kind: 'setNights', stopId: 's1', nights: 5 }] });

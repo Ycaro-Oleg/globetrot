@@ -834,9 +834,9 @@ export function createFakePorts(options: FakeOptions = {}) {
     async insert(record) {
       state.shares.set(record.tripId, record);
     },
-    async setShowAmounts(tripId, showAmounts) {
+    async setOptions(tripId, { showAmounts, showPlaces }) {
       const current = state.shares.get(tripId);
-      if (current) state.shares.set(tripId, { ...current, showAmounts });
+      if (current) state.shares.set(tripId, { ...current, showAmounts, showPlaces });
     },
     async deleteByTrip(tripId) {
       state.shares.delete(tripId);

@@ -29,5 +29,5 @@ export default async function SharedTripPage({ params }: Props) {
   const { slug } = await params;
   const [trip, locale] = await Promise.all([fetchSharedTrip(slug), getLocale()]);
   if (!trip) notFound();
-  return <SharedTripView trip={trip} locale={locale} />;
+  return <SharedTripView trip={trip} locale={locale} slug={slug} />;
 }

@@ -20,10 +20,11 @@ import styles from './pip-dock.module.css';
 
 /** The event that opens the mini chat from anywhere ("Ask Pip" inside a tool), with an idea for the box. */
 export const PIP_OPEN_EVENT = 'globetrot:pip-open';
-export type PipIdea = 'slower' | 'places' | 'packing' | 'costs';
+export type PipIdea = 'itinerary' | 'slower' | 'places' | 'packing' | 'costs' | 'today';
 const TOPIC_IDEAS: Record<string, PipIdea> = {
   board: 'slower',
-  days: 'places',
+  days: 'itinerary',
+  today: 'today',
   budget: 'costs',
   lists: 'packing',
 };

@@ -271,9 +271,9 @@ Migration `0020_trip_share`. Rules: [business rules](../product/business-rules.m
 
 | Table | What | Rules |
 |---|---|---|
-| `trip_share` | A trip's public link | `slug` (primary key, 22 base64url characters, 128 random bits), `trip_id` (unique, `trip`, cascade), `owner_id` (`user`, cascade), `show_amounts` (default false), `created_at`. Stopping deletes the row |
+| `trip_share` | A trip's public link | `slug` (primary key, 22 base64url characters, 128 random bits), `trip_id` (unique, `trip`, cascade), `owner_id` (`user`, cascade), `show_amounts` (default false), `show_places` (default false, `0043_share_places`), `created_at`. Stopping deletes the row |
 
-- Audit: `trip.share` (whether amounts show), `trip.unshare`.
+- Audit: `trip.share` (whether amounts and places show), `trip.unshare`.
 
 ## Plans and credits
 

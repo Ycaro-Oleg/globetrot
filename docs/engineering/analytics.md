@@ -94,7 +94,7 @@ Also on the dashboard:
 
 Menu names below are PostHog's at the time of writing; they were not checked against a live project.
 
-1. Create the project on PostHog's **EU** cloud (the app's default host is `https://eu.i.posthog.com`; keep `NEXT_PUBLIC_POSTHOG_HOST` on the EU host).
+1. Create the project in the owner's existing PostHog organization, on PostHog's **US** cloud (the owner's decision of 2026-12-08: one account for their products, so the dashboard is built and read in one place). The app's default host is `https://us.i.posthog.com`, so only `NEXT_PUBLIC_POSTHOG_KEY` needs setting; leave `NEXT_PUBLIC_POSTHOG_HOST` unset.
 2. In the project settings, switch on **"Discard client IP data"**, so PostHog does not store the visitor's IP address.
 3. In the project settings, **switch on cookieless mode** (server-side hash). Without it, visitors who have not accepted are dropped.
 4. In the project settings, set the **internal and test user filter** to keep only events whose `$host` is `globetrot.com.br`. That drops local, preview and staging traffic. Turn the filter on by default for new insights.

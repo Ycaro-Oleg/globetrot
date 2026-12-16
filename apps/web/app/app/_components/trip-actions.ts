@@ -78,20 +78,22 @@ export async function openTripAt(formData: FormData): Promise<void> {
   redirect(to);
 }
 
-export type ShareState = { slug: string | null; showAmounts: boolean };
+/** What the link's page shows beyond the route, the month and the answer. */
+export type ShareOptions = { showAmounts: boolean; showPlaces: boolean };
+export type ShareState = ShareOptions & { slug: string | null };
 
-/** Turns a trip's public link on (with or without amounts) or off. `null` when it did not work. */
+/** Turns a trip's public link on (showing what was chosen) or off. `null` when it did not work. */
 export async function setTripShare(
   tripId: string,
   on: boolean,
-  showAmounts = false,
+  options: ShareOptions = { showAmounts: false, showPlaces: false },
 ): Promise<ShareState | null> {
   const { api } = await client();
   if (!api) return null;
   const path = { params: { path: { id: tripId } } };
   try {
     const { data } = on
-      ? await api.PUT('/v1/trips/{id}/share', { ...path, body: { showAmounts } })
+      ? await api.PUT('/v1/trips/{id}/share', { ...path, body: options })
       : await api.DELETE('/v1/trips/{id}/share', path);
     return data ?? null;
   } catch (error) {

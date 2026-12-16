@@ -568,7 +568,14 @@
     "tripLimit": "Your plan keeps {count, plural, one {# active trip} other {# active trips}}. Archive one, add a trip pass, or choose a plan for more.",
     "planRequired": "Your free plan keeps one active trip: archive the others, add a trip pass or choose a plan to change them.",
     "seePlans": "See plans",
-    "routeSummary": "{route} · {nights, plural, one {# night} other {# nights}}"
+    "routeSummary": "{route} · {nights, plural, one {# night} other {# nights}}",
+    "shared": {
+      "title": "A trip shared with you",
+      "body": "Copy it into your trips: the route, the nights and the places for each day. It becomes your own trip, with no dates yet.",
+      "copy": "Copy to my trips",
+      "copyError": "We could not copy that trip. The link may be off now.",
+      "bodyRoute": "Copy it into your trips: the route and the nights. It becomes your own trip, with no dates yet."
+    }
   },
   "landing": {
     "metaTitle": "Globetrot · Your AI travel concierge",
@@ -1762,10 +1769,12 @@
     "placeholder": "e.g. Make this trip ten days and add must-see places in Kyoto",
     "suggestionsLabel": "Ideas",
     "suggestions": {
+      "itinerary": "Plan my trip day by day, with places close together each day",
       "slower": "Give this trip a calmer pace",
       "places": "Add must-see places for each stop",
       "packing": "Suggest a packing list",
-      "costs": "How can I spend less on this trip?"
+      "costs": "How can I spend less on this trip?",
+      "today": "Plan today for me: a few places near what I already have today"
     },
     "privacy": "Pip sends this trip’s plan (stops, nights, places, lists and cost totals) to DeepSeek, an AI provider, to draft suggestions. Never your name, email, home or other trips.",
     "ask": "Ask Pip",
@@ -1809,6 +1818,7 @@
       "setNights": "{stop}: {nights, plural, =0 {day trip} one {# night} other {# nights}}",
       "reorder": "New order: {order}",
       "addPlace": "{name} → {stop}",
+      "addPlaceDay": "{name} → {stop}, day {day}",
       "addChecklistItem": "{group}: {label}",
       "addExpense": "Cost: {description}",
       "setMonthly": "Set aside {amount} a month",
@@ -1823,9 +1833,10 @@
     },
     "askFrom": {
       "board": "Ask Pip about the route",
-      "days": "Ask Pip for places",
+      "days": "Ask Pip to plan your days",
       "budget": "Ask Pip about the costs",
-      "lists": "Ask Pip what to pack"
+      "lists": "Ask Pip what to pack",
+      "today": "Ask Pip about today"
     },
     "creditsLeft": "{count, plural, one {# Pip credit left} other {# Pip credits left}}",
     "seePlans": "See plans",
@@ -1838,7 +1849,10 @@
       "copyFailed": "Could not copy: select the address and copy it.",
       "note": "Only the start of the email is read. Costs come in as estimates for you to mark as paid. It uses a Pip credit."
     },
-    "ideasMenu": "Ideas…"
+    "ideasMenu": "Ideas…",
+    "dayHeading": "Day {day} · {stop}",
+    "otherChanges": "Other changes",
+    "seeItinerary": "Open the itinerary"
   },
   "tripHub": {
     "metaTitle": "Trip",
@@ -1946,7 +1960,8 @@
       "off": "The link is off. The old address no longer opens.",
       "error": "That did not work. Try again.",
       "shareMoment": "Share my trip",
-      "story": "Image for stories"
+      "story": "Image for stories",
+      "showPlaces": "Show the places for each day (people who copy the trip get them too)"
     }
   },
   "consent": {
@@ -2149,7 +2164,15 @@
       "month": "Ready in {month}",
       "footer": "Planned on Globetrot",
       "download": "Image for stories"
-    }
+    },
+    "copyCta": "Copy this itinerary",
+    "copyBody": "The route, the nights and the places for each day go into your account, to change as you like. Then see what it costs and the month you can go.",
+    "daysTitle": "Day by day",
+    "day": "Day {day}",
+    "dayIn": "Day {day} · {stop}",
+    "minutes": "about {minutes, number} min",
+    "openMap": "See on the map",
+    "copyBodyRoute": "The route and the nights go into your account, to change as you like. Then see what it costs and the month you can go."
   },
   "suggest": {
     "why": {
@@ -2441,7 +2464,19 @@
       "memories": "Mark the places you visited",
       "settle": "Settle up with the people you travelled with"
     },
-    "partnerLink": "See options (partner link)"
+    "partnerLink": "See options (partner link)",
+    "road": {
+      "day": "Day {day} of {total}",
+      "arrival": "Arriving in {stop}",
+      "in": "Today in {stop}",
+      "departure": "Leaving {stop} today",
+      "minutes": "{minutes, plural, one {about # min} other {about # min}}",
+      "directions": "Directions",
+      "empty": "Nothing planned for today yet.",
+      "itinerary": "Open the itinerary",
+      "tomorrow": "Tomorrow: {stop}, {count, plural, =0 {nothing planned yet} one {# place planned} other {# places planned}}.",
+      "lastDay": "This is the last day of the trip."
+    }
   },
   "itinerary": {
     "navLabel": "Globetrot",

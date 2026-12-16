@@ -2,6 +2,8 @@ import { formatMoney, fromDecimal } from '@globetrot/domain';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { formatMonth, type SharedTrip } from '../../../lib/shared-trip';
+import { directionsUrl } from '../../../lib/directions';
+import { withNext } from '../../../lib/safe-next';
 import { arcPath, routeSketch, visibleLabels } from '../../../lib/route-sketch';
 import { Logomark } from '../../logomark';
 import { SITE_NAME } from '../../site';
@@ -11,7 +13,16 @@ import styles from './shared-trip.module.css';
 const W = 640;
 const H = 260;
 
-export function SharedTripView({ trip, locale }: { trip: SharedTrip; locale: string }) {
+export function SharedTripView({
+  trip,
+  locale,
+  slug,
+}: {
+  trip: SharedTrip;
+  locale: string;
+  /** The link's slug, for "Copy this itinerary"; without it the page offers only a trip of your own. */
+  slug?: string | undefined;
+}) {
   const t = useTranslations('sharedTrip');
   const country = (code: string | null) => {
     if (!code) return null;
@@ -27,6 +38,16 @@ export function SharedTripView({ trip, locale }: { trip: SharedTrip; locale: str
     });
   const points = routeSketch(trip.stops, W, H, 36);
   const labelled = visibleLabels(points);
+  // Most people who open a link are new here: sign-up, which sends whoever is signed in straight to the copy.
+  const copyLink = slug ? (
+    <TrackedLink
+      href={withNext('/signup', `/app/trips?shared=${encodeURIComponent(slug)}`)}
+      event="cta_click"
+      className={styles.ctaButton}
+    >
+      {t('copyCta')} <span aria-hidden="true">→</span>
+    </TrackedLink>
+  ) : null;
   const percent = Math.round(trip.savings.progressBasisPoints / 100);
 
   return (
@@ -48,6 +69,8 @@ export function SharedTripView({ trip, locale }: { trip: SharedTrip; locale: str
             stops: trip.stops.length,
           })}
         </p>
+        {/* With the day plan below, the page is long: the way to keep it comes first too. */}
+        {trip.days?.length ? copyLink : null}
       </section>
 
       {points.length > 0 ? (
@@ -116,6 +139,40 @@ export function SharedTripView({ trip, locale }: { trip: SharedTrip; locale: str
         </ol>
       </section>
 
+      {trip.days?.length ? (
+        <section className={styles.card} aria-labelledby="days-title">
+          <h2 id="days-title">{t('daysTitle')}</h2>
+          {trip.days.map(({ day, places }) => (
+            <section key={day} className={styles.day} aria-labelledby={`day-${day}`}>
+              <h3 id={`day-${day}`}>
+                {places[0]?.stop ? t('dayIn', { day, stop: places[0].stop }) : t('day', { day })}
+              </h3>
+              <ol>
+                {places.map((place, index) => (
+                  <li key={`${place.name}-${index}`}>
+                    <span className={styles.stopName}>
+                      {place.name}
+                      <span className={styles.country}>
+                        {t('minutes', { minutes: place.minutes })}
+                      </span>
+                    </span>
+                    <a
+                      className={styles.mapLink}
+                      href={directionsUrl(place.name, place.stop)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t('openMap')}
+                      <span className="sr-only">: {place.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </section>
+      ) : null}
+
       {trip.savings.status !== 'no-costs' ? (
         <section className={styles.card} aria-labelledby="answer-title">
           <h2 id="answer-title">{t('answerTitle')}</h2>
@@ -150,8 +207,13 @@ export function SharedTripView({ trip, locale }: { trip: SharedTrip; locale: str
 
       <section className={styles.cta}>
         <h2>{t('ctaTitle')}</h2>
-        <p>{t('ctaBody')}</p>
-        <TrackedLink href="/signup" event="cta_click" className={styles.ctaButton}>
+        <p>{slug ? t(trip.days ? 'copyBody' : 'copyBodyRoute') : t('ctaBody')}</p>
+        {copyLink}
+        <TrackedLink
+          href="/signup"
+          event="cta_click"
+          className={slug ? styles.ctaLink : styles.ctaButton}
+        >
           {t('cta')} <span aria-hidden="true">→</span>
         </TrackedLink>
       </section>

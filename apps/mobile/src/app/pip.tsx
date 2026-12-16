@@ -80,7 +80,13 @@ export default function Pip() {
       case 'reorder':
         return text('reorder', { order: (c.order as string[]).map(stopName).join(' → ') });
       case 'addPlace':
-        return text('addPlace', { name: String(c.name), stop: stopName(String(c.stopId)) });
+        return typeof c.day === 'number'
+          ? text('addPlaceDay', {
+              name: String(c.name),
+              stop: stopName(String(c.stopId)),
+              day: c.day,
+            })
+          : text('addPlace', { name: String(c.name), stop: stopName(String(c.stopId)) });
       case 'addSpot':
         return text('addSpot', { name: String(c.name), stop: stopName(String(c.stopId)) });
       case 'addChecklistItem':

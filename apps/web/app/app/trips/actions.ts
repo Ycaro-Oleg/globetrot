@@ -1,6 +1,6 @@
 'use server';
 
-import { EXAMPLE_TRIP_IDS, idempotencyKeySchema } from '@globetrot/application';
+import { EXAMPLE_TRIP_IDS, idempotencyKeySchema, SHARE_SLUG } from '@globetrot/application';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -134,4 +134,23 @@ export async function copyExampleTrip(formData: FormData): Promise<void> {
   const earned = earnedStampsValue(data.id, data.stampsEarned ?? []);
   if (earned) store.set(EARNED_STAMPS_COOKIE, earned, EARNED_STAMPS_OPTIONS);
   redirect('/app/board');
+}
+
+/** Copies a trip someone shared by link into the person's account and opens its itinerary. */
+export async function copySharedTrip(formData: FormData): Promise<void> {
+  const slug = formData.get('slug');
+  const idempotencyKey = idempotencyKeySchema.safeParse(formData.get('idempotencyKey'));
+  if (typeof slug !== 'string' || !SHARE_SLUG.test(slug) || !idempotencyKey.success) {
+    redirect('/app/trips?status=shared-error');
+  }
+  const { store, client } = await apiClient();
+  const { data, error } = await client.POST('/v1/trips/from-share', {
+    body: { slug },
+    headers: { 'Idempotency-Key': idempotencyKey.data },
+  });
+  if (!data) redirect(`/app/trips?status=${planLimitStatus(error) ?? 'shared-error'}`);
+  store.set(SELECTED_TRIP_COOKIE, data.id, cookieOptions());
+  const earned = earnedStampsValue(data.id, data.stampsEarned ?? []);
+  if (earned) store.set(EARNED_STAMPS_COOKIE, earned, EARNED_STAMPS_OPTIONS);
+  redirect('/app/trip');
 }

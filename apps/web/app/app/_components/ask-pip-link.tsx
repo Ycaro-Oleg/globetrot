@@ -6,7 +6,7 @@ import { PipAvatar } from './pip-avatar';
 import { openPipDock } from './pip-dock';
 import styles from './ask-pip-link.module.css';
 
-export type PipTopic = 'board' | 'days' | 'budget' | 'lists';
+export type PipTopic = 'board' | 'days' | 'budget' | 'lists' | 'today';
 
 /**
  * "Ask Pip" from inside a trip tool: opens Pip's mini chat over the screen, with an idea that fits it already

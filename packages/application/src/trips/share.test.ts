@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createApplication, createSharedTrips, type Actor, type UserRecord } from '../index';
+import {
+  createApplication,
+  createSharedTrips,
+  NotFoundError,
+  type Actor,
+  type UserRecord,
+} from '../index';
 import { createFakePorts } from '../testing';
 
 const ana: UserRecord = {
@@ -80,6 +86,35 @@ describe('sharing a trip', () => {
     });
   });
 
+  it('shows the places of each day only when chosen, and keeps that choice when a caller leaves it out', async () => {
+    const { app, shared, trip } = await setup();
+    const [lisbon] = (await app.listDestinations.execute(as(ana), { tripId: trip.id }))
+      .destinations;
+    for (const name of ['Belém Tower', 'Jerónimos']) {
+      const { places } = await app.addDayPlace.execute(as(ana), {
+        tripId: trip.id,
+        name,
+        destinationId: lisbon!.id,
+        minutes: 60,
+      });
+      if (name === 'Belém Tower')
+        await app.moveDayPlace.execute(as(ana), {
+          tripId: trip.id,
+          placeId: places[0]!.id,
+          day: 2,
+        });
+    }
+    const { slug } = await app.shareTrip.execute(as(ana), { tripId: trip.id, showPlaces: true });
+    // 'Jerónimos' has no day yet: a loose idea stays out.
+    expect((await shared.view(slug!))?.days).toEqual([
+      { day: 2, places: [{ name: 'Belém Tower', stop: 'Lisbon', minutes: 60 }] },
+    ]);
+    const later = await app.shareTrip.execute(as(ana), { tripId: trip.id, showAmounts: true });
+    expect(later).toMatchObject({ showAmounts: true, showPlaces: true });
+    await app.shareTrip.execute(as(ana), { tripId: trip.id, showPlaces: false });
+    expect((await shared.view(slug!))?.days).toBeNull();
+  });
+
   it('stops for good when turned off, even when the account holds more trips than its plan keeps', async () => {
     const { app, shared, trip, setNow, state } = await setup();
     state.signedUpAt.set(ana.id, new Date('2026-11-07T00:00:00.000Z'));
@@ -92,11 +127,13 @@ describe('sharing a trip', () => {
     expect(await app.unshareTrip.execute(as(ana), { tripId: trip.id })).toEqual({
       slug: null,
       showAmounts: false,
+      showPlaces: false,
     });
     expect(await shared.view(slug!)).toBeNull();
     expect(await app.getTripShare.execute(as(ana), { tripId: trip.id })).toEqual({
       slug: null,
       showAmounts: false,
+      showPlaces: false,
     });
   });
 
@@ -110,5 +147,74 @@ describe('sharing a trip', () => {
     await expect(app.shareTrip.execute(as(leo), { tripId: trip.id })).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+  });
+});
+
+describe('copying a shared trip', () => {
+  it('copies the route and the day plan into a new private trip, never the costs or the start date', async () => {
+    const { app, trip } = await setup();
+    const route = (await app.listDestinations.execute(as(ana), { tripId: trip.id })).destinations;
+    const plan = await app.addDayPlace.execute(as(ana), {
+      tripId: trip.id,
+      name: 'Belém Tower',
+      destinationId: route[0]!.id,
+      minutes: 90,
+    });
+    await app.moveDayPlace.execute(as(ana), {
+      tripId: trip.id,
+      placeId: plan.places[0]!.id,
+      day: 2,
+    });
+    // A loose idea, on no day: the page leaves it out, so the copy does too.
+    await app.addDayPlace.execute(as(ana), { tripId: trip.id, name: 'Maybe', minutes: 60 });
+    const { slug } = await app.shareTrip.execute(as(ana), { tripId: trip.id, showPlaces: true });
+
+    const copy = await app.createTripFromShare.execute(as(leo), { slug: slug! });
+    expect(copy).toMatchObject({ title: 'Portugal', startDate: null, visibility: 'private' });
+    const stops = (await app.listDestinations.execute(as(leo), { tripId: copy.id })).destinations;
+    expect(stops.map((s) => [s.name, s.nights])).toEqual([
+      ['Lisbon', 4],
+      ['Porto', 3],
+    ]);
+    const days = await app.listDayPlaces.execute(as(leo), { tripId: copy.id });
+    expect(days.places).toMatchObject([
+      { name: 'Belém Tower', day: 2, minutes: 90, destinationId: stops[0]!.id },
+    ]);
+    expect((await app.listExpenses.execute(as(leo), { tripId: copy.id })).expenses).toEqual([]);
+    // The original stays Ana's and unchanged.
+    expect((await app.listDayPlaces.execute(as(ana), { tripId: trip.id })).places).toHaveLength(2);
+  });
+
+  it('copies the route alone when the owner does not show the places', async () => {
+    const { app, shared, trip } = await setup();
+    const { places } = await app.addDayPlace.execute(as(ana), {
+      tripId: trip.id,
+      name: 'Belém Tower',
+      minutes: 60,
+    });
+    await app.moveDayPlace.execute(as(ana), {
+      tripId: trip.id,
+      placeId: places[0]!.id,
+      day: 1,
+    });
+    const { slug } = await app.shareTrip.execute(as(ana), { tripId: trip.id });
+    expect((await shared.view(slug!))?.days).toBeNull();
+    const copy = await app.createTripFromShare.execute(as(leo), { slug: slug! });
+    expect(
+      (await app.listDestinations.execute(as(leo), { tripId: copy.id })).destinations,
+    ).toHaveLength(2);
+    expect((await app.listDayPlaces.execute(as(leo), { tripId: copy.id })).places).toEqual([]);
+  });
+
+  it('answers not found for an unknown or switched-off link', async () => {
+    const { app, trip } = await setup();
+    await expect(
+      app.createTripFromShare.execute(as(leo), { slug: 'a'.repeat(22) }),
+    ).rejects.toThrow(NotFoundError);
+    const { slug } = await app.shareTrip.execute(as(ana), { tripId: trip.id });
+    await app.unshareTrip.execute(as(ana), { tripId: trip.id });
+    await expect(app.createTripFromShare.execute(as(leo), { slug: slug! })).rejects.toThrow(
+      NotFoundError,
+    );
   });
 });

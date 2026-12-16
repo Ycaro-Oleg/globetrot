@@ -3,6 +3,7 @@ import {
   EXPENSE_CATEGORIES,
   MAX_NIGHTS_PER_DESTINATION,
   PIP_CHANGES_MAX,
+  PIP_DAY_MAX,
   PIP_REQUEST_MAX,
   PROPOSAL_STATUSES,
   SPOT_KINDS,
@@ -59,6 +60,11 @@ export const pipChangeSchema = z.discriminatedUnion('kind', [
     stopId: z.string().nullable().default(null),
     name: z.string().trim().min(1).max(DAY_PLACE_NAME_MAX_LENGTH),
     minutes: z.number().int().min(DAY_PLACE_MINUTES_MIN).max(DAY_PLACE_MINUTES_MAX).default(90),
+    /**
+     * The trip day it goes on (1-based), when Pip plans day by day. Applying keeps it only when that day is spent
+     * at the place's stop on the route as it is then; otherwise the place lands under "No day".
+     */
+    day: z.number().int().min(1).max(PIP_DAY_MAX).nullable().default(null),
     reason,
   }),
   /**

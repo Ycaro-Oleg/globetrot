@@ -5,7 +5,12 @@
 import { createSuggestDayPlaces } from './days/ideas';
 import { createTripPhotos } from './photos/operations';
 import { createGetPreferences, createUpdatePreferences } from './preferences/operations';
-import { createGetTripShare, createShareTrip, createUnshareTrip } from './trips/share';
+import {
+  createCreateTripFromShare,
+  createGetTripShare,
+  createShareTrip,
+  createUnshareTrip,
+} from './trips/share';
 import {
   createAcceptInvite,
   createCreateInvite,
@@ -118,6 +123,8 @@ export { dayIdeasSchema } from './days/ideas';
 export { placePhotoSchema, tripPhotosSchema } from './photos/operations';
 export {
   createSharedTrips,
+  createTripFromShareFields,
+  SHARE_SLUG,
   sharedTripSchema,
   tripShareSchema,
   type SharedTripView,
@@ -498,6 +505,7 @@ export function createApplication(ports: Ports) {
     listDestinations: createListDestinations(ports),
     createTripFromExample: createCreateTripFromExample(ports),
     createTripFromSuggestion: createCreateTripFromSuggestion(ports),
+    createTripFromShare: createCreateTripFromShare(ports),
     searchPlaces: createSearchPlaces(ports),
     searchCities: createSearchCities(ports),
     reversePlace: createReversePlace(ports),

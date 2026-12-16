@@ -166,6 +166,38 @@
   font-weight: 500;
 }
 
+.day h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.day ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--gt-semantic-color-hairline);
+}
+
+.mapLink {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gt-semantic-color-primary);
+  font-size: 14px;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
 .answer {
   margin: 0;
   font-size: 1.5rem;
@@ -222,7 +254,21 @@
   text-decoration: none;
 }
 
+/* With "Copy this itinerary" first, starting a trip of your own is the quieter second way. */
+.ctaLink {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #f8fafc;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
 .ctaButton:focus-visible,
+.ctaLink:focus-visible,
+.mapLink:focus-visible,
 .logo:focus-visible {
   outline: 3px solid var(--gt-semantic-color-focus);
   outline-offset: 3px;

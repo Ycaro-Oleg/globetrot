@@ -224,6 +224,49 @@
                         "saved",
                         "monthly"
                       ]
+                    },
+                    "days": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "integer"
+                          },
+                          "places": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "stop": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "minutes": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "stop",
+                                "minutes"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "places"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -233,7 +276,8 @@
                     "totalNights",
                     "stops",
                     "savings",
-                    "amounts"
+                    "amounts",
+                    "days"
                   ]
                 }
               }
@@ -2912,6 +2956,440 @@
           },
           "402": {
             "description": "The plan’s active trips are used (`TRIP_LIMIT_REACHED`) or more trips are active than the plan keeps (`PLAN_REQUIRED`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The Idempotency-Key was already used with a different request.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body or the header is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trips/from-share": {
+      "post": {
+        "operationId": "createTripFromShare",
+        "tags": [
+          "Trips"
+        ],
+        "summary": "Copy a shared trip",
+        "description": "Creates a private trip with the shared trip’s route, nights, spots and day plan (never its costs, lists, notes, photos or start date), in the caller’s currency. `Idempotency-Key` works as for `createTrip`.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$",
+              "description": "Client-chosen key that makes a retry safe.",
+              "example": "b5f1c0de-6a3e-4c1a-9d52-3a1e8a0b7f10"
+            },
+            "required": false,
+            "description": "Client-chosen key that makes a retry safe.",
+            "name": "idempotency-key",
+            "in": "header"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slug": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{22}$",
+                    "description": "The public link’s slug (`/t/{slug}`)."
+                  }
+                },
+                "required": [
+                  "slug"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new trip, with the readiness stamps making it earned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "Trip id (UUID)."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "startDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date",
+                      "description": "Calendar date, no time zone.",
+                      "example": "2027-04-03"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "traveling",
+                        "completed",
+                        "archived"
+                      ]
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "private"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "owner",
+                        "editor",
+                        "viewer"
+                      ]
+                    },
+                    "stampsEarned": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "dest",
+                          "route",
+                          "budget",
+                          "saved",
+                          "docs",
+                          "stays",
+                          "itin",
+                          "check",
+                          "ready"
+                        ]
+                      },
+                      "default": [],
+                      "description": "Readiness stamps this change earned for the very first time, in display order. The screens celebrate these; empty when the change earned none."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "startDate",
+                    "currency",
+                    "status",
+                    "visibility",
+                    "createdAt",
+                    "updatedAt",
+                    "role"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid session.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The plan’s active trips are used (`TRIP_LIMIT_REACHED`) or more trips are active than the plan keeps (`PLAN_REQUIRED`).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "description": "A URN identifying the kind of problem."
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer"
+                    },
+                    "code": {
+                      "type": "string",
+                      "description": "Stable machine-readable code. Clients switch on this."
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "code",
+                          "message"
+                        ]
+                      },
+                      "description": "Per-field problems, present for VALIDATION_FAILED."
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status",
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No shared trip at that link.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -25880,6 +26358,15 @@
                                 "maximum": 720,
                                 "default": 90
                               },
+                              "day": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 90,
+                                "default": null
+                              },
                               "reason": {
                                 "type": "string",
                                 "maxLength": 240,
@@ -26674,6 +27161,15 @@
                                       "maximum": 720,
                                       "default": 90
                                     },
+                                    "day": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ],
+                                      "minimum": 1,
+                                      "maximum": 90,
+                                      "default": null
+                                    },
                                     "reason": {
                                       "type": "string",
                                       "maxLength": 240,
@@ -27056,9 +27552,9 @@
                     "items": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 11
+                      "maximum": 23
                     },
-                    "maxItems": 12,
+                    "maxItems": 24,
                     "description": "Indexes of the changes to apply; the rest are left out."
                   }
                 },
@@ -27262,6 +27758,15 @@
                                 "minimum": 15,
                                 "maximum": 720,
                                 "default": 90
+                              },
+                              "day": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 90,
+                                "default": null
                               },
                               "reason": {
                                 "type": "string",
@@ -27898,6 +28403,15 @@
                                 "maximum": 720,
                                 "default": 90
                               },
+                              "day": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 90,
+                                "default": null
+                              },
                               "reason": {
                                 "type": "string",
                                 "maxLength": 240,
@@ -28532,6 +29046,15 @@
                                 "minimum": 15,
                                 "maximum": 720,
                                 "default": 90
+                              },
+                              "day": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 90,
+                                "default": null
                               },
                               "reason": {
                                 "type": "string",
@@ -31461,11 +31984,15 @@
                     },
                     "showAmounts": {
                       "type": "boolean"
+                    },
+                    "showPlaces": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "slug",
-                    "showAmounts"
+                    "showAmounts",
+                    "showPlaces"
                   ]
                 }
               }
@@ -31594,8 +32121,8 @@
         "tags": [
           "Trips"
         ],
-        "summary": "Turn the public link on, or change whether amounts show",
-        "description": "Keeps the same address when the link is already on. The page shows the route, the month and the savings answer, and amounts only with `showAmounts`; never the person’s name or the exact dates.",
+        "summary": "Turn the public link on, or change what it shows",
+        "description": "Keeps the same address when the link is already on. The page shows the route, the month and the savings answer, amounts only with `showAmounts`, and the places planned on each day only with `showPlaces` (left out, that choice stays as it was); never the person’s name or the exact dates.",
         "security": [
           {
             "cookieAuth": []
@@ -31621,6 +32148,9 @@
                 "properties": {
                   "showAmounts": {
                     "type": "boolean"
+                  },
+                  "showPlaces": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -31643,11 +32173,15 @@
                     },
                     "showAmounts": {
                       "type": "boolean"
+                    },
+                    "showPlaces": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "slug",
-                    "showAmounts"
+                    "showAmounts",
+                    "showPlaces"
                   ]
                 }
               }
@@ -31868,11 +32402,15 @@
                     },
                     "showAmounts": {
                       "type": "boolean"
+                    },
+                    "showPlaces": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "slug",
-                    "showAmounts"
+                    "showAmounts",
+                    "showPlaces"
                   ]
                 }
               }
