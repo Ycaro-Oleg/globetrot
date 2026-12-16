@@ -114,6 +114,7 @@ Today:
 | `createTrip` | `POST /v1/trips` | `201`. Private and active, USD unless a currency is given. Honours `Idempotency-Key` |
 | `createTripFromSuggestion` | `POST /v1/trips/from-suggestion` | `201`. A suggested plan (`destination`, `likes`, `days`, `comfort`, ADR-0020), the trip's `currency` (one the plans can show), an optional `monthly`, `title`, `estimateLabel` and `locale`. Creates the trip with the plan's stops, nights, legs and places, its estimate as the guess (in the trip's currency, with the way there when `origin` is sent) and the monthly savings. `Idempotency-Key` as for `createTrip`. `402` at the plan's trip limit, `422` for an unknown destination. The trip comes with `stampsEarned` |
 | `createTripFromExample` | `POST /v1/trips/from-example` | `201`. `exampleId` (`japan`, `portugal`, `rio-de-la-plata`) an optional `title` in the person's language and an optional `locale` (`en`, `pt-BR`) for the stops' names (Lisboa, Tóquio, Quioto…). Creates a private trip in USD with no dates and the example's route and nights (`application/src/examples/catalog.ts`). `Idempotency-Key` as for `createTrip`. Audited as `trip.create` with `fromExample`. The trip comes with `stampsEarned` |
+| `createTripFromShare` | `POST /v1/trips/from-share` | `201`. `slug` of a public link (`/t/{slug}`). Creates a private trip of the caller, in their currency and with no dates, with the shared trip's route, nights, spots and day plan; never its costs, lists, notes, photos or dates. `404` for an unknown, switched-off or archived link; `402` as for `createTrip`. `Idempotency-Key` as for `createTrip` |
 | `getTrip` | `GET /v1/trips/{id}` | The owner's or a member's trip, with the caller's `role` |
 | `updateTrip` | `PATCH /v1/trips/{id}` | Only the fields sent change; `startDate: null` clears the date; `status: "active"` restores an archived trip. At least one field |
 | `listDestinations` | `GET /v1/trips/{id}/destinations` | The trip's route in order. A trip that is missing or someone else's is the same `404` |
@@ -240,7 +241,7 @@ Part of `GET /v1/admin/metrics` (#202, [ADR-0031](adr/0031-partner-links-and-met
 
 ### Idempotency (mutations)
 
-- Send `Idempotency-Key: <8–128 characters of letters, digits and . _ : ->` (a UUID works) on `POST /v1/trips`, `POST /v1/trips/from-example`, `POST /v1/trips/from-suggestion`, `POST /v1/community/posts` or `POST /v1/community/posts/{postId}/copy-route`. The key is scoped to the caller.
+- Send `Idempotency-Key: <8–128 characters of letters, digits and . _ : ->` (a UUID works) on `POST /v1/trips`, `POST /v1/trips/from-example`, `POST /v1/trips/from-suggestion`, `POST /v1/trips/from-share`, `POST /v1/community/posts` or `POST /v1/community/posts/{postId}/copy-route`. The key is scoped to the caller.
 - **Same key, same request:** the original result comes back (for a trip: `201`, same body) and nothing new is created or audited. "Same request" compares the request's canonical form after defaults (for `createTrip`: the title, start date and currency, an omitted currency equalling `USD`), not the raw text.
 - **Same key, different request:** `409` with code `IDEMPOTENCY_KEY_REUSED`. Send a new key for a new request.
 - Several identical requests at once are safe: only one does the work and the others get its result (the key is reserved by a unique row inside the transaction).

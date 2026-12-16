@@ -90,3 +90,46 @@ describe('example trips against a real database', () => {
     ).toBe(401);
   });
 });
+
+describe('copying a shared trip against a real database', () => {
+  it('copies the route and the day plan of a shared link into a trip of the caller', async () => {
+    const { signUp, call, tripFor } = await harness();
+    const ana = await signUp('Ana', 'ana-share@example.com');
+    const bruno = await signUp('Bruno', 'bruno-share@example.com');
+    const tripId = await tripFor(ana.cookie);
+    await call(ana.cookie, 'PUT', `/v1/trips/${tripId}/destinations`, {
+      destinations: [
+        {
+          placeKey: 't:tokyo',
+          name: 'Tokyo',
+          countryCode: 'JP',
+          latitude: 35.68,
+          longitude: 139.76,
+          nights: 3,
+        },
+      ],
+    });
+    const added = await call(ana.cookie, 'POST', `/v1/trips/${tripId}/day-places`, {
+      name: 'Senso-ji',
+      minutes: 90,
+    });
+    expect(added.response.status).toBe(201);
+    const shared = await call(ana.cookie, 'PUT', `/v1/trips/${tripId}/share`, {});
+    const slug = shared.json.slug as string;
+
+    const copy = await call(bruno.cookie, 'POST', '/v1/trips/from-share', { slug });
+    expect(copy.response.status).toBe(201);
+    const copyId = copy.json.id as string;
+    expect(copyId).not.toBe(tripId);
+    const stops = await call(bruno.cookie, 'GET', `/v1/trips/${copyId}/destinations`);
+    expect((stops.json.destinations as { name: string }[]).map((s) => s.name)).toEqual(['Tokyo']);
+    const days = await call(bruno.cookie, 'GET', `/v1/trips/${copyId}/day-places`);
+    expect((days.json.places as { name: string }[]).map((p) => p.name)).toEqual(['Senso-ji']);
+
+    const missing = await call(bruno.cookie, 'POST', '/v1/trips/from-share', {
+      slug: 'b'.repeat(22),
+    });
+    expect(missing.response.status).toBe(404);
+    expect((await call(null, 'POST', '/v1/trips/from-share', { slug })).response.status).toBe(401);
+  });
+});

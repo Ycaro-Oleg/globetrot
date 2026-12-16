@@ -568,7 +568,13 @@
     "tripLimit": "Your plan keeps {count, plural, one {# active trip} other {# active trips}}. Archive one, add a trip pass, or choose a plan for more.",
     "planRequired": "Your free plan keeps one active trip: archive the others, add a trip pass or choose a plan to change them.",
     "seePlans": "See plans",
-    "routeSummary": "{route} · {nights, plural, one {# night} other {# nights}}"
+    "routeSummary": "{route} · {nights, plural, one {# night} other {# nights}}",
+    "shared": {
+      "title": "A trip shared with you",
+      "body": "Copy it into your trips: the route, the nights and the places for each day. It becomes your own trip, with no dates yet.",
+      "copy": "Copy to my trips",
+      "copyError": "We could not copy that trip. The link may be off now."
+    }
   },
   "landing": {
     "metaTitle": "Globetrot · Your AI travel concierge",
@@ -2153,7 +2159,9 @@
       "month": "Ready in {month}",
       "footer": "Planned on Globetrot",
       "download": "Image for stories"
-    }
+    },
+    "copyCta": "Copy this itinerary to my trips",
+    "copyBody": "The route, the nights and the places for each day go into your account, to change as you like. Then see what it costs and the month you can go."
   },
   "suggest": {
     "why": {

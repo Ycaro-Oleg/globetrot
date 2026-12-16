@@ -1,11 +1,16 @@
+import { DEFAULT_CURRENCY, DEFAULT_TRIP_STATUS, DEFAULT_TRIP_VISIBILITY } from '@globetrot/domain';
 import { DEFAULT_LOCALE, isSupportedLocale, SUPPORTED_LOCALES } from '@globetrot/i18n';
 import { z } from 'zod';
+import { assertTripRoom } from '../billing/rules';
 import { budgetOf } from '../budget/operations';
 import { moneySchema } from '../budget/schemas';
+import { canonicalJson } from '../canonical-json';
+import { recordNewStamps } from '../checklists/stamps';
+import { IdempotencyKeyReusedError, NotFoundError } from '../errors';
 import { defineOperation } from '../operation';
 import type { Ports } from '../ports';
-import { loadOwnedTrip } from './operations';
-import { tripIdSchema } from './schemas';
+import { idempotencyKeySchema, loadOwnedTrip } from './operations';
+import { tripCreatedSchema, tripIdSchema, toTripView } from './schemas';
 
 /**
  * A trip's public link (docs/product/business-rules.md#sharing-a-trip): the owner turns it on, chooses whether
@@ -178,4 +183,114 @@ export function createSharedTrips(
       });
     },
   };
+}
+
+export const createTripFromShareFields = z.object({
+  slug: z.string().regex(SHARE_SLUG).meta({ description: 'The public link’s slug (`/t/{slug}`).' }),
+});
+
+/**
+ * Copies a shared trip into the actor's account (business rules, "Sharing a trip"): the route with its nights and
+ * spots, and the places planned on each day. Never the costs, the lists, the notes, the photos or the start date:
+ * the copy is a new private trip, the person's own from then on, in their currency. An unknown, malformed or
+ * archived link answers "not found", like the public page.
+ */
+export function createCreateTripFromShare(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids'>) {
+  return defineOperation({
+    name: 'createTripFromShare',
+    kind: 'command',
+    input: createTripFromShareFields.extend({ idempotencyKey: idempotencyKeySchema.optional() }),
+    output: tripCreatedSchema,
+    async handler(actor, input) {
+      const now = deps.clock.now();
+      const key = input.idempotencyKey;
+      return deps.unitOfWork.run(async (tx) => {
+        if (key !== undefined) {
+          const start = await tx.idempotency.begin({
+            ownerId: actor.userId,
+            key,
+            fingerprint: `createTripFromShare ${canonicalJson({ slug: input.slug })}`,
+            createdAt: now,
+          });
+          if (start.state === 'mismatch') throw new IdempotencyKeyReusedError();
+          if (start.state === 'replay') {
+            return { ...tripCreatedSchema.parse(start.response), stampsEarned: [] };
+          }
+        }
+        const share = await tx.shares.findBySlug(input.slug);
+        const source = share ? await tx.trips.findById(share.tripId) : null;
+        if (!source || source.status === 'archived') throw new NotFoundError();
+        await assertTripRoom(tx, actor, now);
+        const [stops, places, preferences] = await Promise.all([
+          tx.destinations.listByTrip(source.id),
+          tx.dayPlaces.listByTrip(source.id),
+          tx.preferences.find(actor.userId),
+        ]);
+        const trip = await tx.trips.insert({
+          id: deps.ids.newId(),
+          ownerId: actor.userId,
+          title: source.title,
+          startDate: null,
+          currency: preferences?.currency ?? DEFAULT_CURRENCY,
+          status: DEFAULT_TRIP_STATUS,
+          visibility: DEFAULT_TRIP_VISIBILITY,
+          createdAt: now,
+        });
+        const newIds = new Map<string, string>();
+        await tx.destinations.replaceForTrip(
+          trip.id,
+          [...stops]
+            .sort((a, b) => a.position - b.position)
+            .map((stop) => {
+              const id = deps.ids.newId();
+              newIds.set(stop.id, id);
+              return {
+                id,
+                placeKey: stop.placeKey,
+                name: stop.name,
+                countryCode: stop.countryCode,
+                region: stop.region,
+                latitude: stop.latitude,
+                longitude: stop.longitude,
+                nights: stop.nights,
+                legMode: stop.legMode,
+                note: null,
+                visited: false,
+                spotRoute: stop.spotRoute,
+                spots: stop.spots.map((spot) => ({ ...spot, done: false })),
+                todos: [],
+                photos: [],
+              };
+            }),
+          now,
+        );
+        for (const place of [...places].sort((a, b) => a.position - b.position)) {
+          await tx.dayPlaces.insert({
+            id: deps.ids.newId(),
+            tripId: trip.id,
+            destinationId: place.destinationId ? (newIds.get(place.destinationId) ?? null) : null,
+            name: place.name,
+            minutes: place.minutes,
+            day: place.day,
+            position: place.position,
+            createdAt: now,
+          });
+        }
+        const { newlyEarned } = await recordNewStamps(tx, trip, now);
+        await tx.audit.record({
+          id: deps.ids.newId(),
+          occurredAt: now,
+          actor,
+          action: 'trip.create',
+          entityType: 'trip',
+          entityId: trip.id,
+          // Never the source trip's id or owner: only that it came from a public link.
+          metadata: { fromShare: true },
+        });
+        const view = { ...toTripView(trip), stampsEarned: newlyEarned };
+        if (key !== undefined) await tx.idempotency.complete(actor.userId, key, view);
+        return view;
+      });
+    },
+  });
 }

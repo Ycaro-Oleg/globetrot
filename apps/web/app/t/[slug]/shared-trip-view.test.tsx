@@ -18,10 +18,10 @@ const trip: SharedTrip = {
   amounts: null,
 };
 
-const render = (locale: SupportedLocale, value: SharedTrip = trip) =>
+const render = (locale: SupportedLocale, value: SharedTrip = trip, slug?: string) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale={locale} messages={catalogs[locale]} timeZone="UTC">
-      <SharedTripView trip={value} locale={locale} />
+      <SharedTripView trip={value} locale={locale} slug={slug} />
     </NextIntlClientProvider>,
   );
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -40,6 +40,13 @@ describe.each(SUPPORTED_LOCALES)('shared trip page (%s)', (locale) => {
     expect(text(html)).toContain(copy.ctaTitle);
     expect(text(html)).toMatch(locale === 'en' ? /March 2027/ : /março de 2027/);
     expect(html).not.toMatch(/sharedTrip\./);
+  });
+
+  it('offers to copy the itinerary into your trips, then a trip of your own', () => {
+    const html = render(locale, trip, 'abcdefghijklmnopqrstuv');
+    expect(html).toContain('href="/app/trips?shared=abcdefghijklmnopqrstuv"');
+    expect(text(html)).toContain(copy.copyCta);
+    expect(html.indexOf('shared=')).toBeLessThan(html.indexOf('href="/signup"'));
   });
 
   it('shows amounts only when they were shared', () => {

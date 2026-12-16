@@ -11,7 +11,16 @@ import styles from './shared-trip.module.css';
 const W = 640;
 const H = 260;
 
-export function SharedTripView({ trip, locale }: { trip: SharedTrip; locale: string }) {
+export function SharedTripView({
+  trip,
+  locale,
+  slug,
+}: {
+  trip: SharedTrip;
+  locale: string;
+  /** The link's slug, for "Copy this itinerary"; without it the page offers only a trip of your own. */
+  slug?: string | undefined;
+}) {
   const t = useTranslations('sharedTrip');
   const country = (code: string | null) => {
     if (!code) return null;
@@ -150,8 +159,21 @@ export function SharedTripView({ trip, locale }: { trip: SharedTrip; locale: str
 
       <section className={styles.cta}>
         <h2>{t('ctaTitle')}</h2>
-        <p>{t('ctaBody')}</p>
-        <TrackedLink href="/signup" event="cta_click" className={styles.ctaButton}>
+        <p>{slug ? t('copyBody') : t('ctaBody')}</p>
+        {slug ? (
+          <TrackedLink
+            href={`/app/trips?shared=${encodeURIComponent(slug)}`}
+            event="cta_click"
+            className={styles.ctaButton}
+          >
+            {t('copyCta')} <span aria-hidden="true">→</span>
+          </TrackedLink>
+        ) : null}
+        <TrackedLink
+          href="/signup"
+          event="cta_click"
+          className={slug ? styles.ctaLink : styles.ctaButton}
+        >
           {t('cta')} <span aria-hidden="true">→</span>
         </TrackedLink>
       </section>

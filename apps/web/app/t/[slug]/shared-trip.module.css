@@ -222,7 +222,20 @@
   text-decoration: none;
 }
 
+/* With "Copy this itinerary" first, starting a trip of your own is the quieter second way. */
+.ctaLink {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #f8fafc;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
 .ctaButton:focus-visible,
+.ctaLink:focus-visible,
 .logo:focus-visible {
   outline: 3px solid var(--gt-semantic-color-focus);
   outline-offset: 3px;

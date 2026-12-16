@@ -2,6 +2,7 @@ import {
   createTripFields,
   createTripFromExampleFields,
   createTripFromSuggestionFields,
+  createTripFromShareFields,
   idempotencyKeySchema,
   tripIdSchema,
   tripCreatedSchema,
@@ -92,6 +93,38 @@ const createFromExampleRoute = createRoute({
     402: problemResponse(
       'The plan’s active trips are used (`TRIP_LIMIT_REACHED`) or more trips are active than the plan keeps (`PLAN_REQUIRED`).',
     ),
+    409: problemResponse('The Idempotency-Key was already used with a different request.'),
+    422: problemResponse('The body or the header is not valid.'),
+  },
+});
+
+const createFromShareRoute = createRoute({
+  method: 'post',
+  path: '/v1/trips/from-share',
+  operationId: 'createTripFromShare',
+  tags: ['Trips'],
+  summary: 'Copy a shared trip',
+  description:
+    'Creates a private trip with the shared trip’s route, nights, spots and day plan (never its costs, lists, ' +
+    'notes, photos or start date), in the caller’s currency. `Idempotency-Key` works as for `createTrip`.',
+  security,
+  request: {
+    headers: z.object({ 'idempotency-key': idempotencyKeySchema.optional() }),
+    body: {
+      required: true,
+      content: { 'application/json': { schema: createTripFromShareFields } },
+    },
+  },
+  responses: {
+    201: {
+      description: 'The new trip, with the readiness stamps making it earned.',
+      content: { 'application/json': { schema: tripCreatedSchema } },
+    },
+    401: problemResponse('No valid session.'),
+    402: problemResponse(
+      'The plan’s active trips are used (`TRIP_LIMIT_REACHED`) or more trips are active than the plan keeps (`PLAN_REQUIRED`).',
+    ),
+    404: problemResponse('No shared trip at that link.'),
     409: problemResponse('The Idempotency-Key was already used with a different request.'),
     422: problemResponse('The body or the header is not valid.'),
   },
@@ -210,6 +243,15 @@ export function registerTripRoutes(app: OpenAPIHono<Env>, application: Applicati
   app.openapi(createFromExampleRoute, async (c) => {
     const key = c.req.valid('header')['idempotency-key'];
     const trip = await application.createTripFromExample.execute(c.get('actor'), {
+      ...c.req.valid('json'),
+      ...(key === undefined ? {} : { idempotencyKey: key }),
+    });
+    return c.json(trip, 201);
+  });
+
+  app.openapi(createFromShareRoute, async (c) => {
+    const key = c.req.valid('header')['idempotency-key'];
+    const trip = await application.createTripFromShare.execute(c.get('actor'), {
       ...c.req.valid('json'),
       ...(key === undefined ? {} : { idempotencyKey: key }),
     });

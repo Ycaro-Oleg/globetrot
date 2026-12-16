@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createApplication, createSharedTrips, type Actor, type UserRecord } from '../index';
+import {
+  createApplication,
+  createSharedTrips,
+  NotFoundError,
+  type Actor,
+  type UserRecord,
+} from '../index';
 import { createFakePorts } from '../testing';
 
 const ana: UserRecord = {
@@ -110,5 +116,51 @@ describe('sharing a trip', () => {
     await expect(app.shareTrip.execute(as(leo), { tripId: trip.id })).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
+  });
+});
+
+describe('copying a shared trip', () => {
+  it('copies the route and the day plan into a new private trip, never the costs or the start date', async () => {
+    const { app, trip } = await setup();
+    const route = (await app.listDestinations.execute(as(ana), { tripId: trip.id })).destinations;
+    const plan = await app.addDayPlace.execute(as(ana), {
+      tripId: trip.id,
+      name: 'Belém Tower',
+      destinationId: route[0]!.id,
+      minutes: 90,
+    });
+    await app.moveDayPlace.execute(as(ana), {
+      tripId: trip.id,
+      placeId: plan.places[0]!.id,
+      day: 2,
+    });
+    const { slug } = await app.shareTrip.execute(as(ana), { tripId: trip.id });
+
+    const copy = await app.createTripFromShare.execute(as(leo), { slug: slug! });
+    expect(copy).toMatchObject({ title: 'Portugal', startDate: null, visibility: 'private' });
+    const stops = (await app.listDestinations.execute(as(leo), { tripId: copy.id })).destinations;
+    expect(stops.map((s) => [s.name, s.nights])).toEqual([
+      ['Lisbon', 4],
+      ['Porto', 3],
+    ]);
+    const days = await app.listDayPlaces.execute(as(leo), { tripId: copy.id });
+    expect(days.places).toMatchObject([
+      { name: 'Belém Tower', day: 2, minutes: 90, destinationId: stops[0]!.id },
+    ]);
+    expect((await app.listExpenses.execute(as(leo), { tripId: copy.id })).expenses).toEqual([]);
+    // The original stays Ana's and unchanged.
+    expect((await app.listDayPlaces.execute(as(ana), { tripId: trip.id })).places).toHaveLength(1);
+  });
+
+  it('answers not found for an unknown or switched-off link', async () => {
+    const { app, trip } = await setup();
+    await expect(
+      app.createTripFromShare.execute(as(leo), { slug: 'a'.repeat(22) }),
+    ).rejects.toThrow(NotFoundError);
+    const { slug } = await app.shareTrip.execute(as(ana), { tripId: trip.id });
+    await app.unshareTrip.execute(as(ana), { tripId: trip.id });
+    await expect(app.createTripFromShare.execute(as(leo), { slug: slug! })).rejects.toThrow(
+      NotFoundError,
+    );
   });
 });
