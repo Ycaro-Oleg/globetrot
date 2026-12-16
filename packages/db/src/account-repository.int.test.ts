@@ -190,6 +190,7 @@ async function seed() {
       tripId: anaTrip,
       ownerId: 'u-ana',
       showAmounts: true,
+      showPlaces: true,
       createdAt: at(5),
     },
     { slug: 'LeoShareSlugSecret_456', tripId: leoTrip, ownerId: 'u-leo' },
@@ -381,7 +382,7 @@ describe('account export (PostgreSQL)', () => {
         connections: [
           { kind: 'alternate', mode: 'train', label: 'Night train', createdAt: iso(4) },
         ],
-        share: { showAmounts: true, createdAt: iso(5) },
+        share: { showAmounts: true, showPlaces: true, createdAt: iso(5) },
         invites: [{ role: 'viewer', createdAt: iso(2), expiresAt: iso(9), revokedAt: null }],
       },
     ]);
@@ -546,7 +547,7 @@ describe('account export (PostgreSQL)', () => {
           { description: 'Ferry tickets', paidBy: 'someone-else' },
           { description: 'Leo dinner alone', paidBy: 'you' },
         ],
-        share: { showAmounts: false },
+        share: { showAmounts: false, showPlaces: false },
         invites: [{ role: 'editor' }],
       },
     ]);

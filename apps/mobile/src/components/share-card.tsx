@@ -27,11 +27,15 @@ export function ShareCard({ tripId, title }: { tripId: string; title: string }) 
       (await api.GET('/v1/trips/{id}/share', { params: { path: { id: tripId } } })).data ?? null,
   });
 
-  const put = async (showAmounts: boolean) => {
+  const put = async (choice: { showAmounts?: boolean; showPlaces?: boolean }) => {
     setError(false);
     const { error: failure } = await api.PUT('/v1/trips/{id}/share', {
       params: { path: { id: tripId } },
-      body: { showAmounts },
+      body: {
+        showAmounts: share.data?.showAmounts ?? false,
+        showPlaces: share.data?.showPlaces ?? false,
+        ...choice,
+      },
     });
     if (failure) setError(true);
     await queryClient.invalidateQueries({ queryKey: ['share', tripId] });
@@ -85,19 +89,24 @@ export function ShareCard({ tripId, title }: { tripId: string; title: string }) 
             disabled={story}
             onPress={() => void shareStory()}
           />
+          <Button
+            label={t('showPlaces')}
+            variant={share.data?.showPlaces ? 'primary' : 'secondary'}
+            onPress={() => void put({ showPlaces: !share.data?.showPlaces })}
+          />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <Button
                 label={t('showAmounts')}
                 variant={share.data?.showAmounts ? 'primary' : 'secondary'}
-                onPress={() => void put(!share.data?.showAmounts)}
+                onPress={() => void put({ showAmounts: !share.data?.showAmounts })}
               />
             </View>
           </View>
           <Button label={t('stop')} variant="ghost" onPress={() => void stop()} />
         </>
       ) : (
-        <Button label={t('start')} variant="secondary" onPress={() => void put(false)} />
+        <Button label={t('start')} variant="secondary" onPress={() => void put({})} />
       )}
       {error ? (
         <Text variant="label" tone="danger" accessibilityLiveRegion="polite">

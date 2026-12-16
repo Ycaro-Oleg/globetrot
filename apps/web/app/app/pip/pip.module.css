@@ -218,6 +218,30 @@
   font-weight: 800;
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group h3 {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* A long draft keeps its two buttons in reach, above the phone's bottom bar. */
+.page:not([data-variant='dock']) .decide {
+  position: sticky;
+  inset-block-end: calc(64px + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  margin: 0 -20px -20px;
+  padding: 12px 20px;
+  border-block-start: var(--gt-primitive-border-1) solid var(--gt-semantic-color-hairline);
+  border-radius: 0 0 var(--gt-component-card-radius) var(--gt-component-card-radius);
+  background: var(--gt-semantic-color-surface-card);
+}
+
 .changes {
   display: flex;
   flex-direction: column;

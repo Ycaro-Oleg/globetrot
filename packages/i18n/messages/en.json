@@ -573,7 +573,8 @@
       "title": "A trip shared with you",
       "body": "Copy it into your trips: the route, the nights and the places for each day. It becomes your own trip, with no dates yet.",
       "copy": "Copy to my trips",
-      "copyError": "We could not copy that trip. The link may be off now."
+      "copyError": "We could not copy that trip. The link may be off now.",
+      "bodyRoute": "Copy it into your trips: the route and the nights. It becomes your own trip, with no dates yet."
     }
   },
   "landing": {
@@ -1848,7 +1849,10 @@
       "copyFailed": "Could not copy: select the address and copy it.",
       "note": "Only the start of the email is read. Costs come in as estimates for you to mark as paid. It uses a Pip credit."
     },
-    "ideasMenu": "Ideas…"
+    "ideasMenu": "Ideas…",
+    "dayHeading": "Day {day} · {stop}",
+    "otherChanges": "Other changes",
+    "seeItinerary": "Open the itinerary"
   },
   "tripHub": {
     "metaTitle": "Trip",
@@ -1956,7 +1960,8 @@
       "off": "The link is off. The old address no longer opens.",
       "error": "That did not work. Try again.",
       "shareMoment": "Share my trip",
-      "story": "Image for stories"
+      "story": "Image for stories",
+      "showPlaces": "Show the places for each day (people who copy the trip get them too)"
     }
   },
   "consent": {
@@ -2160,8 +2165,14 @@
       "footer": "Planned on Globetrot",
       "download": "Image for stories"
     },
-    "copyCta": "Copy this itinerary to my trips",
-    "copyBody": "The route, the nights and the places for each day go into your account, to change as you like. Then see what it costs and the month you can go."
+    "copyCta": "Copy this itinerary",
+    "copyBody": "The route, the nights and the places for each day go into your account, to change as you like. Then see what it costs and the month you can go.",
+    "daysTitle": "Day by day",
+    "day": "Day {day}",
+    "dayIn": "Day {day} · {stop}",
+    "minutes": "about {minutes, number} min",
+    "openMap": "See on the map",
+    "copyBodyRoute": "The route and the nights go into your account, to change as you like. Then see what it costs and the month you can go."
   },
   "suggest": {
     "why": {

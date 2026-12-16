@@ -324,6 +324,7 @@ export function createAccountRepository(executor: Executor) {
               .select({
                 tripId: tripShare.tripId,
                 showAmounts: tripShare.showAmounts,
+                showPlaces: tripShare.showPlaces,
                 createdAt: tripShare.createdAt,
               })
               .from(tripShare)

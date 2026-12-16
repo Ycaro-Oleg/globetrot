@@ -1363,8 +1363,8 @@ export interface paths {
         /** Whether the trip has a public link */
         get: operations["getTripShare"];
         /**
-         * Turn the public link on, or change whether amounts show
-         * @description Keeps the same address when the link is already on. The page shows the route, the month and the savings answer, and amounts only with `showAmounts`; never the person’s name or the exact dates.
+         * Turn the public link on, or change what it shows
+         * @description Keeps the same address when the link is already on. The page shows the route, the month and the savings answer, amounts only with `showAmounts`, and the places planned on each day only with `showPlaces` (left out, that choice stays as it was); never the person’s name or the exact dates.
          */
         put: operations["shareTrip"];
         post?: never;
@@ -1798,6 +1798,14 @@ export interface operations {
                                 currency: string;
                             };
                         } | null;
+                        days: {
+                            day: number;
+                            places: {
+                                name: string;
+                                stop: string | null;
+                                minutes: number;
+                            }[];
+                        }[] | null;
                     };
                 };
             };
@@ -13232,6 +13240,7 @@ export interface operations {
                     "application/json": {
                         slug: string | null;
                         showAmounts: boolean;
+                        showPlaces: boolean;
                     };
                 };
             };
@@ -13296,6 +13305,7 @@ export interface operations {
             content: {
                 "application/json": {
                     showAmounts?: boolean;
+                    showPlaces?: boolean;
                 };
             };
         };
@@ -13309,6 +13319,7 @@ export interface operations {
                     "application/json": {
                         slug: string | null;
                         showAmounts: boolean;
+                        showPlaces: boolean;
                     };
                 };
             };
@@ -13403,6 +13414,7 @@ export interface operations {
                     "application/json": {
                         slug: string | null;
                         showAmounts: boolean;
+                        showPlaces: boolean;
                     };
                 };
             };

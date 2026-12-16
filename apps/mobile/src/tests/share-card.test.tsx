@@ -18,7 +18,11 @@ jest.mock('expo-file-system', () => {
 });
 jest.mock('../lib/session', () => ({
   useSession: () => ({
-    api: { GET: jest.fn(async () => ({ data: { slug: 'abc123', showAmounts: false } })) },
+    api: {
+      GET: jest.fn(async () => ({
+        data: { slug: 'abc123', showAmounts: false, showPlaces: false },
+      })),
+    },
   }),
 }));
 

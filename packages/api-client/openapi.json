@@ -224,6 +224,49 @@
                         "saved",
                         "monthly"
                       ]
+                    },
+                    "days": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "integer"
+                          },
+                          "places": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "stop": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "minutes": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "stop",
+                                "minutes"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "places"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -233,7 +276,8 @@
                     "totalNights",
                     "stops",
                     "savings",
-                    "amounts"
+                    "amounts",
+                    "days"
                   ]
                 }
               }
@@ -31940,11 +31984,15 @@
                     },
                     "showAmounts": {
                       "type": "boolean"
+                    },
+                    "showPlaces": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "slug",
-                    "showAmounts"
+                    "showAmounts",
+                    "showPlaces"
                   ]
                 }
               }
@@ -32073,8 +32121,8 @@
         "tags": [
           "Trips"
         ],
-        "summary": "Turn the public link on, or change whether amounts show",
-        "description": "Keeps the same address when the link is already on. The page shows the route, the month and the savings answer, and amounts only with `showAmounts`; never the person’s name or the exact dates.",
+        "summary": "Turn the public link on, or change what it shows",
+        "description": "Keeps the same address when the link is already on. The page shows the route, the month and the savings answer, amounts only with `showAmounts`, and the places planned on each day only with `showPlaces` (left out, that choice stays as it was); never the person’s name or the exact dates.",
         "security": [
           {
             "cookieAuth": []
@@ -32100,6 +32148,9 @@
                 "properties": {
                   "showAmounts": {
                     "type": "boolean"
+                  },
+                  "showPlaces": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -32122,11 +32173,15 @@
                     },
                     "showAmounts": {
                       "type": "boolean"
+                    },
+                    "showPlaces": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "slug",
-                    "showAmounts"
+                    "showAmounts",
+                    "showPlaces"
                   ]
                 }
               }
@@ -32347,11 +32402,15 @@
                     },
                     "showAmounts": {
                       "type": "boolean"
+                    },
+                    "showPlaces": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "slug",
-                    "showAmounts"
+                    "showAmounts",
+                    "showPlaces"
                   ]
                 }
               }

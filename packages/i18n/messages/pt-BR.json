@@ -573,7 +573,8 @@
       "title": "Uma viagem compartilhada com você",
       "body": "Copie para as suas viagens: a rota, as noites e os lugares de cada dia. Ela vira uma viagem sua, ainda sem datas.",
       "copy": "Copiar para minhas viagens",
-      "copyError": "Não conseguimos copiar essa viagem. O link pode ter sido desligado."
+      "copyError": "Não conseguimos copiar essa viagem. O link pode ter sido desligado.",
+      "bodyRoute": "Copie para as suas viagens: a rota e as noites. Ela vira uma viagem sua, ainda sem datas."
     }
   },
   "landing": {
@@ -1848,7 +1849,10 @@
       "copyFailed": "Não deu para copiar: selecione o endereço e copie.",
       "note": "Só o começo do e-mail é lido. Os custos entram como estimativa para você marcar como pagos. Usa um crédito do Pip."
     },
-    "ideasMenu": "Ideias…"
+    "ideasMenu": "Ideias…",
+    "dayHeading": "Dia {day} · {stop}",
+    "otherChanges": "Outras mudanças",
+    "seeItinerary": "Abrir o roteiro"
   },
   "tripHub": {
     "metaTitle": "Viagem",
@@ -1956,7 +1960,8 @@
       "off": "O link foi desativado. O endereço antigo não abre mais.",
       "error": "Não deu certo. Tente de novo.",
       "shareMoment": "Compartilhar minha viagem",
-      "story": "Imagem para stories"
+      "story": "Imagem para stories",
+      "showPlaces": "Mostrar os lugares de cada dia (quem copiar a viagem também recebe)"
     }
   },
   "consent": {
@@ -2160,8 +2165,14 @@
       "footer": "Planejado no Globetrot",
       "download": "Imagem para stories"
     },
-    "copyCta": "Copiar este roteiro para minhas viagens",
-    "copyBody": "A rota, as noites e os lugares de cada dia vão para a sua conta, para mudar como quiser. Depois veja quanto custa e em que mês você consegue ir."
+    "copyCta": "Copiar este roteiro",
+    "copyBody": "A rota, as noites e os lugares de cada dia vão para a sua conta, para mudar como quiser. Depois veja quanto custa e em que mês você consegue ir.",
+    "daysTitle": "Dia a dia",
+    "day": "Dia {day}",
+    "dayIn": "Dia {day} · {stop}",
+    "minutes": "cerca de {minutes, number} min",
+    "openMap": "Ver no mapa",
+    "copyBodyRoute": "A rota e as noites vão para a sua conta, para mudar como quiser. Depois veja quanto custa e em que mês você consegue ir."
   },
   "suggest": {
     "why": {

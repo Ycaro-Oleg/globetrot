@@ -947,6 +947,8 @@ export interface TripShareRecord {
   readonly tripId: string;
   readonly ownerId: string;
   readonly showAmounts: boolean;
+  /** The places planned on each day show on the page and go into a copy. */
+  readonly showPlaces: boolean;
   readonly createdAt: Date;
 }
 
@@ -957,7 +959,10 @@ export interface ShareReader {
 
 export interface ShareWriter extends ShareReader {
   insert(record: TripShareRecord): Promise<void>;
-  setShowAmounts(tripId: string, showAmounts: boolean): Promise<void>;
+  setOptions(
+    tripId: string,
+    options: Pick<TripShareRecord, 'showAmounts' | 'showPlaces'>,
+  ): Promise<void>;
   deleteByTrip(tripId: string): Promise<void>;
 }
 

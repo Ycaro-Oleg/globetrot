@@ -518,6 +518,7 @@
 }
 
 .exampleRoute small {
+  display: block;
   color: var(--gt-semantic-color-text-secondary);
   font-weight: var(--gt-primitive-type-weight-regular);
 }

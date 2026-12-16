@@ -58,6 +58,25 @@ describe.each(SUPPORTED_LOCALES)('Pip (%s)', (locale) => {
     expect(html).not.toMatch(/type="checkbox"[^>]*disabled/);
   });
 
+  it('reads a day-by-day draft under its days, with everything else first', () => {
+    const place = (name: string, day: number | null) => ({
+      kind: 'addPlace' as const,
+      stopId: KYOTO,
+      name,
+      minutes: 60,
+      day,
+      reason: '',
+    });
+    const html = render(locale, [
+      proposal({ changes: [place('Gion', 2), place('Kinkaku-ji', 1), place('Nishiki', null)] }),
+    ]);
+    const plain = text(html);
+    expect(plain).toMatch(/(Day|Dia) 1 · Kyoto\s+Kinkaku-ji .*(Day|Dia) 2 · Kyoto\s+Gion/);
+    expect(plain.indexOf('Nishiki')).toBeLessThan(plain.indexOf('Kinkaku-ji'));
+    expect(plain).toContain(copy.otherChanges);
+    expect((html.match(/type="checkbox"/g) ?? []).length).toBe(3);
+  });
+
   it('lists earlier proposals with a glyph and a word', () => {
     const plain = text(render(locale, [proposal({ status: 'discarded' })]));
     expect(plain).toContain(copy.statuses.discarded);

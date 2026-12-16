@@ -234,7 +234,7 @@ export default async function TripsPage({
         <section className={styles.exampleCard} aria-labelledby="shared-title">
           <p className={styles.eyebrow}>{t('shared.title')}</p>
           <h2 id="shared-title">{shared.title}</h2>
-          <p>{t('shared.body')}</p>
+          <p>{t(shared.days ? 'shared.body' : 'shared.bodyRoute')}</p>
           <p className={styles.exampleRoute}>
             {shared.stops.map((stop) => stop.name).join(' → ')}
             <small>

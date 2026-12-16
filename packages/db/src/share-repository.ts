@@ -21,12 +21,19 @@ export function createShareRepository(executor: Executor) {
       readonly tripId: string;
       readonly ownerId: string;
       readonly showAmounts: boolean;
+      readonly showPlaces: boolean;
       readonly createdAt: Date;
     }) {
       await executor.insert(tripShare).values(record);
     },
-    async setShowAmounts(tripId: string, showAmounts: boolean) {
-      await executor.update(tripShare).set({ showAmounts }).where(eq(tripShare.tripId, tripId));
+    async setOptions(
+      tripId: string,
+      options: { readonly showAmounts: boolean; readonly showPlaces: boolean },
+    ) {
+      await executor
+        .update(tripShare)
+        .set({ showAmounts: options.showAmounts, showPlaces: options.showPlaces })
+        .where(eq(tripShare.tripId, tripId));
     },
     async deleteByTrip(tripId: string) {
       await executor.delete(tripShare).where(eq(tripShare.tripId, tripId));

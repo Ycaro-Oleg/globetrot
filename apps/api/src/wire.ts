@@ -286,7 +286,7 @@ export function createServices(
           perMinute,
         ),
     },
-    sharedTrips: createSharedTrips({ ...reads, clock }),
+    sharedTrips: createSharedTrips({ ...reads, dayPlaces: createDayPlaceRepository(db), clock }),
     application,
     trustedOrigins: config.auth.trustedOrigins,
     readiness: async () => {

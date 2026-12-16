@@ -8,19 +8,20 @@ import { canonicalJson } from '../canonical-json';
 import { recordNewStamps } from '../checklists/stamps';
 import { IdempotencyKeyReusedError, NotFoundError } from '../errors';
 import { defineOperation } from '../operation';
-import type { Ports } from '../ports';
+import type { DayPlaceRecord, Ports } from '../ports';
 import { idempotencyKeySchema, loadOwnedTrip } from './operations';
 import { tripCreatedSchema, tripIdSchema, toTripView } from './schemas';
 
 /**
  * A trip's public link (docs/product/business-rules.md#sharing-a-trip): the owner turns it on, chooses whether
- * amounts show, and can turn it off at any time (that stays open even when the account is read-only). The page
+ * amounts and each day's places show, and can turn it off at any time (that stays open even when the account is read-only). The page
  * shows the route, the month (never the day) and the savings answer; never the person's name or email.
  */
 
 export const tripShareSchema = z.object({
   slug: z.string().nullable(),
   showAmounts: z.boolean(),
+  showPlaces: z.boolean(),
 });
 
 export const sharedTripSchema = z.object({
@@ -46,6 +47,17 @@ export const sharedTripSchema = z.object({
   }),
   /** Only when the owner chose to show amounts. */
   amounts: z.object({ total: moneySchema, saved: moneySchema, monthly: moneySchema }).nullable(),
+  /** Only when the owner chose to show places: the days that have any, numbered, never dated. */
+  days: z
+    .array(
+      z.object({
+        day: z.number().int(),
+        places: z.array(
+          z.object({ name: z.string(), stop: z.string().nullable(), minutes: z.number().int() }),
+        ),
+      }),
+    )
+    .nullable(),
 });
 export type SharedTripView = z.infer<typeof sharedTripSchema>;
 
@@ -60,17 +72,26 @@ export function createGetTripShare(deps: Pick<Ports, 'trips' | 'shares'>) {
     async handler(actor, input) {
       const trip = await loadOwnedTrip(deps.trips, actor, input.tripId);
       const share = await deps.shares.findByTrip(trip.id);
-      return { slug: share?.slug ?? null, showAmounts: share?.showAmounts ?? false };
+      return {
+        slug: share?.slug ?? null,
+        showAmounts: share?.showAmounts ?? false,
+        showPlaces: share?.showPlaces ?? false,
+      };
     },
   });
 }
 
-/** Turns the link on (keeping its address if it was on) and sets whether amounts show. */
+/** Turns the link on (keeping its address if it was on) and sets what it shows. */
 export function createShareTrip(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids'>) {
   return defineOperation({
     name: 'shareTrip',
     kind: 'command',
-    input: z.object({ tripId: tripIdSchema, showAmounts: z.boolean().default(false) }),
+    input: z.object({
+      tripId: tripIdSchema,
+      showAmounts: z.boolean().default(false),
+      /** Left out, the choice stays as it was: an app that does not know it never changes it. */
+      showPlaces: z.boolean().optional(),
+    }),
     output: tripShareSchema,
     async handler(actor, input) {
       const now = deps.clock.now();
@@ -78,17 +99,24 @@ export function createShareTrip(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids'
         const trip = await loadOwnedTrip(tx.trips, actor, input.tripId);
         const current = await tx.shares.findByTrip(trip.id);
         let slug = current?.slug;
+        const options = {
+          showAmounts: input.showAmounts,
+          showPlaces: input.showPlaces ?? current?.showPlaces ?? false,
+        };
         if (!current) {
           slug = deps.ids.newToken();
           await tx.shares.insert({
             slug,
             tripId: trip.id,
             ownerId: actor.userId,
-            showAmounts: input.showAmounts,
+            ...options,
             createdAt: now,
           });
-        } else if (current.showAmounts !== input.showAmounts) {
-          await tx.shares.setShowAmounts(trip.id, input.showAmounts);
+        } else if (
+          current.showAmounts !== options.showAmounts ||
+          current.showPlaces !== options.showPlaces
+        ) {
+          await tx.shares.setOptions(trip.id, options);
         }
         await tx.audit.record({
           id: deps.ids.newId(),
@@ -97,9 +125,9 @@ export function createShareTrip(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids'
           action: 'trip.share',
           entityType: 'trip',
           entityId: trip.id,
-          metadata: { showAmounts: input.showAmounts },
+          metadata: options,
         });
-        return { slug: slug!, showAmounts: input.showAmounts };
+        return { slug: slug!, ...options };
       });
     },
   });
@@ -128,7 +156,7 @@ export function createUnshareTrip(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'id
             metadata: {},
           });
         }
-        return { slug: null, showAmounts: false };
+        return { slug: null, showAmounts: false, showPlaces: false };
       });
     },
   });
@@ -141,7 +169,14 @@ export function createUnshareTrip(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'id
 export function createSharedTrips(
   deps: Pick<
     Ports,
-    'shares' | 'trips' | 'destinations' | 'expenses' | 'savings' | 'preferences' | 'clock'
+    | 'shares'
+    | 'trips'
+    | 'destinations'
+    | 'dayPlaces'
+    | 'expenses'
+    | 'savings'
+    | 'preferences'
+    | 'clock'
   >,
 ) {
   return {
@@ -151,11 +186,12 @@ export function createSharedTrips(
       if (!share) return null;
       const trip = await deps.trips.findById(share.tripId);
       if (!trip || trip.status === 'archived') return null;
-      const [stops, expenses, savings, preferences] = await Promise.all([
+      const [stops, expenses, savings, preferences, places] = await Promise.all([
         deps.destinations.listByTrip(trip.id),
         deps.expenses.listByTrip(trip.id),
         deps.savings.find(trip.id),
         deps.preferences.find(trip.ownerId),
+        share.showPlaces ? deps.dayPlaces.listByTrip(trip.id) : null,
       ]);
       const budget = budgetOf(trip, expenses, savings, deps.clock.now());
       return sharedTripSchema.parse({
@@ -180,9 +216,30 @@ export function createSharedTrips(
         amounts: share.showAmounts
           ? { total: budget.total, saved: budget.savings.saved, monthly: budget.savings.monthly }
           : null,
+        days: places ? sharedDays(places, stops) : null,
       });
     },
   };
+}
+
+/** The planned places by day, in order. Places without a day are the owner's loose ideas and stay out. */
+function sharedDays(
+  places: readonly DayPlaceRecord[],
+  stops: readonly { readonly id: string; readonly name: string }[],
+) {
+  const names = new Map(stops.map((stop) => [stop.id, stop.name]));
+  const byDay = new Map<number, { name: string; stop: string | null; minutes: number }[]>();
+  for (const place of [...places].sort((a, b) => a.position - b.position)) {
+    if (place.day === null) continue;
+    const list = byDay.get(place.day) ?? [];
+    list.push({
+      name: place.name,
+      stop: place.destinationId ? (names.get(place.destinationId) ?? null) : null,
+      minutes: place.minutes,
+    });
+    byDay.set(place.day, list);
+  }
+  return [...byDay].sort(([a], [b]) => a - b).map(([day, list]) => ({ day, places: list }));
 }
 
 export const createTripFromShareFields = z.object({
@@ -190,8 +247,8 @@ export const createTripFromShareFields = z.object({
 });
 
 /**
- * Copies a shared trip into the actor's account (business rules, "Sharing a trip"): the route with its nights and
- * spots, and the places planned on each day. Never the costs, the lists, the notes, the photos or the start date:
+ * Copies a shared trip into the actor's account (business rules, "Sharing a trip"): the route with its nights,
+ * and, only if the owner shows places on the link, its spots and the places planned on each day. Never the costs, the lists, the notes, the photos or the start date:
  * the copy is a new private trip, the person's own from then on, in their currency. An unknown, malformed or
  * archived link answers "not found", like the public page.
  */
@@ -219,11 +276,11 @@ export function createCreateTripFromShare(deps: Pick<Ports, 'unitOfWork' | 'cloc
         }
         const share = await tx.shares.findBySlug(input.slug);
         const source = share ? await tx.trips.findById(share.tripId) : null;
-        if (!source || source.status === 'archived') throw new NotFoundError();
+        if (!share || !source || source.status === 'archived') throw new NotFoundError();
         await assertTripRoom(tx, actor, now);
         const [stops, places, preferences] = await Promise.all([
           tx.destinations.listByTrip(source.id),
-          tx.dayPlaces.listByTrip(source.id),
+          share.showPlaces ? tx.dayPlaces.listByTrip(source.id) : [],
           tx.preferences.find(actor.userId),
         ]);
         const trip = await tx.trips.insert({
@@ -256,8 +313,8 @@ export function createCreateTripFromShare(deps: Pick<Ports, 'unitOfWork' | 'cloc
                 legMode: stop.legMode,
                 note: null,
                 visited: false,
-                spotRoute: stop.spotRoute,
-                spots: stop.spots.map((spot) => ({ ...spot, done: false })),
+                spotRoute: share.showPlaces && stop.spotRoute,
+                spots: share.showPlaces ? stop.spots.map((spot) => ({ ...spot, done: false })) : [],
                 todos: [],
                 photos: [],
               };
@@ -265,6 +322,8 @@ export function createCreateTripFromShare(deps: Pick<Ports, 'unitOfWork' | 'cloc
           now,
         );
         for (const place of [...places].sort((a, b) => a.position - b.position)) {
+          // The page leaves loose ideas out, so a copy does too.
+          if (place.day === null) continue;
           await tx.dayPlaces.insert({
             id: deps.ids.newId(),
             tripId: trip.id,

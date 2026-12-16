@@ -23,6 +23,20 @@ const GLYPH: Record<ProposalData['status'], string> = {
   undone: '↺',
 };
 
+type ChangeGroup = { day: number | null; entries: { change: Change; index: number }[] };
+
+/** A day-by-day draft reads by day: places with a day go under it, everything else comes first, as it was. */
+function groupByDay(changes: readonly Change[]): ChangeGroup[] {
+  const groups = new Map<number | null, ChangeGroup>();
+  changes.forEach((change, index) => {
+    const day = change.kind === 'addPlace' ? change.day : null;
+    const group = groups.get(day) ?? { day, entries: [] };
+    group.entries.push({ change, index });
+    groups.set(day, group);
+  });
+  return [...groups.values()].sort((a, b) => (a.day ?? 0) - (b.day ?? 0));
+}
+
 /**
  * Pip (business rules, "AI (Pip)"): the person asks in their own words, Pip answers a change list, nothing changes
  * until they tick what they want and apply it, and "Undo" puts the trip back. The page says what is sent to the
@@ -161,13 +175,10 @@ export function PipView({
       case 'reorder':
         return t('change.reorder', { order: change.order.map(stopName).join(' → ') });
       case 'addPlace':
+        // Under its day's heading, which says the day and the stop.
         return change.day === null
           ? t('change.addPlace', { name: change.name, stop: stopName(change.stopId) })
-          : t('change.addPlaceDay', {
-              name: change.name,
-              stop: stopName(change.stopId),
-              day: change.day,
-            });
+          : change.name;
       case 'addSpot':
         return t('change.addSpot', { name: change.name, stop: stopName(change.stopId) });
       case 'addChecklistItem':
@@ -182,7 +193,17 @@ export function PipView({
     }
   }
 
+  function dayHeading({ day, entries }: ChangeGroup): string {
+    if (day === null) return t('otherChanges');
+    const stops = new Set(
+      entries.map(({ change }) => (change.kind === 'addPlace' ? stopName(change.stopId) : '')),
+    );
+    return t('dayHeading', { day, stop: [...stops].join(', ') });
+  }
+
   const deciding = current?.status === 'proposed';
+  const groups = groupByDay(current?.changes ?? []);
+  const byDay = groups.some((group) => group.day !== null);
   const history = proposals.filter((p) => p.id !== current?.id);
 
   return (
@@ -319,44 +340,54 @@ export function PipView({
           {current.changes.length === 0 ? (
             <p className={styles.muted}>{t('noChanges')}</p>
           ) : (
-            <ul className={styles.changes}>
-              {current.changes.map((change, index) => {
-                const on = deciding ? picked.has(index) : current.applied.includes(index);
-                return (
-                  <li key={index} data-on={on || undefined}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        disabled={!deciding || pending}
-                        onChange={() =>
-                          setPicked((set) => {
-                            const next = new Set(set);
-                            if (next.has(index)) next.delete(index);
-                            else next.add(index);
-                            return next;
-                          })
-                        }
-                      />
-                      <span>
-                        <strong>{label(change)}</strong>
-                        {change.reason ? <small>{change.reason}</small> : null}
-                      </span>
-                      {change.kind === 'addExpense' ? (
-                        <span className={styles.estimate}>
-                          <span aria-hidden="true">≈ </span>
-                          {money(change.amount)} · {t('estimate')}
-                        </span>
-                      ) : null}
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
+            groups.map((group) => (
+              <div key={group.day ?? 'other'} className={styles.group}>
+                {byDay ? (
+                  <h3 id={`${id}-day-${group.day ?? 'other'}`}>{dayHeading(group)}</h3>
+                ) : null}
+                <ul
+                  className={styles.changes}
+                  aria-labelledby={byDay ? `${id}-day-${group.day ?? 'other'}` : undefined}
+                >
+                  {group.entries.map(({ change, index }) => {
+                    const on = deciding ? picked.has(index) : current.applied.includes(index);
+                    return (
+                      <li key={index} data-on={on || undefined}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={on}
+                            disabled={!deciding || pending}
+                            onChange={() =>
+                              setPicked((set) => {
+                                const next = new Set(set);
+                                if (next.has(index)) next.delete(index);
+                                else next.add(index);
+                                return next;
+                              })
+                            }
+                          />
+                          <span>
+                            <strong>{label(change)}</strong>
+                            {change.reason ? <small>{change.reason}</small> : null}
+                          </span>
+                          {change.kind === 'addExpense' ? (
+                            <span className={styles.estimate}>
+                              <span aria-hidden="true">≈ </span>
+                              {money(change.amount)} · {t('estimate')}
+                            </span>
+                          ) : null}
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))
           )}
           <p className={styles.note}>{t('disclaimer')}</p>
           {deciding ? (
-            <div className={styles.row}>
+            <div className={`${styles.row} ${styles.decide}`}>
               <button
                 type="button"
                 className={styles.ghost}
@@ -391,8 +422,11 @@ export function PipView({
                 </button>
               ) : null}
               {dock ? null : (
-                <Link href="/app/board" className={styles.textLink}>
-                  {t('seeMap')}
+                <Link
+                  href={byDay ? '/app/trip#itinerary' : '/app/board'}
+                  className={styles.textLink}
+                >
+                  {t(byDay ? 'seeItinerary' : 'seeMap')}
                 </Link>
               )}
             </div>

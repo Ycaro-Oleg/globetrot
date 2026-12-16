@@ -16,6 +16,7 @@ const trip: SharedTrip = {
   ],
   savings: { status: 'saving', progressBasisPoints: 2500, readyMonth: '2027-01' },
   amounts: null,
+  days: null,
 };
 
 const render = (locale: SupportedLocale, value: SharedTrip = trip, slug?: string) =>
@@ -44,9 +45,27 @@ describe.each(SUPPORTED_LOCALES)('shared trip page (%s)', (locale) => {
 
   it('offers to copy the itinerary into your trips, then a trip of your own', () => {
     const html = render(locale, trip, 'abcdefghijklmnopqrstuv');
-    expect(html).toContain('href="/app/trips?shared=abcdefghijklmnopqrstuv"');
+    expect(html).toContain('href="/signup?next=%2Fapp%2Ftrips%3Fshared%3Dabcdefghijklmnopqrstuv"');
     expect(text(html)).toContain(copy.copyCta);
-    expect(html.indexOf('shared=')).toBeLessThan(html.indexOf('href="/signup"'));
+    expect(html.indexOf('shared%3D')).toBeLessThan(html.indexOf('href="/signup"'));
+  });
+
+  it('shows each day with its places and a map link only when they were shared', () => {
+    expect(text(render(locale))).not.toContain(copy.daysTitle);
+    const html = render(
+      locale,
+      {
+        ...trip,
+        days: [{ day: 2, places: [{ name: 'Belém Tower', stop: 'Lisbon', minutes: 90 }] }],
+      },
+      'abcdefghijklmnopqrstuv',
+    );
+    expect(text(html)).toContain(copy.daysTitle);
+    expect(text(html)).toMatch(/(Day|Dia) 2 · Lisbon/);
+    expect(html).toContain('query=Bel%C3%A9m%20Tower%2C%20Lisbon');
+    // The way to keep it, at the top and again at the end.
+    expect(html.match(/shared%3Dabcdefghijklmnopqrstuv/g)).toHaveLength(2);
+    expect(html).not.toMatch(/sharedTrip\./);
   });
 
   it('shows amounts only when they were shared', () => {

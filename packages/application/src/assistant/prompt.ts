@@ -46,7 +46,12 @@ export interface PipContext {
   };
 }
 
-const LANGUAGES: Record<string, string> = { en: 'English', 'pt-BR': 'Brazilian Portuguese' };
+const LANGUAGES: Record<string, string> = {
+  en: 'English',
+  'pt-BR':
+    'Brazilian Portuguese, with the words people use in Brazil ("parada", "trem", "café da manhã", "ônibus"), never ' +
+    'the European ones ("paragem", "comboio", "pequeno-almoço", "autocarro"), even for a trip to Portugal',
+};
 
 /**
  * The instructions Pip's model gets. It may only answer a JSON change list in the schema below; the server

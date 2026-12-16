@@ -114,7 +114,15 @@ describe('copying a shared trip against a real database', () => {
       minutes: 90,
     });
     expect(added.response.status).toBe(201);
-    const shared = await call(ana.cookie, 'PUT', `/v1/trips/${tripId}/share`, {});
+    const placeId = (added.json.places as { id: string }[])[0]!.id;
+    const moved = await call(ana.cookie, 'PATCH', `/v1/trips/${tripId}/day-places/${placeId}`, {
+      day: 2,
+    });
+    expect(moved.response.status).toBe(200);
+    const shared = await call(ana.cookie, 'PUT', `/v1/trips/${tripId}/share`, {
+      showPlaces: true,
+    });
+    expect(shared.json).toMatchObject({ showAmounts: false, showPlaces: true });
     const slug = shared.json.slug as string;
 
     const copy = await call(bruno.cookie, 'POST', '/v1/trips/from-share', { slug });
