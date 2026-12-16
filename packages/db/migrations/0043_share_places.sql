@@ -1,0 +1,1 @@
+ALTER TABLE "trip_share" ADD COLUMN "show_places" boolean DEFAULT false NOT NULL;

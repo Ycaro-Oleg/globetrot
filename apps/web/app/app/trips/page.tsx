@@ -10,10 +10,12 @@ import { PLAN_REQUIRED_PATH } from '../../../lib/plan-required';
 import { createServerApiClient, sessionCookieHeader } from '../../../lib/stored-preferences';
 import { fetchDestinations, fetchTrips, SELECTED_TRIP_COOKIE } from '../../../lib/trips';
 import { currencyOptions } from '../../settings/options';
-import { exampleStopName, findExampleTrip } from '@globetrot/application';
+import { exampleStopName, findExampleTrip, SHARE_SLUG } from '@globetrot/application';
+import { fetchSharedTrip } from '../../../lib/shared-trip';
 import {
   archiveTrip,
   copyExampleTrip,
+  copySharedTrip,
   createTrip,
   deleteTrip,
   openTrip,
@@ -48,6 +50,7 @@ export default async function TripsPage({
     archived?: string;
     status?: string;
     example?: string;
+    shared?: string;
     confirmDelete?: string;
   }>;
 }) {
@@ -113,13 +116,20 @@ export default async function TripsPage({
           ? t('requestError')
           : query.status === 'example-error'
             ? t('example.copyError')
-            : query.status === 'trip-limit'
-              ? t('tripLimit', { count: billing?.maxActiveTrips ?? FREE_TERMS.maxActiveTrips })
-              : query.status === 'plan-required'
-                ? t('planRequired')
-                : null;
+            : query.status === 'shared-error'
+              ? t('shared.copyError')
+              : query.status === 'trip-limit'
+                ? t('tripLimit', { count: billing?.maxActiveTrips ?? FREE_TERMS.maxActiveTrips })
+                : query.status === 'plan-required'
+                  ? t('planRequired')
+                  : null;
   const planLink = query.status === 'trip-limit' || query.status === 'plan-required';
   const example = query.example ? findExampleTrip(query.example) : undefined;
+  // A trip someone shared by link, offered as a copy (the public page's "Copy this itinerary").
+  const shared =
+    !example && query.shared && SHARE_SLUG.test(query.shared)
+      ? await fetchSharedTrip(query.shared)
+      : null;
   const archivedTrip = query.archived ? trips.find((trip) => trip.id === query.archived) : null;
   const deleting = query.confirmDelete
     ? trips.find((trip) => trip.id === query.confirmDelete && trip.status === 'archived')
@@ -213,6 +223,30 @@ export default async function TripsPage({
               <input type="hidden" name="idempotencyKey" value={randomUUID()} />
               <button type="submit" className={styles.primaryAction}>
                 {t('example.copy')}
+              </button>
+            </form>
+            <Link href="/app/trips">{t('example.dismiss')}</Link>
+          </div>
+        </section>
+      ) : null}
+
+      {shared && query.shared ? (
+        <section className={styles.exampleCard} aria-labelledby="shared-title">
+          <p className={styles.eyebrow}>{t('shared.title')}</p>
+          <h2 id="shared-title">{shared.title}</h2>
+          <p>{t(shared.days ? 'shared.body' : 'shared.bodyRoute')}</p>
+          <p className={styles.exampleRoute}>
+            {shared.stops.map((stop) => stop.name).join(' → ')}
+            <small>
+              {t('example.stops', { count: shared.stops.length, nights: shared.totalNights })}
+            </small>
+          </p>
+          <div className={styles.exampleActions}>
+            <form action={copySharedTrip}>
+              <input type="hidden" name="slug" value={query.shared} />
+              <input type="hidden" name="idempotencyKey" value={randomUUID()} />
+              <button type="submit" className={styles.primaryAction}>
+                {t('shared.copy')}
               </button>
             </form>
             <Link href="/app/trips">{t('example.dismiss')}</Link>

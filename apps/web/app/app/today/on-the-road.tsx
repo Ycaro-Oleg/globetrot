@@ -5,6 +5,7 @@ import { MapPin, Navigation } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, useSyncExternalStore } from 'react';
+import { directionsUrl } from '../../../lib/directions';
 import { AskPipLink } from '../_components/ask-pip-link';
 import styles from './today.module.css';
 
@@ -29,12 +30,6 @@ function localToday(): LocalDate {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}` as LocalDate;
 }
 const subscribe = () => () => {};
-
-/** A search link the phone opens in its maps app, for the place in its city. */
-export function directionsUrl(place: string, stop: string | undefined): string {
-  const query = stop ? `${place}, ${stop}` : place;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
-}
 
 /**
  * While travelling: today's day of the trip, where the person is and what they planned for today, with a way to

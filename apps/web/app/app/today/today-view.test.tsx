@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('../pip/actions', () => ({ pipContext: vi.fn(), askPip: vi.fn(), decide: vi.fn() }));
 
-import { directionsUrl } from './on-the-road';
+import { directionsUrl } from '../../../lib/directions';
 import { TodayView, type HabitData } from './today-view';
 
 const habit: HabitData = {

@@ -34,17 +34,23 @@ const shareRoute = createRoute({
   path: '/v1/trips/{id}/share',
   operationId: 'shareTrip',
   tags: ['Trips'],
-  summary: 'Turn the public link on, or change whether amounts show',
+  summary: 'Turn the public link on, or change what it shows',
   description:
     'Keeps the same address when the link is already on. The page shows the route, the month and the savings ' +
-    'answer, and amounts only with `showAmounts`; never the person’s name or the exact dates.',
+    'answer, amounts only with `showAmounts`, and the places planned on each day only with `showPlaces` (left ' +
+    'out, that choice stays as it was); never the person’s name or the exact dates.',
   security,
   request: {
     params: tripParams,
     body: {
       required: true,
       content: {
-        'application/json': { schema: z.object({ showAmounts: z.boolean().optional() }) },
+        'application/json': {
+          schema: z.object({
+            showAmounts: z.boolean().optional(),
+            showPlaces: z.boolean().optional(),
+          }),
+        },
       },
     },
   },
@@ -118,6 +124,7 @@ export function registerShareRoutes(app: OpenAPIHono<Env>, application: Applicat
       await application.shareTrip.execute(c.get('actor'), {
         tripId: c.req.valid('param').id,
         showAmounts: c.req.valid('json').showAmounts ?? false,
+        showPlaces: c.req.valid('json').showPlaces,
       }),
       200,
     ),

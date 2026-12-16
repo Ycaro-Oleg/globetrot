@@ -186,11 +186,12 @@ Decision record: [ADR-0013](../architecture/adr/0013-community.md).
 
 - The owner can turn on **one public link per trip** (from the trip's page). The address is 128 random bits; anyone who has it can open the page, and search engines are told not to list it.
 - The page shows the trip's title, the route (stops in order, their countries and nights, drawn as a sketch), the **month** of departure (never the day, so nobody learns when a house is empty), and the savings answer as a percentage and a ready month.
-- **Amounts** (cost, saved, monthly) show only if the owner ticks "Show the amounts". The person's name, email, notes, places, photos and checklist never show.
+- **Amounts** (cost, saved, monthly) show only if the owner ticks "Show the amounts". **The places planned on each day** (numbered days, never dates) show only if the owner ticks "Show the places for each day"; both are off at first. The person's name, email, notes, photos, checklist and places without a day never show.
 - **Stopping** deletes the link: the old address answers "not found" for good, and a new link gets a new address. Stopping always works, even when the account holds more trips than its plan keeps; turning sharing on is a change like any other, so it waits in that case ([Plans](#plans-trial-and-pip-credits), [ADR-0023](../architecture/adr/0023-free-plan-trip-pass-and-prices-in-reais.md)).
 - When a change earns a stamp, the celebration offers **Share my trip**: it turns the link on if needed and opens the phone's share sheet (or copies the link).
 - **Language:** the social card and link preview speak the owner's language, like the title they wrote. A link shared from a non-default language names it (`?lang=pt-BR`), so friends open the page in that language; the page otherwise follows the visitor's own choice.
 - An archived trip's link answers "not found" too. The page invites visitors to plan their own trip (the free week).
+- **Copy this itinerary** (2026-12-15): the page's first call copies the trip into the visitor's account (after sign-in or sign-up). The copy is a new private trip of theirs, in their currency, with no start date: the route with its nights and, only when the link shows places, its spots (none done) and the places planned on each day: a copy never carries places the page does not show. Never the costs, the checklist, notes, to-dos, photos or the dates. It counts as a new active trip for the plan, like any other. A switched-off or archived link copies nothing ("not found"). This is how a trip someone planned for another person reaches them.
 
 ## Planning together
 

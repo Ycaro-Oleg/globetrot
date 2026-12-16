@@ -10,7 +10,7 @@ Read this first. It says where the project is, what exists, what is open, what o
 
 The signed-in web app now puts stops and days first, links the itinerary to the map, and keeps phone controls in the bottom bar. See the [web design notes](../../apps/web/DESIGN.md).
 
-On `develop` after v0.8.0 (2026-12-15): Pip plans day by day (a place can carry a trip day; up to 24 changes a proposal), and Today opens with the day's stop and plan while travelling, with a "Directions" link per place and "Ask Pip about today" ([business rules](../product/business-rules.md#ai-pip)).
+On `develop` after v0.8.0 (2026-12-15): Pip plans day by day (a place can carry a trip day; up to 24 changes a proposal), and Today opens with the day's stop and plan while travelling, with a "Directions" link per place and "Ask Pip about today" ([business rules](../product/business-rules.md#ai-pip)). A trip's public link can show the places for each day (the owner's choice, off at first, migration `0043_share_places`), and "Copy this itinerary" puts what it shows into the visitor's account after sign-up ([rules](../product/business-rules.md#sharing-a-trip)). Pip's day-by-day draft is grouped by day.
 
 ## Snapshot
 

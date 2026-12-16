@@ -19,6 +19,8 @@ export const tripShare = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     /** Whether the page shows the trip's cost and savings amounts (off unless the owner turns it on). */
     showAmounts: boolean('show_amounts').notNull().default(false),
+    /** Whether the page shows, and a copy takes, the places planned on each day (off unless the owner turns it on). */
+    showPlaces: boolean('show_places').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [check('trip_share_slug_format', sql`${table.slug} ~ '^[A-Za-z0-9_-]{22}$'`)],

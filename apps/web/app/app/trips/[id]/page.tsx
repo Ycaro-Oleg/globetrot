@@ -68,9 +68,11 @@ export default async function TripHub({
     options && trip
       ? await createServerApiClient(options)
           .GET('/v1/trips/{id}/share', { params: { path: { id: trip.id } } })
-          .then((response) => response.data ?? { slug: null, showAmounts: false })
-          .catch(() => ({ slug: null, showAmounts: false }))
-      : { slug: null, showAmounts: false };
+          .then(
+            (response) => response.data ?? { slug: null, showAmounts: false, showPlaces: false },
+          )
+          .catch(() => ({ slug: null, showAmounts: false, showPlaces: false }))
+      : { slug: null, showAmounts: false, showPlaces: false };
 
   if (!options || !trip) {
     return (

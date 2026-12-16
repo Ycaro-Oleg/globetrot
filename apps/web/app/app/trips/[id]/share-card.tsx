@@ -4,12 +4,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import { sharedTripUrl } from '../../../../lib/share-url';
 import { useEffect, useId, useState, useTransition } from 'react';
 import { track } from '../../../../lib/analytics';
-import { setTripShare, type ShareState } from '../../_components/trip-actions';
+import { setTripShare, type ShareOptions, type ShareState } from '../../_components/trip-actions';
 import styles from './trip-hub.module.css';
 
 /**
- * Share a trip: one switch makes a private link anyone can open (route, month and answer; amounts only if
- * chosen), with copy, the phone's share sheet and a post on X. Turning it off kills the link for good.
+ * Share a trip: one switch makes a private link anyone can open (route, month and answer; each day's
+ * places and the amounts only if chosen), with copy, the phone's share sheet and a post on X. Turning it off kills the link for good.
  */
 export function ShareCard({
   tripId,
@@ -36,9 +36,13 @@ export function ShareCard({
   }, []);
   const url = share.slug && origin ? sharedTripUrl(origin, share.slug, locale) : null;
 
-  const change = (on: boolean, showAmounts: boolean) =>
+  const change = (on: boolean, options?: Partial<ShareOptions>) =>
     startTransition(async () => {
-      const next = await setTripShare(tripId, on, showAmounts);
+      const next = await setTripShare(tripId, on, {
+        showAmounts: share.showAmounts,
+        showPlaces: share.showPlaces,
+        ...options,
+      });
       if (!next) return setStatus(t('error'));
       if (next.slug && !share.slug) track('trip_shared');
       setShare(next);
@@ -110,9 +114,18 @@ export function ShareCard({
           <label className={styles.check}>
             <input
               type="checkbox"
+              checked={share.showPlaces}
+              disabled={pending}
+              onChange={(event) => change(true, { showPlaces: event.target.checked })}
+            />
+            {t('showPlaces')}
+          </label>
+          <label className={styles.check}>
+            <input
+              type="checkbox"
               checked={share.showAmounts}
               disabled={pending}
-              onChange={(event) => change(true, event.target.checked)}
+              onChange={(event) => change(true, { showAmounts: event.target.checked })}
             />
             {t('showAmounts')}
           </label>
@@ -120,7 +133,7 @@ export function ShareCard({
             type="button"
             className={styles.ghost}
             disabled={pending}
-            onClick={() => change(false, false)}
+            onClick={() => change(false)}
           >
             {t('stop')}
           </button>
@@ -130,7 +143,7 @@ export function ShareCard({
           type="button"
           className={styles.tool}
           disabled={pending}
-          onClick={() => change(true, false)}
+          onClick={() => change(true)}
         >
           {t('start')}
         </button>
