@@ -23,3 +23,4 @@ The owner wants the trip's money to read as a professional dashboard: the total,
 
 ## Later changes
 - #228: the charts always show. Without costs the panel draws empty charts with a note instead of nothing; the savings chart always has its axes, grid and goal; costs by category use a chart palette (shadcn's chart-1 to chart-6 on our tokens).
+- 2026-12-12. #335 moved the series calculation to `@globetrot/client-core` for use by web and mobile. The web workspace highlights the trip total and shows a labelled icon for each figure (#341).
