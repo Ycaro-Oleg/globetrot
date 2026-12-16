@@ -44,8 +44,8 @@ ADRs 0010 to 0012 were written after the work they describe (#53 to #61), which 
 | [0032](0032-bookings-by-email.md) | Bookings forwarded to a private address become Pip proposals to review; the webhook is trusted by a shared secret | Accepted |
 | [0033](0033-pricing-adjustments-before-launch.md) | Pricing before launch: a R$49 trip pass with 50 Pip credits, a 50-credit pack, coupons on one-time payments, the backup model fixed | Accepted |
 | [0034](0034-hosting-on-railway.md) | Production on Railway: web, api and worker from `main`, PostGIS on a volume, a Railway Bucket; replaces the hosting part of 0002 | Accepted |
-| [0035](0035-trip-workspace.md) | The trip workspace: a sidebar of the trip's sections, the trip's document with the itinerary day by day, the map on the right; the full map stays as "Expand map" | Accepted |
-| [0036](0036-money-charts-with-recharts.md) | Money charts with Recharts in shadcn's style: headline figures, the savings chart (check-ins, then the plan) and costs by category and status | Accepted |
+| [0035](0035-trip-workspace.md) | The trip workspace, with stops linked to the map, daily plans and mobile navigation | Accepted |
+| [0036](0036-money-charts-with-recharts.md) | Money charts with shared series for web and mobile, savings check-ins, category totals and payment status | Accepted |
 | [0037](0037-interest-list.md) | An interest list with double opt-in: email, language and visit origin only, 7 days unconfirmed, a keyed hash after unsubscribing | Accepted |
 | [0038](0038-destination-photos-pexels-and-wikipedia.md) | Destination photos: Pexels for the cover, the Explore gallery and the stops; Wikipedia for notable places near each stop with their own photo; hotlinked, credited, a day in memory | Accepted |
 | [0039](0039-native-clients-bearer-sessions.md) | Native apps call the API through the web origin with a signed bearer session token, a language header, a public client config and registered push tokens | Accepted |
