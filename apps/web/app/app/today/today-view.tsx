@@ -10,6 +10,7 @@ import { useId, useState, useTransition } from 'react';
 import { track } from '../../../lib/analytics';
 import { celebrateStamps } from '../_components/stamp-celebration';
 import { addPhaseTask, checkIn } from './actions';
+import { OnTheRoad, type RoadPlace, type RoadStop } from './on-the-road';
 import { NO_PARTNERS, type Partners } from '../../../lib/partners';
 import styles from './today.module.css';
 
@@ -50,11 +51,21 @@ export function TodayView({
   trip,
   habit,
   partners = NO_PARTNERS,
+  road = null,
 }: {
   trip: { id: string; title: string; canEdit: boolean } | null;
   habit: HabitData | null;
   /** Insurance and eSIM partner pages, offered next to those suggestions when configured (ADR-0031). */
   partners?: Partners;
+  /** The dated trip's route and day plan, for "on the road" while travelling; null when there is none. */
+  road?: {
+    startDate: string;
+    stops: readonly RoadStop[];
+    places: readonly RoadPlace[];
+    pip: boolean;
+    /** For tests; in the browser, the person's local date. */
+    today?: string;
+  } | null;
 }) {
   const t = useTranslations('todayPage');
   const locale = useLocale() as SupportedLocale;
@@ -128,6 +139,8 @@ export function TodayView({
           </Link>
         ) : null}
       </header>
+
+      {road ? <OnTheRoad {...road} /> : null}
 
       <section className={styles.card} aria-labelledby={`${id}-week`}>
         <h2 id={`${id}-week`}>

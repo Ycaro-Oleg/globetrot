@@ -8,6 +8,8 @@ Read this first. It says where the project is, what exists, what is open, what o
 
 The signed-in web app now puts stops and days first, links the itinerary to the map, and keeps phone controls in the bottom bar. See the [web design notes](../../apps/web/DESIGN.md).
 
+On `develop` after v0.8.0 (2026-12-15): Pip plans day by day (a place can carry a trip day; up to 24 changes a proposal), and Today opens with the day's stop and plan while travelling, with a "Directions" link per place and "Ask Pip about today" ([business rules](../product/business-rules.md#ai-pip)).
+
 ## Snapshot
 
 - The web landing now leads with the personal concierge, a Rio halftone illustration and a free plan before sign-up. See [product progress](../product/progress.md). Pricing and the saved-plan flow are unchanged.

@@ -20,8 +20,10 @@ export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
 /** Longest request a person may type. */
 export const PIP_REQUEST_MAX = 500;
-/** Most changes one proposal may carry. */
-export const PIP_CHANGES_MAX = 12;
+/** Most changes one proposal may carry: enough for about a week planned day by day (three places a day). */
+export const PIP_CHANGES_MAX = 24;
+/** Highest trip day Pip may schedule a place on, and how many days of the plan it sees. */
+export const PIP_DAY_MAX = 90;
 /** How long after applying a proposal it can be undone. */
 export const PIP_UNDO_HOURS = 24;
 /** "Fill this pin": how many real places the map may offer Pip, how far from the stop they may be, and how long

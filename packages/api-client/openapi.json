@@ -25880,6 +25880,15 @@
                                 "maximum": 720,
                                 "default": 90
                               },
+                              "day": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 90,
+                                "default": null
+                              },
                               "reason": {
                                 "type": "string",
                                 "maxLength": 240,
@@ -26674,6 +26683,15 @@
                                       "maximum": 720,
                                       "default": 90
                                     },
+                                    "day": {
+                                      "type": [
+                                        "integer",
+                                        "null"
+                                      ],
+                                      "minimum": 1,
+                                      "maximum": 90,
+                                      "default": null
+                                    },
                                     "reason": {
                                       "type": "string",
                                       "maxLength": 240,
@@ -27056,9 +27074,9 @@
                     "items": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 11
+                      "maximum": 23
                     },
-                    "maxItems": 12,
+                    "maxItems": 24,
                     "description": "Indexes of the changes to apply; the rest are left out."
                   }
                 },
@@ -27262,6 +27280,15 @@
                                 "minimum": 15,
                                 "maximum": 720,
                                 "default": 90
+                              },
+                              "day": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 90,
+                                "default": null
                               },
                               "reason": {
                                 "type": "string",
@@ -27898,6 +27925,15 @@
                                 "maximum": 720,
                                 "default": 90
                               },
+                              "day": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 90,
+                                "default": null
+                              },
                               "reason": {
                                 "type": "string",
                                 "maxLength": 240,
@@ -28532,6 +28568,15 @@
                                 "minimum": 15,
                                 "maximum": 720,
                                 "default": 90
+                              },
+                              "day": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 90,
+                                "default": null
                               },
                               "reason": {
                                 "type": "string",
