@@ -78,6 +78,11 @@
   height: 32px;
 }
 
+/* The mark's letter is white on the dark theme's bar. */
+:global([data-theme='red-eye']) .logoRing {
+  --logomark-letter: #ffffff;
+}
+
 .wordmark {
   font-size: 21px;
   font-weight: 800;

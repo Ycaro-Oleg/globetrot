@@ -1,17 +1,22 @@
 # Globetrot logo
 
-The brand mark: a blue globe with mint continents, an airmail route (coral, blue and white stripes) and an amber stop pin, drawn in an ink-outline, hard-shadow style. Colours follow the app's white palette (ADR-0035): ink `#111111`, white `#FFFFFF`, the map's blue `#2563EB` (darker `#1D4ED8` for the globe's grid lines and the dark icon tile), the coral `#D63F24`, the map pins' amber `#F59E0B`, mint `#9AD8BF` continents and `#121212` for dark backgrounds. The wordmark is Bricolage Grotesque ExtraBold, converted to outlines so it renders the same without the font.
+The brand mark is **"Pista"** (runway), chosen by the owner on 2026-12-21 to replace the globe with the airmail route: a G whose bar is a runway. The plane goes round the letter and climbs away, and its trail thins out behind it.
+
+- **Colours:** blue `#1F4FE0` and coral `#FF5630`. On dark or on the blue tile the letter is white; the plane stays coral. Ink `#111111` for the name.
+- **Construction:** the letter's outer edge is one true circle; only the inner edge moves in as the trail thins. **Centre the mark by that circle, never by the box around the letter and the plane**, or the G looks pushed down and to the left.
+- **Three levels of detail:** every marking from about 48 px, fewer and heavier ones beside the name (28 to 40 px), none in the browser tab.
+- **The name** is Bricolage Grotesque ExtraBold, converted to outlines so it renders the same without the font.
 
 | File | Use |
 |---|---|
 | `globetrot-logo.svg` / `-dark.svg` | Horizontal lockup on light / dark backgrounds |
 | `globetrot-logo-stacked.svg` | Stacked lockup |
-| `globetrot-mark.svg` | The mark alone, full detail |
+| `globetrot-mark.svg` / `-dark.svg` | The mark alone, every marking |
+| `globetrot-mark-small.svg` | The mark for small sizes |
+| `globetrot-icon.svg` | The mark on its blue tile: app icons and profile pictures |
 | `globetrot-wordmark.svg` | The name alone |
-| `globetrot-icon.svg` / `-dark.svg` | App icon tile; compact mark without the globe's grid lines |
-| `preview.png` | Every variant side by side |
-| `preview.html` | A test page for the SVGs, on the earlier cream and navy backgrounds |
+| `takeoff/` | The six versions the owner kept, each on light, on dark (`-dark`) and as a profile picture (`-profile`). `1-pista` is the logo; the other five are alternatives, not in use |
+| `preview.png` | Everything side by side |
+| `build.mjs` | Draws all of the above, `apps/web/app/brand-mark-svg.ts` and the mobile icons in `apps/mobile/assets`. Change the drawing here and run it again |
 
-There are no PNG exports in the repository: the old ones showed the earlier navy ink and cobalt globe and were removed. Export a PNG from the SVGs when a channel needs one. The mobile app's icons (`apps/mobile/assets/*.png`) are still in the earlier palette and need a new export before the app ships.
-
-In the web app the compact mark lives in `apps/web/app/brand-mark-svg.ts` (plus a white-halo variant for dark backgrounds), rendered by `Logomark` in pages and by `BrandMark` / `BrandLockup` in generated images.
+In the web app, `Logomark` shows the small mark in pages, and `BrandMark` / `BrandLockup` draw it in generated images. Whether a similar mark is already registered (INPI) has not been checked.

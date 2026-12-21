@@ -1,10 +1,10 @@
-import { BRAND_MARK_SRC } from './brand-mark-svg';
+import { BRAND_BLUE, BRAND_LETTER_PLAIN, BRAND_PICTURE_BOX, brandMarkSrc } from './brand-mark-svg';
 import { SITE_NAME } from './site';
 
 /**
- * Globetrot's mark on a white tile, drawn for `ImageResponse`: the favicon, the Apple touch icon and the installable
- * app's icons. `padding` leaves room for maskable icons, whose edges a launcher may crop. `tile: false` drops the
- * background, for the browser tab where the mark should sit on the tab's own colour.
+ * Globetrot's mark drawn for `ImageResponse`: white on a blue tile for the Apple touch icon and the installable app's
+ * icons. `padding` leaves room for maskable icons, whose edges a launcher may crop. `tile: false` is the browser tab's:
+ * the blue letter on the tab's own colour, without the runway's markings, which would blur at 16 px.
  */
 export function BrandMark({
   size,
@@ -15,7 +15,10 @@ export function BrandMark({
   padding?: number;
   tile?: boolean;
 }) {
-  const mark = Math.round((size - padding * 2) * (tile ? 0.84 : 1));
+  const mark = size - padding * 2;
+  const src = tile
+    ? brandMarkSrc({ colour: '#FFFFFF', box: BRAND_PICTURE_BOX })
+    : brandMarkSrc({ letter: BRAND_LETTER_PLAIN });
   return (
     <div
       style={{
@@ -24,11 +27,11 @@ export function BrandMark({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: tile ? '#FFFFFF' : 'transparent',
+        background: tile ? BRAND_BLUE : 'transparent',
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain elements, not next/image */}
-      <img src={BRAND_MARK_SRC} width={mark} height={mark} alt="" />
+      <img src={src} width={mark} height={mark} alt="" />
     </div>
   );
 }
@@ -39,7 +42,7 @@ export function BrandLockup({ fontSize, color }: { fontSize: number; color: stri
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: Math.round(fontSize * 0.35) }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain elements, not next/image */}
-      <img src={BRAND_MARK_SRC} width={mark} height={mark} alt="" />
+      <img src={brandMarkSrc()} width={mark} height={mark} alt="" />
       <div style={{ display: 'flex', fontSize, fontWeight: 800, letterSpacing: -1, color }}>
         {SITE_NAME}
       </div>
