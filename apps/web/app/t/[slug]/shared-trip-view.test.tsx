@@ -34,7 +34,8 @@ describe.each(SUPPORTED_LOCALES)('shared trip page (%s)', (locale) => {
     const html = render(locale);
     expect(html).toContain('Lisbon');
     expect(html).toContain('Porto');
-    expect(html.match(/<path /g)).toHaveLength(1);
+    const map = html.match(/<svg[^>]*role="img".*?<\/svg>/s)?.[0]; // the logo is an SVG with paths too
+    expect(map?.match(/<path /g)).toHaveLength(1);
     expect(html).toContain('role="meter"');
     expect(html).toContain('aria-valuenow="25"');
     expect(html).toContain('href="/signup"');
