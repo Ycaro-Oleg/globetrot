@@ -3,7 +3,7 @@
  * tools, and what matters now. On the trip the day itself comes first. Then the stops, what is left until departure,
  * the people and sharing. Everything reads from the saved copy when there is no connection.
  */
-import { addDays, toLocalDate } from '@globetrot/domain';
+import { addDays, imageSrc, toLocalDate } from '@globetrot/domain';
 import { formatLocalDate } from '@globetrot/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -21,9 +21,11 @@ import { Card, Failed, OfflineNote, Skeleton } from '../../components/states';
 import { StopsCard } from '../../components/stops-card';
 import { Text } from '../../components/text';
 import { PhaseCard, SavingCard } from '../../components/today-card';
-import { TripCover } from '../../components/trip-cover';
+import { TripCover, type CoverPhoto } from '../../components/trip-cover';
 import { TripShortcuts } from '../../components/trip-shortcuts';
+import { catalogCover } from '../../lib/catalog-cover';
 import { useClientConfig } from '../../lib/client-config';
+import { webPage } from '../../lib/env';
 import { useLocale } from '../../lib/i18n';
 import {
   useCurrentTrip,
@@ -91,6 +93,7 @@ function Trip({
   const tt = useTranslations('todayPage');
   const tw = useTranslations('workspace');
   const tm = useTranslations('tripMembers');
+  const imagery = useTranslations('imagery');
   const { locale } = useLocale();
   const { features } = useClientConfig();
   const queryClient = useQueryClient();
@@ -125,6 +128,20 @@ function Trip({
         ? tt('daysLeft', { count: countdown.daysLeft })
         : (range ?? tw('noDates'));
 
+  // Our own photo steps in once the service has answered with none, so one photo never replaces another on the screen.
+  const own = photos.isFetched && !photos.data?.cover ? catalogCover(stops.data) : null;
+  const cover: CoverPhoto | null =
+    photos.data?.cover ??
+    (own && {
+      url: webPage(imageSrc(own, 960)),
+      alt: imagery(`alt.${own.id}` as 'alt.destination-japan'),
+      color: null,
+      credit: own.author,
+      source: 'wikimedia',
+      pageUrl: own.sourceUrl,
+      license: own.licence,
+    });
+
   const refresh = () =>
     Promise.all([
       refetch(),
@@ -138,7 +155,7 @@ function Trip({
         title={trip.title}
         when={when}
         detail={when === range ? null : range}
-        photo={photos.data?.cover ?? null}
+        photo={cover}
         compact={road !== null}
         onOpenTrips={() => router.push('/trips')}
         action={
