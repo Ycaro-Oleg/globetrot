@@ -75,7 +75,7 @@ Where to look, so you can find things without searching. Behaviour is documented
 | `app/(auth)/` | Account screens: `login`, `signup`, `recover`, `reset-password`, `email-verified`, with `_components/` (forms, password field, resend control, language switcher, the Google button) and `auth.module.css` |
 | `app/(legal)/` | `/terms` and `/privacy`, published for the live product (#213) |
 | `app/_interest-list/`, `app/list/`, `lib/leads.ts` | The interest list (#192): the form on the landing and the public itineraries, `/list/confirm` and `/list/unsubscribe` (the pages the list emails link to, in the email's `lang`), and the client for the public `/v1/leads` routes |
-| `app/page.tsx`, `app/landing*.tsx`, `app/landing.module.css` | The public landing page |
+| `app/page.tsx`, `app/landing*.tsx`, `app/landing.module.css`, `app/viajar/` | The public landing page, and the same page at the short address for replies on X (`lib/short-links.ts`) |
 | `app/_itinerary/`, `app/itineraries/`, `app/roteiros/`, `app/t/[slug]/` | Public pages: the suggested itineraries in each language (ADR-0028) and the shared trip with its social image and story card |
 | `app/_imagery/` | The credited destination photo (#198) used by the public itineraries, Discover and the landing's example trips; the resized copies are in `public/imagery/` |
 | `app/onboarding/` | The first trip in four steps |

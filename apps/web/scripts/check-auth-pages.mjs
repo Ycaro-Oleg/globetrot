@@ -2091,21 +2091,30 @@ try {
       );
       // A shared link's card is in Portuguese, title and picture, whatever its program says.
       const preview = { 'user-agent': 'Twitterbot/1.0', 'accept-language': 'en' };
-      const [cardPage, card] = await Promise.all([
-        fetch(`${base}/`, { headers: preview }).then((answer) => answer.text()),
-        fetch(`${base}/opengraph-image`, { headers: preview }),
-      ]);
-      check(
-        cardPage.includes(`content="${CATALOGS['pt-BR'].landing.metaTitle}"`),
-        'detection: a link preview of the landing is not in Portuguese',
-      );
-      check(
-        card.headers.get('content-type') === 'image/jpeg' &&
-          Buffer.from(await card.arrayBuffer()).equals(
-            readFileSync(resolve(webRoot, 'assets/og/card-pt-BR.jpg')),
-          ),
-        'detection: a link preview does not show the Portuguese card',
-      );
+      for (const path of ['/', '/viajar']) {
+        const cardPage = await (await fetch(`${base}${path}`, { headers: preview })).text();
+        check(
+          cardPage.includes(`content="${CATALOGS['pt-BR'].landing.metaTitle}"`),
+          `detection: a link preview of ${path} is not in Portuguese`,
+        );
+        // The picture at the address the page itself names, fetched from this server.
+        const named = /property="og:image" content="([^"]+)"/.exec(cardPage)?.[1] ?? '';
+        const at = named ? new URL(named) : null;
+        check(
+          at?.pathname === `${path === '/' ? '' : path}/opengraph-image`,
+          `detection: ${path} names another page's card (${named})`,
+        );
+        const card = await fetch(`${base}${at?.pathname ?? '/'}${at?.search ?? ''}`, {
+          headers: preview,
+        });
+        check(
+          card.headers.get('content-type') === 'image/jpeg' &&
+            Buffer.from(await card.arrayBuffer()).equals(
+              readFileSync(resolve(webRoot, 'assets/og/card-pt-BR.jpg')),
+            ),
+          `detection: a link preview of ${path} does not show the Portuguese card`,
+        );
+      }
       await go(page, `${base}/login`);
       await page
         .getByRole('heading', { name: CATALOGS['pt-BR'].auth.login.title })
