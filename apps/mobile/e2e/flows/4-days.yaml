@@ -6,9 +6,6 @@ appId: br.com.globetrot.app
 - extendedWaitUntil:
     visible: ${TAB_DISCOVER}
     timeout: 60000
-# The first tap of a cold start can be lost while the screen settles.
-- waitForAnimationToEnd:
-    timeout: 4000
 - tapOn: ${DAYS}
 - extendedWaitUntil:
     visible: ${ADD_PLACE}

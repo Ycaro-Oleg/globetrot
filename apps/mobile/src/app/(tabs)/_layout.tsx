@@ -29,8 +29,10 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: theme.color.card,
           borderTopColor: theme.color.rule,
-          // The bar has a fixed height: with large text the labels need more of it.
-          minHeight: Math.max(64, insets.bottom + 33 + 16 * fontScale),
+          paddingTop: 3,
+          // Android listens for the home gesture in the lowest 32 dp and can swallow a tap there, so the
+          // labels stay above it. With large text they need more height.
+          minHeight: insets.bottom + 47 + 16 * fontScale,
         },
         tabBarLabelStyle: { fontFamily: theme.font.bodySemi, fontSize: 12 },
       }}
