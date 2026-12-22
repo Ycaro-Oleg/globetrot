@@ -52,7 +52,9 @@ import {
   pipChangeSchema,
   proposalListSchema,
   proposalDecisionSchema,
+  proposalReportSchema,
   proposalSchema,
+  reportProposalFields,
   type PipChange,
   type ProposalView,
 } from './schemas';
@@ -789,6 +791,45 @@ export function createUndoProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'i
           ...toView((await tx.assistant.findProposal(proposal.id))!, trip.currency, now),
           stampsEarned: newlyEarned,
         };
+      });
+    },
+  });
+}
+
+/**
+ * "Report this answer": the person says why something Pip wrote is wrong or harmful, and the team reads it. One
+ * report per proposal: sending the same again writes nothing, another reason or note replaces it. The trip and the
+ * proposal do not change.
+ */
+export function createReportProposal(deps: Pick<Ports, 'unitOfWork' | 'clock' | 'ids'>) {
+  return defineOperation({
+    name: 'reportProposal',
+    kind: 'command',
+    input: reportProposalFields.extend({ proposalId: z.uuid() }),
+    output: proposalReportSchema,
+    async handler(actor, input) {
+      const now = deps.clock.now();
+      return deps.unitOfWork.run(async (tx) => {
+        const proposal = await loadOwnProposal(tx.assistant, actor, input.proposalId);
+        const changed = await tx.assistant.saveReport({
+          proposalId: proposal.id,
+          reason: input.reason,
+          note: input.note || null,
+          createdAt: now,
+        });
+        if (changed) {
+          await tx.audit.record({
+            id: deps.ids.newId(),
+            occurredAt: now,
+            actor,
+            action: 'pip.report',
+            entityType: 'trip',
+            entityId: proposal.tripId,
+            // The note is personal: the audit only says that there is one.
+            metadata: { proposalId: proposal.id, reason: input.reason, note: Boolean(input.note) },
+          });
+        }
+        return { proposalId: proposal.id, reason: input.reason };
       });
     },
   });

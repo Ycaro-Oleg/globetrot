@@ -193,6 +193,36 @@ describe('checkout', () => {
     });
   });
 
+  it('refuses a second plan while a store charges for one, but still sells credits and passes', async () => {
+    const { app, state, payments } = setup();
+    payments.enabled = true;
+    const plan = {
+      plan: 'explorer' as const,
+      interval: 'month' as const,
+      status: 'active' as const,
+      startedAt: new Date('2026-11-02T00:00:00.000Z'),
+      currentPeriodEnd: new Date('2026-12-02T00:00:00.000Z'),
+      providerCustomerId: null,
+      providerSubscriptionId: 'rc:u-ana',
+      provider: 'play_store' as const,
+    };
+    state.subscriptions.set(ana.id, plan);
+    await expect(app.startCheckout.execute(as(ana), { item: 'voyager' })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+      issues: [expect.objectContaining({ field: 'item', code: 'store_plan_running' })],
+    });
+    expect((await app.startCheckout.execute(as(ana), { item: 'top-up' })).url).toContain('top-up');
+    // Over in the store: the web may sell a plan again.
+    state.subscriptions.set(ana.id, {
+      ...plan,
+      status: 'canceled',
+      currentPeriodEnd: plan.startedAt,
+    });
+    expect((await app.startCheckout.execute(as(ana), { item: 'voyager' })).url).toContain(
+      'voyager',
+    );
+  });
+
   it('has no payment page to manage before the first payment', async () => {
     const { app, payments, state } = setup();
     payments.enabled = true;

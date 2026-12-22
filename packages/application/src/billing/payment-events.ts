@@ -1,5 +1,6 @@
 import {
   addDays,
+  subscriptionGrants,
   TOP_UP,
   TOP_UP_SMALL,
   TRIP_PASS,
@@ -19,6 +20,15 @@ export type PaymentEvent =
       /** From the checkout or the subscription's metadata; null to find it by the provider's subscription id. */
       readonly userId: string | null;
       readonly record: SubscriptionRecord;
+      /** Whether this period was paid for: false in a store's free trial. When absent, an active plan is a paid one. */
+      readonly paid?: boolean;
+    }
+  | {
+      /** The store moved this account's plan to another account (a restore on the same phone, ADR-0042). */
+      readonly kind: 'store-plan-moved';
+      readonly userId: string;
+      /** The id our store subscriptions are kept under. */
+      readonly providerSubscriptionId: string;
     }
   | {
       readonly kind: 'top-up';
@@ -79,9 +89,47 @@ export async function tripEndsOn(
 export function createPaymentEvents(
   deps: Pick<
     Ports,
-    'users' | 'billing' | 'trips' | 'destinations' | 'unitOfWork' | 'clock' | 'ids'
+    'users' | 'billing' | 'payments' | 'trips' | 'destinations' | 'unitOfWork' | 'clock' | 'ids'
   >,
 ) {
+  /**
+   * One plan per account, though Stripe and a store can both report one (ADR-0042): whether this record becomes the
+   * account's plan. A plan that keeps charging is never forgotten: when it gives way it is canceled at Stripe first,
+   * and if Stripe does not confirm this throws, so the event is delivered again. (A store's plan can only be
+   * canceled in the store.)
+   */
+  async function takesOver(
+    userId: string,
+    record: SubscriptionRecord,
+    now: Date,
+  ): Promise<boolean> {
+    const account = await deps.billing.findAccount(userId);
+    const current = account?.subscription;
+    if (!current) return true;
+    const fromStripe = (account.provider ?? 'stripe') === 'stripe';
+
+    if ((record.provider ?? 'stripe') !== 'stripe') {
+      if (!fromStripe) return true;
+      // A store never replaces a Stripe plan that still runs, and an ended store plan replaces nothing.
+      if (current.status !== 'canceled' && current.currentPeriodEnd > now) return false;
+      if (!subscriptionGrants(record, now)) return false;
+      const retrying = await deps.billing.findRenewingSubscription(userId);
+      if (retrying) await deps.payments.cancelSubscription({ providerSubscriptionId: retrying });
+      return true;
+    }
+
+    if (!subscriptionGrants(current, now)) return true;
+    const id = record.providerSubscriptionId;
+    if (id && (await deps.billing.findUserByProviderSubscription(id)) === userId) return true;
+    // Late news about another, older subscription while this one runs.
+    if (record.status === 'canceled') return false;
+    if (!fromStripe && record.status === 'past_due') {
+      if (id) await deps.payments.cancelSubscription({ providerSubscriptionId: id });
+      return false;
+    }
+    return true;
+  }
+
   /** A friend's first payment gives whoever referred them a free trip pass, once (ADR-0029). */
   async function rewardReferrer(tx: Transaction, userId: string, now: Date) {
     const referrer = await tx.billing.rewardReferral(userId, deps.ids.newId(), now);
@@ -119,12 +167,17 @@ export function createPaymentEvents(
       });
       if (!fresh) return 'duplicate';
       if (kind !== 'refund') return 'recorded';
-      const pass = await tx.billing.revokeTripPass(event.paymentId, now);
+      // A pass bought in a store is a credit until it is used; the trip's pass then carries the credit's id.
+      const credit = await tx.billing.revokePassCredit(event.paymentId, now);
+      const pass = await tx.billing.revokeTripPass(
+        credit ? `credit:${credit.id}` : event.paymentId,
+        now,
+      );
       // A top-up's credits carry the payment id; a pass's carry `trip-pass:` and the payment id.
       const bought =
         (await tx.billing.findCreditLine(event.paymentId)) ??
         (await tx.billing.findCreditLine(`trip-pass:${event.paymentId}`));
-      const userId = pass?.userId ?? bought?.userId ?? null;
+      const userId = pass?.userId ?? credit?.userId ?? bought?.userId ?? null;
       // Nothing of ours came from that payment (a plan's invoice, say): recorded only.
       if (!userId) return 'recorded';
       let removed = 0;
@@ -145,7 +198,8 @@ export function createPaymentEvents(
           removed = unspent;
         }
       }
-      if (!pass && removed === 0) return 'recorded';
+      const passGone = pass !== null || credit?.revoked === true;
+      if (!passGone && removed === 0) return 'recorded';
       await tx.audit.record({
         id: deps.ids.newId(),
         occurredAt: now,
@@ -153,7 +207,7 @@ export function createPaymentEvents(
         action: 'billing.refund',
         entityType: pass ? 'trip' : 'account',
         entityId: pass?.tripId ?? userId,
-        metadata: { item: pass ? 'trip-pass' : 'top-up', creditsRemoved: removed },
+        metadata: { item: passGone ? 'trip-pass' : 'top-up', creditsRemoved: removed },
       });
       return 'applied';
     });
@@ -171,21 +225,16 @@ export function createPaymentEvents(
           : event.userId;
       if (!userId || !(await deps.users.findById(userId))) return 'unknown-account';
       const actor = { kind: 'user' as const, userId };
+      if (event.kind === 'subscription' && !(await takesOver(userId, event.record, now))) {
+        return 'duplicate';
+      }
 
       return deps.unitOfWork.run(async (tx) => {
         if (event.kind === 'subscription') {
-          // One subscription per account: a store never replaces a Stripe plan that still runs (ADR-0042).
-          const provider = event.record.provider ?? 'stripe';
-          if (provider !== 'stripe') {
-            const current = await tx.billing.findAccount(userId);
-            const running =
-              current?.subscription &&
-              current.provider === 'stripe' &&
-              current.subscription.status !== 'canceled' &&
-              current.subscription.currentPeriodEnd > now;
-            if (running) return 'duplicate';
-          }
-          await tx.billing.saveSubscription(userId, event.record, now);
+          // The Stripe customer outlives a store plan: old receipts and later one-off payments still find it.
+          const providerCustomerId =
+            event.record.providerCustomerId ?? (await tx.billing.findProviderCustomer(userId));
+          await tx.billing.saveSubscription(userId, { ...event.record, providerCustomerId }, now);
           await tx.audit.record({
             id: deps.ids.newId(),
             occurredAt: now,
@@ -199,7 +248,35 @@ export function createPaymentEvents(
               status: event.record.status,
             },
           });
-          if (event.record.status === 'active') await rewardReferrer(tx, userId, now);
+          if (event.paid ?? event.record.status === 'active') await rewardReferrer(tx, userId, now);
+          return 'applied';
+        }
+        if (event.kind === 'store-plan-moved') {
+          const account = await tx.billing.findAccount(userId);
+          const plan = account?.subscription;
+          const provider = account?.provider ?? 'stripe';
+          if (!plan || provider === 'stripe' || !subscriptionGrants(plan, now)) return 'duplicate';
+          await tx.billing.saveSubscription(
+            userId,
+            {
+              ...plan,
+              status: 'canceled',
+              currentPeriodEnd: now,
+              provider,
+              providerCustomerId: await tx.billing.findProviderCustomer(userId),
+              providerSubscriptionId: event.providerSubscriptionId,
+            },
+            now,
+          );
+          await tx.audit.record({
+            id: deps.ids.newId(),
+            occurredAt: now,
+            actor,
+            action: 'billing.subscription',
+            entityType: 'account',
+            entityId: userId,
+            metadata: { plan: plan.plan, interval: plan.interval, status: 'canceled' },
+          });
           return 'applied';
         }
         if (event.kind === 'pass-credit') {

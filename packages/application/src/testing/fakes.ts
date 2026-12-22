@@ -35,6 +35,7 @@ import type {
   BillingWriter,
   PaymentIssueKind,
   ProposalRecord,
+  ProposalReport,
   SubscriptionRecord,
   ShareWriter,
   TripShareRecord,
@@ -71,6 +72,7 @@ export interface FakeState {
   community: FakeCommunityState;
   media: Map<string, MediaRecord>;
   proposals: Map<string, ProposalRecord>;
+  proposalReports: Map<string, ProposalReport>;
   aiUsage: { userId: string; createdAt: Date }[];
   /** When each account signed up; an account not listed signed up "now" (in its trial). */
   signedUpAt: Map<string, Date>;
@@ -102,7 +104,14 @@ export interface FakeState {
   invites: InviteRecord[];
   referralCodes: Map<string, string>;
   referrals: { referred: string; referrer: string; rewarded: boolean }[];
-  passCredits: { id: string; userId: string; ref: string; usedTripId: string | null }[];
+  passCredits: {
+    id: string;
+    userId: string;
+    ref: string;
+    usedTripId: string | null;
+    /** Taken back by a refund. */
+    revokedAt?: Date;
+  }[];
   passes: {
     id: string;
     tripId: string;
@@ -186,6 +195,7 @@ export function createFakePorts(options: FakeOptions = {}) {
     community: emptyCommunityState(),
     media: new Map(),
     proposals: new Map(),
+    proposalReports: new Map(),
     aiUsage: [],
     signedUpAt: new Map(),
     subscriptions: new Map(),
@@ -692,6 +702,12 @@ export function createFakePorts(options: FakeOptions = {}) {
       const undo = patch.undo === undefined ? current.undo : JSON.parse(JSON.stringify(patch.undo));
       state.proposals.set(id, { ...current, ...patch, undo });
     },
+    async saveReport(report) {
+      const current = state.proposalReports.get(report.proposalId);
+      if (current?.reason === report.reason && current.note === report.note) return false;
+      state.proposalReports.set(report.proposalId, report);
+      return true;
+    },
     async recordUsage(row) {
       state.aiUsage.push({ userId: row.userId, createdAt: row.createdAt });
     },
@@ -720,7 +736,9 @@ export function createFakePorts(options: FakeOptions = {}) {
         passes: state.passes
           .filter((pass) => pass.userId === userId && !pass.revokedAt)
           .map(({ tripId, validUntil }) => ({ tripId, validUntil })),
-        passCredits: state.passCredits.filter((c) => c.userId === userId && !c.usedTripId).length,
+        passCredits: state.passCredits.filter(
+          (c) => c.userId === userId && !c.usedTripId && !c.revokedAt,
+        ).length,
         provider:
           state.subscriptions.get(userId)?.provider ??
           (state.subscriptions.has(userId) ? 'stripe' : null),
@@ -785,7 +803,9 @@ export function createFakePorts(options: FakeOptions = {}) {
       return entry.referrer;
     },
     async useCredit(userId, tripId) {
-      const free = state.passCredits.find((c) => c.userId === userId && !c.usedTripId);
+      const free = state.passCredits.find(
+        (c) => c.userId === userId && !c.usedTripId && !c.revokedAt,
+      );
       if (!free) return null;
       free.usedTripId = tripId;
       return free.id;
@@ -794,6 +814,13 @@ export function createFakePorts(options: FakeOptions = {}) {
       if (state.passCredits.some((c) => c.ref === row.ref)) return false;
       state.passCredits.push({ id: row.id, userId: row.userId, ref: row.ref, usedTripId: null });
       return true;
+    },
+    async revokePassCredit(ref, at) {
+      const credit = state.passCredits.find((c) => c.ref === ref);
+      if (!credit) return null;
+      const revoked = !credit.usedTripId && !credit.revokedAt;
+      if (revoked) credit.revokedAt = at;
+      return { id: credit.id, userId: credit.userId, revoked };
     },
     async grantTripPass(row) {
       if (state.passes.some((pass) => pass.providerRef === row.providerRef)) return false;
@@ -1089,6 +1116,7 @@ export function createFakePorts(options: FakeOptions = {}) {
           community: structuredClone(state.community),
           media: new Map(state.media),
           proposals: new Map(state.proposals),
+          proposalReports: new Map(state.proposalReports),
           aiUsage: [...state.aiUsage],
           signedUpAt: new Map(state.signedUpAt),
           subscriptions: new Map(state.subscriptions),
@@ -1130,6 +1158,7 @@ export function createFakePorts(options: FakeOptions = {}) {
           state.community = before.community;
           state.media = before.media;
           state.proposals = before.proposals;
+          state.proposalReports = before.proposalReports;
           state.aiUsage = before.aiUsage;
           state.signedUpAt = before.signedUpAt;
           state.subscriptions = before.subscriptions;

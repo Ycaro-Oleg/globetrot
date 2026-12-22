@@ -155,5 +155,17 @@ describe('Pip (PostgreSQL)', () => {
     expect((await on.call(b, 'POST', `/v1/pip/proposals/${p.id as string}/discard`)).status).toBe(
       404,
     );
+
+    const report = `/v1/pip/proposals/${p.id as string}/report`;
+    expect((await on.call(b, 'POST', report, { reason: 'wrong' })).status).toBe(404);
+    const first = await on.call(a, 'POST', report, { reason: 'wrong' });
+    expect(first).toEqual({ status: 200, json: { proposalId: p.id, reason: 'wrong' } });
+    // Again, now with a note: the same report, replaced, and the export carries it.
+    await on.call(a, 'POST', report, { reason: 'unsafe', note: 'Closed at night' });
+    await on.call(a, 'POST', report, { reason: 'unsafe', note: 'Closed at night' });
+    const exported = (await on.call(a, 'GET', '/v1/me/export')).json.data as {
+      pipReports: unknown[];
+    };
+    expect(exported.pipReports).toMatchObject([{ reason: 'unsafe', note: 'Closed at night' }]);
   });
 });

@@ -18,6 +18,11 @@ export type PipChangeKind = (typeof PIP_CHANGE_KINDS)[number];
 export const PROPOSAL_STATUSES = ['proposed', 'applied', 'discarded', 'undone'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
+/** Why a person reports an answer of Pip's, and how long the note they may add is. */
+export const PIP_REPORT_REASONS = ['wrong', 'unsafe', 'offensive', 'other'] as const;
+export type PipReportReason = (typeof PIP_REPORT_REASONS)[number];
+export const PIP_REPORT_NOTE_MAX = 500;
+
 /** Longest request a person may type. */
 export const PIP_REQUEST_MAX = 500;
 /** Most changes one proposal may carry: enough for about a week planned day by day (three places a day). */

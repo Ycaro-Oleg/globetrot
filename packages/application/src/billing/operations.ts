@@ -5,12 +5,13 @@ import {
   PIP_DAILY_CAP,
   PRICE_CURRENCIES,
   SUBSCRIPTION_STATUSES,
+  subscriptionGrants,
   trialDaysLeft,
 } from '@globetrot/domain';
 import { DEFAULT_LOCALE, startingCurrency } from '@globetrot/i18n';
 import { z } from 'zod';
 import type { Actor } from '../actor';
-import { NotFoundError, UnavailableError } from '../errors';
+import { NotFoundError, UnavailableError, ValidationError } from '../errors';
 import { defineOperation, type Operation } from '../operation';
 import type { Ports } from '../ports';
 import { createPaymentEvents } from './payment-events';
@@ -123,10 +124,11 @@ export function guardReadOnly<T extends Operation<any, any>>(
 
 /**
  * A hosted checkout for a plan, extra Pip credits or a trip pass, in the person's price currency. Open even over
- * the trip limit: that is how the account opens again. A pass is only for one's own trip.
+ * the trip limit: that is how the account opens again. A pass is only for one's own trip. No plan while a store
+ * charges for one: the person would pay twice, and only the store can cancel its own (ADR-0042).
  */
 export function createStartCheckout(
-  deps: Pick<Ports, 'users' | 'payments' | 'preferences' | 'trips'>,
+  deps: Pick<Ports, 'users' | 'billing' | 'payments' | 'preferences' | 'trips' | 'clock'>,
 ) {
   return defineOperation({
     name: 'startCheckout',
@@ -143,6 +145,20 @@ export function createStartCheckout(
     async handler(actor, input) {
       const user = await deps.users.findById(actor.userId);
       if (!user) throw new NotFoundError();
+      if (input.item === 'explorer' || input.item === 'voyager') {
+        const account = await deps.billing.findAccount(actor.userId);
+        const plan = account?.subscription;
+        const inStore = (account?.provider ?? 'stripe') !== 'stripe';
+        if (plan && inStore && subscriptionGrants(plan, deps.clock.now())) {
+          throw new ValidationError([
+            {
+              field: 'item',
+              code: 'store_plan_running',
+              message: 'The plan is charged by the app store: change or cancel it there',
+            },
+          ]);
+        }
+      }
       let tripId: string | undefined;
       if (input.item === 'trip-pass') {
         const trip = input.tripId ? await deps.trips.findById(input.tripId) : null;
@@ -188,7 +204,15 @@ export function createOpenBillingPortal(deps: Pick<Ports, 'billing' | 'payments'
 export function createSyncStorePurchases(
   deps: Pick<
     Ports,
-    'store' | 'users' | 'billing' | 'trips' | 'destinations' | 'unitOfWork' | 'clock' | 'ids'
+    | 'store'
+    | 'users'
+    | 'billing'
+    | 'payments'
+    | 'trips'
+    | 'destinations'
+    | 'unitOfWork'
+    | 'clock'
+    | 'ids'
   >,
 ) {
   return defineOperation({

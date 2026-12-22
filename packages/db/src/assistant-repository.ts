@@ -1,6 +1,6 @@
-import { and, count, desc, eq, gte } from 'drizzle-orm';
+import { and, count, desc, eq, gte, sql } from 'drizzle-orm';
 import type { Database } from './client';
-import { aiProposal, aiUsage, inboundAddress } from './schema';
+import { aiProposal, aiReport, aiUsage, inboundAddress } from './schema';
 
 /** PostgreSQL adapter for Pip's proposals and usage (packages/application/src/ports.ts). */
 
@@ -66,6 +66,24 @@ export function createAssistantRepository(executor: Executor) {
       },
     ) {
       await executor.update(aiProposal).set(patch).where(eq(aiProposal.id, id));
+    },
+    /** One report per proposal; `false` when the same report is already there. */
+    async saveReport(report: {
+      readonly proposalId: string;
+      readonly reason: string;
+      readonly note: string | null;
+      readonly createdAt: Date;
+    }): Promise<boolean> {
+      const rows = await executor
+        .insert(aiReport)
+        .values(report)
+        .onConflictDoUpdate({
+          target: aiReport.proposalId,
+          set: { reason: report.reason, note: report.note, createdAt: report.createdAt },
+          setWhere: sql`(${aiReport.reason}, ${aiReport.note}) is distinct from (excluded.reason, excluded.note)`,
+        })
+        .returning({ id: aiReport.proposalId });
+      return rows.length > 0;
     },
     async recordUsage(row: {
       readonly id: string;
