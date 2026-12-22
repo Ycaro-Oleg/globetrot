@@ -18,7 +18,7 @@ import {
 } from '@maplibre/maplibre-react-native';
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
-import { useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { Pressable, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useTranslations } from 'use-intl';
@@ -81,6 +81,12 @@ export function MapView({
   const ready = useRef(false);
   const zoom = useRef(1);
   const [refused, setRefused] = useState(false);
+  const [drawn, setDrawn] = useState(false);
+  // Never hide a map for want of an event.
+  useEffect(() => {
+    const timer = setTimeout(() => setDrawn(true), 8000);
+    return () => clearTimeout(timer);
+  }, []);
   const style = useQuery({
     queryKey: ['map-style', locale],
     enabled: Boolean(STYLE_URL),
@@ -149,6 +155,8 @@ export function MapView({
           ready.current = true;
         }}
         onDidFailLoadingMap={() => setRefused(true)}
+        onDidFinishRenderingMap={() => setDrawn(true)}
+        onDidFinishRenderingMapFully={() => setDrawn(true)}
         onRegionDidChange={(event) => {
           if (typeof event.nativeEvent.zoom === 'number') zoom.current = event.nativeEvent.zoom;
         }}
@@ -198,6 +206,13 @@ export function MapView({
           </Marker>
         ))}
       </Map>
+      {/* The native view is a pale blank until its first drawing: at night it would flash. */}
+      {drawn ? null : (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', inset: 0, backgroundColor: sea }}
+        />
+      )}
       {!detailed && !style.isLoading ? (
         <View
           accessibilityLiveRegion="polite"
