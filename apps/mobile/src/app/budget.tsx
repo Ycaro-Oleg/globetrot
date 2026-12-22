@@ -58,6 +58,8 @@ export default function Budget() {
   const stops = useDestinations(tripId);
   const { chosen, chooseMonthly, saveSaved } = useSavings(tripId);
   const [sheet, setSheet] = useState<'monthly' | 'saved' | { cost: Cost | null } | null>(null);
+  // Names one new cost until it is in: if the answer is lost, trying again cannot add it twice.
+  const attempt = useRef(0);
   const [all, setAll] = useState(false);
   // Today in the phone's own calendar, not UTC's (the evening in Brazil is already tomorrow in UTC).
   const [today] = useState(() => toCalendarDate(new Date()));
@@ -167,8 +169,6 @@ export default function Budget() {
       ),
     );
 
-  // Names one new cost until it is in: if the answer is lost, trying again cannot add it twice.
-  const attempt = useRef(0);
   const saveCost = async (cost: Cost | null, body: CostBody) => {
     attempt.current ||= Date.now();
     const result = await run<unknown>(
