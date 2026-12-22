@@ -1,0 +1,19 @@
+# The trip's home, closed and opened again: the session and the trip are still there.
+appId: br.com.globetrot.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ${TAB_DISCOVER}
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 20-trip
+- scroll
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 21-trip-scrolled
+- scroll
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 22-trip-end

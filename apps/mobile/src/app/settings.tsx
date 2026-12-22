@@ -1,237 +1,351 @@
-import { useQueryClient } from '@tanstack/react-query';
+import type { ApiClient, paths } from '@globetrot/api-client';
+import type { SupportedLocale } from '@globetrot/i18n';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { File, Paths } from 'expo-file-system';
-import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Linking, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { Button } from '../components/button';
+import { ChoiceList } from '../components/choice-list';
+import { Group, ListRow } from '../components/list-row';
 import { FieldError, Screen } from '../components/screen';
-import { Card } from '../components/states';
+import { Sheet } from '../components/sheet';
+import { useSnackbar } from '../components/snackbar';
+import { OfflineNote } from '../components/states';
+import { SwitchRow } from '../components/switch-row';
 import { Text } from '../components/text';
 import { TextField } from '../components/text-field';
+import { startAt } from '../lib/enter-app';
+import { clearAnswers } from '../lib/onboarding';
 import { APP_VERSION, webPage } from '../lib/env';
 import { useLocale } from '../lib/i18n';
 import { enableNotifications, forgetPushToken, permissionGranted } from '../lib/notifications';
-import { useMe } from '../lib/queries';
+import { manageSubscriptions, purchasesAvailable } from '../lib/purchases';
+import { useBilling, useMe, useOwnCurrency } from '../lib/queries';
 import { useSession } from '../lib/session';
+import { readJson } from '../lib/storage';
 import { useThemeChoice, type ThemeChoice } from '../lib/theme';
+import { useAction } from '../lib/use-action';
 
-const CURRENCIES = ['USD', 'BRL', 'EUR', 'GBP', 'ARS', 'CLP', 'MXN', 'JPY'];
+const CURRENCIES = ['BRL', 'USD', 'EUR', 'GBP', 'ARS', 'CLP', 'MXN', 'JPY'] as const;
+const LANGUAGES = [
+  { value: 'pt-BR', label: 'Português (Brasil)' },
+  { value: 'en', label: 'English' },
+] as const;
+const THEMES = ['system', 'day', 'red-eye'] as const;
+/** Where `notifications.ts` keeps this phone's registration: allowed by the system is not the same as turned on. */
+const PUSH_TOKEN_KEY = 'globetrot.push.token';
 
-function Choice<T extends string>({
-  value,
-  options,
-  label,
-  onChange,
-}: {
-  value: T;
-  options: { value: T; label: string }[];
-  label: string;
-  onChange: (v: T) => void;
-}) {
+type Preferences =
+  paths['/v1/me/preferences']['get']['responses'][200]['content']['application/json'];
+type Reminder = 'weeklyReminder' | 'tripNotifications' | 'departureReminder';
+
+const readPreferences = (api: ApiClient) => async () => {
+  const { data, error } = await api.GET('/v1/me/preferences');
+  if (error || !data) throw new Error('preferences');
+  return data;
+};
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={{ gap: 8 }}>
-      <Text variant="label" tone="secondary">
-        {label}
-      </Text>
-      <View
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
-        accessibilityRole="radiogroup"
-        accessibilityLabel={label}
+      <Text
+        variant="label"
+        tone="secondary"
+        accessibilityRole="header"
+        style={{ paddingHorizontal: 4 }}
       >
-        {options.map((o) => (
-          <Button
-            key={o.value}
-            label={o.label}
-            variant={value === o.value ? 'primary' : 'secondary'}
-            onPress={() => onChange(o.value)}
-          />
-        ))}
-      </View>
+        {title}
+      </Text>
+      {children}
     </View>
   );
 }
 
 export default function Settings() {
   const t = useTranslations('mobile.settings');
+  const ts = useTranslations('settings');
   const tc = useTranslations('mobile.common');
+  const tn = useTranslations('mobile.notifications');
   const { api, signOut } = useSession();
+  const { show } = useSnackbar();
+  const { busy, run } = useAction();
   const { locale, setLocale } = useLocale();
   const { choice, setChoice } = useThemeChoice();
-  const me = useMe();
   const queryClient = useQueryClient();
-  const [currency, setCurrency] = useState('USD');
-  const [notifications, setNotifications] = useState(false);
-  const [weekly, setWeekly] = useState(true);
-  const [tripNotices, setTripNotices] = useState(true);
+  const me = useMe();
+  const billing = useBilling();
+  const currency = useOwnCurrency(locale);
+  const preferences = useQuery({ queryKey: ['preferences'], queryFn: readPreferences(api) });
+  const [sheet, setSheet] = useState<'language' | 'currency' | 'theme' | 'delete' | null>(null);
+  const [push, setPush] = useState(false);
   const [confirm, setConfirm] = useState('');
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
-    void api.GET('/v1/me/preferences').then(({ data }) => {
-      if (!data) return;
-      setCurrency(data.currency);
-      setWeekly(data.weeklyReminder);
-      setTripNotices(data.tripNotifications);
-    });
-    void permissionGranted().then(setNotifications);
-  }, [api]);
+    void Promise.all([permissionGranted(), readJson<string | null>(PUSH_TOKEN_KEY, null)])
+      .then(([granted, token]) => setPush(granted && token !== null))
+      .catch(() => undefined);
+  }, []);
 
-  const save = (body: {
-    locale?: 'en' | 'pt-BR';
-    currency?: string;
-    theme?: 'day' | 'red-eye' | 'system';
-    weeklyReminder?: boolean;
-    tripNotifications?: boolean;
-  }) =>
-    api
-      .PATCH('/v1/me/preferences', { body })
-      .then(() => queryClient.invalidateQueries({ queryKey: ['preferences'] }));
+  /** Changes at once, and goes back to what it was when it could not be saved. */
+  const save = async <Key extends 'currency' | Reminder>(key: Key, value: Preferences[Key]) => {
+    const before = queryClient.getQueryData<Preferences>(['preferences'])?.[key];
+    const write = (next: Preferences[Key]) =>
+      queryClient.setQueryData<Preferences>(
+        ['preferences'],
+        (old) => old && { ...old, [key]: next },
+      );
+    write(value);
+    const result = await run(key, () =>
+      api.PATCH('/v1/me/preferences', { body: { [key]: value } }),
+    );
+    if (!result.ok && before !== undefined) write(before);
+  };
+  const chooseLanguage = async (next: SupportedLocale) => {
+    setSheet(null);
+    if (next === locale) return;
+    setLocale(next);
+    // Emails follow the saved language, so the app does not keep one the server never heard of.
+    const result = await run('language', () =>
+      api.PATCH('/v1/me/preferences', { body: { locale: next } }),
+    );
+    if (!result.ok) setLocale(locale);
+  };
+  const chooseTheme = (next: ThemeChoice) => {
+    setSheet(null);
+    setChoice(next);
+    // The phone keeps its own theme; the server's copy is only for the website.
+    void run('theme', () => api.PATCH('/v1/me/preferences', { body: { theme: next } }), {
+      quiet: true,
+    });
+  };
+
+  const togglePush = async (on: boolean) => {
+    const result = await run('push', async () => ({
+      data: on ? await enableNotifications(api) : await forgetPushToken(api).then(() => 'off'),
+    }));
+    if (!result.ok) return;
+    setPush(result.data === 'granted');
+    if (result.data === 'denied')
+      show({
+        message: tn('denied'),
+        action: { label: t('openPhone'), onPress: () => void Linking.openSettings() },
+      });
+    else if (result.data === 'unregistered' || result.data === 'unavailable')
+      show({ message: t('pushSoon') });
+  };
 
   const exportData = async () => {
-    const { data } = await api.GET('/v1/me/export');
-    if (!data) return setError(tc('error'));
-    const file = new File(Paths.cache, `globetrot-export-${data.exportedAt.slice(0, 10)}.json`);
-    file.create({ overwrite: true });
-    file.write(JSON.stringify(data, null, 2));
-    await Sharing.shareAsync(file.uri, { mimeType: 'application/json' });
+    const result = await run('export', () => api.GET('/v1/me/export'));
+    if (!result.ok || !result.data) return;
+    try {
+      const file = new File(
+        Paths.cache,
+        `globetrot-export-${result.data.exportedAt.slice(0, 10)}.json`,
+      );
+      file.create({ overwrite: true });
+      await file.write(JSON.stringify(result.data, null, 2));
+      await Sharing.shareAsync(file.uri, { mimeType: 'application/json' });
+    } catch {
+      show({ message: t('exportFailed') });
+    }
   };
 
-  const deleteAccount = async () => {
-    setDeleting(true);
-    const { error: failure } = await api.DELETE('/v1/me', {
-      body: { confirmEmail: confirm.trim() },
-    });
-    setDeleting(false);
-    if (failure) return setError(tc('error'));
-    queryClient.clear();
-    await signOut();
-    router.replace('/welcome');
+  const closeDelete = () => {
+    setSheet(null);
+    setConfirm('');
+    setDeleteError(null);
   };
+  const deleteAccount = async () => {
+    setDeleteError(null);
+    const result = await run(
+      'delete',
+      () => api.DELETE('/v1/me', { body: { confirmEmail: confirm.trim() } }),
+      { quiet: true },
+    );
+    if (!result.ok)
+      return setDeleteError(
+        result.code === undefined
+          ? tc('offline')
+          : result.code === 'SERVICE_UNAVAILABLE'
+            ? ts('data.planNotCanceled')
+            : tc('error'),
+      );
+    closeDelete();
+    await clearAnswers().catch(() => undefined);
+    await signOut().catch(() => undefined);
+    startAt('/welcome');
+  };
+
+  const openPage = (path: string) =>
+    void WebBrowser.openBrowserAsync(webPage(path)).catch(() => show({ message: t('linkFailed') }));
+
+  const saved = preferences.data;
+  const unreachable = preferences.error !== null || preferences.fetchStatus === 'paused';
+  const provider = billing.data?.provider;
+  const store =
+    provider === 'app_store' ? 'App Store' : provider === 'play_store' ? 'Google Play' : null;
+  const manage = () =>
+    void (
+      purchasesAvailable()
+        ? manageSubscriptions()
+        : Linking.openURL(
+            provider === 'app_store'
+              ? 'https://apps.apple.com/account/subscriptions'
+              : 'https://play.google.com/store/account/subscriptions',
+          )
+    ).catch(() => show({ message: t('linkFailed') }));
+
+  /** "Real brasileiro (BRL)"; a currency picked on the website may not be in the short list, and shows its code. */
+  const currencyName = (code: string) => {
+    const known = CURRENCIES.find((c) => c === code);
+    return known ? `${t(`currencies.${known}`)} (${known})` : code;
+  };
+
+  const reminder = (key: Reminder, title: string, detail: string) => (
+    <SwitchRow
+      title={title}
+      detail={detail}
+      value={saved?.[key] ?? false}
+      disabled={!saved || busy === key}
+      onChange={(on) => void save(key, on)}
+    />
+  );
 
   return (
-    <Screen>
-      <Text variant="display">{t('title')}</Text>
-      <Card>
-        <Choice
+    <Screen title={t('title')} onRefresh={() => preferences.refetch()}>
+      {unreachable ? <OfflineNote onRetry={() => void preferences.refetch()} /> : null}
+
+      <Section title={t('preferences')}>
+        <Group>
+          <ListRow
+            title={t('language')}
+            value={LANGUAGES.find((l) => l.value === locale)?.label ?? null}
+            onPress={() => setSheet('language')}
+          />
+          <ListRow
+            title={t('currency')}
+            value={currency}
+            detail={ts('currencyHelp')}
+            onPress={saved ? () => setSheet('currency') : undefined}
+          />
+          <ListRow
+            title={t('theme')}
+            value={t(`themes.${choice}`)}
+            onPress={() => setSheet('theme')}
+          />
+        </Group>
+      </Section>
+
+      <Section title={t('notifications')}>
+        <Group>
+          <SwitchRow
+            title={t('push')}
+            detail={t('pushDetail')}
+            value={push}
+            disabled={busy === 'push'}
+            onChange={(on) => void togglePush(on)}
+          />
+          {reminder('tripNotifications', t('tripNotices'), t('tripDetail'))}
+          {reminder('weeklyReminder', t('weekly'), t('weeklyDetail'))}
+          {reminder(
+            'departureReminder',
+            ts('departureReminder.label'),
+            ts('departureReminder.hint'),
+          )}
+        </Group>
+      </Section>
+
+      <Section title={t('data')}>
+        <Group>
+          <ListRow
+            title={t('export')}
+            detail={busy === 'export' ? tc('loading') : t('exportDetail')}
+            onPress={busy === 'export' ? undefined : () => void exportData()}
+          />
+          <ListRow danger title={t('deleteAccount')} onPress={() => setSheet('delete')} />
+        </Group>
+      </Section>
+
+      <Section title={t('legal')}>
+        <Group>
+          <ListRow title={t('terms')} onPress={() => openPage('/terms')} />
+          <ListRow title={t('privacy')} onPress={() => openPage('/privacy')} />
+        </Group>
+      </Section>
+      <Text variant="caption" tone="secondary" style={{ paddingHorizontal: 4 }}>
+        {t('version', { version: APP_VERSION })}
+      </Text>
+
+      <Sheet open={sheet === 'language'} onClose={() => setSheet(null)} title={t('language')}>
+        <ChoiceList
           label={t('language')}
+          options={LANGUAGES}
           value={locale}
-          options={[
-            { value: 'en', label: 'English' },
-            { value: 'pt-BR', label: 'Português' },
-          ]}
-          onChange={(next) => {
-            setLocale(next);
-            void save({ locale: next });
-          }}
+          onChange={(next) => void chooseLanguage(next)}
         />
-        <Choice
+      </Sheet>
+      <Sheet open={sheet === 'currency'} onClose={() => setSheet(null)} title={t('currency')}>
+        <ChoiceList
           label={t('currency')}
-          value={currency}
-          options={CURRENCIES.map((c) => ({ value: c, label: c }))}
-          onChange={(next) => {
-            setCurrency(next);
-            void save({ currency: next });
-          }}
-        />
-        <Choice<ThemeChoice>
-          label={t('theme')}
-          value={choice}
-          options={(['system', 'day', 'red-eye'] as const).map((v) => ({
-            value: v,
-            label: t(`themes.${v}`),
+          options={[...new Set<string>([currency, ...CURRENCIES])].map((code) => ({
+            value: code,
+            label: currencyName(code),
           }))}
+          value={currency}
           onChange={(next) => {
-            setChoice(next);
-            void save({ theme: next });
+            setSheet(null);
+            if (next !== currency) void save('currency', next);
           }}
         />
-      </Card>
-      <Card>
-        <Text variant="label" tone="secondary">
-          {t('notifications')}
-        </Text>
-        <Button
-          label={notifications ? t('notificationsOn') : t('notificationsOff')}
-          variant={notifications ? 'primary' : 'secondary'}
-          onPress={() => {
-            if (notifications) void forgetPushToken(api).then(() => setNotifications(false));
-            else void enableNotifications(api).then((o) => setNotifications(o === 'granted'));
-          }}
+      </Sheet>
+      <Sheet open={sheet === 'theme'} onClose={() => setSheet(null)} title={t('theme')}>
+        <ChoiceList<ThemeChoice>
+          label={t('theme')}
+          options={THEMES.map((value) => ({ value, label: t(`themes.${value}`) }))}
+          value={choice}
+          onChange={chooseTheme}
         />
-        <Choice
-          label={t('weekly')}
-          value={weekly ? 'on' : 'off'}
-          options={[
-            { value: 'on', label: t('notificationsOn') },
-            { value: 'off', label: t('notificationsOff') },
-          ]}
-          onChange={(next) => {
-            setWeekly(next === 'on');
-            void save({ weeklyReminder: next === 'on' });
-          }}
-        />
-        <Choice
-          label={t('tripNotices')}
-          value={tripNotices ? 'on' : 'off'}
-          options={[
-            { value: 'on', label: t('notificationsOn') },
-            { value: 'off', label: t('notificationsOff') },
-          ]}
-          onChange={(next) => {
-            setTripNotices(next === 'on');
-            void save({ tripNotifications: next === 'on' });
-          }}
-        />
-      </Card>
-      <Card>
-        <Text variant="label" tone="secondary">
-          {t('data')}
-        </Text>
-        <Button label={t('export')} variant="secondary" onPress={() => void exportData()} />
-        <Text variant="body" tone="secondary">
-          {t('deleteBody', { email: me.data?.email ?? '' })}
-        </Text>
-        <Text variant="caption" tone="secondary">
-          {t('deleteStoreNote')}
-        </Text>
+      </Sheet>
+      <Sheet
+        open={sheet === 'delete'}
+        onClose={closeDelete}
+        title={t('deleteAccount')}
+        footer={
+          <Button
+            label={t('deleteConfirm')}
+            busy={busy === 'delete'}
+            disabled={!me.data || confirm.trim().toLowerCase() !== me.data.email.toLowerCase()}
+            onPress={() => void deleteAccount()}
+          />
+        }
+      >
+        <Text variant="body">{ts('data.deleteBody')}</Text>
+        <View style={{ gap: 6 }}>
+          {(['deleteList1', 'deleteList2', 'deleteList3'] as const).map((key) => (
+            <Text key={key} variant="body" tone="secondary">
+              {`• ${ts(`data.${key}`)}`}
+            </Text>
+          ))}
+        </View>
+        <Text variant="body">{t('deleteStoreNote')}</Text>
+        {store ? (
+          <Button label={t('manageSubscription', { store })} variant="secondary" onPress={manage} />
+        ) : null}
         <TextField
-          label={t('deleteAccount')}
+          label={ts('data.confirmLabel', { email: me.data?.email ?? '' })}
           value={confirm}
           onChangeText={setConfirm}
           autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="off"
           keyboardType="email-address"
         />
-        <FieldError message={error} />
-        <Button
-          label={t('deleteConfirm')}
-          variant="secondary"
-          busy={deleting}
-          disabled={!me.data || confirm.trim().toLowerCase() !== me.data.email.toLowerCase()}
-          onPress={() => void deleteAccount()}
-        />
-      </Card>
-      <Card>
-        <Text variant="label" tone="secondary">
-          {t('legal')}
-        </Text>
-        <Button
-          label={t('terms')}
-          variant="ghost"
-          onPress={() => void WebBrowser.openBrowserAsync(webPage('/terms'))}
-        />
-        <Button
-          label={t('privacy')}
-          variant="ghost"
-          onPress={() => void WebBrowser.openBrowserAsync(webPage('/privacy'))}
-        />
-        <Text variant="caption" tone="tertiary">
-          {t('version', { version: APP_VERSION })}
-        </Text>
-      </Card>
+        <FieldError message={deleteError} />
+      </Sheet>
     </Screen>
   );
 }

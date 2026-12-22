@@ -100,7 +100,7 @@
       "deleteList1": "Suas viagens, com paradas, custos, poupança, listas e roteiros por dia.",
       "deleteList2": "Seus vistos, seu perfil na comunidade, posts, comentários, curtidas e quem você segue.",
       "deleteList3": "Suas fotos, suas configurações e todos os aparelhos conectados.",
-      "deletePlan": "Se você paga um plano, ele é cancelado na hora e nada mais é cobrado.",
+      "deletePlan": "Se você paga um plano pelo site, ele é cancelado na hora e nada mais é cobrado. Se você assinou pelo app de celular, cancele também na Google Play ou na App Store.",
       "confirmLabel": "Para confirmar, digite seu e-mail: {email}",
       "mismatch": "Esse não é o e-mail da sua conta.",
       "planNotCanceled": "Não conseguimos cancelar seu plano, então nada foi excluído. Tente de novo em alguns minutos.",
@@ -259,7 +259,8 @@
       "continue": "Começar a planejar minha viagem",
       "errorTitle": "Esse link não funcionou",
       "errorBody": "Ele expirou ou já foi usado. Informe seu e-mail e enviaremos um novo.",
-      "sendNew": "Enviar um novo link"
+      "sendNew": "Enviar um novo link",
+      "openApp": "Abrir o app"
     },
     "errors": {
       "generic": "Algo deu errado. Tente de novo.",
@@ -350,7 +351,7 @@
       },
       "s2": {
         "h": "Planos, passe por viagem e créditos do Pip",
-        "p": "Toda conta começa com uma semana grátis com tudo liberado e depois fica no plano grátis para sempre, com uma viagem ativa e menos créditos do Pip. Você também pode pagar pelo plano Explorer ou Voyager (por mês ou por ano), por um passe por viagem (um pagamento que libera tudo o que é pago numa viagem e soma créditos do Pip à sua conta) ou por um pacote de créditos do Pip. Os preços são os mostrados na página de planos e no pagamento, e cupons podem valer. Você pode cancelar um plano quando quiser e mantém o plano até o fim do período pago. Seus dados nunca são apagados por falta de plano: você sempre pode ver, exportar e excluir. Créditos do Pip comprados nunca expiram. Se um pagamento for reembolsado por inteiro, o passe por viagem comprado com ele termina e os créditos não usados daquela compra são removidos. Os pagamentos são feitos pela Stripe, sob os termos dela."
+        "p": "Toda conta começa com uma semana grátis com tudo liberado e depois fica no plano grátis para sempre, com uma viagem ativa e menos créditos do Pip. Você também pode pagar pelo plano Explorer ou Voyager (por mês ou por ano), por um passe por viagem (um pagamento que libera tudo o que é pago numa viagem e soma créditos do Pip à sua conta) ou por um pacote de créditos do Pip. Os preços são os mostrados na página de planos e no pagamento, ou pela loja no app de celular, e cupons podem valer no site. Você pode cancelar um plano quando quiser e mantém o plano até o fim do período pago. Seus dados nunca são apagados por falta de plano: você sempre pode ver, exportar e excluir. Créditos do Pip comprados nunca expiram. Se um pagamento for reembolsado por inteiro, o passe por viagem comprado com ele termina e os créditos não usados daquela compra são removidos. Os pagamentos no site são feitos pela Stripe, sob os termos dela. As compras no app de celular são cobradas e reembolsadas pela Google Play ou pela App Store, sob os termos da loja: é lá que você gerencia ou cancela a assinatura e pede reembolso."
       },
       "s3": {
         "h": "Estimativas, não reservas",
@@ -372,6 +373,37 @@
         "h": "Mudanças e lei",
         "p": "Podemos atualizar estes termos; avisaremos aqui com data. Contato: ycaro.oleg@gmail.com."
       }
+    },
+    "deletion": {
+      "title": "Excluir sua conta do Globetrot",
+      "intro": "Você pode excluir sua conta no app Globetrot para Android ou neste site. Leva um minuto, acontece na hora e não dá para desfazer. Se quiser guardar uma cópia das suas viagens, baixe antes os seus dados na mesma tela.",
+      "appTitle": "No app",
+      "appStep1": "Abra o Globetrot, entre em {profile} e depois em {settings}.",
+      "appStep2": "Em “{data}”, toque em “{button}”.",
+      "appStep3": "Digite seu e-mail para confirmar e toque em “{button}”.",
+      "webTitle": "No site",
+      "webStep1": "<link>Abra {settings}</link>, entrando na sua conta se for pedido.",
+      "webStep2": "Em “{data}”, escolha “{button}”.",
+      "webStep3": "Digite seu e-mail para confirmar e escolha “{button}”.",
+      "mailTitle": "Por e-mail",
+      "mailBody": "Não consegue entrar na conta? Escreva para {contact}, do endereço que você usou no cadastro, e peça a exclusão. Esse também é o contato para qualquer dúvida sobre os seus dados.",
+      "subscriptionTitle": "Se você tem uma assinatura",
+      "subscriptionStore": "Feita no app: cancele também na Google Play ou na App Store. Excluir a conta não para a cobrança da loja.",
+      "subscriptionWeb": "Feita no site: é cancelada junto com a conta e nada mais é cobrado. O restante do período pago não é reembolsado.",
+      "goneTitle": "O que é excluído",
+      "gone1": "Seu nome, e-mail, senha, sessões, configurações e identificadores de notificação.",
+      "gone2": "Suas viagens, com paradas, custos, poupança, listas, roteiros por dia, carimbos e pedidos ao Pip.",
+      "gone3": "Suas fotos, seus vistos e seu perfil na comunidade, com posts, comentários, curtidas e quem você segue.",
+      "gone4": "Seu plano, seus passes por viagem e créditos do Pip, usados ou não, e a origem da sua primeira visita.",
+      "gone5": "Sua inscrição na nossa lista de interesse, se o e-mail for o mesmo.",
+      "keptTitle": "O que fica guardado, e por quanto tempo",
+      "kept1": "O registro de alterações: que tipo de mudança foi feita e quando, com um número aleatório que não leva mais a você. Não tem nome, e-mail nem conteúdo das viagens e fica guardado sem data para acabar, por segurança.",
+      "kept2": "Registros técnicos que impedem que um pedido seja processado duas vezes: até 7 dias.",
+      "kept3": "Se um pagamento foi reembolsado ou contestado, o número desse pagamento, sem ligação com você e sem data para acabar.",
+      "kept4": "O que você acrescentou à viagem de outra pessoa continua naquela viagem, sem o seu nome.",
+      "kept5": "A Google Play, a App Store, a RevenueCat e a Stripe guardam os próprios registros de pagamento, pelo prazo dos termos delas.",
+      "policy": "Ler a política de privacidade",
+      "link": "Como excluir sua conta, passo a passo"
     }
   },
   "app": {
@@ -2764,13 +2796,16 @@
       "saved": "Salvo",
       "error": "Algo deu errado. Tente de novo.",
       "offline": "Sem conexão. Confira sua internet e tente de novo.",
+      "offlineCopy": "Sem conexão. Mostrando a cópia salva neste celular.",
       "estimate": "≈ estimativa"
     },
     "welcome": {
       "title": "Sua próxima viagem começa no mapa.",
       "body": "Monte o roteiro, veja quanto custa e quanto guardar por mês para chegar lá.",
       "start": "Começar",
-      "haveAccount": "Já tenho conta"
+      "haveAccount": "Já tenho conta",
+      "example": "{destination}, {days, number} dias saindo de {city}",
+      "exampleCost": "≈ {cost} (estimativa), ou {monthly} por mês até {month}"
     },
     "onboarding": {
       "progress": "Passo {current, number} de {total, number}",
@@ -2790,7 +2825,9 @@
         "notSure": "Ainda não sei"
       },
       "from": {
-        "skip": "Prefiro não dizer"
+        "skip": "Prefiro não dizer",
+        "search": "Busque sua cidade",
+        "none": "Ainda não temos essa cidade. Escolha a mais próxima ou siga sem ela."
       },
       "when": {
         "title": "Quando você quer ir?",
@@ -2802,7 +2839,9 @@
         "body": "{destination} por {days, number} dias custa {cost}. O Globetrot atualiza esse número conforme o plano muda.",
         "bodyNoPlan": "Coloque os custos da viagem e o Globetrot calcula quanto separar por mês para chegar lá.",
         "currency": "Moeda",
-        "perMonth": "/mês"
+        "perMonth": "/mês",
+        "example": "Exemplo: {destination} em {month}",
+        "goal": "{destination} em {month}"
       },
       "who": {
         "title": "Quem vai com você?",
@@ -2838,15 +2877,43 @@
       "voyagerLine": "Viagens ilimitadas e 400 créditos do Pip por mês",
       "yearly": "Anual",
       "monthly": "Mensal",
-      "bestValue": "Melhor preço",
-      "trial": "Testar 7 dias grátis",
+      "trial": "Testar {days, plural, one {# dia} other {# dias}} grátis",
       "continueFree": "Continuar no plano grátis",
       "otherPlans": "Ver o Voyager",
-      "terms": "Grátis por 7 dias, depois {price} por {period, select, year {ano} other {mês}}. Renova automaticamente até você cancelar na {store}, pelo menos 24 horas antes da renovação.",
-      "storeSoon": "A compra pelo app chega na próxima atualização. Sua primeira semana tem tudo liberado.",
+      "terms": "Grátis por {days, plural, one {# dia} other {# dias}}, depois {price} por {period, select, year {ano} other {mês}}. Renova automaticamente até você cancelar na {store}, pelo menos 24 horas antes da renovação.",
       "restore": "Restaurar compras",
       "termsLink": "Termos",
-      "privacyLink": "Privacidade"
+      "privacyLink": "Privacidade",
+      "termsPaid": "{price} por {period, select, year {ano} other {mês}}. Renova automaticamente até você cancelar na {store}, pelo menos 24 horas antes da renovação.",
+      "termsPass": "Um pagamento único de {price}. Não renova.",
+      "subscribe": "Assinar: {price} por {period, select, year {ano} other {mês}}",
+      "price": "{price} por {period, select, year {ano} other {mês}}",
+      "perMonth": "Dá {price} por mês",
+      "yearlySaving": "Anual, {percent, number}% off",
+      "period": "Período de cobrança",
+      "choose": "Escolha o que combina com a sua viagem",
+      "passOnce": "{price}, uma vez",
+      "passLine1": "Uma viagem com tudo liberado",
+      "passLine2": "Quantas pessoas quiser planejando com você",
+      "passLine3": "{credits, number} créditos do Pip que não expiram",
+      "passLine4": "Vale até {days, number} dias depois da volta",
+      "weekTitle": "Sua primeira semana tem tudo.",
+      "weekBody": "Planeje a viagem inteira em um só lugar, da primeira ideia até a mala pronta.",
+      "weekMap": "A rota inteira em um mapa",
+      "weekBudget": "Quanto custa e quanto guardar por mês",
+      "weekDays": "Um roteiro para cada dia",
+      "weekPip": "Ideias do Pip, quando você quiser",
+      "weekPeople": "Quem vai com você, no mesmo plano",
+      "weekAfter": "Depois dela você continua com uma viagem ativa, de graça.",
+      "weekStart": "Criar minha conta",
+      "freeTitle": "Seu plano grátis mantém uma viagem ativa.",
+      "freeBody": "Para começar outra, arquive a que você não está planejando agora. Ela continua salva, com tudo dentro. Os planos chegam ao app em breve.",
+      "seeTrips": "Ver minhas viagens",
+      "onPlanTitle": "Você já tem o {plan}.",
+      "onPlanBody": "Tudo do seu plano está liberado. Não há nada para comprar aqui.",
+      "limit": "Você já usa todas as viagens ativas do seu plano. O Explorer mantém {max, number}, e uma viagem com passe não entra na conta.",
+      "unreachable": "Não deu para carregar os planos. Confira sua internet e tente de novo.",
+      "notNow": "Agora não"
     },
     "auth": {
       "signUpTitle": "Crie sua conta",
@@ -2880,7 +2947,12 @@
         "name": "Diga seu primeiro nome."
       },
       "google": "Continuar com o Google",
-      "or": "ou com e-mail"
+      "or": "ou com e-mail",
+      "signUpBody": "Sua viagem fica salva nela, em qualquer celular.",
+      "verifyPassword": "Digite sua senha para continuar neste celular.",
+      "verifyOther": "Usar outro e-mail",
+      "verifySpam": "Não chegou? Olhe também no spam.",
+      "googleFailed": "Não deu para entrar com o Google. Tente de novo ou use seu e-mail."
     },
     "notifications": {
       "title": "Mantenha a viagem nos trilhos",
@@ -2920,13 +2992,25 @@
         "all": "Todas",
         "active": "Ativas",
         "archived": "Arquivadas"
-      }
+      },
+      "more": "Opções de {title}",
+      "unarchive": "Desarquivar",
+      "unarchived": "{title} está ativa de novo.",
+      "renamed": "Nome salvo.",
+      "archiveDetail": "Sai da sua lista. Você pode trazer de volta quando quiser.",
+      "namePlaceholder": "ex.: Portugal em maio",
+      "readyPlan": "Ver planos prontos"
     },
     "discover": {
       "title": "Descobrir",
       "body": "Planos prontos que viram sua viagem em um toque.",
       "use": "Planejar esta viagem",
-      "days": "{days, number} dias"
+      "days": "{days, number} dias",
+      "stops": "Seu roteiro",
+      "preview": "Ver o plano de {name}",
+      "estimateFor": "≈ {amount} por pessoa, estimativa sem a passagem",
+      "credit": "Foto: {name} · {license}",
+      "places": "{count, plural, one {# lugar para visitar} other {# lugares para visitar}}"
     },
     "profile": {
       "title": "Você",
@@ -2940,8 +3024,20 @@
       "buyTitle": "Créditos do Pip e passes",
       "credits50": "50 créditos do Pip",
       "credits200": "200 créditos do Pip",
-      "tripPass": "Passe da viagem (uma viagem, mais 50 créditos)",
-      "bought": "Pronto. Já está na sua conta."
+      "bought": "Pronto. Já está na sua conta.",
+      "seePlans": "Ver planos",
+      "renews": "Renova em {date}.",
+      "ends": "Vale até {date}.",
+      "pastDue": "O último pagamento não passou. Atualize para manter seu plano.",
+      "managedOnWeb": "Você assinou pelo site do Globetrot. Seu plano é gerenciado por lá, na sua conta.",
+      "freeDetail": "Uma viagem ativa, com todas as ferramentas.",
+      "trialDetail": "Tudo está liberado na sua semana grátis.",
+      "credits": "Créditos do Pip",
+      "tripPassTitle": "Passe da viagem",
+      "tripPassDetail": "Uma viagem com tudo liberado, mais {credits, number} créditos",
+      "creditsDetail": "Eles não expiram",
+      "manage": "Gerenciar assinatura",
+      "account": "Conta"
     },
     "settings": {
       "title": "Ajustes",
@@ -2966,8 +3062,29 @@
       "privacy": "Política de privacidade",
       "version": "Versão {version}",
       "weekly": "Lembrete semanal de economia",
-      "tripNotices": "Contagem da viagem e quem entrou",
-      "deleteStoreNote": "Se você assinou pelo app, cancele também na Google Play ou na App Store: excluir a conta não para a cobrança da loja."
+      "tripNotices": "Avisos da viagem",
+      "deleteStoreNote": "Se você assinou pelo app, cancele também na Google Play ou na App Store: excluir a conta não para a cobrança da loja.",
+      "preferences": "Preferências",
+      "push": "Notificações neste celular",
+      "pushDetail": "Deixa o Globetrot te avisar neste aparelho",
+      "weeklyDetail": "Um e-mail curto no domingo, quando você ainda não anotou quanto guardou na semana",
+      "openPhone": "Ajustes do celular",
+      "pushSoon": "As notificações estão liberadas, mas ainda não deu para registrar este celular. Vamos tentar de novo quando você abrir o app.",
+      "exportDetail": "Um arquivo com sua conta, suas viagens e tudo o que há nelas",
+      "exportFailed": "Não deu para salvar o arquivo. Tente de novo.",
+      "manageSubscription": "Gerenciar a assinatura na {store}",
+      "linkFailed": "Não deu para abrir a página. Tente de novo.",
+      "tripDetail": "A contagem para a viagem e quando alguém entra nela",
+      "currencies": {
+        "BRL": "Real brasileiro",
+        "USD": "Dólar americano",
+        "EUR": "Euro",
+        "GBP": "Libra esterlina",
+        "ARS": "Peso argentino",
+        "CLP": "Peso chileno",
+        "MXN": "Peso mexicano",
+        "JPY": "Iene japonês"
+      }
     },
     "illustrations": {
       "nights": "{count, plural, one {# noite} other {# noites}}",
@@ -2981,7 +3098,9 @@
       "stampFlight": "Voo",
       "stampMoney": "Dinheiro",
       "stampBag": "Mala",
-      "passport": "Passaporte"
+      "passport": "Passaporte",
+      "friendA": "Marina",
+      "friendB": "Lucas"
     },
     "board": {
       "title": "Mapa",
@@ -3015,7 +3134,31 @@
       "newSpot": "Adicionar um lugar",
       "newTodo": "Adicionar uma tarefa",
       "done": "{name}, feito",
-      "removeItem": "Remover {name}"
+      "removeItem": "Remover {name}",
+      "details": "Detalhes de {place}",
+      "summary": "{stops, plural, one {# parada} other {# paradas}}, {nights, plural, one {# noite} other {# noites}}",
+      "sheetUp": "Mostrar mais da rota",
+      "sheetDown": "Mostrar mais do mapa",
+      "fit": "Ver a rota inteira",
+      "pinOnMap": "Fixar um lugar no mapa",
+      "pinUnnamed": "Não achamos um lugar com nome aqui. Mova um pouco o mapa e tente de novo.",
+      "added": "{place} entrou na sua rota.",
+      "already": "{place} já está na sua rota.",
+      "full": "Sua rota chegou a {max} paradas. Remova uma para adicionar outra.",
+      "addStop": "Adicionar parada",
+      "clearSearch": "Limpar a busca",
+      "nightsLabel": "Noites",
+      "order": "Ordem na rota",
+      "position": "{index} de {count}",
+      "directions": "Como chegar",
+      "directionsHint": "Abre no seu app de mapas",
+      "itemRemoved": "{name} saiu da lista.",
+      "photoRemoved": "Foto removida.",
+      "mapCalm": "O mapa detalhado não carregou. Sua rota continua aqui.",
+      "viewOnly": "Você está vendo esta viagem. Quem criou pode liberar a edição para você.",
+      "emptyViewer": "Esta rota ainda não tem paradas.",
+      "noTrip": "Crie uma viagem para começar sua rota no mapa.",
+      "openTrips": "Ver minhas viagens"
     },
     "today": {
       "title": "Esta semana",
@@ -3073,7 +3216,25 @@
       },
       "months": "{count, plural, one {# mês} other {# meses}}",
       "noCosts": "Nenhum custo ainda.",
-      "bars": "Economia por mês"
+      "bars": "Economia por mês",
+      "editCost": "Editar custo",
+      "removeCost": "Remover este custo",
+      "less": "Menos por mês",
+      "more": "Mais por mês",
+      "nameMissing": "Diga o que é.",
+      "amountInvalid": "Digite um valor maior que zero, como 1500 ou 49,90.",
+      "numberInvalid": "Digite um número, como 300 ou 49,90.",
+      "currencyInvalid": "Digite as três letras da moeda, como EUR.",
+      "otherCurrency": "Outra",
+      "currencyCode": "Código da moeda",
+      "askMonthly": "Quanto você consegue guardar por mês?",
+      "askSaved": "Quanto você já guardou?",
+      "seeAll": "Ver todos os {count}",
+      "plan": "Seu plano",
+      "rateLabel": "Quanto vale 1 {currency} em {trip}?",
+      "added": "Custo adicionado",
+      "changed": "Custo salvo",
+      "paidSoFar": "Pago até agora: {amount} de {total}"
     },
     "lists": {
       "title": "Listas e carimbos",
@@ -3105,11 +3266,143 @@
       "noVisas": "Nenhum visto ainda. Marque uma parada como visitada no mapa para carimbar o primeiro.",
       "visaOn": "{country} · {city}",
       "newStamp": "Novo carimbo: {name}",
-      "starter": "Adicionar uma lista inicial"
+      "starter": "Adicionar uma lista inicial",
+      "showIdeas": "Ver sugestões",
+      "hideIdeas": "Esconder sugestões",
+      "removedItem": "{name} removido",
+      "addIn": "Adicionar um item: {group}",
+      "addSuggestion": "Adicionar {name}",
+      "allDone": "Tudo pronto",
+      "undo": "Desfazer"
     },
     "startDate": {
       "change": "Mudar a data",
-      "clear": "Remover a data"
+      "clear": "Remover a data",
+      "removed": "Data removida"
+    },
+    "people": {
+      "intro": "Todo mundo aqui vê a mesma rota, os mesmos dias, o dinheiro e as listas.",
+      "inviteTitle": "Convidar alguém",
+      "send": "Mandar o convite",
+      "sendAgain": "Mandar o convite de novo",
+      "message": "Vamos planejar “{trip}” juntos no Globetrot? Abra o link para entrar na viagem:",
+      "worksUntil": "{role} · vale até {date}",
+      "pending": "Convites em aberto",
+      "cancelInvite": "Cancelar este convite ({role})",
+      "cancelTitle": "Cancelar este convite?",
+      "cancelBody": "O link para de funcionar para quem ainda não entrou.",
+      "cancelYes": "Cancelar convite",
+      "keep": "Manter",
+      "removePerson": "Remover {name}",
+      "removeTitle": "Remover {name} da viagem?",
+      "removeBody": "A pessoa deixa de ver esta viagem. Dá para convidar de novo depois.",
+      "leaveTitle": "Sair de “{trip}”?",
+      "leaveBody": "Você deixa de ver esta viagem. Para voltar, peça um novo convite para {owner}.",
+      "leaveYes": "Sair",
+      "left": "Você saiu de “{trip}”.",
+      "seePlans": "Ver planos",
+      "noTrip": "Crie uma viagem primeiro e depois convide quem vai com você."
+    },
+    "invite": {
+      "signedOut": "Convidaram você para planejar uma viagem junto. Crie sua conta ou entre, e o convite abre sozinho.",
+      "createAccount": "Criar minha conta",
+      "signIn": "Já tenho conta",
+      "welcome": "Você entrou. Esta é “{trip}”."
+    },
+    "shared": {
+      "title": "Roteiro compartilhado",
+      "notFoundTitle": "Este roteiro não está mais aqui",
+      "notFound": "O link parou de funcionar. Peça um novo para quem mandou.",
+      "home": "Abrir o Globetrot",
+      "openMap": "Ver {place} no mapa",
+      "copied": "Agora é seu. Mude o que quiser."
+    },
+    "days": {
+      "menu": "Opções de {name}",
+      "move": "Mudar de dia",
+      "edit": "Editar",
+      "remove": "Remover",
+      "addTo": "Adicionar lugar: {day}",
+      "dayField": "Dia",
+      "here": "Onde está agora",
+      "editTitle": "Editar o lugar"
+    },
+    "home": {
+      "channel": "Lembretes da viagem",
+      "otherTrips": "Ver suas outras viagens",
+      "pip": "Falar com o Pip",
+      "shortcuts": "Ferramentas da viagem",
+      "map": "Mapa",
+      "days": "Dias",
+      "budget": "Orçamento",
+      "lists": "Listas",
+      "nextUp": "O que fazer agora",
+      "saved": "Guardei {amount}",
+      "otherAmount": "Outro valor",
+      "amountError": "Digite um valor, como 150 ou 150,50.",
+      "stay": "Onde você dorme",
+      "directionsTo": "Como chegar em {place}",
+      "directionsFailed": "Não deu para abrir o app de mapas.",
+      "moreStops": "{count, plural, one {Ver mais # parada no mapa} other {Ver mais # paradas no mapa}}",
+      "peopleBody": "Quem vai com você e o link para convidar",
+      "stopTitle": "Parar de compartilhar?",
+      "stopBody": "O link que você mandou para de abrir. Se compartilhar de novo, ele será outro.",
+      "viewer": "Você pode ver esta viagem. Quem organiza pode liberar a edição.",
+      "backBody": "Guarde a viagem: marque o que visitou e acerte as contas.",
+      "myMoney": "Atualizar a minha parte",
+      "milesSummary": "{balance, number} milhas, {onTrip, number} nesta viagem"
+    },
+    "pip": {
+      "report": "Denunciar esta resposta",
+      "reportBody": "Sua denúncia vai para a equipe do Globetrot, com esta resposta e o que você pediu.",
+      "reasonLabel": "O que há de errado?",
+      "reasons": {
+        "wrong": "A informação está errada",
+        "unsafe": "Pode colocar alguém em risco",
+        "offensive": "É ofensiva ou inadequada",
+        "other": "Outro motivo"
+      },
+      "note": "Mais detalhes (opcional)",
+      "send": "Enviar denúncia",
+      "reported": "Denúncia enviada. Obrigado por avisar.",
+      "history": "Respostas anteriores",
+      "historyEmpty": "O que você pedir ao Pip fica guardado aqui.",
+      "askAgain": "Pedir outra coisa",
+      "viewer": "Você pode ver esta viagem, mas não mudar. Peça a quem organiza para liberar a edição."
+    },
+    "store": {
+      "bought": "{plan} ativado. Boa viagem!",
+      "late": "Pagamento confirmado. Já já aparece na sua conta.",
+      "pending": "Seu pagamento está sendo processado. Assim que a {store} confirmar, aparece na sua conta.",
+      "owned": "Você já tem esta compra na {store}. Toque em Restaurar compras para trazer para esta conta.",
+      "elsewhere": "Esta compra está em outra conta do Globetrot. Entre com ela para usar.",
+      "covered": "Sua conta já tem um plano ativo. Nada foi cobrado.",
+      "offline": "Sem conexão. Nada foi cobrado. Confira sua internet e tente de novo.",
+      "failed": "A {store} não conseguiu concluir a compra. Tente de novo em instantes.",
+      "restored": "Compras restauradas. Elas estão nesta conta.",
+      "nothing": "Não encontramos compras para restaurar nesta conta da {store}.",
+      "restoreFailed": "Não deu para conferir suas compras. Tente de novo em instantes.",
+      "off": "As compras no app ainda não estão abertas.",
+      "manageFailed": "Abra a {store} e procure suas assinaturas por lá.",
+      "unsure": "A conexão caiu. Se a {store} cobrou, a compra aparece na sua conta quando a internet voltar. Antes de tentar de novo, toque em Restaurar compras."
+    },
+    "passes": {
+      "use": "Usar meu passe",
+      "count": "{count, plural, one {# passe para usar em uma viagem} other {# passes para usar nas suas viagens}}",
+      "choose": "Em qual viagem usar o passe?",
+      "body": "Tudo fica liberado na viagem que você escolher, até {days, number} dias depois da volta.",
+      "later": "Decidir depois",
+      "kept": "Seu passe está guardado no seu perfil.",
+      "noTrips": "Seu passe está guardado no seu perfil. Crie uma viagem e use quando quiser.",
+      "noDate": "Ainda sem data",
+      "gone": "Este passe já foi usado."
+    },
+    "funnel": {
+      "limit": "Seu plano já está cheio, e a nova viagem não foi criada. Suas respostas estão guardadas neste celular.",
+      "offline": "Sem conexão para criar sua viagem. Suas respostas estão guardadas neste celular.",
+      "failed": "Ainda não deu para criar sua viagem. Suas respostas estão guardadas neste celular.",
+      "created": "Sua viagem está pronta.",
+      "seePlans": "Ver planos"
     }
   },
   "push": {

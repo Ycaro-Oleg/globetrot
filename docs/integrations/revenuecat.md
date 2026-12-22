@@ -12,6 +12,7 @@ App ──after a purchase or a restore──► POST /v1/me/billing/store-sync 
 ```
 
 - Code: `apps/api/src/revenuecat.ts` (adapter, product mapping), `packages/application/src/billing/payment-events.ts` (applying), `apps/mobile/src/lib/purchases.ts` (the app).
+- `apps/mobile/src/lib/use-store.ts` is what the screens use (offer, Profile): the catalog for this person, buying and restoring.
 - Prices shown in the app come from the store. The table in [business rules](../product/business-rules.md#plans-trial-and-pip-credits) is what the owner mirrors in each store.
 
 ## Product ids
@@ -23,7 +24,7 @@ App ──after a purchase or a restore──► POST /v1/me/billing/store-sync 
 | 50 / 200 Pip credits | in-app products `credits_50`, `credits_200` (consumable) | consumables `credits_50`, `credits_200` |
 | Trip pass | in-app product `trip_pass` (consumable) | consumable `trip_pass` |
 
-Each subscription base plan gets an **offer with a 7-day free trial phase**, for new customers only (Play: "Developer determined" or "New customer acquisition"; App Store: an introductory offer, free, 1 week).
+Each subscription base plan gets an **offer with a 7-day free trial phase**, for new customers only (Play: eligibility "New customer acquisition", never "Developer determined", which Google lists to everyone, so the app would promise a trial to people who already used it; App Store: an introductory offer, free, 1 week).
 
 ## Switching it on (the owner)
 
@@ -34,6 +35,16 @@ Each subscription base plan gets an **offer with a 7-day free trial phase**, for
 5. Railway, `api` service: `REVENUECAT_SECRET_KEY` (Project settings → API keys, a secret key) and `REVENUECAT_WEBHOOK_AUTH` (the same value as in step 4). Redeploy.
 6. EAS environment variables: `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (the Android app's public SDK key) and, with iOS, `EXPO_PUBLIC_REVENUECAT_IOS_KEY`. Build again.
 7. Test: install from the Play test track with the license tester, open the offer, start the trial, then check Profile shows Explorer "charged by Google Play" and the web's plan page says it is managed in Google Play.
+
+## What the app does
+
+- **Who buys:** the SDK is configured once per process. Signed out, it is opened without an id, only to show prices; signing in always logs the account in (`identify`), signing out logs it out. Nothing is bought until that login worked, so no purchase lands on an anonymous id.
+- **Before an account:** the choice (plan and period, or the pass) is kept, and the purchase sheet opens once by itself after the sign-up.
+- **Never twice:** a plan or a pass is sold only while `GET /v1/me/billing` says the account has no paid plan; it is asked again at the tap.
+- **Free trial:** the words "free for N days" appear only when the store returns a free phase for this person (Google Play lists a "New customer acquisition" offer only to who can take it; on iOS the eligibility is asked apart). Otherwise the button says "Subscribe" with the price.
+- **Trip pass:** the offer lists it under Explorer (which stays the one chosen) and Profile sells it to whoever has no plan. Bought, it is a pass credit: the app asks which trip gets it (`POST /v1/trips/{id}/pass/redeem`), and "Use my pass" stays in Profile and on the offer while `passCredits` is above zero.
+- **Answers told apart:** bought; paid but the server has not heard yet; pending (Pix or cash in Google Play); already owned (Restore purchases); on another Globetrot account; connection lost on the way (it may have been charged); failed.
+- **Nothing to sell** (no key in the build, no current offering, or products not in the store yet): the offer shows no price, no store terms and no trial, only what the first week has. A connection error is not this case: it offers to try again.
 
 ## Rules worth remembering
 

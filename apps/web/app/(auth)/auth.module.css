@@ -467,6 +467,25 @@
   outline-offset: 3px;
 }
 
+/* The second way on, under the call to action: outlined, so there is still one main button. */
+.openApp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 1.5px solid var(--auth-ink);
+  border-radius: 999px;
+  color: var(--auth-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.openApp:focus-visible {
+  outline: 3px solid var(--auth-blue);
+  outline-offset: 3px;
+}
+
 /* "Show password", on the label's line. */
 .reveal {
   min-height: 24px;

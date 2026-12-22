@@ -411,3 +411,48 @@ describe('Pip filling a pin', () => {
     ).rejects.toBeInstanceOf(NotFoundError);
   });
 });
+
+describe('reporting an answer', () => {
+  it('keeps one report per proposal and never puts the note in the audit', async () => {
+    const { app, ask, state } = await setup();
+    const proposal = await ask();
+    const report = (reason: 'wrong' | 'unsafe', note?: string) =>
+      app.reportProposal.execute(as(ana), {
+        proposalId: proposal.id,
+        reason,
+        ...(note === undefined ? {} : { note }),
+      });
+    await report('wrong');
+    await report('wrong');
+    await report('unsafe', ' Closed at night ');
+    expect([...state.proposalReports.values()]).toMatchObject([
+      { proposalId: proposal.id, reason: 'unsafe', note: 'Closed at night' },
+    ]);
+    const events = state.audit.filter((event) => event.action === 'pip.report');
+    expect(events.map((event) => event.metadata)).toEqual([
+      { proposalId: proposal.id, reason: 'wrong', note: false },
+      { proposalId: proposal.id, reason: 'unsafe', note: true },
+    ]);
+    expect(JSON.stringify(state.audit)).not.toContain('Closed at night');
+  });
+
+  it('stays open when the account holds more trips than its plan keeps', async () => {
+    const { app, ask, state, setNow } = await setup();
+    const proposal = await ask();
+    await app.createTrip.execute(as(ana), { title: 'Second', startDate: null });
+    setNow(new Date(Date.now() + 400 * 86_400_000));
+    state.signedUpAt.set(ana.id, new Date('2020-01-01T00:00:00Z'));
+    expect((await app.getBilling.execute(as(ana), {})).overLimit).toBe(true);
+    await app.reportProposal.execute(as(ana), { proposalId: proposal.id, reason: 'unsafe' });
+    expect(state.proposalReports.size).toBe(1);
+  });
+
+  it('answers someone else’s proposal as not found', async () => {
+    const { app, ask, state } = await setup();
+    const proposal = await ask();
+    await expect(
+      app.reportProposal.execute(as(leo), { proposalId: proposal.id, reason: 'offensive' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(state.proposalReports.size).toBe(0);
+  });
+});

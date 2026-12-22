@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createApplication,
+  IdempotencyKeyReusedError,
   NotFoundError,
   ValidationError,
   type Actor,
@@ -42,6 +43,18 @@ async function issues(promise: Promise<unknown>) {
 }
 
 describe('expenses', () => {
+  it('adds a cost once when the same request is sent again', async () => {
+    const { app, trip } = await setup();
+    const request = { tripId: trip.id, ...FLIGHTS, idempotencyKey: 'cost-0001' };
+    const first = await app.createExpense.execute(as(ana), request);
+    expect(await app.createExpense.execute(as(ana), request)).toEqual(first);
+    const { expenses } = await app.listExpenses.execute(as(ana), { tripId: trip.id });
+    expect(expenses).toHaveLength(1);
+    await expect(
+      app.createExpense.execute(as(ana), { ...request, description: 'Another flight' }),
+    ).rejects.toThrow(IdempotencyKeyReusedError);
+  });
+
   it('stores a cost in the trip’s own currency with no conversion', async () => {
     const { app, trip } = await setup();
     const created = await app.createExpense.execute(as(ana), { tripId: trip.id, ...FLIGHTS });

@@ -1,0 +1,34 @@
+# From the first opening to the offer, on an iPhone simulator. It stops before the sign-up: this build talks to production.
+appId: br.com.globetrot.app
+---
+- launchApp:
+    stopApp: true
+    arguments:
+      AppleLanguages: '(pt-BR)'
+      AppleLocale: pt_BR
+- extendedWaitUntil:
+    visible: Começar
+    timeout: 90000
+- takeScreenshot: 01-welcome
+- tapOn: Começar
+- waitForAnimationToEnd
+- takeScreenshot: 02-planning
+- tapOn: ${NOTES}
+- waitForAnimationToEnd
+- takeScreenshot: 03-feature-map
+- tapOn: Continuar
+- waitForAnimationToEnd
+- takeScreenshot: 04-where
+- tapOn: Portugal
+- waitForAnimationToEnd
+- takeScreenshot: 05-from
+- scrollUntilVisible:
+    element: São Paulo.*
+- tapOn: São Paulo.*
+- waitForAnimationToEnd
+- takeScreenshot: 06-when
+- tapOn:
+    text: '.*20\d\d'
+    index: 6
+- waitForAnimationToEnd
+- takeScreenshot: 07-savings

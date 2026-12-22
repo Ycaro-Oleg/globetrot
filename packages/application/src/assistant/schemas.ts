@@ -4,6 +4,8 @@ import {
   MAX_NIGHTS_PER_DESTINATION,
   PIP_CHANGES_MAX,
   PIP_DAY_MAX,
+  PIP_REPORT_NOTE_MAX,
+  PIP_REPORT_REASONS,
   PIP_REQUEST_MAX,
   PROPOSAL_STATUSES,
   SPOT_KINDS,
@@ -161,4 +163,19 @@ export const applyProposalFields = z.object({
     )
     .max(PIP_CHANGES_MAX)
     .meta({ description: 'Indexes of the changes to apply; the rest are left out.' }),
+});
+
+export const reportProposalFields = z.object({
+  reason: z.enum(PIP_REPORT_REASONS),
+  note: z
+    .string()
+    .trim()
+    .max(PIP_REPORT_NOTE_MAX)
+    .optional()
+    .meta({ description: 'What is wrong with the answer, in the person’s own words.' }),
+});
+
+export const proposalReportSchema = z.object({
+  proposalId: z.uuid(),
+  reason: z.enum(PIP_REPORT_REASONS),
 });

@@ -136,6 +136,8 @@ export interface Entitlements {
   readonly plan: PaidPlan | null;
   readonly interval: BillingInterval | null;
   readonly renewsAt: Date | null;
+  /** The end of a canceled plan that still runs. The credit month (`periodEnd`) may end long before it. */
+  readonly endsAt: Date | null;
   readonly status: SubscriptionStatus | null;
 }
 
@@ -182,18 +184,25 @@ export function entitlements(input: {
     interval: subscription?.interval ?? null,
     renewsAt:
       subscription && subscription.status === 'active' ? subscription.currentPeriodEnd : null,
+    endsAt:
+      subscription && subscription.status === 'canceled' && subscriptionGrants(subscription, now)
+        ? subscription.currentPeriodEnd
+        : null,
     status: subscription?.status ?? null,
   };
   if (subscription && subscriptionGrants(subscription, now)) {
     const terms = PLAN_TERMS[subscription.plan];
     const window = monthlyWindow(subscription.startedAt, now);
+    // A canceled plan gives no credits past its own end (a store trial canceled on its first day lasts a week).
+    const paidUntil = subscription.currentPeriodEnd;
+    const endsFirst = subscription.status === 'canceled' && paidUntil < window.end;
     return {
       access: subscription.plan,
       trialEndsAt,
       maxActiveTrips: terms.maxActiveTrips,
       credits: terms.credits,
       periodStart: window.start,
-      periodEnd: window.end,
+      periodEnd: endsFirst ? paidUntil : window.end,
       ...paidFacts,
     };
   }

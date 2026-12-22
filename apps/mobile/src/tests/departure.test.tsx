@@ -46,6 +46,15 @@ describe('until departure', () => {
     expect(await screen.findByText('1 de 13 passos feitos')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ver o passe' })).toBeTruthy();
   });
+
+  it('takes the tick back when it could not be saved', async () => {
+    mockPut.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await renderApp(<DepartureCard tripId="t1" />, 'pt-BR');
+    const passport = await screen.findByRole('checkbox', { name: /Conferir o passaporte/ });
+    await fireEvent.press(passport);
+    expect(await screen.findByText('0 de 13 passos feitos')).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: /Conferir o passaporte, Agora/ })).toBeTruthy();
+  });
 });
 
 describe('start date', () => {

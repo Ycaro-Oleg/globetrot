@@ -1,0 +1,82 @@
+# Compiles the iPhone app on GitHub's own Macs and opens it on a simulator. No Mac, no Apple account and no signing:
+# what goes to TestFlight and the App Store is made by EAS (docs/engineering/store-release.md#iphone-without-a-mac).
+name: iOS simulator
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  simulator:
+    name: Build and open (iPhone simulator)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      EXPO_PUBLIC_API_ORIGIN: https://globetrot.com.br
+      MAESTRO_CLI_NO_ANALYTICS: 1
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - name: Generate the native project
+        working-directory: apps/mobile
+        run: |
+          pnpm exec expo prebuild --platform ios --no-install
+          cd ios && pod install
+      - name: Compile
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          workspace=$(ls -d *.xcworkspace)
+          xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO | grep -E 'error:|warning: .*deprecated|BUILD|^\*\*' | tail -60
+          mkdir -p /tmp/ios
+          (cd build/Build/Products/Release-iphonesimulator && tar -czf /tmp/ios/globetrot-simulator.tar.gz ./*.app)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: globetrot-ios-simulator
+          path: /tmp/ios/globetrot-simulator.tar.gz
+          retention-days: 14
+      - name: Open it and take pictures
+        run: |
+          curl -fsSL -o /tmp/maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip
+          unzip -q /tmp/maestro.zip -d "$HOME"
+          device=$(xcrun simctl list devices available -j | node -e '
+            const all = Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat();
+            const pick = all.filter((d) => /^iPhone \d+ Pro$/.test(d.name)).at(-1) ?? all.find((d) => /^iPhone/.test(d.name));
+            console.log(pick.udid)')
+          xcrun simctl boot "$device" && xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time 9:30 --batteryState charged --batteryLevel 100
+          xcrun simctl install "$device" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/*.app
+          mkdir -p /tmp/ios-shots && cd /tmp/ios-shots
+          NOTES=$(node -p 'require(process.argv[1]).mobile.onboarding.planning.notes' "$GITHUB_WORKSPACE/packages/i18n/messages/pt-BR.json")
+          "$HOME/maestro/bin/maestro" --device "$device" test -e NOTES="$NOTES" --debug-output /tmp/ios-shots/maestro \
+            "$GITHUB_WORKSPACE/apps/mobile/e2e/ios/first-run.yaml" || failed=1
+          xcrun simctl io "$device" screenshot /tmp/ios-shots/last.png
+          exit "${failed:-0}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-screens
+          path: /tmp/ios-shots
+          include-hidden-files: true
+          retention-days: 14

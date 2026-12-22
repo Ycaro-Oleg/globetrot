@@ -4,6 +4,7 @@ import {
   firstTripBody,
   monthsUntil,
   onboardingPlan,
+  searchHomeCities,
   upcomingMonths,
 } from './onboarding';
 
@@ -18,8 +19,16 @@ describe('onboarding plan', () => {
   });
 
   it('counts whole months, never less than one', () => {
-    expect(monthsUntil('2027-06', today)).toBe(7);
+    expect(monthsUntil('2027-06', today)).toBe(6);
     expect(monthsUntil('2026-11', today)).toBe(1);
+  });
+
+  it('promises a monthly amount the budget then calls enough', () => {
+    const answers = { ...EMPTY_ANSWERS, destination: 'portugal', month: '2027-06' };
+    const plan = onboardingPlan(answers, today, 'en');
+    const months = BigInt(monthsUntil('2027-06', today));
+    const { amountMinor = 0n } = plan?.monthly ?? {};
+    expect(amountMinor * months).toBeGreaterThanOrEqual(plan?.estimate.amountMinor ?? 0n);
   });
 
   it('has no plan without a destination from the catalog', () => {
@@ -60,6 +69,15 @@ describe('onboarding plan', () => {
   it('lists the Brazilian departure cities first in Portuguese', () => {
     expect(homeCitiesFor('pt-BR')[0]?.countryCode).toBe('BR');
     expect(homeCitiesFor('en')[0]?.countryCode).not.toBe('BR');
+  });
+
+  it('finds a city by any of its words, in either language, without accents', () => {
+    const ids = (query: string) => searchHomeCities(query, 'pt-BR').map((city) => city.id);
+    expect(ids('sao pau')).toEqual(['sao-paulo']);
+    expect(ids('JANEIRO')).toEqual(['rio-de-janeiro']);
+    expect(ids('london')).toEqual(['london']);
+    expect(ids('campinas')).toEqual([]);
+    expect(ids(' ')).toHaveLength(homeCitiesFor('pt-BR').length);
   });
 
   it('turns the answers into the first trip, with the monthly amount only when a month was picked', () => {

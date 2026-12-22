@@ -1,10 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { router } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, RefreshControl, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { useTheme } from '../lib/theme';
+import { Icon } from './icon';
+import { IconButton } from './icon-button';
 import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
@@ -23,41 +26,114 @@ export function BrandBackground() {
   );
 }
 
-/** A plain screen: safe areas, the page colour, scrolling content and an optional footer pinned to the bottom. */
+/**
+ * A screen: safe areas, the page colour, a header with the way back, scrolling content and an optional footer pinned to
+ * the bottom that rides above the keyboard. `title` puts the header on (a pushed screen gets its back button with it);
+ * `tab` is for the tab screens, whose bottom inset belongs to the tab bar.
+ */
 export function Screen({
   children,
   footer,
   brand,
   scroll = true,
+  title,
+  back,
+  actions,
+  tab,
+  onRefresh,
+  onBack,
 }: {
   children: ReactNode;
   footer?: ReactNode;
   brand?: boolean;
   scroll?: boolean;
+  title?: string;
+  /** Shows the back button; on by default when there is a title outside the tabs. */
+  back?: boolean;
+  /** Icon buttons at the end of the header. */
+  actions?: ReactNode;
+  tab?: boolean;
+  /** Pull to refresh. */
+  onRefresh?: () => Promise<unknown>;
+  /** What the back button does, when leaving needs something first. */
+  onBack?: () => void;
 }) {
   const theme = useTheme();
+  const t = useTranslations('mobile.common');
+  const [refreshing, setRefreshing] = useState(false);
+  const showBack = back ?? (title !== undefined && !tab);
+  const refresh = onRefresh
+    ? async () => {
+        setRefreshing(true);
+        await onRefresh().catch(() => undefined);
+        setRefreshing(false);
+      }
+    : undefined;
+  const goBack =
+    onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/(tabs)' as const)));
+  const padding = brand ? 24 : 16;
   const body = scroll ? (
     <ScrollView
-      contentContainerStyle={{ padding: 24, gap: 20, flexGrow: 1 }}
+      contentContainerStyle={{
+        padding,
+        paddingBottom: 32,
+        gap: brand ? 20 : 16,
+        flexGrow: 1,
+      }}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        refresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void refresh()}
+            tintColor={theme.color.text}
+            colors={[theme.color.text]}
+            progressBackgroundColor={theme.color.card}
+          />
+        ) : undefined
+      }
     >
       {children}
     </ScrollView>
   ) : (
-    <View style={{ flex: 1, padding: 24, gap: 20 }}>{children}</View>
+    <View style={{ flex: 1, padding, gap: 16 }}>{children}</View>
   );
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.page }}>
       {brand ? <BrandBackground /> : null}
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+      <SafeAreaView style={{ flex: 1 }} edges={tab ? ['top'] : ['top', 'bottom']}>
+        {/* Android draws under the keyboard too (edge to edge), so the padding is needed on both systems. */}
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+          {title !== undefined || showBack ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                minHeight: 56,
+                paddingLeft: showBack ? 6 : 16,
+                paddingRight: 8,
+                gap: 4,
+              }}
+            >
+              {showBack ? (
+                <IconButton icon="back" variant="plain" label={t('back')} onPress={goBack} />
+              ) : null}
+              <Text
+                variant={tab ? 'display' : 'heading'}
+                accessibilityRole="header"
+                style={{ flex: 1 }}
+              >
+                {title ?? ''}
+              </Text>
+              {actions}
+            </View>
+          ) : null}
           {body}
           {footer ? (
-            <View style={{ paddingHorizontal: 24, paddingBottom: 12, gap: 8 }}>{footer}</View>
+            <View style={{ paddingHorizontal: padding, paddingTop: 8, paddingBottom: 12, gap: 8 }}>
+              {footer}
+            </View>
           ) : null}
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -104,9 +180,7 @@ export function OnboardingHeader({
             justifyContent: 'center',
           }}
         >
-          <Text variant="heading" style={{ lineHeight: 24 }}>
-            ←
-          </Text>
+          <Icon name="back" color={theme.color.text} />
         </PressableScale>
       ) : (
         <View style={{ width: 48 }} />

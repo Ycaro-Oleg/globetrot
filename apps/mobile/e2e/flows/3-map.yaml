@@ -1,0 +1,33 @@
+# The map, its sheet and a stop.
+appId: br.com.globetrot.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ${TAB_DISCOVER}
+    timeout: 60000
+- tapOn: ${MAP}
+- extendedWaitUntil:
+    visible: ${ADD_STOP}
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 30-map
+- tapOn: ${SHEET_UP}
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 31-map-route
+- tapOn:
+    text: ${STOP_DETAILS}
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 32-map-stop
+- back
+- waitForAnimationToEnd:
+    timeout: 6000
+- tapOn: ${ADD_STOP}
+- inputText: Porto
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 33-map-search

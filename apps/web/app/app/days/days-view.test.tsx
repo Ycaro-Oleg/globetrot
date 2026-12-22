@@ -8,7 +8,7 @@ vi.mock('./actions', () => ({ addPlace: vi.fn(), movePlace: vi.fn(), removePlace
 vi.mock('../_components/trip-actions', () => ({ updateTripFields: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
-import type { BoardPlace, BoardStop } from './day-board';
+import type { BoardPlace, BoardStop } from '@globetrot/client-core';
 import { DaysView } from './days-view';
 
 const STOPS: BoardStop[] = [

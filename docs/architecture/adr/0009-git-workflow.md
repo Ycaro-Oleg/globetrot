@@ -23,3 +23,4 @@ Mistakes are possible, so humans and agents must follow the convention. If the p
 - 2026-12-16. v0.9.0 (#346) shipped #344, #345 and #333.
 - 2026-12-21. v0.10.0 (#350) shipped #349, the "Pista" logo.
 - 2026-12-21. v0.11.0 (#354) shipped #353, the halftone share card and link previews in Portuguese.
+- 2026-12-21. v0.12.0 (#358) shipped #357, the short link `/viajar`.
