@@ -4,9 +4,9 @@
 //   node apps/mobile/store/build.mjs --shots <dir> --locale pt-BR   # also the screenshots, from a CI journey's artifact
 //
 // <dir> is a `journey-*` artifact of .github/workflows/android.yml: real captures of the app, never mock-ups.
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as brand from '../../web/app/brand-mark-svg.ts';
@@ -85,9 +85,12 @@ try {
   if (options.shots) {
     const out = resolve(here, 'screenshots', options.locale);
     mkdirSync(out, { recursive: true });
+    // Maestro nests the captures by run and flow.
+    const captures = readdirSync(options.shots, { recursive: true });
     for (const [index, { shot, caption }] of captions[options.locale].screens.entries()) {
-      const source = resolve(options.shots, `${shot}.png`);
-      if (!existsSync(source)) throw new Error(`No ${source}`);
+      const capture = captures.find((path) => basename(path) === `${shot}.png`);
+      if (!capture) throw new Error(`No ${shot}.png in ${options.shots}`);
+      const source = resolve(options.shots, capture);
       const html = framed(caption, data(source, 'image/png'), GROUNDS[index % GROUNDS.length]);
       await draw(html, 1080, 1920, resolve(out, `${index + 1}.png`));
     }
