@@ -12,8 +12,9 @@ export { LOCALE_COOKIE };
  * The language of a request (business rules: Locale and currency). An explicit choice always wins: a signed-in
  * user's stored language, then the language cookie, which the language switch and `?lang=` links write (it is also
  * the fallback when a signed-in user's settings cannot be read). Someone who has chosen nothing gets the language
- * detected from the request: the browser's languages, then the edge's country, then English (`detectLocale`). The
- * detected language is never stored, so a later change of the browser's language still applies.
+ * detected from the request: the browser's languages, then the edge's country, then English (`detectLocale`); a link
+ * preview's program gets Portuguese. The detected language is never stored, so a later change of the browser's
+ * language still applies.
  */
 export function chooseLocale(
   cookieValue: string | undefined,

@@ -44,7 +44,7 @@ const config: NextConfig = {
       // says what it depends on.
       {
         source: '/opengraph-image',
-        headers: [{ key: 'Vary', value: 'Accept-Language, CF-IPCountry' }],
+        headers: [{ key: 'Vary', value: 'Accept-Language, CF-IPCountry, User-Agent' }],
       },
       // Files in `public/` keep their names, so they are cached for a day and refreshed in the background
       // (the hashed `/_next/static` files are already cached for a year by Next).

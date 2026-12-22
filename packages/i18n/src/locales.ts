@@ -95,12 +95,26 @@ export function localeForCountry(country: string | null | undefined): SupportedL
   return PORTUGUESE_SPEAKING_COUNTRIES.has(country.trim().toUpperCase()) ? 'pt-BR' : null;
 }
 
-/** What a request says about someone who has not chosen a language. Either value may be absent. */
+/**
+ * The programs that fetch a page to draw its link preview (X, WhatsApp, Facebook, Instagram, Telegram, LinkedIn, Slack,
+ * Discord, Pinterest). WhatsApp's is matched from the start: nothing a person browses with begins with its name.
+ */
+const LINK_PREVIEW_AGENT =
+  /^WhatsApp\/|facebookexternalhit|Facebot|Twitterbot|TelegramBot|LinkedInBot|Slackbot|Discordbot|Pinterestbot/i;
+
+/** Whether a `User-Agent` header is a link preview's, not a person's browser. */
+export function isLinkPreview(userAgent: string | null | undefined): boolean {
+  return typeof userAgent === 'string' && LINK_PREVIEW_AGENT.test(userAgent.slice(0, 512));
+}
+
+/** What a request says about someone who has not chosen a language. Any value may be absent. */
 export interface LocaleHints {
   /** The `Accept-Language` header: the person's own preference, set in their browser. */
   readonly acceptLanguage?: string | null | undefined;
   /** The edge's country header (`COUNTRY_HEADER`), when traffic passes through Cloudflare. */
   readonly country?: string | null | undefined;
+  /** The `User-Agent` header, which tells a link preview from a person. */
+  readonly userAgent?: string | null | undefined;
 }
 
 /**
@@ -108,8 +122,12 @@ export interface LocaleHints {
  * first, because they are the person's own preference; when they name no supported language, the country the edge
  * reports; otherwise the default. Like `negotiateLocale`, it chooses only the interface language, never a
  * country (`startingCurrency` reads it for the first currency shown).
+ *
+ * A link preview is for whoever sees the post, and its program has no language: it is in Portuguese, because
+ * Globetrot is shared in Brazil first (the owner's decision of 2026-12-21).
  */
-export function detectLocale({ acceptLanguage, country }: LocaleHints): SupportedLocale {
+export function detectLocale({ acceptLanguage, country, userAgent }: LocaleHints): SupportedLocale {
+  if (isLinkPreview(userAgent)) return 'pt-BR';
   return (
     matchLocale(parseAcceptLanguage(acceptLanguage)) ?? localeForCountry(country) ?? DEFAULT_LOCALE
   );

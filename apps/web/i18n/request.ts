@@ -20,6 +20,7 @@ export default getRequestConfig(async ({ locale: requested }) => {
       : chooseLocale(store.get(LOCALE_COOKIE)?.value, stored, {
           acceptLanguage: requestHeaders.get('accept-language'),
           country: requestHeaders.get(COUNTRY_HEADER),
+          userAgent: requestHeaders.get('user-agent'),
         });
   // The user's own time zone when they set one; UTC otherwise, which keeps server and client markup
   // identical (next-intl warns otherwise). Calendar dates are time-zone-free either way.

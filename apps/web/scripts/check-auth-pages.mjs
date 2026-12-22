@@ -2089,6 +2089,21 @@ try {
         image.ok() && /accept-language/i.test(imageVary),
         `detection: the landing's social image does not answer "Vary: Accept-Language" (${imageVary})`,
       );
+      // A shared link's card is in Portuguese, title and picture, whatever its program says.
+      const preview = { 'user-agent': 'Twitterbot/1.0', 'accept-language': 'en' };
+      const [cardPage, card] = await Promise.all([
+        fetch(`${base}/`, { headers: preview }).then((answer) => answer.text()),
+        fetch(`${base}/opengraph-image`, { headers: preview }),
+      ]);
+      check(
+        cardPage.includes(`content="${CATALOGS['pt-BR'].landing.metaTitle}"`),
+        'detection: a link preview of the landing is not in Portuguese',
+      );
+      check(
+        card.headers.get('content-type') === 'image/jpeg' &&
+          Buffer.from(await card.arrayBuffer()).equals(await image.body()),
+        'detection: a link preview does not show the Portuguese card',
+      );
       await go(page, `${base}/login`);
       await page
         .getByRole('heading', { name: CATALOGS['pt-BR'].auth.login.title })
