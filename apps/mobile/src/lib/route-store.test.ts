@@ -40,7 +40,10 @@ const ok: SendResult = { ok: true, stamped: [] };
 
 describe('saving the route', () => {
   beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    dropRoutes();
+    jest.useRealTimers();
+  });
 
   it('waits for a pause, then sends the last version once', async () => {
     const { store, send, sent, answer } = setup();
