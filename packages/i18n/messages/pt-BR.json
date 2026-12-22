@@ -2764,6 +2764,7 @@
       "saved": "Salvo",
       "error": "Algo deu errado. Tente de novo.",
       "offline": "Sem conexão. Confira sua internet e tente de novo.",
+      "offlineCopy": "Sem conexão. Mostrando a cópia salva neste celular.",
       "estimate": "≈ estimativa"
     },
     "welcome": {

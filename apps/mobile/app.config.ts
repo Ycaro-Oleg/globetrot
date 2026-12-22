@@ -36,6 +36,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/adaptive-icon-monochrome.png',
     },
     permissions: ['POST_NOTIFICATIONS'],
+    // Added by the template and by libraries; the app uses none of them (photos come from the system picker), and
+    // each one would have to be explained on Google Play.
+    blockedPermissions: [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
     predictiveBackGestureEnabled: false,
   },
   web: { favicon: './assets/favicon.png', output: 'single' },

@@ -34,6 +34,8 @@ jest.mock('react-native-reanimated', () => {
     Keyframe,
     FadeIn: chain(),
     FadeInDown: chain(),
+    FadeOut: chain(),
+    SlideInDown: chain(),
     useReducedMotion: () => false,
     useSharedValue: (value) => ({ get: () => value, set: () => {}, value }),
     useAnimatedStyle: (fn) => fn(),
@@ -44,6 +46,24 @@ jest.mock('react-native-reanimated', () => {
     cubicBezier: () => 'ease-out',
   };
 });
+// Navigation: a screen under test only needs to know that it asked. Tests that check it mock it themselves.
+jest.mock('expo-router', () => ({
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    navigate: jest.fn(),
+    back: jest.fn(),
+    dismissAll: jest.fn(),
+    canGoBack: jest.fn(() => true),
+    canDismiss: jest.fn(() => true),
+    setParams: jest.fn(),
+  },
+  useLocalSearchParams: () => ({}),
+  useFocusEffect: (effect) => require('react').useEffect(effect, [effect]),
+  Redirect: () => null,
+  Link: ({ children }) => children ?? null,
+  Stack: Object.assign(({ children }) => children ?? null, { Screen: () => null }),
+}));
 jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(),
   impactAsync: jest.fn(),

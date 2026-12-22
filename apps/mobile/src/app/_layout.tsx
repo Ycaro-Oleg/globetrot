@@ -20,6 +20,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SnackbarProvider } from '../components/snackbar';
 import { LocaleProvider } from '../lib/i18n';
 import { configureForeground, pathOf } from '../lib/notifications';
 import {
@@ -40,7 +41,7 @@ configureForeground();
 function Navigation() {
   const theme = useTheme();
   const { status } = useSession();
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontsFailed] = useFonts({
     BricolageGrotesque_700Bold,
     BricolageGrotesque_800ExtraBold,
     InstrumentSans_400Regular,
@@ -48,7 +49,8 @@ function Navigation() {
     InstrumentSans_600SemiBold,
     JetBrainsMono_500Medium,
   });
-  const ready = fontsLoaded && status !== 'loading';
+  // The system's font is better than a splash screen that never leaves.
+  const ready = (fontsLoaded || fontsFailed !== null) && status !== 'loading';
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
@@ -105,7 +107,9 @@ export default function RootLayout() {
           <ThemeProvider>
             <LocaleProvider>
               <SessionProvider>
-                <Navigation />
+                <SnackbarProvider>
+                  <Navigation />
+                </SnackbarProvider>
               </SessionProvider>
             </LocaleProvider>
           </ThemeProvider>

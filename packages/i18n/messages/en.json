@@ -2764,6 +2764,7 @@
       "saved": "Saved",
       "error": "Something went wrong. Try again.",
       "offline": "No connection. Check your internet and try again.",
+      "offlineCopy": "No connection. Showing the copy saved on this phone.",
       "estimate": "≈ estimate"
     },
     "welcome": {

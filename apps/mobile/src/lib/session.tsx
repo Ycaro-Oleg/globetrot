@@ -66,10 +66,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const auth = useMemo(() => createAuthApi(API_ORIGIN, getCurrentLocale), []);
 
   useEffect(() => {
-    void secureGet(TOKEN_KEY).then((stored) => {
-      token.current = stored;
-      setStatus(stored ? 'signedIn' : 'signedOut');
-    });
+    void secureGet(TOKEN_KEY)
+      // The Keystore can lose its key (a restored backup, a changed screen lock): start signed out, never stuck.
+      .catch(async () => {
+        await secureDelete(TOKEN_KEY).catch(() => undefined);
+        return null;
+      })
+      .then((stored) => {
+        token.current = stored;
+        setStatus(stored ? 'signedIn' : 'signedOut');
+      });
   }, []);
 
   const value = useMemo<SessionState>(
