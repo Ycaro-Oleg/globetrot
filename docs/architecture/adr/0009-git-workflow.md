@@ -21,3 +21,4 @@ Mistakes are possible, so humans and agents must follow the convention. If the p
 - Releases follow the rule: `develop → main` release PRs and production hotfixes are tagged (`v0.1.0` to `v0.7.8`; `v0.3.2`, `v0.3.3` and `v0.7.8` are the hotfixes #200, #216 and #328). A hotfix goes to `main` from `hotfix/*` and `main` is merged back into `develop` (#208, #219).
 - 2026-12-12. #331 and #338 shipped as v0.7.9 and v0.7.10. The v0.8.0 release (#337) includes the landing integration (#340) and the signed-in web changes (#341).
 - 2026-12-16. v0.9.0 (#346) shipped #344, #345 and #333.
+- 2026-12-21. v0.10.0 (#350) shipped #349, the "Pista" logo.
