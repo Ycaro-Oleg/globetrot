@@ -8,6 +8,7 @@ import {
   tripPassValidUntil,
 } from '@globetrot/domain';
 import type { PaymentIssueKind, Ports, SubscriptionRecord, Transaction } from '../ports';
+import { planGrants } from './rules';
 
 /**
  * What the payment provider told us, already verified and translated by its adapter (ADR-0019). The adapter
@@ -105,7 +106,7 @@ export function createPaymentEvents(
   ): Promise<boolean> {
     const account = await deps.billing.findAccount(userId);
     const current = account?.subscription;
-    if (!current) return true;
+    if (!account || !current) return true;
     const fromStripe = (account.provider ?? 'stripe') === 'stripe';
 
     if ((record.provider ?? 'stripe') !== 'stripe') {
@@ -118,7 +119,7 @@ export function createPaymentEvents(
       return true;
     }
 
-    if (!subscriptionGrants(current, now)) return true;
+    if (!planGrants(account, now)) return true;
     const id = record.providerSubscriptionId;
     if (id && (await deps.billing.findUserByProviderSubscription(id)) === userId) return true;
     // Late news about another, older subscription while this one runs.
@@ -255,7 +256,7 @@ export function createPaymentEvents(
           const account = await tx.billing.findAccount(userId);
           const plan = account?.subscription;
           const provider = account?.provider ?? 'stripe';
-          if (!plan || provider === 'stripe' || !subscriptionGrants(plan, now)) return 'duplicate';
+          if (!plan || provider === 'stripe' || !planGrants(account, now)) return 'duplicate';
           await tx.billing.saveSubscription(
             userId,
             {

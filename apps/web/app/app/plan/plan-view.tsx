@@ -138,7 +138,7 @@ export function PlanView({
             {billing.status === 'past_due' ? <p>{t('pastDue')}</p> : null}
             {billing.renewsAt ? <p>{t('renews', { date: date(billing.renewsAt) })}</p> : null}
             {billing.status === 'canceled' ? (
-              <p>{t('ends', { date: date(billing.credits.periodEnd) })}</p>
+              <p>{t('ends', { date: date(billing.endsAt ?? billing.credits.periodEnd) })}</p>
             ) : null}
             {billing.provider === 'play_store' || billing.provider === 'app_store' ? (
               // Bought in the phone app: the store charges it, so it is changed or cancelled there (ADR-0042).

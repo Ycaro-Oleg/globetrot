@@ -12,21 +12,23 @@
 | Language | `use-intl` with the shared catalogs; Hermes gets `Intl.PluralRules` / `Intl.Locale` polyfills when missing (`src/lib/intl-polyfills.ts`) |
 | Look | Tokens `day` and `red-eye` (`src/lib/theme.tsx`); fonts from `@expo-google-fonts/*`; motion with Reanimated 4 (press scale 0.97, layout entrances), always with a reduced-motion path |
 | Notifications | `expo-notifications`; the token goes to `PUT /v1/me/push-tokens` after the person allows them |
-| Builds | EAS Build (cloud: no Mac and no Android Studio needed), EAS Submit, EAS Update |
+| Shell | `Screen` (header, back, footer above the keyboard, pull to refresh), `Sheet`, `Snackbar` (with Undo), `ListRow`, `Icon` in `src/components/`; writes go through `useAction` (`src/lib/use-action.ts`), which says what failed |
+| Builds | GitHub Actions compiles and drives the Android app on every PR ([below](#the-android-app-in-ci)); EAS Build makes the store builds (cloud: no Mac and no Android Studio needed), EAS Submit, EAS Update |
 
 ## Screens (phase 2, #236)
 
-First run: `welcome` → `onboarding` (questions with emoji cards, feature screens built from real UI: the map with an airmail route, the savings answer, planning together, Pip or stamps; after the destination, "Where do you leave from?" with the domain's `HOME_CITIES`, Brazil's first in Portuguese, which adds the way there)  → `offer` (Explorer highlighted, yearly chosen, 7-day trial; Voyager one tap away; "Continue with the free plan") → `sign-up` → `verify` (signs in by itself when the person comes back from the email, the password kept in memory only) → `notifications` (explains, then the system prompt) → the tabs. The answers become the first trip (`POST /v1/trips/from-suggestion` with `origin`, idempotent) and stay on the phone otherwise. The savings answer is `estimatePlan`, the same calculation as the web's onboarding and the trip it creates. Amounts start in the language's currency (reais in Brazilian Portuguese, else US dollars; ADR-0043) until the person picks one, and the offer's own prices follow the language; Discover creates trips in the person's currency (`useOwnCurrency`: Settings, else the language's).
+First run: `welcome` → `onboarding` (questions with emoji cards, feature screens built from real UI: the map with an airmail route, the savings answer, planning together, Pip or stamps; after the destination, "Where do you leave from?" with the domain's `HOME_CITIES`, Brazil's first in Portuguese, which adds the way there)  → `offer` → `sign-up` → `verify` (signs in by itself when the person comes back from the email; the address is kept on the phone and the password in memory only, so if Android closed the app it asks just for the password) → `notifications` (explains, then the system prompt) → the tabs. The answers become the first trip (`POST /v1/trips/from-suggestion` with `origin`, idempotent) and stay on the phone otherwise. The savings answer is `estimatePlan`, the same calculation as the web's onboarding and the trip it creates. Amounts start in the language's currency (reais in Brazilian Portuguese, else US dollars; ADR-0043) until the person picks one; Discover creates trips in the person's currency (`useOwnCurrency`: Settings, else the language's).
 
 Tabs follow the web's phone navigation: Trip, Discover, Profile. Also `trips`, `settings` (language, currency, theme, notifications, export, account deletion, legal links), `sign-in`, `recover`.
 
-When the store is not reachable (no RevenueCat key in the build, or no offering yet) the offer shows Globetrot's own prices in the language's currency (ADR-0043) and its trial button continues with the account's free week, which has everything unlocked.
+The offer shows Explorer (yearly chosen), Voyager one tap away and the trip pass, always with the store's own prices; a trial is promised only when the store gives this person one. When nothing is on sale (no RevenueCat key in the build, or no offering yet) it shows what the free first week has, with no price. The end of the first run (`src/lib/enter-app.ts`) clears the screens behind it, so back leaves the app, and then opens the link the person arrived with.
 
 ## Store purchases (#237, [ADR-0042](../architecture/adr/0042-store-billing-through-revenuecat.md))
 
 - `src/lib/purchases.ts`: RevenueCat with our user id (`identify` after sign-in, `forget` on sign-out), the plans from the current offering, one-time products, `buyPlan`, `buyOnce`, `restore`, `manageSubscriptions`. Every purchase or restore ends with `POST /v1/me/billing/store-sync`.
-- The offer shows the store's price; signed out, the choice is kept and the sheet opens right after sign-up (the funnel returns to `/offer`). Profile shows who charges the plan, "Manage in Google Play" and the credit packs and trip pass.
-- Off until `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` / `_IOS_KEY` are set: the trial button then explains purchases come later. Setup: [`revenuecat.md`](../integrations/revenuecat.md).
+- The offer shows the store's price; signed out, the choice is kept and the sheet opens right after sign-up (the funnel returns to `/offer`). Profile shows who charges the plan, "Manage in Google Play", the credit packs and the trip pass (`src/components/pass-sheet.tsx` asks which trip it is for).
+- `catchUp` runs once per opening: when the store has a plan for this account and the server does not know it, the server reads the store again.
+- Off until `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` / `_IOS_KEY` are set: nothing is sold then. Setup: [`revenuecat.md`](../integrations/revenuecat.md).
 
 ## Continue with Google (Android, #237)
 
@@ -35,17 +37,18 @@ When the store is not reachable (no RevenueCat key in the build, or no offering 
 
 ## The trip and the map board (#238)
 
-- `src/app/board.tsx`: a native map (MapLibre, `src/components/board/map-view.tsx`) with the board's Atlas style recoloured by `restyleSpec` from `@globetrot/client-core` (the same palettes as the web), airmail arcs (`arcBetween`) as a line layer and a pin per stop. Below it the route as a list, which is the non-map path: nights, move up/down (instead of dragging), visited, notes, remove, **undo** (the last 50 edits) and saving by itself when you pause (`PUT /v1/trips/{id}/destinations`). Search adds a stop (`/v1/places/search`); "Pin here" uses the crosshair at the map's centre (`/v1/places/reverse`). A newly stamped visa opens a celebration.
+- `src/app/board.tsx`: a full-screen native map (MapLibre, `src/components/board/map-view.tsx`) with the board's Atlas style recoloured by `restyleSpec` from `@globetrot/client-core` (the same palettes as the web), airmail arcs and a pin per stop. A sheet over it holds the route as a list, the non-map path; it is dragged or moved with buttons between three heights. A stop opens on its own (`stop-details.tsx`): nights, order, visited, directions, notes, photos, places, to-dos, remove. Search adds a stop (`/v1/places/search`); the crosshair pins the exact point (`/v1/places/reverse`).
+- Edits save by themselves (`src/lib/route-store.ts`, `PUT /v1/trips/{id}/destinations`): one save at a time, sent when the person pauses, leaves or puts the app away, kept and tried again when it fails. They live in memory, so an edit made offline is lost if Android closes the app.
 - The web preview has no native map (`map-view.web.tsx`): it shows the list alone.
-- Tiles come from Geoapify with a key of its own, `EXPO_PUBLIC_GEOAPIFY_API_KEY` (the site's key is held to its domain). Without it the map falls back to MapLibre's demo tiles, only fit for development.
-- The trip home shows "This week": days left, the amount to put aside, the streak and a one-tap check-in (`/v1/trips/{id}/habit`).
+- Tiles come from Geoapify with a key of its own, `EXPO_PUBLIC_GEOAPIFY_API_KEY` (the site's key is held to its domain). Without it, or without a connection, the map draws the countries from `assets/countries.json` (Natural Earth 1:110m, the same data as the web's `public/geo`).
+- The trip's home (`src/app/(tabs)/index.tsx`): cover, the four tools, and what matters now. Before the trip it is "This week": days left, the amount to put aside, the streak and a one-tap check-in (`/v1/trips/{id}/habit`).
 - Shared view logic lives in `packages/client-core`: the web board and the app import `arcBetween` and the map palettes from it.
 
 ## Money, lists, passport and Pip (#239)
 
-- `src/app/budget.tsx`: the savings answer recomputed with the domain's rule as the monthly amount changes (`livePlan` and `chartBars` from `@globetrot/client-core`, moved out of the web's `budget-plan.ts`), six-month bars with a text summary for screen readers, the web's money charts drawn with `react-native-svg` (`src/components/money-charts.tsx`: how the savings grow from `GET /v1/trips/{id}/savings/history` plus the plan, against the trip total; how much is settled, each status with its glyph and word; where the money goes, a bar per category with its share; the numbers from `savingsSeries`, `statusRows` and `categoryRows`, moved from the web to `@globetrot/client-core`), costs with an add form (other currencies need a rate) and remove.
+- `src/app/budget.tsx`: the savings answer recomputed with the domain's rule as the monthly amount changes (`livePlan` and `chartBars` from `@globetrot/client-core`, moved out of the web's `budget-plan.ts`), the web's money charts drawn with `react-native-svg` (`src/components/money-charts.tsx`: how the savings grow from `GET /v1/trips/{id}/savings/history` plus the plan, against the trip total; how much is settled, each status with its glyph and word; where the money goes, a bar per category with its share; the numbers from `savingsSeries`, `statusRows` and `categoryRows`, moved from the web to `@globetrot/client-core`), one sheet to add, edit or remove a cost (other currencies need a rate), with Undo. Typed amounts go through `src/lib/amounts.ts`, which reads "1.500,50" and "1,500.50".
 - `src/app/lists.tsx`: the four checklists (tick, add, remove, a suggested starter list from the shared `listsPage.suggestions`), the nine readiness stamps with their state (never by colour alone), a celebration with a haptic when a stamp is earned, and the passport (commemorative visas, decorative).
-- `src/app/pip.tsx`: optional, behind the server's `pip` flag (`/client-config`). Ask in your own words, tick which changes to apply, apply, discard or undo; strings are the web's `pipPage`. A request waits up to 90 s.
+- `src/app/pip.tsx`: optional, behind the server's `pip` flag (`/client-config`). Ask in your own words, tick which changes to apply, apply, discard or undo; strings are the web's `pipPage`. A request waits up to 90 s. Every answer can be reported (`POST /v1/pip/proposals/{proposalId}/report`, table `ai_report`), which Google Play asks of apps with generated content.
 - `src/components/group-money-card.tsx` (each person's part and your own savings on a shared trip, ADR-0025), `miles-card.tsx` (balances and miles for the trip, ADR-0030) and `share-card.tsx` (the private public link through the share sheet, ADR-0028) reuse the web's strings (`groupMoney`, `miles`, `tripHub.share`).
 - The stop card (expanded stop on the board) also holds its photos, the places to see and the to-dos. Photos (`src/lib/photos.ts`, like the web's `lib/upload.ts`): the system photo picker (no camera or microphone permission: the `expo-image-picker` plugin blocks both), resized to 2048 px and re-encoded as JPEG on the phone with `expo-image-manipulator` (which leaves the metadata behind), uploaded to `POST /v1/media` with the bearer token through `expo-file-system`, shown with `expo-image` and the same header.
 - Sign-in and sign-up have a "Show password" switch (`PasswordField`).
@@ -56,7 +59,7 @@ When the store is not reachable (no RevenueCat key in the build, or no offering 
 
 - `src/lib/offline.ts`: the trip's reads (`trips`, `destinations`, `budget`, `expenses`, `checklist`, `habit`, `me`, `visas`) are kept on the phone with TanStack Query's persister (AsyncStorage), for a week, so the screens open without internet. Writes need a connection.
 - Only while the plan includes it: the free week and paid plans (`billing.access` is not `free`); on the free plan nothing is kept and what was kept is removed. Everything is wiped on sign-out. The session token is never in this cache (it stays in secure storage).
-- A trip pass on a free account is not counted here yet (the web's service worker is).
+- A trip pass on a free account keeps that trip only.
 
 ## Notifications (#237, [ADR-0040](../architecture/adr/0040-push-notifications.md))
 
@@ -83,7 +86,7 @@ People send trips by WhatsApp, so the app opens the same `https://globetrot.com.
 
 ## Running it
 
-Builds always run on EAS; nothing native is built on the development machine (WSL memory).
+Nothing native is built on the development machine (WSL memory): GitHub Actions compiles every PR and EAS makes the store builds.
 
 ```bash
 pnpm --filter @globetrot/mobile test        # Jest (jest-expo) + React Native Testing Library
@@ -93,8 +96,22 @@ pnpm --filter @globetrot/mobile doctor      # expo-doctor: dependency and config
 ```
 
 - **A quick look in a browser:** `pnpm --filter @globetrot/mobile web` (react-native-web; a preview for layout, not a product). Native-only pieces (secure storage, notifications) use web stand-ins (`*.web.ts`).
-- **On an Android phone:** install a `preview` build from the Play Console's internal testing track, or a `development` build and `pnpm --filter @globetrot/mobile start --tunnel`. Since 30/09/2026, Android in Brazil refuses APKs from unregistered developers installed from a link; use the Play track, or "advanced flow" / USB once.
-- **iOS without a Mac:** the `ios-simulator` profile builds an unsigned simulator app (no Apple account), which runs in a browser on Appetize; real iPhones need the Apple Developer Program and TestFlight.
+- **On an Android phone:** download the `globetrot-phone` artifact of the last Android workflow run and install the APK (copy it to the phone and open it, or `adb install -r`). It talks to production and is signed with a debug key, so uninstall it before installing the Play version. A `development` build with `pnpm --filter @globetrot/mobile start --tunnel` reloads as you code.
+- **iOS without a Mac:** the `ios-simulator` profile builds an unsigned simulator app (no Apple account), which runs in a browser on Appetize; real iPhones need the Apple Developer Program and TestFlight. The whole path: [`store-release.md`](store-release.md#iphone-without-a-mac).
+
+## The Android app in CI
+
+`.github/workflows/android.yml` runs on pull requests that touch the app (and by hand, *Run workflow*):
+
+| Job | What it gives |
+|---|---|
+| Build (phone) | Release APK for real phones, against production. Artifact `globetrot-phone` |
+| Build (emulator) | The same app for the emulator, against the job's own servers |
+| Build (bundle) | Proves that the Play format compiles. EAS makes the one that is uploaded |
+| Journey (pt-BR and en, and pt-BR dark with large text) | `apps/mobile/e2e/run.mjs` starts the API and the web app, installs the APK on an Android 15 emulator and runs the Maestro flows in `apps/mobile/e2e/flows/` in order: sign-up to a planned trip, then every screen. Artifacts `journey-{locale}-{light,dark}`: a screenshot of each screen, the device log and the servers' log |
+
+- The flows take their texts from the catalogs, so a copy change does not break them. A crash or a freeze of the app in the device log fails the job even when the flow went on.
+- The builds have no store, map or Google keys, so purchases, detailed tiles and Google sign-in are not covered there.
 
 ## Settings
 
@@ -137,6 +154,6 @@ Listings, store forms and the order of a first release: [`store-release.md`](sto
 ## Rules
 
 - No secret in the app: everything in `EXPO_PUBLIC_*` and `/client-config` is public by design.
-- Prices in the app come from `PLAN_PRICES` today and from the store with #237, never typed into a component.
+- Prices in the app come from the store (its own price string), never typed into a component.
 - Every screen in both languages; interactive elements have a role and a label; touch targets are at least 44 pt; status never by colour alone; reduced motion keeps opacity and drops movement.
 - Copy sells what Globetrot does, never internal rules, and has no em dash.

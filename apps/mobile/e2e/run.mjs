@@ -149,6 +149,14 @@ try {
   adb('shell', 'cmd', 'uimode', 'night', options.night);
   adb('shell', 'settings', 'put', 'system', 'font_scale', options.font);
   adb('shell', 'cmd', 'locale', 'set-app-locales', APP, '--locales', options.locale);
+  // A calm status bar (9:30, full battery, no icons): these captures are also the store's screenshots.
+  adb('shell', 'settings', 'put', 'global', 'sysui_demo_allowed', '1');
+  const bar = (...extras) =>
+    adb('shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', ...extras);
+  bar('-e', 'command', 'enter');
+  bar('-e', 'command', 'clock', '-e', 'hhmm', '0930');
+  bar('-e', 'command', 'battery', '-e', 'level', '100', '-e', 'plugged', 'false');
+  bar('-e', 'command', 'notifications', '-e', 'visible', 'false');
   adb('logcat', '-c');
   const run = Date.now().toString(36);
   const env = {

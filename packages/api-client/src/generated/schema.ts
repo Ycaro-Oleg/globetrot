@@ -12496,6 +12496,7 @@ export interface operations {
                         /** @enum {string|null} */
                         status: "active" | "past_due" | "canceled" | null;
                         renewsAt: string | null;
+                        endsAt: string | null;
                         /** @enum {string|null} */
                         provider: "stripe" | "app_store" | "play_store" | null;
                         maxActiveTrips: number | null;

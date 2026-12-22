@@ -40,6 +40,7 @@ describe('getBilling', () => {
       interval: null,
       status: null,
       renewsAt: null,
+      endsAt: null,
       provider: null,
       maxActiveTrips: 10,
       activeTrips: 1,
@@ -221,6 +222,66 @@ describe('checkout', () => {
     expect((await app.startCheckout.execute(as(ana), { item: 'voyager' })).url).toContain(
       'voyager',
     );
+  });
+
+  it('sends whoever already pays Stripe for a plan to its portal, never to a second subscription', async () => {
+    const { app, state, payments, setNow } = setup();
+    payments.enabled = true;
+    const paying = { ...voyager, providerCustomerId: 'cus_1', providerSubscriptionId: 'sub_1' };
+    const portal = { url: 'https://pay.example.test/portal/cus_1' };
+    state.subscriptions.set(ana.id, paying);
+    expect(await app.startCheckout.execute(as(ana), { item: 'explorer' })).toEqual(portal);
+    // In its grace Stripe still retries the card: a second plan would be charged beside it.
+    state.subscriptions.set(ana.id, { ...paying, status: 'past_due' });
+    expect(await app.startCheckout.execute(as(ana), { item: 'voyager' })).toEqual(portal);
+    expect((await app.startCheckout.execute(as(ana), { item: 'top-up' })).url).toContain('top-up');
+    // Canceled, or over: it charges nothing more, so a plan is sold again.
+    state.subscriptions.set(ana.id, { ...paying, status: 'canceled' });
+    expect((await app.startCheckout.execute(as(ana), { item: 'voyager' })).url).toContain(
+      'voyager',
+    );
+    state.subscriptions.set(ana.id, { ...paying, status: 'past_due' });
+    setNow(new Date('2027-12-01T00:00:00.000Z'));
+    expect((await app.startCheckout.execute(as(ana), { item: 'voyager' })).url).toContain(
+      'voyager',
+    );
+  });
+
+  it('keeps a store plan whose renewal is not reported yet, and sells no second one meanwhile', async () => {
+    const { app, state, payments, setNow, newTrip } = setup();
+    payments.enabled = true;
+    await newTrip('One');
+    await newTrip('Two');
+    const plan = {
+      ...voyager,
+      interval: 'month' as const,
+      currentPeriodEnd: new Date('2026-12-05T00:00:00.000Z'),
+      providerSubscriptionId: 'rc:u-ana',
+      provider: 'play_store' as const,
+    };
+    state.subscriptions.set(ana.id, plan);
+    setNow(new Date('2026-12-05T03:00:00.000Z'));
+    expect(await app.getBilling.execute(as(ana), {})).toMatchObject({
+      access: 'voyager',
+      status: 'active',
+      overLimit: false,
+      renewsAt: '2026-12-05T00:00:00.000Z',
+    });
+    await expect(newTrip('Three')).resolves.toMatchObject({ title: 'Three' });
+    await expect(app.startCheckout.execute(as(ana), { item: 'explorer' })).rejects.toMatchObject({
+      issues: [expect.objectContaining({ code: 'store_plan_running' })],
+    });
+    // Renewal turned off: it ends when what was paid for ends.
+    state.subscriptions.set(ana.id, { ...plan, status: 'canceled' });
+    expect((await app.getBilling.execute(as(ana), {})).access).toBe('free');
+    // Never reported: no longer than a failed renewal.
+    state.subscriptions.set(ana.id, plan);
+    setNow(new Date('2026-12-08T00:00:00.000Z'));
+    expect((await app.getBilling.execute(as(ana), {})).access).toBe('free');
+    // Stripe reports a renewal at once: nothing changes there.
+    state.subscriptions.set(ana.id, { ...plan, provider: 'stripe' });
+    setNow(new Date('2026-12-05T03:00:00.000Z'));
+    expect((await app.getBilling.execute(as(ana), {})).access).toBe('free');
   });
 
   it('has no payment page to manage before the first payment', async () => {

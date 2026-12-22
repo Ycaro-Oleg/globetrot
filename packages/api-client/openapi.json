@@ -29840,6 +29840,12 @@
                         "null"
                       ]
                     },
+                    "endsAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "provider": {
                       "type": [
                         "string",
@@ -29908,6 +29914,7 @@
                     "interval",
                     "status",
                     "renewsAt",
+                    "endsAt",
                     "provider",
                     "maxActiveTrips",
                     "activeTrips",

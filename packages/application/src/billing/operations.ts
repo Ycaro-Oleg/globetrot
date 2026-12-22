@@ -5,7 +5,6 @@ import {
   PIP_DAILY_CAP,
   PRICE_CURRENCIES,
   SUBSCRIPTION_STATUSES,
-  subscriptionGrants,
   trialDaysLeft,
 } from '@globetrot/domain';
 import { DEFAULT_LOCALE, startingCurrency } from '@globetrot/i18n';
@@ -15,7 +14,7 @@ import { NotFoundError, UnavailableError, ValidationError } from '../errors';
 import { defineOperation, type Operation } from '../operation';
 import type { Ports } from '../ports';
 import { createPaymentEvents } from './payment-events';
-import { assertCanChange, OPEN_WHEN_READ_ONLY, tripCount } from './rules';
+import { assertCanChange, OPEN_WHEN_READ_ONLY, planGrants, tripCount } from './rules';
 
 export const billingSchema = z.object({
   access: z.enum(['trial', 'explorer', 'voyager', 'free']),
@@ -33,6 +32,8 @@ export const billingSchema = z.object({
   interval: z.enum(BILLING_INTERVALS as [string, ...string[]]).nullable(),
   status: z.enum(SUBSCRIPTION_STATUSES).nullable(),
   renewsAt: z.string().nullable(),
+  /** The last day of a canceled plan that still runs. */
+  endsAt: z.string().nullable(),
   /** Who charges the plan: `stripe` (manage it on the web) or a store (manage it there, ADR-0041). */
   provider: z.enum(['stripe', 'app_store', 'play_store']).nullable(),
   maxActiveTrips: z.number().int().nullable(),
@@ -86,6 +87,7 @@ export function createGetBilling(
         interval: rights.interval,
         status: rights.status,
         renewsAt: rights.renewsAt?.toISOString() ?? null,
+        endsAt: rights.endsAt?.toISOString() ?? null,
         provider: rights.plan ? (account?.provider ?? 'stripe') : null,
         maxActiveTrips: rights.maxActiveTrips,
         activeTrips: count.active,
@@ -125,7 +127,8 @@ export function guardReadOnly<T extends Operation<any, any>>(
 /**
  * A hosted checkout for a plan, extra Pip credits or a trip pass, in the person's price currency. Open even over
  * the trip limit: that is how the account opens again. A pass is only for one's own trip. No plan while a store
- * charges for one: the person would pay twice, and only the store can cancel its own (ADR-0042).
+ * charges for one: the person would pay twice, and only the store can cancel its own (ADR-0042). Whoever already pays
+ * Stripe for a plan goes to its portal, where plans are switched: a checkout would start a second subscription.
  */
 export function createStartCheckout(
   deps: Pick<Ports, 'users' | 'billing' | 'payments' | 'preferences' | 'trips' | 'clock'>,
@@ -147,9 +150,9 @@ export function createStartCheckout(
       if (!user) throw new NotFoundError();
       if (input.item === 'explorer' || input.item === 'voyager') {
         const account = await deps.billing.findAccount(actor.userId);
-        const plan = account?.subscription;
+        const running = account !== null && planGrants(account, deps.clock.now());
         const inStore = (account?.provider ?? 'stripe') !== 'stripe';
-        if (plan && inStore && subscriptionGrants(plan, deps.clock.now())) {
+        if (running && inStore) {
           throw new ValidationError([
             {
               field: 'item',
@@ -157,6 +160,15 @@ export function createStartCheckout(
               message: 'The plan is charged by the app store: change or cancel it there',
             },
           ]);
+        }
+        const customer =
+          running && account.subscription?.status !== 'canceled'
+            ? await deps.billing.findProviderCustomer(actor.userId)
+            : null;
+        if (customer) {
+          const url = await deps.payments.portalUrl({ providerCustomerId: customer });
+          if (!url) throw new UnavailableError('Payments are not switched on yet');
+          return { url };
         }
       }
       let tripId: string | undefined;

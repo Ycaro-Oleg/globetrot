@@ -117,6 +117,24 @@ describe('entitlements', () => {
   });
 });
 
+describe('a canceled plan', () => {
+  it('has no credit month past its own end: a store trial canceled on the first day ends in a week', () => {
+    const trial = sub({ status: 'canceled', currentPeriodEnd: at('2026-11-12T00:00:00Z') });
+    const now = at('2026-11-06T00:00:00Z');
+    expect(entitlements({ signedUpAt, subscription: trial, now }).periodEnd).toEqual(
+      at('2026-11-12T00:00:00Z'),
+    );
+    const year = sub({ status: 'canceled', currentPeriodEnd: at('2027-11-05T00:00:00Z') });
+    expect(entitlements({ signedUpAt, subscription: year, now })).toMatchObject({
+      periodEnd: at('2026-12-05T00:00:00Z'),
+      endsAt: at('2027-11-05T00:00:00Z'),
+    });
+    expect(
+      entitlements({ signedUpAt, subscription: year, now: at('2027-11-06T00:00:00Z') }).endsAt,
+    ).toBeNull();
+  });
+});
+
 describe('creditBalance', () => {
   const trial = entitlements({ signedUpAt, subscription: null, now: at('2026-11-02T00:00:00Z') });
 

@@ -244,6 +244,20 @@ describe('store purchases (ADR-0042)', () => {
       });
     });
 
+    it('a late cancellation in Stripe leaves a store plan that is waiting for its renewal alone', async () => {
+      const { events, state, setNow } = setup();
+      await events.apply(buyInStore);
+      setNow(new Date(storeRecord.currentPeriodEnd.getTime() + 3_600_000));
+      expect(
+        await events.apply({
+          kind: 'subscription',
+          userId: ana.id,
+          record: { ...record, status: 'canceled' },
+        }),
+      ).toBe('duplicate');
+      expect(state.subscriptions.get(ana.id)?.provider).toBe('play_store');
+    });
+
     it('cancels a Stripe plan whose renewal is failing before the store plan takes its place', async () => {
       const { events, state, payments } = setup();
       payments.enabled = true;

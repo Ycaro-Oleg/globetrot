@@ -101,7 +101,9 @@ jobs:
       matrix:
         include:
           - { locale: pt-BR, night: 'no', font: '1.0' }
-          - { locale: en, night: 'yes', font: '1.3' }
+          - { locale: en, night: 'no', font: '1.0' }
+          # The hard case: longer words, dark, and the text size many people really use.
+          - { locale: pt-BR, night: 'yes', font: '1.3' }
     services:
       postgres:
         image: postgis/postgis:17-3.7
@@ -182,7 +184,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: journey-${{ matrix.locale }}
+          name: journey-${{ matrix.locale }}-${{ matrix.night == 'yes' && 'dark' || 'light' }}
           path: /tmp/journey
           include-hidden-files: true
           retention-days: 14

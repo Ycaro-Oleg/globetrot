@@ -60,8 +60,10 @@ What goes into the store listings and forms, and the order of a first release. T
 | File | Use |
 |---|---|
 | `apps/mobile/store/store-icon-512.png` | Play's 512 x 512 icon |
-| `apps/mobile/store/feature-graphic.png` | Play's 1024 x 500 feature graphic |
-| Screenshots | The owner takes at least 4 on the phone from the test build (map, budget, onboarding, passport), in both languages; the stores need real device or simulator captures |
+| `apps/mobile/store/feature-graphic-{pt-BR,en}.png` | Play's 1024 x 500 feature graphic, one per language |
+| `apps/mobile/store/screenshots/{pt-BR,en}/` | Six 1080 x 1920 screenshots per language: real captures of the app from a CI journey, with a caption (`captions.json`) |
+
+`apps/mobile/store/build.mjs` draws all of them. For the screenshots, download a `journey-*` artifact of the Android workflow and run `node apps/mobile/store/build.mjs --shots <its folder> --locale pt-BR` (then `en`).
 
 ## Play Console forms
 
@@ -97,11 +99,24 @@ Everything is encrypted in transit. People can ask for deletion (in the app, on 
 - Account deletion in the app: Profile, Settings, Your data.
 - Review notes: the test account, and that purchases need the store's sandbox.
 
+## iPhone without a Mac
+
+Nothing here needs a Mac. Checked on 2026-12-21; the only fixed cost is Apple's US$99 a year.
+
+1. **See it now, free:** `npx eas-cli build -p ios --profile ios-simulator` builds in the cloud with no Apple account. Upload the result to [Appetize](https://appetize.io) to use it in the browser (30 minutes a month free).
+2. **Enrol** in the [Apple Developer Program](https://developer.apple.com/programs/enroll/) on the web, as a person (US$99 a year, identity check; it can take days in Brazil). An iPhone, even borrowed, helps when the web check fails.
+3. **Sign and build:** `npx eas-cli build -p ios --profile production`. EAS creates the certificates after an Apple sign-in in the terminal.
+4. **Send:** `npx eas-cli submit -p ios` works from Linux, with an App Store Connect API key. The build shows up in TestFlight, which installs it on real iPhones.
+5. **Before the review:** Sign in with Apple (or leave Google sign-in out of the iOS build), the same products in App Store Connect and RevenueCat with `EXPO_PUBLIC_REVENUECAT_IOS_KEY`, screenshots of 1206 x 2622, and the forms above.
+6. Ask for the **Small Business Program** (a lower commission) before the first sale.
+
+What is missing without an iPhone: trying a purchase, notifications and the feel of the gestures on a real one. Ask a tester with an iPhone to do it through TestFlight.
+
 ## First release, in order
 
 1. The owner creates the Play developer account, the payments profile (reais, 15% fee tier) and the testers' list ([the owner's guide](https://claude.ai/artifact/NMDcex9QEaow7zi1dP6UXo)).
 2. `npx eas-cli init`, then `npx eas-cli build -p android --profile production` with the EAS variables set (`EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GEOAPIFY_API_KEY`, `EAS_PROJECT_ID`).
-3. Upload the first `.aab` by hand to the internal test track (the Play API refuses a first upload), then create the closed test with at least 12 testers; the 14 days start when the 12th joins.
+3. Upload the first `.aab` by hand to the internal test track (the Play API refuses a first upload), then create the closed test with at least 12 testers (invite 15 to 20: someone always leaves); the 14 days start when the 12th joins. People in the closed test already pay for real, unless they are on the license testers' list.
 4. Fill in the listing, Data safety and content rating from this page, set up the products and trial offers ([revenuecat.md](../integrations/revenuecat.md)), and submit for review.
 5. After 14 days, apply for production access; later builds go with `npx eas-cli submit -p android --profile production`.
 6. JavaScript-only fixes go out with `npx eas-cli update --channel production`; anything native needs a new build.
