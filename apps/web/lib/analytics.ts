@@ -12,6 +12,7 @@
 
 import type { PostHogConfig } from 'posthog-js';
 import { exposesSecret, safeUrl, scrubPath, scrubUrls } from './safe-url';
+import { shortLinkTags } from './short-links';
 
 export const CONSENT_COOKIE = 'globetrot.consent';
 export type Consent = 'granted' | 'denied';
@@ -507,10 +508,12 @@ export function visitOrigin(input: {
     // No referrer, or not a URL: a direct visit.
   }
   const landing = scrubPath(`/${input.pathname.split('/').filter(Boolean).slice(0, 2).join('/')}`);
+  // A short link (`/viajar`) counts as its campaign, unless the address carries tags of its own.
+  const tags = params.has('utm_source') ? undefined : shortLinkTags(input.pathname);
   return {
-    utmSource: cut(params.get('utm_source')),
-    utmMedium: cut(params.get('utm_medium')),
-    utmCampaign: cut(params.get('utm_campaign')),
+    utmSource: tags?.source ?? cut(params.get('utm_source')),
+    utmMedium: tags?.medium ?? cut(params.get('utm_medium')),
+    utmCampaign: tags?.campaign ?? cut(params.get('utm_campaign')),
     referrer: cut(referrer),
     landing: cut(landing),
   };

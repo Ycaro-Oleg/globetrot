@@ -1,6 +1,6 @@
 # Current state
 
-_Last updated: 2026-12-21. Release **v0.10.0** (#350) puts the "Pista" logo (#349) in production; it has no migration and no new setting. Release v0.9.0 (#346) put Pip's day-by-day plan and Today on the road (#344) on Railway, with the trip handed over by link: each day's places on the public page when the owner chooses, and "Copy this itinerary" (#345). One migration, `0043_share_places`. Sign-up and live payments have been open in production since 2026-12-21 (`FEATURE_WAITLIST=false` on `web` and `api`); no real purchase has been checked end to end yet._
+_Last updated: 2026-12-21. Release **v0.11.0** (#354) puts the halftone share card and link previews in Portuguese (#353) in production; it has no migration and no new setting. Release v0.10.0 (#350) put the "Pista" logo (#349) in production; it has no migration and no new setting. Release v0.9.0 (#346) put Pip's day-by-day plan and Today on the road (#344) on Railway, with the trip handed over by link: each day's places on the public page when the owner chooses, and "Copy this itinerary" (#345). One migration, `0043_share_places`. Sign-up and live payments have been open in production since 2026-12-21 (`FEATURE_WAITLIST=false` on `web` and `api`); no real purchase has been checked end to end yet._
 
 _Before it, release **v0.8.0** (#337, 2026-12-12) brought the signed-in web redesign (#341) to Railway, including the concierge landing from v0.7.10 (#338, #340) and the Wikimedia client identification from v0.7.9 (#331). It also includes optional waitlist mode (#336) and mobile source updates (#334, #335). Native distribution is separate. No new database migration is required._
 
@@ -17,6 +17,7 @@ Since v0.9.0: Pip plans day by day (a place can carry a trip day; up to 24 chang
 ## Snapshot
 
 - **New logo, "Pista"** (the owner's choice, 2026-12-21): a G whose bar is a runway, with the plane climbing away. It replaces the globe on every web screen, in the share images, the favicon and app icons, and in the mobile app's assets (seen on a phone only after the next native build). One script draws every file ([README](../../design/brand/logo/README.md)); five alternatives are kept there. Whether a similar mark is registered (INPI) is not checked: owner.
+- **A short link for X, `/viajar`** (the owner's request, 2026-12-21): the landing with no `utm_*` tags in the address, its own share card, and its visits counted as X replies ([analytics](../engineering/analytics.md#where-a-visit-came-from)).
 - **New share card** (the owner's request, 2026-12-21): a link to Globetrot shows a halftone collage of the world instead of the text card, and link previews are in Portuguese ([rule](../product/business-rules.md#locale-and-currency), [design](../design/design-system.md)).
 - The web landing now leads with the personal concierge, a Rio halftone illustration and a free plan before sign-up. See [product progress](../product/progress.md). Pricing and the saved-plan flow are unchanged.
 
@@ -56,7 +57,7 @@ Since v0.9.0: Pip plans day by day (a place can carry a trip day; up to 24 chang
 - **Trips can be shared** by a private link (`/t/{slug}`) with a social image for X and chats; month only, amounts only when chosen, stop for good.
 - **First run, walked as a new user** (landing calculator → sign-up → email → the trip's page, or the onboarding without a plan → every tool): the sign-up repeats the saved landing plan, with the trip's cost marked `≈` as an estimate and equal to the estimate the new trip starts with (#205), speaks to someone new beside the form, and has no terms checkbox; the confirmed-email page has one clear call to action; onboarding offers popular destinations in one tap and place search falls back to built-in popular cities, so the first trip always has a stop; **the onboarding estimates the whole trip instead of asking for a guess** (ADR-0043, 2026-12-02: flight by distance, stay, food, transport, sights, buffer, each line editable); the new trip starts with the suggested checklist; an empty Days plan invites the first place.  The owner confirmed `REQUIRE_VERIFIED_EMAIL=true` (2026-11-14): a password sign-in needs a confirmed email.
 - **What does not exist yet:** a staff review queue for community reports, blocking, visa privacy (billing is built and waits for the owner's Stripe settings: ADR-0019). The trip's page shows the nine stamps and the next steps; the start date can be set there and in the trip's itinerary.
-- **Branches:** `main` holds release **v0.10.0** (#350, tagged on 2026-12-21). Railway deploys from `main` ([ADR-0034](../architecture/adr/0034-hosting-on-railway.md)); `develop` is the integration branch and gets `main` back after each release. All work goes through PRs into `develop` ([git workflow](../engineering/git-workflow.md)).
+- **Branches:** `main` holds release **v0.11.0** (#354, tagged on 2026-12-21). Railway deploys from `main` ([ADR-0034](../architecture/adr/0034-hosting-on-railway.md)); `develop` is the integration branch and gets `main` back after each release. All work goes through PRs into `develop` ([git workflow](../engineering/git-workflow.md)).
 
 ## Milestone board
 
@@ -164,7 +165,7 @@ Open issues on GitHub today: #196 (blocked on the owner's Stripe test keys) and 
 0. **The native apps** (another session works on them): #235 to #240 are closed. The first Android build waits for the owner's Expo login (owner table); it starts the Play closed test of 12 testers for 14 days.
 1. Keep walking real flows in the browser (desktop and phone, en and pt-BR) and fix what hurts conversion; one focused PR each.
 2. When the owner provides Stripe test keys and the webhook: run the checkout, portal, webhook, refund and dispute path end to end ([`stripe.md`](../integrations/stripe.md); #196 is that walkthrough, blocked until then).
-3. Changes on `develop` after v0.10.0 ship with the next approved release.
+3. Changes on `develop` after v0.11.0 ship with the next approved release.
 4. What the usability test of 2026-12-02 left open: recommended places include offices and repeats, and a real price below its line cannot close the line.
 
 ## Decisions taken (summary)
