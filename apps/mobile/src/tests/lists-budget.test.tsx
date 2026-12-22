@@ -294,6 +294,14 @@ describe('costs', () => {
     await save();
     expect(await screen.findByText(/^Não foi possível salvar o custo/)).toBeTruthy();
     expect(mockApi.POST.mock.calls.at(-1)![1].body).toMatchObject({ fxRate: '0.0063' });
+    // The same cost under the same key: if the first answer was lost, the second try does not add it twice.
+    const keys = mockApi.POST.mock.calls
+      .slice(-2)
+      .map(
+        (call) => (call[1] as { headers?: Record<string, string> }).headers?.['Idempotency-Key'],
+      );
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
   });
 
   it('changes a cost in the same sheet', async () => {

@@ -14,7 +14,7 @@ import {
 import { formatLocalDate, formatYearMonth } from '@globetrot/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { AmountSheet } from '../components/amount-sheet';
@@ -33,6 +33,7 @@ import { StartDateField, toCalendarDate } from '../components/start-date-field';
 import { Card, Failed, OfflineNote, Skeleton } from '../components/states';
 import { Text } from '../components/text';
 import { asMoney, monthlyStep, stepped } from '../lib/amounts';
+import { answersKey } from '../lib/funnel';
 import { useLocale } from '../lib/i18n';
 import { useCurrentTrip, useDestinations } from '../lib/queries';
 import { useSession } from '../lib/session';
@@ -166,7 +167,10 @@ export default function Budget() {
       ),
     );
 
+  // Names one new cost until it is in: if the answer is lost, trying again cannot add it twice.
+  const attempt = useRef(0);
   const saveCost = async (cost: Cost | null, body: CostBody) => {
+    attempt.current ||= Date.now();
     const result = await run<unknown>(
       'cost',
       () =>
@@ -175,11 +179,16 @@ export default function Budget() {
               params: { path: { ...path, expenseId: cost.id } },
               body,
             })
-          : api.POST('/v1/trips/{id}/expenses', { params: { path }, body }),
+          : api.POST('/v1/trips/{id}/expenses', {
+              params: { path },
+              headers: { 'Idempotency-Key': `${attempt.current}-${answersKey(body)}` },
+              body,
+            }),
       // Said inside the sheet: the snackbar is under it.
       { quiet: true },
     );
     if (result.ok) {
+      attempt.current = 0;
       show({ message: cost ? t('changed') : t('added') });
       void refresh();
     }

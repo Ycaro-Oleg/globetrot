@@ -5,6 +5,7 @@ import {
   expenseCreateFields,
   expenseFields,
   expenseListSchema,
+  idempotencyKeySchema,
   savingsFields,
   stampsEarnedSchema,
   tripIdSchema,
@@ -66,10 +67,12 @@ const createExpenseRoute = createRoute({
     'The amount is in `currency`. When that is not the trip’s currency, send `fxRate` (how much of the trip’s ' +
     'currency 1 unit is worth); the server converts, and keeps the rate, its source (`manual`) and its date with the ' +
     'cost. The converted amount is never taken from the client. `guess: true` marks the rough guess of the whole ' +
-    'trip (at most one per trip): totals count it minus every other cost, never below zero.',
+    'trip (at most one per trip): totals count it minus every other cost, never below zero. `Idempotency-Key` ' +
+    'works as for `createTrip`.',
   security,
   request: {
     params: tripParams,
+    headers: z.object({ 'idempotency-key': idempotencyKeySchema.optional() }),
     body: { required: true, content: { 'application/json': { schema: expenseCreateFields } } },
   },
   responses: {
@@ -79,6 +82,7 @@ const createExpenseRoute = createRoute({
     },
     401: problemResponse('No valid session.'),
     404: notFound,
+    409: problemResponse('The Idempotency-Key was already used with a different request.'),
     422: problemResponse('The id or the body is not valid.'),
   },
 });
@@ -161,15 +165,15 @@ export function registerBudgetRoutes(app: OpenAPIHono<Env>, application: Applica
       200,
     ),
   );
-  app.openapi(createExpenseRoute, async (c) =>
-    c.json(
-      await application.createExpense.execute(c.get('actor'), {
-        ...c.req.valid('json'),
-        tripId: c.req.valid('param').id,
-      }),
-      201,
-    ),
-  );
+  app.openapi(createExpenseRoute, async (c) => {
+    const key = c.req.valid('header')['idempotency-key'];
+    const cost = await application.createExpense.execute(c.get('actor'), {
+      ...c.req.valid('json'),
+      tripId: c.req.valid('param').id,
+      ...(key === undefined ? {} : { idempotencyKey: key }),
+    });
+    return c.json(cost, 201);
+  });
   app.openapi(updateExpenseRoute, async (c) => {
     const { id, expenseId } = c.req.valid('param');
     return c.json(

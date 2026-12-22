@@ -19,12 +19,13 @@ import {
 } from '@globetrot/domain';
 import { z } from 'zod';
 import type { Actor } from '../actor';
+import { canonicalJson } from '../canonical-json';
 import { stampsEarnedSchema } from '../checklists/schemas';
 import { recordNewStamps, recordStampsBefore } from '../checklists/stamps';
-import { NotFoundError, ValidationError } from '../errors';
+import { IdempotencyKeyReusedError, NotFoundError, ValidationError } from '../errors';
 import { defineOperation } from '../operation';
 import type { ExpenseRecord, Ports, SavingsRecord, TripRecord } from '../ports';
-import { loadTripFor } from '../trips/operations';
+import { idempotencyKeySchema, loadTripFor } from '../trips/operations';
 import { tripIdSchema } from '../trips/schemas';
 import { guessOf, planOf } from './plan';
 import {
@@ -268,12 +269,26 @@ export function createCreateExpense(deps: Writes) {
   return defineOperation({
     name: 'createExpense',
     kind: 'command',
-    input: expenseCreateFields.extend({ tripId: tripIdSchema }),
+    input: expenseCreateFields.extend({
+      tripId: tripIdSchema,
+      idempotencyKey: idempotencyKeySchema.optional(),
+    }),
     output: expenseChangeSchema,
-    async handler(actor, input) {
+    async handler(actor, { idempotencyKey: key, ...input }) {
       const now = deps.clock.now();
       return deps.unitOfWork.run(async (tx) => {
         const trip = await loadTripFor(tx.trips, actor, input.tripId, 'edit');
+        if (key !== undefined) {
+          const start = await tx.idempotency.begin({
+            ownerId: actor.userId,
+            key,
+            fingerprint: `createExpense ${canonicalJson(input)}`,
+            createdAt: now,
+          });
+          if (start.state === 'mismatch') throw new IdempotencyKeyReusedError();
+          // The answer to the first try was lost on the way: the same cost, not a second one.
+          if (start.state === 'replay') return expenseChangeSchema.parse(start.response);
+        }
         await recordStampsBefore(tx, trip, now);
         const priced = priceExpense(input, trip.currency, now);
         const paidBy = await checkedPayer(tx.trips, trip, input.paidBy);
@@ -307,7 +322,9 @@ export function createCreateExpense(deps: Writes) {
           metadata: { category: input.category, status: input.status },
         });
         const { newlyEarned } = await recordNewStamps(tx, trip, now);
-        return { ...toExpenseView(record, trip.currency), stampsEarned: newlyEarned };
+        const view = { ...toExpenseView(record, trip.currency), stampsEarned: newlyEarned };
+        if (key !== undefined) await tx.idempotency.complete(actor.userId, key, view);
+        return view;
       });
     },
   });

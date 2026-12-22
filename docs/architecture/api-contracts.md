@@ -242,7 +242,7 @@ Part of `GET /v1/admin/metrics` (#202, [ADR-0031](adr/0031-partner-links-and-met
 
 ### Idempotency (mutations)
 
-- Send `Idempotency-Key: <8–128 characters of letters, digits and . _ : ->` (a UUID works) on `POST /v1/trips`, `POST /v1/trips/from-example`, `POST /v1/trips/from-suggestion`, `POST /v1/trips/from-share`, `POST /v1/community/posts` or `POST /v1/community/posts/{postId}/copy-route`. The key is scoped to the caller.
+- Send `Idempotency-Key: <8–128 characters of letters, digits and . _ : ->` (a UUID works) on `POST /v1/trips`, `POST /v1/trips/from-example`, `POST /v1/trips/from-suggestion`, `POST /v1/trips/from-share`, `POST /v1/trips/{id}/expenses`, `POST /v1/community/posts` or `POST /v1/community/posts/{postId}/copy-route`. The key is scoped to the caller.
 - **Same key, same request:** the original result comes back (for a trip: `201`, same body) and nothing new is created or audited. "Same request" compares the request's canonical form after defaults (for `createTrip`: the title, start date and currency, an omitted currency equalling `USD`), not the raw text.
 - **Same key, different request:** `409` with code `IDEMPOTENCY_KEY_REUSED`. Send a new key for a new request.
 - Several identical requests at once are safe: only one does the work and the others get its result (the key is reserved by a unique row inside the transaction).
