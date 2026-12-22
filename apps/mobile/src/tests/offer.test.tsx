@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import Purchases from 'react-native-purchases';
 import { loadOfferChoice, saveOfferChoice } from '../lib/offer';
 import { identify, purchasesAvailable } from '../lib/purchases';
@@ -138,6 +138,19 @@ describe('offer with an account', () => {
     expect(identify).toHaveBeenCalledWith('ana');
     expect(await loadOfferChoice()).toBeNull();
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/notifications'));
+  });
+
+  it('leaves the store alone while it sits under the sign-up', async () => {
+    jest.mocked(useIsFocused).mockReturnValue(false);
+    signIn();
+    await saveOfferChoice({ kind: 'plan', plan: 'explorer', period: 'month' });
+    await renderApp(<Offer />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 600));
+    });
+    jest.mocked(useIsFocused).mockReturnValue(true);
+    expect(mockBuyPlan).not.toHaveBeenCalled();
+    expect(await loadOfferChoice()).toEqual({ kind: 'plan', plan: 'explorer', period: 'month' });
   });
 
   it('sells nothing to someone who already pays, on the web or in a store', async () => {

@@ -4,7 +4,7 @@
  */
 import type { BoardPlace } from '@globetrot/client-core';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { startWrite } from './optimistic';
 import { useDayPlaces } from './queries';
 import { useSession } from './session';
 import { useAction } from './use-action';
@@ -19,33 +19,21 @@ export function useDayPlan(tripId: string | null) {
   const { api } = useSession();
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
-  const latest = useRef(0);
   const queryKey = ['day-places', tripId];
   const path = { id: tripId ?? '' };
 
   const plan = useDayPlaces(tripId);
   const current = () => queryClient.getQueryData<BoardPlace[]>(queryKey) ?? [];
 
-  /** Runs a change and takes the plan it answers with; only the newest change's answer is drawn. */
+  /** Runs a change and takes the plan it answers with. */
   const write = async <Data extends Plan>(
     key: string,
     work: () => Promise<Answer<Data>>,
     options: { quiet?: boolean; optimistic?: (places: BoardPlace[]) => BoardPlace[] } = {},
   ) => {
-    const id = ++latest.current;
-    const before = queryClient.getQueryData<BoardPlace[]>(queryKey);
-    if (options.optimistic && before) {
-      void queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData(queryKey, options.optimistic(before));
-    }
+    const settle = startWrite(queryClient, queryKey, options.optimistic);
     const result = await run(key, work, { quiet: options.quiet ?? false });
-    if (id === latest.current) {
-      if (result.ok && result.data) queryClient.setQueryData(queryKey, result.data.places);
-      else if (!result.ok) {
-        if (options.optimistic && before) queryClient.setQueryData(queryKey, before);
-        void queryClient.invalidateQueries({ queryKey });
-      }
-    } else if (!result.ok) void queryClient.invalidateQueries({ queryKey });
+    settle(result.ok ? result.data?.places : undefined);
     // A plan for every day is a readiness stamp.
     if (result.ok) void queryClient.invalidateQueries({ queryKey: ['checklist', tripId] });
     return result;

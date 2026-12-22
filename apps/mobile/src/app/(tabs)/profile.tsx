@@ -113,7 +113,7 @@ export default function Profile() {
                 </Text>
               ) : billing.status === 'canceled' ? (
                 <Text variant="body" tone="secondary">
-                  {t('ends', { date: date(billing.credits.periodEnd) })}
+                  {t('ends', { date: date(billing.endsAt ?? billing.credits.periodEnd) })}
                 </Text>
               ) : billing.renewsAt ? (
                 <Text variant="body" tone="secondary">

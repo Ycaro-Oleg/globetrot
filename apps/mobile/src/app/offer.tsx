@@ -7,7 +7,7 @@
  * one: the account's first week has everything.
  */
 import { PLAN_TERMS, TRIP_PASS } from '@globetrot/domain';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'react-native';
@@ -52,6 +52,7 @@ export default function Offer() {
   // Opened from the app (a limit, Profile): there is a screen to go back to.
   const [canGoBack] = useState(() => router.canGoBack());
   const pushed = signedIn && canGoBack;
+  const focused = useIsFocused();
 
   useEffect(() => {
     void loadOfferChoice().then((choice) => {
@@ -129,11 +130,12 @@ export default function Offer() {
   });
   const known = !shop.loading && !shop.problem;
   useEffect(() => {
-    if (!resume || !known) return;
+    // Under the sign-up this screen is still there: only the one on show may open the store.
+    if (!resume || !known || !focused) return;
     // The person sees where they are before the store's sheet comes up over it.
     const timer = setTimeout(() => carryOn(), 400);
     return () => clearTimeout(timer);
-  }, [resume, known]);
+  }, [resume, known, focused]);
 
   const passes = billing?.passCredits ?? 0;
   const passSheet = signedIn ? (

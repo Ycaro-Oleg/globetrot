@@ -1,5 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
+import { useWindowDimensions, type ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 import { Icon, type IconName } from '../../components/icon';
 import { useSession } from '../../lib/session';
@@ -15,6 +16,8 @@ export default function TabsLayout() {
   const t = useTranslations('mobile.tabs');
   const theme = useTheme();
   const { status } = useSession();
+  const { fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   if (status === 'signedOut') return <Redirect href="/sign-in" />;
   return (
     <Tabs
@@ -26,7 +29,8 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: theme.color.card,
           borderTopColor: theme.color.rule,
-          minHeight: 64,
+          // The bar has a fixed height: with large text the labels need more of it.
+          minHeight: Math.max(64, insets.bottom + 33 + 16 * fontScale),
         },
         tabBarLabelStyle: { fontFamily: theme.font.bodySemi, fontSize: 12 },
       }}

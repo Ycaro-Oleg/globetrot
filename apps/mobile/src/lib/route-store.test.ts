@@ -1,5 +1,12 @@
 import { addStop, patchStop, type Stop } from './route';
-import { RETRY_DELAY, RouteStore, SAVE_DELAY, type SendResult } from './route-store';
+import {
+  dropRoutes,
+  RETRY_DELAY,
+  RouteStore,
+  SAVE_DELAY,
+  sendRoutes,
+  type SendResult,
+} from './route-store';
 
 const base = addStop([], {
   key: 'lisbon',
@@ -125,5 +132,29 @@ describe('saving the route', () => {
     void store.flush();
     await answer(ok);
     expect(onIdle).toHaveBeenCalled();
+  });
+
+  it('sends what is waiting when the person signs out, and never as the next account', async () => {
+    const { store, send, sent, answer, onIdle } = setup();
+    store.change(nights(5));
+    const leaving = sendRoutes();
+    expect(sent(0)?.nights).toBe(5);
+    await answer({ ok: false, retry: true });
+    await leaving;
+    dropRoutes();
+    expect(store.getState().edited).toBeNull();
+    expect(onIdle).toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(RETRY_DELAY * 2);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not hold the sign-out for a server that never answers', async () => {
+    const { store, send } = setup();
+    store.change(nights(5));
+    const leaving = sendRoutes(1000);
+    await jest.advanceTimersByTimeAsync(1000);
+    await leaving;
+    dropRoutes();
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });

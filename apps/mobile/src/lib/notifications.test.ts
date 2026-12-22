@@ -1,6 +1,13 @@
 import type { ApiClient } from '@globetrot/api-client';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { enableNotifications, forgetPushToken, pathOf, retryRegistration } from './notifications';
+import {
+  enableNotifications,
+  forgetPushToken,
+  pathOf,
+  registerOnNextSignIn,
+  releaseDevice,
+  retryRegistration,
+} from './notifications';
 
 const mockGranted = jest.fn(async () => ({ granted: true }));
 const mockToken = jest.fn(async () => ({ data: 'ExponentPushToken[test]' }));
@@ -57,6 +64,26 @@ describe('turning notifications on', () => {
     PUT.mockResolvedValueOnce({ error: { code: 'INTERNAL' } });
     expect(await enableNotifications(api)).toBe('unregistered');
     await forgetPushToken(api);
+    await retryRegistration(api);
+    expect(PUT).toHaveBeenCalledTimes(1);
+  });
+
+  it('comes back with the next sign-in after a sign-out or an ended session', async () => {
+    await enableNotifications(api);
+    await releaseDevice(api);
+    expect(api.DELETE).toHaveBeenCalledTimes(1);
+    await retryRegistration(api);
+    expect(PUT).toHaveBeenCalledTimes(2);
+    await registerOnNextSignIn();
+    await retryRegistration(api);
+    expect(PUT).toHaveBeenCalledTimes(3);
+  });
+
+  it('stays off across a sign-out for someone who turned it off', async () => {
+    await enableNotifications(api);
+    await forgetPushToken(api);
+    await releaseDevice(api);
+    await registerOnNextSignIn();
     await retryRegistration(api);
     expect(PUT).toHaveBeenCalledTimes(1);
   });

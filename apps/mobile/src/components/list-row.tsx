@@ -42,7 +42,8 @@ export function ListRow({
         ) : null}
       </View>
       {value ? (
-        <Text variant="label" tone="secondary">
+        // Long at a large text size: it wraps, and the title keeps its half of the row.
+        <Text variant="label" tone="secondary" style={{ maxWidth: '50%', textAlign: 'right' }}>
           {value}
         </Text>
       ) : null}

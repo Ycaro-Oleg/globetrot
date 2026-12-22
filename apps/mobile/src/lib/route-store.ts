@@ -24,6 +24,24 @@ export const RETRY_DELAY = 15_000;
 
 export const NO_ROUTE: RouteState = { edited: null, canUndo: false, save: 'idle', stamped: [] };
 
+/** Every route being edited, whatever screen or trip: leaving the account has to reach them all. */
+const open = new Set<RouteStore>();
+
+/** Before signing out: what the server does not have yet gets one last try, without holding the person for long. */
+export async function sendRoutes(limit = 4000): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.all([...open].map((store) => store.flush())),
+    new Promise((resolve) => (timer = setTimeout(resolve, limit))),
+  ]);
+  clearTimeout(timer);
+}
+
+/** The session ended: nothing still waiting may be sent as the next account. */
+export function dropRoutes(): void {
+  for (const store of [...open]) store.drop();
+}
+
 export class RouteStore {
   private state = NO_ROUTE;
   private base: readonly Stop[] | null = null;
@@ -109,7 +127,7 @@ export class RouteStore {
             save: this.dirty ? 'saving' : 'saved',
             ...(result.stamped.length > 0 ? { stamped: result.stamped } : {}),
           });
-        } else {
+        } else if (open.has(this)) {
           this.dirty = true;
           this.set({ save: 'failed' });
           if (result.retry) this.schedule(RETRY_DELAY);
@@ -121,7 +139,18 @@ export class RouteStore {
     return done;
   };
 
+  /** Forgets everything that is not on the server. */
+  drop() {
+    open.delete(this);
+    this.stopTimer();
+    this.dirty = false;
+    this.history = [];
+    this.set({ edited: null, save: 'idle', stamped: [] });
+    this.settle();
+  }
+
   private apply(next: readonly Stop[]) {
+    open.add(this);
     this.dirty = true;
     this.revision += 1;
     this.set({ edited: next, save: 'saving' });
@@ -139,7 +168,9 @@ export class RouteStore {
   }
 
   private settle() {
-    if (this.listeners.size === 0 && !this.flight && !this.dirty) this.onIdle();
+    if (this.listeners.size > 0 || this.flight || this.dirty) return;
+    open.delete(this);
+    this.onIdle();
   }
 
   private set(patch: Partial<RouteState>) {

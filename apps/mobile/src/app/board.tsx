@@ -5,8 +5,8 @@
  * can be undone and saves itself; someone invited to look can look.
  */
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useRef, useState, type ComponentRef } from 'react';
 import {
   BackHandler,
   FlatList,
@@ -36,6 +36,7 @@ import { Screen } from '../components/screen';
 import { useSnackbar } from '../components/snackbar';
 import { Failed, OfflineNote, Skeleton } from '../components/states';
 import { Text } from '../components/text';
+import { countryName } from '../lib/country-names';
 import { flagEmoji } from '../lib/flags';
 import { useLocale } from '../lib/i18n';
 import { useCurrentTrip } from '../lib/queries';
@@ -189,9 +190,9 @@ function Route({ route, canEdit }: { route: ReturnType<typeof useRoute>; canEdit
     Keyboard.dismiss();
   };
 
-  // Phone's back button: out of what is open first, then off the board.
+  // Phone's back button: out of what is open first, then off the board. Only while the board is the screen on show.
   const inside = open ? closeStop : pinning ? () => setPinning(false) : query ? closeSearch : null;
-  useEffect(() => {
+  useFocusEffect(() => {
     if (!inside) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       inside();
@@ -552,13 +553,4 @@ function Stamped({ countries, onClose }: { countries: readonly string[]; onClose
       </ScrollView>
     </Modal>
   );
-}
-
-/** Hermes may lack Intl.DisplayNames: the country code stands in. */
-function countryName(code: string, locale: string): string {
-  try {
-    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code;
-  } catch {
-    return code;
-  }
 }

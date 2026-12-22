@@ -14,7 +14,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -22,6 +22,7 @@ import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SnackbarProvider } from '../components/snackbar';
+import { startAt } from '../lib/enter-app';
 import { LocaleProvider } from '../lib/i18n';
 import { configureForeground, pathOf, retryRegistration } from '../lib/notifications';
 import { OFFLINE_MAX_AGE, persister, rememberAccess, shouldKeep } from '../lib/offline';
@@ -35,6 +36,9 @@ void SplashScreen.preventAutoHideAsync();
 configureForeground();
 // Coming back to the app refreshes what is on screen, as a browser tab does.
 AppState.addEventListener('change', (state) => focusManager.setFocused(state === 'active'));
+
+/** Screens over the tabs that show the account's data. (Settings says goodbye by itself.) */
+const PRIVATE = new Set(['trips', 'board', 'days', 'budget', 'lists', 'people', 'pip']);
 
 function Navigation() {
   const theme = useTheme();
@@ -76,15 +80,22 @@ function Navigation() {
   useEffect(() => {
     if (status === 'signedIn') void retryRegistration(api).catch(() => undefined);
   }, [status, api]);
-  // A tap on a notification opens the screen it names, once signed in, and only once.
+  const screen: string | undefined = useSegments()[0];
+  // The session ended elsewhere: the tabs go to the sign-in by themselves, what is open over them has to be left.
+  useEffect(() => {
+    if (ready && status === 'signedOut' && screen && PRIVATE.has(screen)) startAt('/sign-in');
+  }, [ready, status, screen]);
+  // A tap on a notification opens the screen it names, once signed in, and only once. When the tap opened the app,
+  // the first stop (`index`) still replaces every screen with the tabs, so it waits for that.
+  const settled = screen !== undefined;
   const response = Notifications.useLastNotificationResponse();
   useEffect(() => {
-    if (!ready || status !== 'signedIn' || !response) return;
+    if (!ready || !settled || status !== 'signedIn' || !response) return;
     const path = pathOf(response.notification.request.content.data);
     Notifications.clearLastNotificationResponse();
     if (path === '/(tabs)') router.dismissTo('/(tabs)');
     else router.push(path as '/(tabs)');
-  }, [ready, status, response]);
+  }, [ready, settled, status, response]);
   if (!ready) return null;
   return (
     <>

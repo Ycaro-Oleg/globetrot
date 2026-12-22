@@ -14,7 +14,7 @@ import { readJson, removeKey, writeJson } from './storage';
 
 const TOKEN_KEY = 'globetrot.push.token';
 const ASKED_KEY = 'globetrot.push.asked';
-/** The person said yes but this device could not be registered yet: tried again when the app opens. */
+/** The person said yes but this device is not registered yet (it failed, or they signed out): tried again later. */
 const PENDING_KEY = 'globetrot.push.pending';
 
 /**
@@ -75,19 +75,40 @@ export async function registerDevice(api: ApiClient): Promise<boolean> {
   }
 }
 
-/** When the app opens: finishes a registration that did not work when the person turned notifications on. */
+/** When the app opens or someone signs in: finishes a registration that is still to be done. */
 export async function retryRegistration(api: ApiClient): Promise<void> {
   if (!(await readJson<boolean>(PENDING_KEY, false))) return;
   if (await permissionGranted()) await registerDevice(api);
 }
 
-/** On sign-out: this device stops receiving the account's notifications. */
+/** Turned off, or signed out: this device stops receiving the account's notifications. */
 export async function forgetPushToken(api: ApiClient): Promise<void> {
   await removeKey(PENDING_KEY);
   const token = await readJson<string | null>(TOKEN_KEY, null);
   if (!token) return;
-  await api.DELETE('/v1/me/push-tokens/{token}', { params: { path: { token } } });
+  const { error } = await api.DELETE('/v1/me/push-tokens/{token}', { params: { path: { token } } });
+  if (error) throw new Error('push-token');
   await removeKey(TOKEN_KEY);
+}
+
+/**
+ * When a session ends with notifications on: the next sign-in registers the device again, since the screen that
+ * asks shows only once. Someone who turned them off has neither key, and stays off.
+ */
+export async function registerOnNextSignIn(): Promise<void> {
+  if ((await readJson<string | null>(TOKEN_KEY, null)) !== null) await writeJson(PENDING_KEY, true);
+}
+
+/** On sign-out: the account's notifications stop here, and come back with the next sign-in. */
+export async function releaseDevice(api: ApiClient): Promise<void> {
+  const on =
+    (await readJson<boolean>(PENDING_KEY, false)) ||
+    (await readJson<string | null>(TOKEN_KEY, null)) !== null;
+  try {
+    await forgetPushToken(api);
+  } finally {
+    if (on) await writeJson(PENDING_KEY, true);
+  }
 }
 
 /** Screens a notification may open (`data.path` from the server); anything else opens the trip home. */

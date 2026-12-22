@@ -4,7 +4,7 @@
  */
 import type { paths } from '@globetrot/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { startWrite } from './optimistic';
 import { useSession } from './session';
 import { useAction } from './use-action';
 
@@ -20,7 +20,6 @@ export function useChecklist(tripId: string | null, onStamps: (earned: readonly 
   const { api } = useSession();
   const queryClient = useQueryClient();
   const { busy, run } = useAction();
-  const latest = useRef(0);
   const queryKey = ['checklist', tripId];
   const path = { id: tripId ?? '' };
 
@@ -39,21 +38,16 @@ export function useChecklist(tripId: string | null, onStamps: (earned: readonly 
     work: () => Promise<{ data?: Checklist; error?: unknown }>,
     optimistic?: (items: ChecklistItem[]) => ChecklistItem[],
   ) => {
-    const id = ++latest.current;
-    const before = queryClient.getQueryData<Checklist>(queryKey);
-    if (optimistic && before) {
-      void queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData(queryKey, { ...before, items: optimistic(before.items) });
-    }
+    const settle = startWrite<Checklist>(
+      queryClient,
+      queryKey,
+      optimistic && ((now) => ({ ...now, items: optimistic(now.items) })),
+    );
     const result = await run(key, work);
+    settle(result.ok ? result.data : undefined);
     if (result.ok && result.data) {
-      // Only the newest change's answer is drawn: an older one does not know about the taps after it.
-      if (id === latest.current) queryClient.setQueryData(queryKey, result.data);
       if (result.data.firstTime.length > 0) onStamps(result.data.firstTime);
       void queryClient.invalidateQueries({ queryKey: ['habit', tripId] });
-    } else {
-      if (id === latest.current && before) queryClient.setQueryData(queryKey, before);
-      void queryClient.invalidateQueries({ queryKey });
     }
     return result;
   };
@@ -73,15 +67,22 @@ export function useChecklist(tripId: string | null, onStamps: (earned: readonly 
       (items) => items.map((i) => (i.id === item.id ? { ...i, done: !item.done } : i)),
     );
 
-  const add = (items: NewItem[]) =>
-    write(
+  const add = (items: NewItem[]) => {
+    const waiting = items.map((item, i) => ({
+      ...item,
+      id: `waiting-${Date.now()}-${i}`,
+      done: false,
+    }));
+    return write(
       'add',
       () => post(items),
+      // Another write's answer may bring them already.
       (now) => [
         ...now,
-        ...items.map((item, i) => ({ ...item, id: `waiting-${Date.now()}-${i}`, done: false })),
+        ...waiting.filter((w) => !now.some((i) => i.group === w.group && i.label === w.label)),
       ],
     );
+  };
 
   const remove = (item: ChecklistItem) =>
     write(

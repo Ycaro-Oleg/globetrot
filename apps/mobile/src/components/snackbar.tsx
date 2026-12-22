@@ -12,7 +12,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { View } from 'react-native';
+import { Keyboard, Platform, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../lib/theme';
@@ -63,11 +63,32 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** How far the keyboard reaches up the screen, 0 while it is closed. */
+function useKeyboardTop() {
+  const insets = useSafeAreaInsets();
+  const [height, setHeight] = useState(() =>
+    Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0,
+  );
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', (event) =>
+      setHeight(event.endCoordinates.height),
+    );
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  // Android measures it from the navigation bar up, iOS from the edge of the screen.
+  return height > 0 ? height + (Platform.OS === 'android' ? insets.bottom : 0) : 0;
+}
+
 /** Where the message shows. A modal window covers the app's own host, so each `Sheet` brings one of its own. */
 export function SnackbarHost({ lift }: { lift: number }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
+  const keyboard = useKeyboardTop();
   const { snack, close } = useContext(ShownContext);
   if (!snack) return null;
   const { message, action } = snack;
@@ -78,7 +99,12 @@ export function SnackbarHost({ lift }: { lift: number }) {
       exiting={reduced ? undefined : FadeOut.duration(120)}
       accessibilityLiveRegion="polite"
       pointerEvents="box-none"
-      style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + lift }}
+      style={{
+        position: 'absolute',
+        left: 16,
+        right: 16,
+        bottom: keyboard > 0 ? keyboard + 16 : insets.bottom + lift,
+      }}
     >
       <View
         style={{

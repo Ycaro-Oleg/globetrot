@@ -64,6 +64,8 @@ jest.mock('expo-router', () => ({
     setParams: jest.fn(),
   },
   useLocalSearchParams: () => ({}),
+  useIsFocused: jest.fn(() => true),
+  useSegments: jest.fn(() => []),
   useFocusEffect: (effect) => require('react').useEffect(effect, [effect]),
   Redirect: () => null,
   Link: ({ children }) => children ?? null,
