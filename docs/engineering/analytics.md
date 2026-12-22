@@ -19,6 +19,8 @@ How Globetrot measures the product without personal data, how the team's own vis
 | `savings_checkin` | a weekly check-in is saved on Today | check-in |
 | `member_invited`, `member_joined` | an invite link is created; Join is pressed on an invite (counted on the click, even when the join is then refused) | action |
 | `trip_shared` | a public link is turned on or sent | action |
+| `trailer_played` | "Watch the trip" opens the trailer, on the trip's page or on a public link | opening |
+| `trailer_finished` | the trailer reaches its last scene | opening |
 | `pass_bought` | the return from a paid trip pass checkout | trip |
 | `pass_offer_seen` | the one-line pass offer after a positive answer is shown (on the Budget or under the plan until departure) | trip and place, per tab |
 | `pass_offer_click` | its "See the pass" link is followed | click |

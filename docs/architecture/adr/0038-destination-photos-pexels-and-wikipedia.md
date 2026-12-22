@@ -41,3 +41,4 @@ The owner wants the trip to feel alive: real photos of the destination, so peopl
 ## Later changes
 
 - 2026-12-12. #331 identifies the app and its site to Wikimedia. #334 adds mobile stop photos. #341 keeps the cover and stop thumbnails with the itinerary and puts the Explore gallery below the days.
+- 2026-12-22. The trip's trailer uses the same stop photos, and its public link too: `GET /v1/shared/{slug}/photos` answers one per stop for the first six stops, without a session, limited to 30 a minute per link. They are still hotlinked, so a visitor who opens the trailer loads them from Wikimedia or Pexels.

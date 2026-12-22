@@ -14,10 +14,16 @@ export function ShareTripButton({
   tripId,
   title,
   className,
+  watch = false,
+  label,
 }: {
   tripId: string;
   title: string;
   className?: string | undefined;
+  /** The link opens the trip's trailer at once. */
+  watch?: boolean;
+  /** Its own words; "Share my trip" when left out. */
+  label?: string | undefined;
 }) {
   const t = useTranslations('tripHub.share');
   const locale = useLocale();
@@ -28,7 +34,7 @@ export function ShareTripButton({
     startTransition(async () => {
       const slug = await ensureTripShare(tripId);
       if (!slug) return setStatus(t('error'));
-      const url = sharedTripUrl(window.location.origin, slug, locale);
+      const url = sharedTripUrl(window.location.origin, slug, locale, watch);
       track('trip_shared');
       if (typeof navigator.share === 'function') {
         await navigator
@@ -47,7 +53,7 @@ export function ShareTripButton({
   return (
     <>
       <button type="button" className={className} disabled={pending} onClick={share}>
-        {t('shareMoment')}
+        {label ?? t('shareMoment')}
       </button>
       <span role="status" aria-live="polite" style={{ fontSize: 14 }}>
         {status}

@@ -192,7 +192,19 @@ Decision record: [ADR-0013](../architecture/adr/0013-community.md).
 - When a change earns a stamp, the celebration offers **Share my trip**: it turns the link on if needed and opens the phone's share sheet (or copies the link).
 - **Language:** the social card and link preview speak the owner's language, like the title they wrote. A link shared from a non-default language names it (`?lang=pt-BR`), so friends open the page in that language; the page otherwise follows the visitor's own choice.
 - An archived trip's link answers "not found" too. The page invites visitors to plan their own trip (the free week).
+- **The page has the trip's trailer** ([below](#the-trips-trailer)), and a link can lead straight to it (`?watch=1`).
 - **Copy this itinerary** (2026-12-15): the page's first call copies the trip into the visitor's account (after sign-in or sign-up). The copy is a new private trip of theirs, in their currency, with no start date: the route with its nights and, only when the link shows places, its spots (none done) and the places planned on each day: a copy never carries places the page does not show. Never the costs, the checklist, notes, to-dos, photos or the dates. It counts as a new active trip for the plan, like any other. A switched-off or archived link copies nothing ("not found"). This is how a trip someone planned for another person reaches them.
+
+## The trip's trailer
+
+"Watch the trip" plays the plan as a short film over the whole screen, on the trip's page and on its public link (since 2026-12-22). It needs no AI and nothing extra from the person: a trip with one stop already has one.
+
+- **What it shows:** the trip's name, dates and days left; then each stop in order, reached along the route, with its country, nights, dates and up to four places planned there (the rest are counted); at the end the savings answer, when there is one, and the nights, places, countries and distance. The distance is the straight lines between stops, and says so with "≈".
+- **Who sees what:** members see the exact dates and the places planned or marked on the map. A public link plays only what its page shows: the month, numbered days, and places only when the owner shares them. It never plays the savings answer.
+- **Photos** are of the places, never the person's own: one per stop for the first six stops, with the author and licence on screen ([ADR-0038](../architecture/adr/0038-destination-photos-pexels-and-wikipedia.md)). They are asked for only when someone opens the trailer from a public link. A stop without one is shown on the map.
+- **How the person travels:** the way chosen for the leg; with none, a hop under 250 km goes by road and the rest by plane. It is a drawing, not a suggestion.
+- **At the end** the owner can share a link that opens the trailer, which turns the public link on if needed (as "Share my trip" does). A visitor can copy the itinerary.
+- **Always in the person's hands:** pause, back, next and close by touch, pointer and keyboard (Space, the arrows, Escape). With reduced motion nothing flies: it is a slideshow of the stops. Everything it says is also on the page in words.
 
 ## Planning together
 

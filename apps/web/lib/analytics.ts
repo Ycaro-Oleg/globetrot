@@ -24,6 +24,8 @@ export type ConversionEvent =
   | 'sign_up'
   | 'first_trip'
   | 'trip_shared'
+  | 'trailer_played'
+  | 'trailer_finished'
   | 'plan_built'
   | 'estimate_shown'
   | 'trip_created'
@@ -43,6 +45,8 @@ const CONVERSION_EVENTS: readonly ConversionEvent[] = [
   'sign_up',
   'first_trip',
   'trip_shared',
+  'trailer_played',
+  'trailer_finished',
   'plan_built',
   'estimate_shown',
   'trip_created',

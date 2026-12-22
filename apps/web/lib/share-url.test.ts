@@ -8,4 +8,13 @@ describe('sharedTripUrl', () => {
       'https://g.example/t/abc?lang=pt-BR',
     );
   });
+
+  it('can lead straight to the trailer, in the sharer’s language', () => {
+    expect(sharedTripUrl('https://g.example', 'abc', 'en', true)).toBe(
+      'https://g.example/t/abc?watch=1',
+    );
+    expect(sharedTripUrl('https://g.example', 'abc', 'pt-BR', true)).toBe(
+      'https://g.example/t/abc?watch=1&lang=pt-BR',
+    );
+  });
 });

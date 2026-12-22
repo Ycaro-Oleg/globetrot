@@ -292,6 +292,10 @@
   font-weight: var(--gt-primitive-type-weight-600);
 }
 
+.heroWatch {
+  align-self: flex-start;
+}
+
 .heroDates {
   display: inline-flex;
   gap: 8px;

@@ -17,6 +17,7 @@ The words this project uses, and what each one means here. Use them exactly: the
 | **Answer sentence** | The one-line budget answer: "Yes, by April 2027, if you put aside X a month." | [business rules](product/business-rules.md#savings-plan) |
 | **Estimate / confirmed / paid / unknown** | The four statuses of an expense, always shown as glyph plus word (`≈ ✓ ● ?`) | [business rules](product/business-rules.md#budget) |
 | **Stamp** | A readiness milestone earned once and never taken back. Nine per trip | [business rules](product/business-rules.md#readiness-milestones-trip-visa-page-stamps) |
+| **Trailer** | The trip's plan played as a short film ("Watch the trip"), on its page and on its public link | [business rules](product/business-rules.md#the-trips-trailer) |
 | **Visa page** | The page of the passport that belongs to one trip and holds its readiness stamps | [business rules](product/business-rules.md#passport) |
 | **Passport** | Belongs to the **account**. Decorative and fictional, never an official document. Place stamps are `self-declared` | [business rules](product/business-rules.md#passport) |
 | **Pip** | The optional AI companion. Only proposes a **change list**; the user previews, edits, applies and can undo | [business rules](product/business-rules.md#ai-pip) |

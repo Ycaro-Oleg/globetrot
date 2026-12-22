@@ -218,3 +218,61 @@ describe('copying a shared trip', () => {
     );
   });
 });
+
+describe('the photos of a shared trip', () => {
+  const photo = (name: string) => ({
+    url: `https://img.example/${name}-big.jpg`,
+    thumbUrl: `https://img.example/${name}.jpg`,
+    width: 1920,
+    height: 1280,
+    alt: name,
+    color: null,
+    credit: 'Someone',
+    source: 'wikimedia' as const,
+    pageUrl: `https://img.example/${name}`,
+    license: 'CC BY-SA 4.0',
+  });
+  const sight = (name: string) => ({
+    name,
+    latitude: 38.7,
+    longitude: -9.1,
+    url: `https://en.wikipedia.org/wiki/${name}`,
+    kind: 'monument' as const,
+    photo: photo(name),
+  });
+
+  it('gives each stop its own photo, never the same one twice, and nothing about the plan', async () => {
+    const { ports, app, trip } = await setup();
+    const shared = createSharedTrips({
+      ...ports,
+      photos: { search: async () => null },
+      notablePlaces: { near: async () => [sight('Tower'), sight('Bridge')] },
+    });
+    const { slug } = await app.shareTrip.execute(as(ana), { tripId: trip.id });
+    expect(await shared.photos(slug!, 'en')).toEqual({ stops: [photo('Tower'), photo('Bridge')] });
+  });
+
+  it('answers a hole for a stop without a photo, and none at all past the limit', async () => {
+    const { ports, app, trip } = await setup();
+    const deps = {
+      ...ports,
+      photos: { search: async () => null },
+      notablePlaces: { near: async () => [sight('Tower')] },
+    };
+    const { slug } = await app.shareTrip.execute(as(ana), { tripId: trip.id });
+    expect(await createSharedTrips(deps).photos(slug!, 'pt-BR')).toEqual({
+      stops: [photo('Tower'), null],
+    });
+    const limited = createSharedTrips({ ...deps, rateLimiter: { consume: () => false } });
+    expect(await limited.photos(slug!, 'pt-BR')).toEqual({ stops: [null, null] });
+  });
+
+  it('answers nothing for an unknown, malformed or switched-off link', async () => {
+    const { app, shared, trip } = await setup();
+    const { slug } = await app.shareTrip.execute(as(ana), { tripId: trip.id });
+    expect(await shared.photos('a'.repeat(22), 'en')).toBeNull();
+    expect(await shared.photos('../etc', 'en')).toBeNull();
+    await app.unshareTrip.execute(as(ana), { tripId: trip.id });
+    expect(await shared.photos(slug!, 'en')).toBeNull();
+  });
+});

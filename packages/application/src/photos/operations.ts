@@ -116,6 +116,59 @@ export function mostBeautiful(places: readonly NotablePlace[]): NotablePlace | n
   );
 }
 
+/** One stop's stock photo (when the provider is on) and the notable places near it. */
+async function lookUpStop(
+  deps: Pick<Ports, 'photos' | 'notablePlaces'>,
+  stop: DestinationRecord,
+  language: 'en' | 'pt-BR',
+): Promise<{ stock: readonly PlacePhoto[]; notable: readonly NotablePlace[] }> {
+  const name = countryNameEn(stop.countryCode);
+  // A country picked as a stop is searched as the country; a city with its country, to tell
+  // Valencia (Spain) from Valencia (Venezuela).
+  const query = stop.placeKey.startsWith('country:')
+    ? name
+    : [stop.name, name].filter(Boolean).join(' ');
+  const [stock, notable] = await Promise.all([
+    query ? deps.photos.search(query, { language, limit: 1 }) : null,
+    deps.notablePlaces.near(
+      { latitude: stop.latitude, longitude: stop.longitude },
+      { language, limit: PLACES_PER_STOP * 2 },
+    ),
+  ]);
+  return { stock: stock ?? [], notable: notable ?? [] };
+}
+
+export const sharedTripPhotosSchema = z.object({
+  stops: z.array(placePhotoSchema.nullable()).meta({
+    description: 'One photo per stop, in the route’s order; null where there is none.',
+  }),
+});
+export type SharedTripPhotos = z.infer<typeof sharedTripPhotosSchema>;
+
+/**
+ * One photo per stop, for a trip's public page (its film): the stock photo of the place, or its most beautiful
+ * sight. The same photo never shows for two stops. Stops past the cap have none.
+ */
+export async function photosOfStops(
+  deps: Pick<Ports, 'photos' | 'notablePlaces'>,
+  stops: readonly DestinationRecord[],
+  language: 'en' | 'pt-BR',
+): Promise<(PlacePhoto | null)[]> {
+  const found = await Promise.all(
+    stops.slice(0, PHOTOS_MAX_STOPS).map((stop) => lookUpStop(deps, stop, language)),
+  );
+  const used = new Set<string>();
+  return stops.map((_, index) => {
+    const { stock = [], notable = [] } = found[index] ?? {};
+    const photo =
+      stock.find((candidate) => !used.has(candidate.pageUrl)) ??
+      mostBeautiful(notable.filter((place) => !used.has(place.photo.pageUrl)))?.photo ??
+      null;
+    if (photo) used.add(photo.pageUrl);
+    return photo;
+  });
+}
+
 /**
  * Photos that bring a trip to life (ADR-0038): a cover and a gallery of the country with the most nights, a photo
  * per stop, and notable places near each stop, each with a photo of that very place. Stock photos come from the
@@ -156,20 +209,7 @@ export function createTripPhotos(
         stockFor(country && `${country} landscape`, GALLERY_SIZE + 1),
         Promise.all(
           stops.map(async (stop) => {
-            const name = countryNameEn(stop.countryCode);
-            // A country picked as a stop is searched as the country; a city with its country, to tell
-            // Valencia (Spain) from Valencia (Venezuela).
-            const query = stop.placeKey.startsWith('country:')
-              ? name
-              : [stop.name, name].filter(Boolean).join(' ');
-            const [stock, notable] = await Promise.all([
-              stockFor(query, 1),
-              deps.notablePlaces.near(
-                { latitude: stop.latitude, longitude: stop.longitude },
-                { language, limit: PLACES_PER_STOP * 2 },
-              ),
-            ]);
-            return { stop, stock, notable: notable ?? [] };
+            return { stop, ...(await lookUpStop(deps, stop, language)) };
           }),
         ),
       ]);
