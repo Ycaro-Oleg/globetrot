@@ -10,7 +10,7 @@
 // integration tests.
 import AxeBuilder from '@axe-core/playwright';
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -2101,7 +2101,9 @@ try {
       );
       check(
         card.headers.get('content-type') === 'image/jpeg' &&
-          Buffer.from(await card.arrayBuffer()).equals(await image.body()),
+          Buffer.from(await card.arrayBuffer()).equals(
+            readFileSync(resolve(webRoot, 'assets/og/card-pt-BR.jpg')),
+          ),
         'detection: a link preview does not show the Portuguese card',
       );
       await go(page, `${base}/login`);
