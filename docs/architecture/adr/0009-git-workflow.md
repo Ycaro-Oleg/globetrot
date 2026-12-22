@@ -22,3 +22,4 @@ Mistakes are possible, so humans and agents must follow the convention. If the p
 - 2026-12-12. #331 and #338 shipped as v0.7.9 and v0.7.10. The v0.8.0 release (#337) includes the landing integration (#340) and the signed-in web changes (#341).
 - 2026-12-16. v0.9.0 (#346) shipped #344, #345 and #333.
 - 2026-12-21. v0.10.0 (#350) shipped #349, the "Pista" logo.
+- 2026-12-21. v0.11.0 (#354) shipped #353, the halftone share card and link previews in Portuguese.
