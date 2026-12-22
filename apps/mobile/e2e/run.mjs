@@ -157,6 +157,8 @@ try {
     adb('shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', ...extras);
   bar('-e', 'command', 'enter');
   bar('-e', 'command', 'clock', '-e', 'hhmm', '0930');
+  bar('-e', 'command', 'network', '-e', 'satellite', 'hide');
+  bar('-e', 'command', 'network', '-e', 'wifi', 'show', '-e', 'level', '4', '-e', 'fully', 'true');
   bar('-e', 'command', 'battery', '-e', 'level', '100', '-e', 'plugged', 'false');
   bar('-e', 'command', 'notifications', '-e', 'visible', 'false');
   adb('logcat', '-c');

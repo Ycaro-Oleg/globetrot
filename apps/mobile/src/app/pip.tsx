@@ -246,6 +246,7 @@ export default function Pip() {
             onPress={() => setRequest(t(`suggestions.${name}`))}
             accessibilityRole="button"
             accessibilityLabel={t(`suggestions.${name}`)}
+            containerStyle={{ maxWidth: '100%' }}
             style={{
               minHeight: 48,
               flexDirection: 'row',
