@@ -17,6 +17,7 @@ Since v0.9.0: Pip plans day by day (a place can carry a trip day; up to 24 chang
 ## Snapshot
 
 - **New logo, "Pista"** (the owner's choice, 2026-12-21): a G whose bar is a runway, with the plane climbing away. It replaces the globe on every web screen, in the share images, the favicon and app icons, and in the mobile app's assets (seen on a phone only after the next native build). One script draws every file ([README](../../design/brand/logo/README.md)); five alternatives are kept there. Whether a similar mark is registered (INPI) is not checked: owner.
+- **A short link for X, `/viajar`** (the owner's request, 2026-12-21): the landing with no `utm_*` tags in the address, its own share card, and its visits counted as X replies ([analytics](../engineering/analytics.md#where-a-visit-came-from)).
 - **New share card** (the owner's request, 2026-12-21): a link to Globetrot shows a halftone collage of the world instead of the text card, and link previews are in Portuguese ([rule](../product/business-rules.md#locale-and-currency), [design](../design/design-system.md)).
 - The web landing now leads with the personal concierge, a Rio halftone illustration and a free plan before sign-up. See [product progress](../product/progress.md). Pricing and the saved-plan flow are unchanged.
 

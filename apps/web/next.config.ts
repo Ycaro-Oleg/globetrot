@@ -42,10 +42,10 @@ const config: NextConfig = {
       // reads the request, so Next renders it per request and sends it `private, no-store` (and sets their `Vary`
       // itself, replacing any set here). The landing's social image is the exception Next marks `public`, so it
       // says what it depends on.
-      {
-        source: '/opengraph-image',
+      ...['/opengraph-image', '/viajar/opengraph-image'].map((source) => ({
+        source,
         headers: [{ key: 'Vary', value: 'Accept-Language, CF-IPCountry, User-Agent' }],
-      },
+      })),
       // Files in `public/` keep their names, so they are cached for a day and refreshed in the background
       // (the hashed `/_next/static` files are already cached for a year by Next).
       ...[

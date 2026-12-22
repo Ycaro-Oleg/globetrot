@@ -431,6 +431,18 @@ describe('the origin of a visit', () => {
     expect(origin.utmCampaign).toHaveLength(100);
   });
 
+  it('counts a short link as its campaign, unless the address has tags of its own', () => {
+    expect(visitOrigin({ ...base, pathname: '/viajar' })).toEqual({
+      utmSource: 'x',
+      utmMedium: 'resposta',
+      utmCampaign: 'organico',
+      referrer: '',
+      landing: '/viajar',
+    });
+    const tagged = visitOrigin({ ...base, pathname: '/viajar', search: '?utm_source=tiktok' });
+    expect(tagged).toMatchObject({ utmSource: 'tiktok', utmMedium: '', utmCampaign: '' });
+  });
+
   it('keeps the first page of the visit only', () => {
     const store = memoryStore();
     rememberVisitOrigin({ ...base, search: '?utm_source=x' }, store);
