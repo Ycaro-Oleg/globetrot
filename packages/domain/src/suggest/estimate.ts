@@ -1,3 +1,4 @@
+import { continentOf } from '../geo/continents';
 import { distanceKm, type LatLng } from '../geo/distance';
 import { minorUnitExponent, type CurrencyCode } from '../money/currency';
 import { convert } from '../money/exchange-rate';
@@ -246,6 +247,24 @@ interface Cost {
 const times = ([low, high]: UsdRange, count: number): UsdRange => [low * count, high * count];
 const plus = (a: UsdRange, b: UsdRange): UsdRange => [a[0] + b[0], a[1] + b[1]];
 
+/** Where most flights between the Americas and Africa connect. */
+const LISBON: LatLng = { latitude: 38.7223, longitude: -9.1393 };
+/** The African countries with flights of their own from South America. */
+const AFRICA_DIRECT = new Set(['AO', 'ZA']);
+
+/**
+ * How far a flight goes. The straight line, except between the Americas and Africa: hardly any flight crosses there,
+ * so Accra, close to Fortaleza on the map, is priced through Europe, as people fly it.
+ */
+function flownKm(from: LatLng, to: LatLng, countries: readonly (string | null | undefined)[]) {
+  const continents = countries.map((code) => (code ? continentOf(code) : null));
+  const crosses =
+    continents.includes('africa') && continents.some((continent) => continent?.endsWith('america'));
+  return crosses && !countries.some((code) => code && AFRICA_DIRECT.has(code))
+    ? distanceKm(from, LISBON) + distanceKm(LISBON, to)
+    : distanceKm(from, to);
+}
+
 /** The round trip by its distance: a bus when it is near, a flight otherwise, nothing within the same city. */
 function wayThere(origin: EstimatePlace | null, destination: EstimatePlace): Cost | null {
   const from = pointOf(origin);
@@ -255,7 +274,8 @@ function wayThere(origin: EstimatePlace | null, destination: EstimatePlace): Cos
   if (km <= SAME_CITY_KM) return null;
   if (km <= BUS_MAX_KM) return { kind: 'bus', cost: inBand(BUS, km) };
   const withinBrazil = origin?.countryCode === 'BR' && destination.countryCode === 'BR';
-  return { kind: 'flight', cost: inBand(withinBrazil ? BRAZIL_FLIGHTS : FLIGHTS, km) };
+  const flown = flownKm(from, to, [origin?.countryCode, destination.countryCode]);
+  return { kind: 'flight', cost: inBand(withinBrazil ? BRAZIL_FLIGHTS : FLIGHTS, flown) };
 }
 
 /** Each cost as a line in `currency`, a tenth for surprises, and the sums. */

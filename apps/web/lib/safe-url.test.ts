@@ -130,6 +130,8 @@ describe('exposesSecret (the Meta Pixel sends nothing then)', () => {
       `/reset-password?token=${TOKEN}`,
       '/?ref=Ab12Cd34',
       `/app/trips?confirmDelete=${TRIP}`,
+      '/pra-onde-da?de=recife&guardo=400',
+      '/where-can-i-go?from=london&saved=900',
     ]) {
       expect(exposesSecret(url), url).toBe(true);
     }

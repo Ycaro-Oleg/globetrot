@@ -117,12 +117,22 @@ Researched on 2026-12-02 for `packages/domain/src/suggest/estimate.ts` ([ADR-004
   - Fortaleza to São Paulo: R$1,015 in the cheapest month ([KAYAK](https://www.kayak.com.br/voos/Fortaleza-Pinto-Martins-FOR/Sao-Paulo-SAO)), R$1,537 to R$1,595 on average ([Mundi](https://www.mundi.com.br/voos/Fortaleza-Pinto-Martins-FOR/Sao-Paulo-SAO.ksp)).
   - The bands in reais: up to 700 km R$500 to R$1,200; up to 1,500 km R$700 to R$1,600; up to 3,000 km R$900 to R$1,900; farther R$1,200 to R$2,600. The split by distance is **approximate**: no source gave the fare by distance.
 - **Flights elsewhere, round trip:** from Brazil in 2026, Buenos Aires R$1,778, New York R$3,043 and Madrid R$3,169 ([Skyscanner](https://www.skyscanner.com.br/tendencias-de-viagens/barato)); Orlando R$2,835, Lisbon R$3,829 and Paris R$4,978 ([Melhores Destinos](https://www.melhoresdestinos.com.br/passagens-aereas-baratas-eua-europa-2026.html)). The bands by distance are **approximate**, and so is every route that does not touch Brazil.
+- **Flights between the Americas and Africa** (2026-12-21): the straight line made Accra cheaper than Bogotá from Fortaleza, though hardly any flight crosses there. They are measured through Lisbon, except to Angola and South Africa, which have flights of their own from São Paulo. **Approximate:** no fare was checked.
 - **Bus, up to 400 km:** **approximate**.
 - **Apartment:** R$240 to R$282 a night on average in São Paulo ([Airbtics](https://airbtics.com/annual-airbnb-revenue-in-sao-paulo-brazil), [BnbCalc](https://www.bnbcalc.com/pt/markets/br/sao-paulo-center)). In a researched city the estimate takes halfway between a hostel bed and a hotel room (R$213 to R$406 in São Paulo).
 - **Rental car:** R$110 to R$149 a day for a small one in Brazil ([Mundi](https://www.mundi.com.br/carros/brasil.33.crc.ksp), [KAYAK](https://www.kayak.com.br/Brasil-Aluguel-de-carros.33.crc.html)), plus insurance and fuel (approximate).
 - **Sights:** about one a day, at the median cost of the city's suggested experiences.
 - **Buffer:** a tenth of everything else.
 - **Country cost levels** (`country-costs.ts`): five levels of daily costs. The order of countries and the totals follow published daily budgets ([daily budget by country](https://withautopilot.com/blog/daily-travel-budget-by-country), [backpacker cost index](https://backpackingislife.com/backpacker-cost-index/)); the split into stay, food and transport is **approximate**. A country on no list gets no estimate.
+
+## Countries never suggested
+
+For "Where can I go?" (`packages/domain/src/suggest/gateways.ts`, `NEVER_SUGGESTED`), reviewed on 2026-12-21. The US State Department's own page refused the automated read, so the levels come from two trackers of it: [World Monitor](https://www.worldmonitor.app/tools/travel-advisory-map/) (as of 2026-12-22, partly read through a summary) and [Mappr](https://www.mappr.co/us-travel-advisory-by-country/) (data of July 2026). They agree on every country below. **The owner checks them against [the official list](https://travel.state.gov/en/international-travel/travel-advisories.html), and again every few months.** Only countries with a cost level are listed; the others have no estimate anyway.
+
+- **Do not travel:** Belarus, Lebanon, Myanmar, Russia, Uganda, Ukraine.
+- **Reconsider travel:** Azerbaijan, Bahrain, Ethiopia, Guatemala, Honduras, Israel, Jordan, Kenya, Kuwait, Nicaragua, Nigeria, Oman, Pakistan, Qatar, Saudi Arabia, the United Arab Emirates, Venezuela.
+- **Kept although at "reconsider travel":** Colombia, a usual trip from Brazil whose warning is about some regions.
+- The main cities' points come from GeoNames (CC BY 4.0).
 
 ## Images
 
