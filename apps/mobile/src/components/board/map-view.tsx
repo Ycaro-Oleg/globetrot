@@ -213,7 +213,7 @@ export function MapView({
           style={{ position: 'absolute', inset: 0, backgroundColor: sea }}
         />
       )}
-      {!detailed && !style.isLoading ? (
+      {STYLE_URL && !detailed && !style.isLoading ? (
         <View
           accessibilityLiveRegion="polite"
           style={{
@@ -225,7 +225,7 @@ export function MapView({
             alignItems: 'center',
             gap: 8,
             paddingLeft: 14,
-            paddingRight: STYLE_URL ? 4 : 14,
+            paddingRight: 4,
             borderRadius: 14,
             backgroundColor: theme.color.card,
           }}
@@ -233,16 +233,14 @@ export function MapView({
           <Text variant="label" style={{ flex: 1, paddingVertical: 10 }}>
             {t('board.mapCalm')}
           </Text>
-          {STYLE_URL ? (
-            <Button
-              label={t('common.retry')}
-              variant="ghost"
-              onPress={() => {
-                setRefused(false);
-                void style.refetch();
-              }}
-            />
-          ) : null}
+          <Button
+            label={t('common.retry')}
+            variant="ghost"
+            onPress={() => {
+              setRefused(false);
+              void style.refetch();
+            }}
+          />
         </View>
       ) : null}
     </View>
