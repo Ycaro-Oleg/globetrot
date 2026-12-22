@@ -66,6 +66,21 @@ When the store is not reachable (no RevenueCat key in the build, or no offering 
 - Settings has two switches: the weekly reminder (`weeklyReminder`, also the email) and trip notifications (`tripNotifications`).
 - Android needs Firebase credentials on the EAS project (`eas credentials`); iOS needs the Apple push key. Neither is on Railway.
 
+## Links that open the app
+
+People send trips by WhatsApp, so the app opens the same `https://globetrot.com.br` links as the site (Android App Links):
+
+| Link | Screen |
+|---|---|
+| `/t/{slug}` | `src/app/t/[slug].tsx`: the public itinerary ([ADR-0028](../architecture/adr/0028-public-itineraries-and-story-card.md)), readable signed out, with "Copy this itinerary" (`POST /v1/trips/from-share`) |
+| `/app/invite/{token}` | `src/app/app/invite/[token].tsx`: who invited and to what, then join ([ADR-0024](../architecture/adr/0024-trip-members.md)). The preview needs an account |
+
+- **Sending invites:** `src/app/people.tsx` (members, roles, the share sheet, open invites, leaving) mirrors the web's members card.
+- **Which addresses:** `intentFilters` in `app.config.ts`, with `autoVerify`. The pattern is the prefix plus exactly 22 characters (the length of a slug or a token), so `/t/{slug}/story` (an image) and every other page stay in the browser. If a story link arrives anyway, `src/app/+native-intent.ts` opens it in the browser.
+- **Signed out:** `src/lib/pending-link.ts` keeps the last link for a day while the person signs up: an itinerary in AsyncStorage, an invite in secure storage, because its token lets its holder join (never log it). The end of the sign-up calls `takePendingLink()` once and opens the path it returns.
+- **Verification:** Android reads `https://globetrot.com.br/.well-known/assetlinks.json` when the app is installed. The web answers it from `ANDROID_APP_FINGERPRINTS` ([configuration](configuration.md#web-appsweb)); unset, it is an empty list and links open in the browser.
+- **Turning it on (once):** Play Console, *Test and release > App integrity > App signing*: copy the SHA-256 of the **app signing key** and of the **upload key** and set both, comma-separated, on the web service. A build signed with another key (EAS `development` or `preview`) needs its own from `eas credentials`. Then reinstall the app and check with `adb shell pm get-app-links br.com.globetrot.app` (it should say `verified`).
+
 ## Running it
 
 Builds always run on EAS; nothing native is built on the development machine (WSL memory).

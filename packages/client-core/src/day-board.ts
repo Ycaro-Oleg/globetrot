@@ -1,3 +1,4 @@
+/** The itinerary as a board: "No day" and a day per night, with its places, hours and travel (web and phone). */
 import type { TripDay } from '@globetrot/domain';
 
 export interface BoardStop {

@@ -11,7 +11,7 @@ What goes into the store listings and forms, and the order of a first release. T
 | Category | Travel & Local (Play), Travel (App Store) |
 | Contact | the owner's email; website `https://globetrot.com.br` |
 | Privacy policy | `https://globetrot.com.br/privacy` (published) |
-| Account deletion | In the app: Profile, Settings, Your data. On the web: Settings. By email: the contact above. Give Google `https://globetrot.com.br/privacy` as the deletion URL (the policy explains all three ways) |
+| Account deletion | In the app: Profile, Settings, Your data. On the web: Settings. By email: the contact above. Give Google `https://globetrot.com.br/delete-account` as the deletion URL: it needs no sign-in and says how, what is deleted, what is kept and for how long (the page opens in the visitor's language) |
 | Ads | None |
 | Price | Free to download; in-app purchases (plans, credit packs, trip pass) |
 
@@ -84,9 +84,9 @@ Everything is encrypted in transit. People can ask for deletion (in the app, on 
 
 - Target audience: 18 and over (the privacy policy and plans are written for adults; no content for children).
 - Ads: none. News app: no. Government app: no. Health: no.
-- Content rating questionnaire: no violence, sexual content, profanity, drugs or gambling. User-generated content: trips and photos are private; the community is off until `FEATURE_COMMUNITY` is turned on, and the form must be answered again then.
+- Content rating questionnaire: no violence, sexual content, profanity, drugs or gambling. **Users can share content: yes.** Trips are private by default, but a person can open a trip to anyone with its link (title, stops, nights, never their name) and invite people by link to plan it together. There is no public feed or chat: the community is off until `FEATURE_COMMUNITY` is turned on, and the form must be answered again then. Sharing the phone's location with others: no. Digital purchases: yes.
 - Financial features: none beyond purchases through the store.
-- Permissions: notifications only (`POST_NOTIFICATIONS`), asked after the onboarding and explained first.
+- Permissions: `POST_NOTIFICATIONS` (the only one asked, after the onboarding and explained first), `INTERNET` and `VIBRATE` (both granted at install). No location, camera, microphone or storage. Compare with the uploaded build (App bundle explorer, Permissions): libraries may add install-time ones, such as Google Play's billing.
 - Account access for the reviewers: a test account with a verified email, a trip with stops and a few costs; give the credentials in the console, never in the repository.
 
 ## App Store forms (when iOS ships)

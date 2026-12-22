@@ -337,6 +337,7 @@ Decided in [ADR-0019](../architecture/adr/0019-plans-trial-and-pip-credits.md), 
   - A **dispute** changes no entitlement. It is recorded (kind and payment id, never personal data) and the owner is told.
   - A **partial refund** changes no entitlement and is recorded the same way, until the owner decides otherwise (open question).
   - Plans are not refunded by the app: they follow the subscription's state in Stripe.
+  - Purchases made in a store are refunded by the store, and a refunded credit pack or pass is taken back the same way, used on a trip or not ([ADR-0042](../architecture/adr/0042-store-billing-through-revenuecat.md)).
 
 ## Privacy (applies from day one)
 

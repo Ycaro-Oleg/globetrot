@@ -94,6 +94,7 @@ export function PlanView({
   }
 
   const onPlan = billing.access === 'explorer' || billing.access === 'voyager';
+  const storeName = billing.provider === 'play_store' ? 'Google Play' : 'App Store';
   const share = billing.credits.monthly
     ? Math.round((billing.credits.monthlyLeft / billing.credits.monthly) * 100)
     : 0;
@@ -141,11 +142,7 @@ export function PlanView({
             ) : null}
             {billing.provider === 'play_store' || billing.provider === 'app_store' ? (
               // Bought in the phone app: the store charges it, so it is changed or cancelled there (ADR-0042).
-              <p>
-                {t('managedByStore', {
-                  store: billing.provider === 'play_store' ? 'Google Play' : 'App Store',
-                })}
-              </p>
+              <p>{t('managedByStore', { store: storeName })}</p>
             ) : (
               <button
                 type="button"
@@ -315,6 +312,9 @@ export function PlanView({
               </ul>
               {current ? (
                 <p className={styles.current}>{t('current')}</p>
+              ) : onPlan && billing.provider !== null && billing.provider !== 'stripe' ? (
+                // The store charges the plan, so checkout refuses a second one (ADR-0042): it is changed there.
+                <p className={styles.small}>{t('managedByStore', { store: storeName })}</p>
               ) : !paymentsOpen ? (
                 <p className={styles.small}>{t('checkoutSoon')}</p>
               ) : (

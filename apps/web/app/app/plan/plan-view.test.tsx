@@ -87,6 +87,22 @@ describe.each(SUPPORTED_LOCALES)('plan page (%s)', (locale) => {
     expect(html).not.toMatch(/planPage\.|plans\./);
   });
 
+  it('sells no second plan while a store charges for one, and says where to change it', () => {
+    const html = wrap(
+      locale,
+      <PlanView
+        billing={{ ...voyager, access: 'explorer', plan: 'explorer', provider: 'play_store' }}
+      />,
+    );
+    const seen = text(html);
+    const managed = copy.managedByStore.replace('{store}', 'Google Play');
+    // Under the plan, and in place of the button on every other offer.
+    expect(seen.split(managed).length).toBeGreaterThan(2);
+    for (const plan of ['explorer', 'voyager'] as const) {
+      expect(seen).not.toContain(copy.choose.replace('{plan}', plans[plan].name));
+    }
+  });
+
   it('offers nothing to buy in waitlist mode, and says nothing is charged yet', () => {
     const html = wrap(locale, <PlanView billing={trial} paymentsOpen={false} />);
     expect(text(html)).toContain(copy.checkoutSoon);

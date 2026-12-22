@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { Banner } from '@globetrot/ui';
 import { apiInternalUrl } from '../../../lib/api-proxy';
 import { fetchCurrentUser } from '../../../lib/current-user';
 import { safeNext } from '../../../lib/safe-next';
+import { siteOrigin } from '../../../lib/site-url';
 import { sessionCookieHeader } from '../../../lib/stored-preferences';
 import { SITE_NAME } from '../../site';
 import { ResendForm } from '../_components/resend-form';
 import styles from '../auth.module.css';
+import { openAppLink } from './open-app';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +43,7 @@ export default async function EmailVerifiedPage({
       : null;
 
   if (user?.emailVerified) {
+    const app = openAppLink((await headers()).get('user-agent'), new URL(next, await siteOrigin()));
     return (
       <section className={styles.view}>
         <h1 className={styles.title}>{t('title')}</h1>
@@ -50,6 +53,11 @@ export default async function EmailVerifiedPage({
         <Link href={next} className={styles.ctaLink}>
           {t('continue')} <span aria-hidden="true">→</span>
         </Link>
+        {app ? (
+          <a href={app} className={styles.openApp}>
+            {t('openApp')}
+          </a>
+        ) : null}
       </section>
     );
   }
