@@ -1,0 +1,107 @@
+# First run to a planned trip, then every screen once (run.mjs passes the texts from the message catalogs).
+appId: br.com.globetrot.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ${START}
+    timeout: 60000
+- takeScreenshot: 01-welcome
+- tapOn: ${START}
+- tapOn: ${NOTES}
+- takeScreenshot: 02-onboarding-map
+- tapOn: ${CONTINUE}
+- assertVisible: ${WHERE}
+- takeScreenshot: 03-onboarding-where
+- scrollUntilVisible:
+    element: ${COUNTRY}
+- tapOn: ${COUNTRY}
+- takeScreenshot: 04-onboarding-from
+- scrollUntilVisible:
+    element: ${HOME}
+- tapOn: ${HOME}
+- takeScreenshot: 05-onboarding-when
+- tapOn:
+    text: '.*20\d\d'
+    index: 6
+- takeScreenshot: 06-onboarding-savings
+- tapOn: ${CONTINUE}
+- tapOn: ${COUPLE}
+- takeScreenshot: 07-onboarding-feature
+- tapOn: ${CONTINUE}
+- takeScreenshot: 08-onboarding-feature
+- tapOn: ${CONTINUE}
+- assertVisible: ${CONTINUE_FREE}
+- takeScreenshot: 09-offer
+- tapOn: ${CONTINUE_FREE}
+- assertVisible: ${SIGN_UP_TITLE}
+- tapOn: ${NAME}
+- inputText: Marina
+- tapOn: ${EMAIL}
+- inputText: ${ADDRESS}
+- tapOn: ${PASSWORD}
+- inputText: ${SECRET}
+- takeScreenshot: 10-sign-up-keyboard
+- hideKeyboard
+- tapOn: ${CREATE_ACCOUNT}
+- extendedWaitUntil:
+    visible: ${VERIFY_TITLE}
+    timeout: 30000
+- takeScreenshot: 11-verify
+- runScript: verify.js
+- tapOn: ${VERIFY_CHECK}
+- extendedWaitUntil:
+    visible: ${LATER}
+    timeout: 30000
+- takeScreenshot: 12-notifications
+- tapOn: ${LATER}
+- extendedWaitUntil:
+    visible: ${TAB_DISCOVER}
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 13-trip
+- scroll
+- takeScreenshot: 14-trip-scrolled
+- scrollUntilVisible:
+    element: ${OPEN_MAP}
+- tapOn: ${OPEN_MAP}
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 15-map
+- back
+- scrollUntilVisible:
+    element: ${DAYS}
+- tapOn: ${DAYS}
+- waitForAnimationToEnd
+- takeScreenshot: 16-days
+- back
+- scrollUntilVisible:
+    element: ${BUDGET}
+- tapOn: ${BUDGET}
+- waitForAnimationToEnd
+- takeScreenshot: 17-budget
+- scroll
+- takeScreenshot: 18-budget-scrolled
+- back
+- scrollUntilVisible:
+    element: ${LISTS}
+- tapOn: ${LISTS}
+- waitForAnimationToEnd
+- takeScreenshot: 19-lists
+- back
+- tapOn: ${TAB_DISCOVER}
+- waitForAnimationToEnd
+- takeScreenshot: 20-discover
+- tapOn: ${TAB_PROFILE}
+- waitForAnimationToEnd
+- takeScreenshot: 21-profile
+- tapOn: ${SETTINGS}
+- waitForAnimationToEnd
+- takeScreenshot: 22-settings
+# Killed and opened again: the session and the trip are still there.
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ${TAB_DISCOVER}
+    timeout: 30000
+- takeScreenshot: 23-reopened
