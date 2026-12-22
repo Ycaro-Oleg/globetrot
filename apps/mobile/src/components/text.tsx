@@ -59,6 +59,8 @@ export function Text({
   }[tone];
   return (
     <RNText
+      // Android measures a line with one break strategy and draws it with another: a last word could go missing.
+      textBreakStrategy="simple"
       maxFontSizeMultiplier={big ? 1.4 : 1.8}
       accessibilityRole={big ? 'header' : undefined}
       style={[

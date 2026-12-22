@@ -268,7 +268,7 @@ function Route({ route, canEdit }: { route: ReturnType<typeof useRoute>; canEdit
       </View>
     ),
     ListFooterComponent:
-      canEdit && stops.length > 0 ? (
+      canEdit && stops.length > 0 && !query ? (
         <ListRow icon="add" title={t('addStop')} onPress={() => search.current?.focus()} />
       ) : undefined,
   };

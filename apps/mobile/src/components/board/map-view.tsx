@@ -39,6 +39,7 @@ const STYLE_URL = key
 export const mapAvailable = true;
 
 /** Sea, land and borders from the app itself: nothing to download, so it is there at once and without a connection. */
+const NIGHT = { ...PALETTES.slate, land: '#3A4A61', stateBorder: '#64748B' };
 const calmStyle = ({ sea, land, stateBorder }: (typeof PALETTES)['atlas' | 'slate']) => ({
   version: 8 as const,
   sources: { land: { type: 'geojson' as const, data: countries as unknown as GeoJSON.GeoJSON } },
@@ -91,7 +92,7 @@ export function MapView({
     },
   });
   const detailed = !refused && style.data !== undefined;
-  const palette = PALETTES[theme.dark ? 'slate' : 'atlas'];
+  const palette = theme.dark ? NIGHT : PALETTES.atlas;
   const sea = palette.sea;
   const mapStyle = useMemo(
     () => (detailed ? style.data : calmStyle(palette)) as ReturnType<typeof calmStyle>,
@@ -100,6 +101,7 @@ export function MapView({
   const lines = useMemo(() => routeLines(stops), [stops]);
   // The detailed map is light in both themes, so its lines always use the day's ink.
   const line = detailed || !theme.dark ? THEMES.day.color.airmailDeep : theme.color.airmail;
+  const casing = detailed || !theme.dark ? '#FFFFFF' : sea;
   const [initialViewState] = useState(() => ({ ...frameOf(stops), padding }));
 
   useImperativeHandle(handle, () => {
@@ -158,7 +160,7 @@ export function MapView({
             type="line"
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
             paint={{
-              'line-color': detailed || !theme.dark ? '#FFFFFF' : sea,
+              'line-color': casing,
               'line-width': 7,
               'line-opacity': 0.85,
             }}
@@ -166,8 +168,16 @@ export function MapView({
           <Layer
             id="gt-route-line"
             type="line"
+            afterId="gt-route-casing"
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-            paint={{ 'line-color': line, 'line-width': 3, 'line-dasharray': [2, 1.5] }}
+            paint={{ 'line-color': line, 'line-width': 3.5 }}
+          />
+          {/* The airmail gaps sit on a whole line: a phone that cannot draw dashes still shows the route. */}
+          <Layer
+            id="gt-route-gaps"
+            type="line"
+            afterId="gt-route-line"
+            paint={{ 'line-color': casing, 'line-width': 3.5, 'line-dasharray': [1.2, 2.4] }}
           />
         </GeoJSONSource>
         {stops.map((stop, index) => (

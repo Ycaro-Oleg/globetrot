@@ -4,7 +4,7 @@
  * can only look sees the same, without the controls.
  */
 import { useState } from 'react';
-import { Linking, Switch, TextInput, View } from 'react-native';
+import { Linking, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { flagEmoji } from '../../lib/flags';
 import { indexOfStop, MAX_NIGHTS, moveStop, patchStop, type Stop } from '../../lib/route';
@@ -15,6 +15,7 @@ import { Group, ListRow } from '../list-row';
 import { PressableScale } from '../pressable-scale';
 import { Screen } from '../screen';
 import { Text } from '../text';
+import { Toggle } from '../toggle';
 import { SaveStatus } from './save-status';
 import { StopLists } from './stop-lists';
 import { StopPhotos } from './stop-photos';
@@ -254,7 +255,6 @@ function VisitedRow({
   visited: boolean;
   onChange: (visited: boolean) => void;
 }) {
-  const theme = useTheme();
   const t = useTranslations('mobile.board');
   return (
     <PressableScale
@@ -264,23 +264,7 @@ function VisitedRow({
       accessibilityLabel={t('markVisited', { place })}
       accessibilityState={{ checked: visited }}
     >
-      <ListRow
-        icon="check"
-        title={t('visited')}
-        trailing={
-          <View
-            pointerEvents="none"
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Switch
-              value={visited}
-              trackColor={{ false: theme.color.track, true: theme.color.savings }}
-              thumbColor={theme.color.card}
-            />
-          </View>
-        }
-      />
+      <ListRow icon="check" title={t('visited')} trailing={<Toggle value={visited} />} />
     </PressableScale>
   );
 }

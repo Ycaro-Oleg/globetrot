@@ -320,7 +320,7 @@ export default function Onboarding() {
                   <Text
                     variant="label"
                     tone={selected ? 'onPrimary' : 'primary'}
-                    style={{ textAlign: 'center' }}
+                    style={{ textAlign: 'center', alignSelf: 'stretch' }}
                   >
                     {formatYearMonth(month, locale)}
                   </Text>

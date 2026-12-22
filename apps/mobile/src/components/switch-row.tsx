@@ -1,7 +1,7 @@
-import { Switch, View } from 'react-native';
-import { useTheme } from '../lib/theme';
+import { View } from 'react-native';
 import { PressableScale } from './pressable-scale';
 import { Text } from './text';
+import { Toggle } from './toggle';
 
 /** A setting that is on or off, inside a `Group`. The whole row is the switch, so it is easy to hit and read once. */
 export function SwitchRow({
@@ -17,7 +17,6 @@ export function SwitchRow({
   onChange: (value: boolean) => void;
   disabled?: boolean;
 }) {
-  const theme = useTheme();
   return (
     <PressableScale
       haptic="selection"
@@ -45,18 +44,7 @@ export function SwitchRow({
           </Text>
         ) : null}
       </View>
-      <View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <Switch
-          value={value}
-          trackColor={{ false: theme.color.outline, true: theme.color.primary }}
-          thumbColor={value ? theme.color.onPrimary : theme.color.card}
-          ios_backgroundColor={theme.color.outline}
-        />
-      </View>
+      <Toggle value={value} />
     </PressableScale>
   );
 }

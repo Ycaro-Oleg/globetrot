@@ -64,6 +64,7 @@ async function servers() {
     cwd: root,
     env: {
       ...process.env,
+      FEATURE_PIP: 'true',
       API_PORT: '4000',
       BETTER_AUTH_URL: 'http://localhost:3000',
       SMTP_HOST: 'localhost',
@@ -77,6 +78,7 @@ async function servers() {
     cwd: web,
     env: {
       ...process.env,
+      FEATURE_PIP: 'true',
       PORT: '3000',
       HOSTNAME: '0.0.0.0',
       API_INTERNAL_URL: 'http://localhost:4000',

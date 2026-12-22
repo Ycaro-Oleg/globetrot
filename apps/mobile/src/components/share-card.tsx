@@ -7,15 +7,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Alert, Share, Switch, View } from 'react-native';
+import { Alert, Share, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { webPage } from '../lib/env';
 import { useSession } from '../lib/session';
-import { useTheme } from '../lib/theme';
 import { useAction } from '../lib/use-action';
 import { Button } from './button';
 import { useSnackbar } from './snackbar';
 import { Card } from './states';
+import { SwitchRow } from './switch-row';
 import { Text } from './text';
 
 type Choice = 'showPlaces' | 'showAmounts';
@@ -24,7 +24,6 @@ export function ShareCard({ tripId, title }: { tripId: string; title: string }) 
   const t = useTranslations('tripHub.share');
   const th = useTranslations('mobile.home');
   const tc = useTranslations('mobile.common');
-  const theme = useTheme();
   const { api } = useSession();
   const { show } = useSnackbar();
   const { busy, run } = useAction();
@@ -86,17 +85,13 @@ export function ShareCard({ tripId, title }: { tripId: string; title: string }) 
   };
 
   const toggle = (choice: Choice, value: boolean) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-      <Text variant="body" style={{ flex: 1 }} importantForAccessibility="no">
-        {t(choice)}
-      </Text>
-      <Switch
-        accessibilityLabel={t(choice)}
+    // The row brings its own padding: this lines it up with the card's text.
+    <View style={{ marginHorizontal: -16 }}>
+      <SwitchRow
+        title={t(choice)}
         value={value}
         disabled={busy === choice}
-        onValueChange={(next) => void put(choice, { [choice]: next })}
-        trackColor={{ true: theme.color.primary, false: theme.color.outline }}
-        thumbColor={theme.color.card}
+        onChange={(next) => void put(choice, { [choice]: next })}
       />
     </View>
   );

@@ -123,8 +123,8 @@ export function MapIllustration({
 
   return (
     <Frame>
-      <View style={{ borderRadius: 24, overflow: 'hidden' }}>
-        <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
+      <View style={{ borderRadius: 24, overflow: 'hidden', aspectRatio: W / H }}>
+        <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
           <Rect
             x={0}
             y={0}

@@ -137,7 +137,7 @@ export function TripCover({
             <Text variant="display" numberOfLines={2} style={[{ flexShrink: 1 }, ink]}>
               {title}
             </Text>
-            <Icon name="down" size={22} color={photo ? WHITE : theme.color.text} />
+            <Icon name="expand" size={24} color={photo ? WHITE : theme.color.text} />
           </View>
           <Text variant="bodyStrong" style={ink}>
             {when}

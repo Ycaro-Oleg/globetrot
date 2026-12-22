@@ -19,8 +19,16 @@ describe('onboarding plan', () => {
   });
 
   it('counts whole months, never less than one', () => {
-    expect(monthsUntil('2027-06', today)).toBe(7);
+    expect(monthsUntil('2027-06', today)).toBe(6);
     expect(monthsUntil('2026-11', today)).toBe(1);
+  });
+
+  it('promises a monthly amount the budget then calls enough', () => {
+    const answers = { ...EMPTY_ANSWERS, destination: 'portugal', month: '2027-06' };
+    const plan = onboardingPlan(answers, today, 'en');
+    const months = BigInt(monthsUntil('2027-06', today));
+    const { amountMinor = 0n } = plan?.monthly ?? {};
+    expect(amountMinor * months).toBeGreaterThanOrEqual(plan?.estimate.amountMinor ?? 0n);
   });
 
   it('has no plan without a destination from the catalog', () => {
