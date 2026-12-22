@@ -1,118 +1,151 @@
 /**
  * Share the trip (ADR-0028): a private public link (`/t/{slug}`) with the route, the month and whether you can go,
  * never your name or exact dates; optional amounts; stop sharing at any time. Sent through the phone's share sheet.
- * Same endpoints and strings (`tripHub.share`) as the web.
+ * Same endpoints and strings (`tripHub.share`) as the web. Only the trip's owner gets this card.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { Share, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Share, Switch, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { webPage } from '../lib/env';
 import { useSession } from '../lib/session';
+import { useTheme } from '../lib/theme';
+import { useAction } from '../lib/use-action';
 import { Button } from './button';
+import { useSnackbar } from './snackbar';
 import { Card } from './states';
 import { Text } from './text';
 
+type Choice = 'showPlaces' | 'showAmounts';
+
 export function ShareCard({ tripId, title }: { tripId: string; title: string }) {
   const t = useTranslations('tripHub.share');
+  const th = useTranslations('mobile.home');
+  const tc = useTranslations('mobile.common');
+  const theme = useTheme();
   const { api } = useSession();
+  const { show } = useSnackbar();
+  const { busy, run } = useAction();
   const queryClient = useQueryClient();
-  const [error, setError] = useState(false);
   const [story, setStory] = useState(false);
+  const key = ['share', tripId];
   const share = useQuery({
-    queryKey: ['share', tripId],
-    queryFn: async () =>
-      (await api.GET('/v1/trips/{id}/share', { params: { path: { id: tripId } } })).data ?? null,
+    queryKey: key,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/v1/trips/{id}/share', {
+        params: { path: { id: tripId } },
+      });
+      if (error || !data) throw new Error('share');
+      return data;
+    },
   });
+  // Nothing to say until it is known whether there is a link: a "create" button over an existing one would mislead.
+  if (!share.data) return null;
+  const { slug, showAmounts, showPlaces } = share.data;
+  const url = slug ? webPage(`/t/${slug}`) : null;
 
-  const put = async (choice: { showAmounts?: boolean; showPlaces?: boolean }) => {
-    setError(false);
-    const { error: failure } = await api.PUT('/v1/trips/{id}/share', {
-      params: { path: { id: tripId } },
-      body: {
-        showAmounts: share.data?.showAmounts ?? false,
-        showPlaces: share.data?.showPlaces ?? false,
-        ...choice,
+  const put = async (name: string, choice: Partial<Record<Choice, boolean>>) => {
+    const { ok, ...result } = await run(name, () =>
+      api.PUT('/v1/trips/{id}/share', {
+        params: { path: { id: tripId } },
+        body: { showAmounts, showPlaces, ...choice },
+      }),
+    );
+    if (ok && 'data' in result && result.data) queryClient.setQueryData(key, result.data);
+    else await queryClient.invalidateQueries({ queryKey: key });
+  };
+  const stop = () =>
+    Alert.alert(th('stopTitle'), th('stopBody'), [
+      { text: tc('cancel'), style: 'cancel' },
+      {
+        text: t('stop'),
+        style: 'destructive',
+        onPress: () =>
+          void run('stop', () =>
+            api.DELETE('/v1/trips/{id}/share', { params: { path: { id: tripId } } }),
+          ).then(() => queryClient.invalidateQueries({ queryKey: key })),
       },
-    });
-    if (failure) setError(true);
-    await queryClient.invalidateQueries({ queryKey: ['share', tripId] });
-  };
-  const stop = async () => {
-    await api.DELETE('/v1/trips/{id}/share', { params: { path: { id: tripId } } });
-    await queryClient.invalidateQueries({ queryKey: ['share', tripId] });
-  };
-
-  const slug = share.data?.slug ?? null;
+    ]);
 
   /** The 1080×1920 progress card from the public link (ADR-0028), saved to the cache and handed to the share sheet. */
   const shareStory = async () => {
     if (!slug) return;
     setStory(true);
-    setError(false);
     try {
       const target = new File(Paths.cache, 'globetrot-story.png');
       if (target.exists) target.delete();
       const file = await File.downloadFileAsync(webPage(`/t/${slug}/story`), target);
       await Sharing.shareAsync(file.uri, { mimeType: 'image/png', dialogTitle: t('story') });
     } catch {
-      setError(true);
+      show({ message: t('error') });
     } finally {
       setStory(false);
     }
   };
-  const url = slug ? webPage(`/t/${slug}`) : null;
+
+  const toggle = (choice: Choice, value: boolean) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+      <Text variant="body" style={{ flex: 1 }} importantForAccessibility="no">
+        {t(choice)}
+      </Text>
+      <Switch
+        accessibilityLabel={t(choice)}
+        value={value}
+        disabled={busy === choice}
+        onValueChange={(next) => void put(choice, { [choice]: next })}
+        trackColor={{ true: theme.color.primary, false: theme.color.outline }}
+        thumbColor={theme.color.card}
+      />
+    </View>
+  );
 
   return (
     <Card>
-      <Text variant="label" tone="secondary">
-        {t('title')}
-      </Text>
-      <Text variant="caption" tone="secondary">
-        {t('hint')}
-      </Text>
+      <View style={{ gap: 2 }}>
+        <Text variant="heading" accessibilityRole="header">
+          {t('title')}
+        </Text>
+        <Text variant="caption" tone="secondary">
+          {t('hint')}
+        </Text>
+      </View>
       {url ? (
         <>
-          <Text variant="bodyStrong" selectable accessibilityLabel={t('linkLabel')}>
+          <Text variant="label" selectable numberOfLines={2} accessibilityLabel={t('linkLabel')}>
             {url}
           </Text>
           <Button
             label={t('send')}
-            onPress={() => void Share.share({ message: `${t('postText', { title })} ${url}`, url })}
+            icon="share"
+            variant="secondary"
+            onPress={() =>
+              void Share.share({ message: `${t('postText', { title })} ${url}` }).catch(() =>
+                show({ message: t('error') }),
+              )
+            }
           />
           <Button
             label={t('story')}
+            icon="camera"
             variant="secondary"
             busy={story}
-            disabled={story}
             onPress={() => void shareStory()}
           />
-          <Button
-            label={t('showPlaces')}
-            variant={share.data?.showPlaces ? 'primary' : 'secondary'}
-            onPress={() => void put({ showPlaces: !share.data?.showPlaces })}
-          />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Button
-                label={t('showAmounts')}
-                variant={share.data?.showAmounts ? 'primary' : 'secondary'}
-                onPress={() => void put({ showAmounts: !share.data?.showAmounts })}
-              />
-            </View>
-          </View>
-          <Button label={t('stop')} variant="ghost" onPress={() => void stop()} />
+          {toggle('showPlaces', showPlaces)}
+          {toggle('showAmounts', showAmounts)}
+          <Button label={t('stop')} variant="ghost" busy={busy === 'stop'} onPress={stop} />
         </>
       ) : (
-        <Button label={t('start')} variant="secondary" onPress={() => void put({})} />
+        <Button
+          label={t('start')}
+          icon="share"
+          variant="secondary"
+          busy={busy === 'start'}
+          onPress={() => void put('start', {})}
+        />
       )}
-      {error ? (
-        <Text variant="label" tone="danger" accessibilityLiveRegion="polite">
-          {t('error')}
-        </Text>
-      ) : null}
     </Card>
   );
 }

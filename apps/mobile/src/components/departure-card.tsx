@@ -1,7 +1,7 @@
 /**
  * Until departure (ADR-0044, #307): what to buy and do, each step with a suggested date counted back from the trip's
  * first day; tick a step when it is done. The free plan gets what is done and the next step, and a line about the
- * rest. Same endpoints and strings (`departure`) as the web's trip page.
+ * rest. Same endpoints and strings (`departure`) as the web's trip page. The saved copy shows it offline too.
  */
 import { formatLocalDate } from '@globetrot/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -12,7 +12,9 @@ import { useTranslations } from 'use-intl';
 import { useLocale } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useTheme } from '../lib/theme';
+import { useAction } from '../lib/use-action';
 import { Button } from './button';
+import { Icon } from './icon';
 import { PressableScale } from './pressable-scale';
 import { Card } from './states';
 import { Text } from './text';
@@ -36,19 +38,32 @@ type StepKey =
   | 'offline';
 type Step = { key: StepKey; dueOn: string; done: boolean; due: boolean };
 
-export function DepartureCard({ tripId, canEdit = true }: { tripId: string; canEdit?: boolean }) {
+export function DepartureCard({
+  tripId,
+  canEdit = true,
+  owner = true,
+}: {
+  tripId: string;
+  canEdit?: boolean;
+  /** The pass is the owner's to buy. */
+  owner?: boolean;
+}) {
   const t = useTranslations('departure');
   const theme = useTheme();
   const { locale } = useLocale();
   const { api } = useSession();
   const queryClient = useQueryClient();
   const [all, setAll] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { run } = useAction();
   const plan = useQuery({
     queryKey: ['departure', tripId],
-    queryFn: async () =>
-      (await api.GET('/v1/trips/{id}/departure', { params: { path: { id: tripId } } })).data ??
-      null,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/v1/trips/{id}/departure', {
+        params: { path: { id: tripId } },
+      });
+      if (error || !data) throw new Error('departure');
+      return data;
+    },
   });
   const data = plan.data;
   if (!data || (data.startDate && data.total === 0)) return null;
@@ -59,13 +74,30 @@ export function DepartureCard({ tripId, canEdit = true }: { tripId: string; canE
   const more = left.length + done.length - shown.length;
 
   const toggle = async (step: Step) => {
-    setFailed(false);
-    const { data: next, error } = await api.PUT('/v1/trips/{id}/departure/{step}', {
-      params: { path: { id: tripId, step: step.key } },
-      body: { done: !step.done },
+    const key = ['departure', tripId];
+    // The tick answers the tap at once; it goes back if the server did not take it.
+    await queryClient.cancelQueries({ queryKey: key });
+    queryClient.setQueryData<typeof data>(key, {
+      ...data,
+      steps: data.steps.map((s) => (s.key === step.key ? { ...s, done: !step.done } : s)),
     });
-    if (error || !next) setFailed(true);
-    else queryClient.setQueryData(['departure', tripId], next);
+    const result = await run(step.key, () =>
+      api.PUT('/v1/trips/{id}/departure/{step}', {
+        params: { path: { id: tripId, step: step.key } },
+        body: { done: !step.done },
+      }),
+    );
+    if (result.ok && result.data) queryClient.setQueryData(key, result.data);
+    else {
+      queryClient.setQueryData<typeof data>(
+        key,
+        (now) =>
+          now && {
+            ...now,
+            steps: now.steps.map((s) => (s.key === step.key ? { ...s, done: step.done } : s)),
+          },
+      );
+    }
   };
 
   const when = (step: Step) =>
@@ -84,7 +116,9 @@ export function DepartureCard({ tripId, canEdit = true }: { tripId: string; canE
   return (
     <Card>
       <View style={{ gap: 2 }}>
-        <Text variant="heading">{t('title')}</Text>
+        <Text variant="heading" accessibilityRole="header">
+          {t('title')}
+        </Text>
         {data.startDate ? (
           <Text variant="caption" tone="secondary">
             {t('progress', { done: done.length, total: data.total })}
@@ -128,9 +162,7 @@ export function DepartureCard({ tripId, canEdit = true }: { tripId: string; canE
                 }}
               >
                 {step.done ? (
-                  <Text variant="caption" tone="onPrimary">
-                    ✓
-                  </Text>
+                  <Icon name="check" size={16} strokeWidth={3} color={theme.color.onPrimary} />
                 ) : null}
               </View>
               <View style={{ flex: 1, gap: 2 }}>
@@ -140,17 +172,13 @@ export function DepartureCard({ tripId, canEdit = true }: { tripId: string; canE
                 >
                   {t(`steps.${step.key}.title`)}
                 </Text>
+                <Text variant="label" tone={step.due && !step.done ? 'danger' : 'secondary'}>
+                  {when(step)}
+                </Text>
                 <Text variant="caption" tone="secondary">
                   {t(`steps.${step.key}.body`)}
                 </Text>
               </View>
-              <Text
-                variant="label"
-                tone={step.due && !step.done ? 'danger' : 'secondary'}
-                style={{ marginTop: 2 }}
-              >
-                {step.due && !step.done ? `● ${when(step)}` : when(step)}
-              </Text>
             </PressableScale>
           ))}
           {more > 0 && !all ? (
@@ -165,11 +193,13 @@ export function DepartureCard({ tripId, canEdit = true }: { tripId: string; canE
               <Text variant="caption" tone="secondary">
                 {t('locked', { count: data.locked })}
               </Text>
-              <Button
-                label={t('seePass')}
-                variant="secondary"
-                onPress={() => router.push('/(tabs)/profile')}
-              />
+              {owner ? (
+                <Button
+                  label={t('seePass')}
+                  variant="secondary"
+                  onPress={() => router.push('/(tabs)/profile')}
+                />
+              ) : null}
             </>
           ) : null}
           <Text variant="caption" tone="tertiary">
@@ -177,11 +207,6 @@ export function DepartureCard({ tripId, canEdit = true }: { tripId: string; canE
           </Text>
         </>
       )}
-      {failed ? (
-        <Text variant="label" tone="danger" accessibilityLiveRegion="polite">
-          {t('failed')}
-        </Text>
-      ) : null}
     </Card>
   );
 }

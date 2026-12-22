@@ -56,11 +56,48 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
 export const currencyOf = (answers: OnboardingAnswers, locale: string): string =>
   answers.currency ?? startingCurrency(locale);
 
+/** Where most people in Brazil fly out from, first in the list so few have to search. */
+const BUSIEST = [
+  'sao-paulo',
+  'rio-de-janeiro',
+  'brasilia',
+  'belo-horizonte',
+  'recife',
+  'salvador',
+  'fortaleza',
+  'porto-alegre',
+  'curitiba',
+];
+
 /** The departure cities to pick from: Brazil's first for someone reading in Portuguese, the rest first otherwise. */
 export function homeCitiesFor(locale: string) {
-  const brazil = HOME_CITIES.filter((city) => city.countryCode === 'BR');
+  const place = (id: string) => (BUSIEST.includes(id) ? BUSIEST.indexOf(id) : BUSIEST.length);
+  const brazil = HOME_CITIES.filter((city) => city.countryCode === 'BR').sort(
+    (a, b) => place(a.id) - place(b.id),
+  );
   const world = HOME_CITIES.filter((city) => city.countryCode !== 'BR');
   return locale === 'pt-BR' ? [...brazil, ...world] : [...world, ...brazil];
+}
+
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+/** The cities a typed name fits, in either language, whatever the accents and the case. */
+export function searchHomeCities(query: string, locale: string) {
+  const wanted = plain(query);
+  const cities = homeCitiesFor(locale);
+  if (!wanted) return cities;
+  return cities.filter((city) =>
+    [city.pt, city.en].some((name) =>
+      plain(name)
+        .split(' ')
+        .some((_, i, words) => words.slice(i).join(' ').startsWith(wanted)),
+    ),
+  );
 }
 
 /** The currencies the suggested plans can be shown in. */

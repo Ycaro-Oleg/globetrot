@@ -6,6 +6,12 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  */
 const APP_ID = 'br.com.globetrot.app';
 
+/**
+ * A share's slug or an invite's token: 22 characters (`.` is any one of them in Android's simple patterns, which match
+ * the whole path). Being exact leaves `/t/{slug}/story`, a picture, and everything else to the browser.
+ */
+const LINK_ID = '.'.repeat(22);
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Globetrot',
@@ -30,6 +36,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: APP_ID,
+    // Firebase's file for notifications: an EAS file variable, never in the repository. Without it push stays off.
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON || undefined,
     adaptiveIcon: {
       backgroundColor: '#1F4FE0',
       foregroundImage: './assets/adaptive-icon.png',
@@ -42,8 +50,29 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
+      // From MapLibre: the app never reads where the phone is.
+      'android.permission.ACCESS_COARSE_LOCATION',
+      'android.permission.ACCESS_FINE_LOCATION',
+      'android.permission.ACCESS_WIFI_STATE',
+      // From secure storage: the session is not behind a fingerprint.
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
     ],
     predictiveBackGestureEnabled: false,
+    // The links people send (docs/engineering/mobile.md#links-that-open-the-app). Android checks the site's
+    // /.well-known/assetlinks.json, then opens them here without asking.
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['BROWSABLE', 'DEFAULT'],
+        data: ['/t/', '/app/invite/'].map((path) => ({
+          scheme: 'https',
+          host: 'globetrot.com.br',
+          pathPattern: `${path}${LINK_ID}`,
+        })),
+      },
+    ],
   },
   web: { favicon: './assets/favicon.png', output: 'single' },
   plugins: [
@@ -61,7 +90,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         dark: { backgroundColor: '#121212', image: './assets/splash-icon-dark.png' },
       },
     ],
-    ['expo-notifications', { color: '#D63F24' }],
+    ['expo-notifications', { icon: './assets/notification-icon.png', color: '#D63F24' }],
     '@react-native-google-signin/google-signin',
     '@maplibre/maplibre-react-native',
     [

@@ -1,13 +1,14 @@
 /**
  * The first-run onboarding: questions with big emoji cards and feature screens built from real UI, in the order
  * the plan sets (#236). Tapping an answer moves on; feature screens have "Continue". "Skip" goes straight to the
- * offer. The answers stay on the phone until there is an account.
+ * offer. The answers stay on the phone until there is an account. What moves a step on without an answer ("Not sure
+ * yet", "Continue") is pinned under the content, so nobody has to scroll to find it.
  */
 import { SUGGESTED_DESTINATIONS, formatMoney } from '@globetrot/domain';
 import { formatYearMonth } from '@globetrot/i18n';
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, ScrollView, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, Keyframe, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
@@ -23,17 +24,18 @@ import { OptionCard } from '../components/option-card';
 import { PressableScale } from '../components/pressable-scale';
 import { BrandBackground, OnboardingHeader } from '../components/screen';
 import { Text } from '../components/text';
+import { TextField } from '../components/text-field';
 import { useClientConfig } from '../lib/client-config';
 import { flagEmoji } from '../lib/flags';
 import { useLocale } from '../lib/i18n';
 import {
   currencyOf,
   EMPTY_ANSWERS,
-  homeCitiesFor,
   loadAnswers,
   onboardingPlan,
   PLAN_CURRENCIES,
   saveAnswers,
+  searchHomeCities,
   upcomingMonths,
   type OnboardingAnswers,
   type PlanningAnswer,
@@ -81,7 +83,9 @@ export default function Onboarding() {
   const config = useClientConfig();
   const [answers, setAnswers] = useState<OnboardingAnswers>(EMPTY_ANSWERS);
   const [index, setIndex] = useState(0);
-  const today = useMemo(() => new Date(), []);
+  const [cityQuery, setCityQuery] = useState('');
+  const [today] = useState(() => new Date());
+  const moving = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     void loadAnswers().then(setAnswers);
@@ -107,24 +111,49 @@ export default function Onboarding() {
     else setIndex(index + 1);
   }, [index, steps.length]);
   const back = useCallback(() => {
-    if (index === 0) router.back();
-    else setIndex(index - 1);
+    if (moving.current) clearTimeout(moving.current);
+    if (index > 0) setIndex(index - 1);
+    else if (router.canGoBack()) router.back();
+    else router.replace('/welcome');
   }, [index]);
 
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      back();
-      return true;
-    });
-    return () => sub.remove();
-  }, [back]);
+  // Only while this screen is in front: it stays in the stack under the ones after it, where back is theirs.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        back();
+        return true;
+      });
+      return () => sub.remove();
+    }, [back]),
+  );
 
+  useEffect(
+    () => () => {
+      if (moving.current) clearTimeout(moving.current);
+    },
+    [],
+  );
   const answer = (patch: Partial<OnboardingAnswers>) => {
     update(patch);
-    setTimeout(next, reduced ? 0 : 180);
+    // Long enough to see the choice land; a second tap changes it instead of skipping a step.
+    if (moving.current) clearTimeout(moving.current);
+    moving.current = setTimeout(next, reduced ? 0 : 180);
   };
 
   const plan = onboardingPlan(answers, today, locale);
+  // Without a destination or a month there is no answer of their own yet: an example says what it will look like.
+  const example = plan?.monthly
+    ? plan
+    : onboardingPlan(
+        {
+          ...answers,
+          destination: answers.destination ?? 'portugal',
+          month: answers.month ?? upcomingMonths(today)[11]!,
+        },
+        today,
+        locale,
+      );
   const money = (value: Parameters<typeof formatMoney>[0]) =>
     formatMoney(value, locale, { precision: 'whole' });
 
@@ -138,12 +167,11 @@ export default function Onboarding() {
       onPress: () => void;
     }[],
   ) => (
-    <View style={{ flex: 1, gap: 28 }}>
-      <Text variant="display" style={{ marginTop: 12 }}>
-        {title}
-      </Text>
+    <View style={{ flex: 1, gap: 20 }}>
+      <Text variant="hero">{title}</Text>
       <View
         accessibilityRole="radiogroup"
+        accessibilityLabel={title}
         style={{ gap: 12, marginTop: 'auto', marginBottom: 'auto' }}
       >
         {options.map((o) => (
@@ -161,11 +189,9 @@ export default function Onboarding() {
 
   const feature = (title: string, body: string, picture: React.ReactNode) => (
     <View style={{ flex: 1, gap: 20 }}>
-      <View style={{ gap: 10, marginTop: 8 }}>
-        <Text variant="title" style={{ textAlign: 'center' }}>
-          {title}
-        </Text>
-        <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>
+      <View style={{ gap: 10 }}>
+        <Text variant="hero">{title}</Text>
+        <Text variant="body" tone="secondary">
           {body}
         </Text>
       </View>
@@ -195,61 +221,80 @@ export default function Onboarding() {
       );
       break;
     case 'where':
-      content = question(t('onboarding.where.title'), [
-        ...SUGGESTED_DESTINATIONS.map((d) => ({
-          key: d.id,
-          emoji: flagEmoji(d.stops[0]?.countryCode ?? ''),
-          label: locale === 'pt-BR' ? d.namePt : d.name,
-          selected: answers.destination === d.id,
-          onPress: () => answer({ destination: d.id }),
-        })),
-        {
-          key: 'none',
-          emoji: '🧭',
-          label: t('onboarding.where.notSure'),
-          selected: false,
-          onPress: () => answer({ destination: null }),
-        },
-      ]);
-      break;
-    case 'from':
       content = (
-        <View style={{ flex: 1, gap: 16 }}>
-          <Text variant="display" style={{ marginTop: 12 }}>
-            {to('originLabel')}
-          </Text>
-          <Text variant="body" tone="secondary">
-            {to('originHint')}
-          </Text>
-          <View accessibilityRole="radiogroup" style={{ gap: 12 }}>
-            {homeCitiesFor(locale).map((city) => (
-              <OptionCard
-                key={city.id}
-                emoji={flagEmoji(city.countryCode)}
-                label={locale === 'pt-BR' ? city.pt : city.en}
-                selected={answers.origin === city.id}
-                onPress={() => answer({ origin: city.id })}
-              />
+        <View style={{ gap: 20 }}>
+          <Text variant="hero">{t('onboarding.where.title')}</Text>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('onboarding.where.title')}
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+          >
+            {SUGGESTED_DESTINATIONS.map((d) => (
+              <View key={d.id} style={{ flexBasis: '45%', flexGrow: 1 }}>
+                <OptionCard
+                  tile
+                  emoji={flagEmoji(d.stops[0]?.countryCode ?? '')}
+                  label={locale === 'pt-BR' ? d.namePt : d.name}
+                  selected={answers.destination === d.id}
+                  onPress={() => answer({ destination: d.id })}
+                />
+              </View>
             ))}
-            <OptionCard
-              emoji="🧭"
-              label={t('onboarding.from.skip')}
-              selected={false}
-              onPress={() => answer({ origin: null })}
-            />
           </View>
         </View>
       );
       break;
+    case 'from': {
+      const cities = searchHomeCities(cityQuery, locale);
+      content = (
+        <View style={{ gap: 16 }}>
+          <Text variant="hero">{to('originLabel')}</Text>
+          <Text variant="body" tone="secondary">
+            {to('originHint')}
+          </Text>
+          <TextField
+            label={t('onboarding.from.search')}
+            value={cityQuery}
+            onChangeText={setCityQuery}
+            placeholder={to('originPlaceholder')}
+            autoCorrect={false}
+            autoCapitalize="words"
+            returnKeyType="search"
+          />
+          {cities.length === 0 ? (
+            <Text variant="body" tone="secondary" accessibilityLiveRegion="polite">
+              {t('onboarding.from.none')}
+            </Text>
+          ) : (
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel={to('originLabel')}
+              style={{ gap: 8 }}
+            >
+              {cities.map((city) => (
+                <OptionCard
+                  key={city.id}
+                  tile
+                  emoji={flagEmoji(city.countryCode)}
+                  label={locale === 'pt-BR' ? city.pt : city.en}
+                  selected={answers.origin === city.id}
+                  onPress={() => answer({ origin: city.id })}
+                />
+              ))}
+            </View>
+          )}
+        </View>
+      );
+      break;
+    }
     case 'when':
       content = (
-        <View style={{ flex: 1, gap: 28 }}>
-          <Text variant="display" style={{ marginTop: 12 }}>
-            {t('onboarding.when.title')}
-          </Text>
+        <View style={{ gap: 20 }}>
+          <Text variant="hero">{t('onboarding.when.title')}</Text>
           <View
             accessibilityRole="radiogroup"
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}
+            accessibilityLabel={t('onboarding.when.title')}
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
           >
             {upcomingMonths(today).map((month) => {
               const selected = answers.month === month;
@@ -259,37 +304,38 @@ export default function Onboarding() {
                   haptic="selection"
                   onPress={() => answer({ month })}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected }}
+                  accessibilityState={{ selected, checked: selected }}
                   accessibilityLabel={formatYearMonth(month, locale)}
+                  containerStyle={{ flexBasis: '45%', flexGrow: 1 }}
                   style={{
-                    minHeight: 48,
-                    paddingHorizontal: 18,
-                    borderRadius: 99,
+                    minHeight: 52,
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: 16,
+                    alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: selected ? theme.color.text : theme.color.card,
+                    backgroundColor: selected ? theme.color.primary : theme.color.card,
                   }}
                 >
-                  <Text variant="label" tone={selected ? 'onPrimary' : 'primary'}>
+                  <Text
+                    variant="label"
+                    tone={selected ? 'onPrimary' : 'primary'}
+                    style={{ textAlign: 'center' }}
+                  >
                     {formatYearMonth(month, locale)}
                   </Text>
                 </PressableScale>
               );
             })}
           </View>
-          <OptionCard
-            emoji="🗓️"
-            label={t('onboarding.when.notSure')}
-            selected={false}
-            onPress={() => answer({ month: null })}
-          />
         </View>
       );
       break;
     case 'savings':
       content = (
         <View style={{ flex: 1, gap: 20 }}>
-          <View style={{ gap: 10, marginTop: 8 }}>
-            <Text variant="title" style={{ textAlign: 'center' }}>
+          <View style={{ gap: 10 }}>
+            <Text variant="hero">
               {plan?.monthly && answers.month
                 ? t('onboarding.savings.title', {
                     monthly: money(plan.monthly),
@@ -297,7 +343,7 @@ export default function Onboarding() {
                   })
                 : t('onboarding.savings.titleNoPlan')}
             </Text>
-            <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>
+            <Text variant="body" tone="secondary">
               {plan
                 ? t('onboarding.savings.body', {
                     destination: plan.destinationName,
@@ -307,11 +353,16 @@ export default function Onboarding() {
                 : t('onboarding.savings.bodyNoPlan')}
             </Text>
           </View>
-          <SavingsIllustration
-            monthly={plan?.monthly ?? null}
-            estimate={plan?.estimate ?? null}
-            label={plan?.destinationName}
-          />
+          {example?.monthly ? (
+            <SavingsIllustration
+              monthly={example.monthly}
+              estimate={example.estimate}
+              label={t(plan?.monthly ? 'onboarding.savings.goal' : 'onboarding.savings.example', {
+                destination: example.destinationName,
+                month: formatYearMonth(answers.month ?? upcomingMonths(today)[11]!, locale),
+              })}
+            />
+          ) : null}
           <View style={{ gap: 8 }}>
             <Text variant="label" tone="secondary">
               {t('onboarding.savings.currency')}
@@ -319,7 +370,10 @@ export default function Onboarding() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8 }}
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t('onboarding.savings.currency')}
+              style={{ marginHorizontal: -24 }}
+              contentContainerStyle={{ gap: 8, paddingHorizontal: 24 }}
             >
               {PLAN_CURRENCIES.map((code) => {
                 const selected = currencyOf(answers, locale) === code;
@@ -329,16 +383,16 @@ export default function Onboarding() {
                     haptic="selection"
                     onPress={() => update({ currency: code })}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected }}
+                    accessibilityState={{ selected, checked: selected }}
                     accessibilityLabel={code}
                     style={{
-                      minHeight: 44,
+                      minHeight: 48,
                       minWidth: 64,
                       paddingHorizontal: 14,
                       borderRadius: 99,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: selected ? theme.color.text : theme.color.card,
+                      backgroundColor: selected ? theme.color.primary : theme.color.card,
                     }}
                   >
                     <Text variant="label" tone={selected ? 'onPrimary' : 'primary'}>
@@ -387,12 +441,16 @@ export default function Onboarding() {
       break;
   }
 
-  const isFeature =
-    step === 'map' ||
-    step === 'savings' ||
-    step === 'together' ||
-    step === 'pip' ||
-    step === 'stamps';
+  /** What moves the step on without picking one of its answers. */
+  const skipAnswer =
+    step === 'where'
+      ? { label: t('onboarding.where.notSure'), patch: { destination: null } }
+      : step === 'from'
+        ? { label: t('onboarding.from.skip'), patch: { origin: null } }
+        : step === 'when'
+          ? { label: t('onboarding.when.notSure'), patch: { month: null } }
+          : null;
+  const isFeature = !skipAnswer && step !== 'planning' && step !== 'who';
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.color.page }}>
@@ -404,23 +462,40 @@ export default function Onboarding() {
           onBack={back}
           onSkip={() => router.push('/offer')}
         />
-        <ScrollView
-          contentContainerStyle={{ flexGrow: 1, padding: 24 }}
-          showsVerticalScrollIndicator={false}
-        >
-          <Animated.View
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+          <ScrollView
+            // Each step starts at its top.
             key={step}
-            entering={reduced ? FadeIn.duration(150) : STEP_IN.duration(260)}
-            style={{ flex: 1 }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingHorizontal: 24,
+              paddingTop: 16,
+              paddingBottom: 16,
+            }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
           >
-            {content}
-          </Animated.View>
-        </ScrollView>
-        {isFeature ? (
-          <View style={{ paddingHorizontal: 24, paddingBottom: 12 }}>
-            <Button label={t('common.continue')} onPress={next} />
-          </View>
-        ) : null}
+            <Animated.View
+              entering={reduced ? FadeIn.duration(150) : STEP_IN.duration(260)}
+              style={{ flex: 1 }}
+            >
+              {content}
+            </Animated.View>
+          </ScrollView>
+          {isFeature || skipAnswer ? (
+            <View style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: 12 }}>
+              {skipAnswer ? (
+                <Button
+                  label={skipAnswer.label}
+                  variant="secondary"
+                  onPress={() => answer(skipAnswer.patch)}
+                />
+              ) : (
+                <Button label={t('common.continue')} onPress={next} />
+              )}
+            </View>
+          ) : null}
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
   );

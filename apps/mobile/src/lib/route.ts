@@ -104,6 +104,15 @@ export function addStop(
   ];
 }
 
+export const indexOfStop = (stops: readonly Stop[], key: string | null) =>
+  stops.findIndex((stop) => stop.placeKey === key);
+
+/** Puts a removed stop back where it was (Undo in the snackbar), whatever changed since. */
+export function insertStop(stops: readonly Stop[], stop: Stop, index: number): readonly Stop[] {
+  if (stops.length >= MAX_STOPS || indexOfStop(stops, stop.placeKey) >= 0) return stops;
+  return [...stops.slice(0, index), stop, ...stops.slice(index)];
+}
+
 export const removeStop = (stops: readonly Stop[], index: number) =>
   stops.filter((_, i) => i !== index);
 
@@ -132,6 +141,28 @@ export function updateStop(
   );
 }
 
+/** Changes one stop by its key. `patch` may read the stop as it is now, for edits that finish later (an upload). */
+export function patchStop(
+  stops: readonly Stop[],
+  key: string,
+  patch: Partial<Stop> | ((stop: Stop) => Partial<Stop>),
+): readonly Stop[] {
+  const index = indexOfStop(stops, key);
+  const stop = stops[index];
+  if (!stop) return stops;
+  return updateStop(stops, index, typeof patch === 'function' ? patch(stop) : patch);
+}
+
+/** The route as the API takes it. A blank note is no note. */
+export const toBody = (stops: readonly Stop[]) =>
+  stops.map((stop) => ({
+    ...stop,
+    note: stop.note?.trim() || null,
+    spots: [...stop.spots],
+    todos: [...stop.todos],
+    photos: [...stop.photos],
+  }));
+
 /** An undo stack: `push` the state before a change, `undo` gives it back. */
 export function pushHistory(history: readonly (readonly Stop[])[], before: readonly Stop[]) {
   return [...history.slice(-(HISTORY - 1)), before];
@@ -150,10 +181,25 @@ export function routeLines(stops: readonly Stop[]): GeoJSON.FeatureCollection<Ge
   return { type: 'FeatureCollection', features };
 }
 
-/** The box that holds every stop, for the camera; null with no stops. */
-export function boundsOf(stops: readonly Stop[]): [number, number, number, number] | null {
-  if (stops.length === 0) return null;
-  const lngs = stops.map((s) => s.longitude);
-  const lats = stops.map((s) => s.latitude);
-  return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
+/** Where the camera looks: the whole route with its arcs, one city up close, or the world before the first stop. */
+export type Frame =
+  { center: [number, number]; zoom: number } | { bounds: [number, number, number, number] };
+
+export function frameOf(stops: readonly Stop[]): Frame {
+  if (stops.length === 0) return { center: [0, 20], zoom: 1 };
+  const points = [
+    ...stops.map((s): readonly number[] => [s.longitude, s.latitude]),
+    ...routeLines(stops).features.flatMap((leg) => leg.geometry.coordinates),
+  ];
+  let [west, south, east, north] = [180, 90, -180, -90];
+  for (const [lng = 0, lat = 0] of points) {
+    west = Math.min(west, lng);
+    east = Math.max(east, lng);
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+  }
+  // Fitting a box with no size would zoom to a doorstep.
+  if (east - west < 0.05 && north - south < 0.05)
+    return { center: [(west + east) / 2, (south + north) / 2], zoom: 10 };
+  return { bounds: [west, south, east, north] };
 }

@@ -1,4 +1,4 @@
-// Drives the installed Android app from first run to a planned trip with Maestro (journey.yaml), against the real API,
+// Drives the installed Android app from first run to a planned trip with Maestro (flows/*.yaml, in order), against the real API,
 // web app, PostgreSQL and Mailpit. Used by .github/workflows/android.yml; needs a running emulator or phone (adb).
 //
 //   node apps/mobile/e2e/run.mjs --apk app-release.apk --locale pt-BR --night no --font 1.0 --out /tmp/journey
@@ -6,7 +6,7 @@
 // The app must be built with EXPO_PUBLIC_API_ORIGIN=http://10.0.2.2:3000 (the host, seen from the emulator). Texts come
 // from the message catalogs, so a copy change does not break the journey.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -105,7 +105,8 @@ const strings = {
   NOTES: copy.mobile.onboarding.planning.notes,
   WHERE: copy.mobile.onboarding.where.title,
   COUPLE: copy.mobile.onboarding.who.couple,
-  CONTINUE_FREE: copy.mobile.offer.continueFree,
+  WHEN: copy.mobile.onboarding.when.title,
+  WEEK_START: copy.mobile.offer.weekStart,
   CREATE_ACCOUNT: copy.mobile.auth.createAccount,
   SIGN_UP_TITLE: copy.mobile.auth.signUpTitle,
   NAME: copy.mobile.auth.name,
@@ -117,18 +118,33 @@ const strings = {
   TAB_TRIP: copy.mobile.tabs.trip,
   TAB_DISCOVER: copy.mobile.tabs.discover,
   TAB_PROFILE: copy.mobile.tabs.profile,
-  OPEN_MAP: copy.mobile.board.openMap,
-  STOPS: copy.mobile.board.stops,
-  DAYS: copy.daysPage.title,
-  BUDGET: copy.mobile.budget.title,
-  LISTS: copy.mobile.lists.title,
+  MAP: copy.mobile.home.map,
+  DAYS: copy.mobile.home.days,
+  BUDGET: copy.mobile.home.budget,
+  LISTS: copy.mobile.home.lists,
+  PIP: copy.mobile.home.pip,
+  PEOPLE: `${copy.tripMembers.title}{more}`,
+  ADD_STOP: copy.mobile.board.addStop,
+  SHEET_UP: copy.mobile.board.sheetUp,
+  STOP_DETAILS: copy.mobile.board.details,
+  ADD_PLACE: copy.daysPage.addPlace,
+  MORE_MONTHLY: copy.mobile.budget.more,
+  ADD_COST: copy.mobile.budget.addCost,
+  LISTS_TITLE: copy.mobile.lists.title,
+  PLAN_PREVIEW: `${copy.mobile.discover.preview}{more}`,
+  TRIPS: copy.mobile.profile.trips,
   SETTINGS: copy.mobile.profile.settings,
 };
 
 let failed = false;
+const broken = [];
 try {
   await servers();
   adb('wait-for-device');
+  // "Pixel Launcher isn't responding" and the like: a slow emulator's own dialogs would cover the app. Ours still count:
+  // a crash is read from the device log below.
+  adb('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1');
+  adb('shell', 'am', 'force-stop', 'com.google.android.apps.nexuslauncher');
   adb('install', '-r', options.apk);
   adb('shell', 'cmd', 'uimode', 'night', options.night);
   adb('shell', 'settings', 'put', 'system', 'font_scale', options.font);
@@ -143,18 +159,26 @@ try {
     SECRET: 'correct horse battery staple',
     MAIL: 'http://localhost:8025',
   };
-  const flow = spawnSync(
-    'maestro',
-    [
-      'test',
-      ...Object.entries(env).flatMap(([key, value]) => ['-e', `${key}=${value}`]),
-      '--debug-output',
-      resolve(options.out, 'maestro'),
-      resolve(here, 'journey.yaml'),
-    ],
-    { cwd: options.out, stdio: 'inherit', timeout: 15 * 60_000 },
-  );
-  failed = flow.status !== 0;
+  // One flow at a time and all of them, so one broken screen does not hide the others. Without an account there is
+  // nothing after the first.
+  const flows = readdirSync(resolve(here, 'flows')).sort();
+  for (const name of flows) {
+    const flow = spawnSync(
+      'maestro',
+      [
+        'test',
+        ...Object.entries(env).flatMap(([key, value]) => ['-e', `${key}=${value}`]),
+        '--debug-output',
+        resolve(options.out, 'maestro'),
+        resolve(here, 'flows', name),
+      ],
+      { cwd: options.out, stdio: 'inherit', timeout: 6 * 60_000 },
+    );
+    if (flow.status === 0) continue;
+    failed = true;
+    broken.push(name);
+    if (name === flows[0]) break;
+  }
 } catch (error) {
   failed = true;
   console.error(error);
@@ -168,14 +192,15 @@ try {
   const problems = (logcat.stdout ?? '')
     .split('\n')
     .filter((line) =>
-      /FATAL EXCEPTION|AndroidRuntime: |ReactNativeJS: .*(Error|Warning)| E ReactNativeJS/.test(
+      /FATAL EXCEPTION|ANR in br\.com\.globetrot|AndroidRuntime: |ReactNativeJS: .*(Error|Warning)| E ReactNativeJS/.test(
         line,
       ),
     );
   if (problems.length > 0)
     console.log(`\nFrom the device log:\n${problems.slice(0, 60).join('\n')}`);
-  if (problems.some((line) => line.includes('FATAL EXCEPTION'))) failed = true;
+  if (problems.some((line) => /FATAL EXCEPTION|ANR in/.test(line))) failed = true;
   if (failed) console.log(`\nServers:\n${log.slice(-3000)}`);
   for (const child of children) child.kill();
 }
+if (broken.length > 0) console.log(`\nFlows that failed: ${broken.join(', ')}`);
 process.exit(failed ? 1 : 0);

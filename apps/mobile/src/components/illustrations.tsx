@@ -3,7 +3,7 @@
  * language, and stay sharp. They are decorative: screen readers skip them, the screen's text says the same.
  * Motion is rare-tier (first run only): the airmail route draws in, stamps land. Reduced motion shows the end state.
  */
-import { formatMoney, money, suggestedDestination, type Money } from '@globetrot/domain';
+import { formatMoney, suggestedDestination, type Money } from '@globetrot/domain';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, {
@@ -21,6 +21,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useTranslations } from 'use-intl';
 import { useLocale } from '../lib/i18n';
 import { useTheme } from '../lib/theme';
+import { Icon } from './icon';
 import { Text } from './text';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -67,8 +68,17 @@ function Card({ children, style }: { children: ReactNode; style?: object }) {
 const W = 300;
 const H = 190;
 
-/** The chosen destination's stops on a little sea, joined by an airmail route that draws itself. */
-export function MapIllustration({ destination }: { destination: string | null }) {
+/**
+ * The chosen destination's stops on a little sea, joined by an airmail route that draws itself. `answer` puts what
+ * the trip costs under it, in place of the first stop.
+ */
+export function MapIllustration({
+  destination,
+  answer,
+}: {
+  destination: string | null;
+  answer?: { title: string; detail: string } | null;
+}) {
   const theme = useTheme();
   const { locale } = useLocale();
   const t = useTranslations('mobile.illustrations');
@@ -168,14 +178,20 @@ export function MapIllustration({ destination }: { destination: string | null })
                 justifyContent: 'center',
               }}
             >
-              <Text variant="label" tone="onCta">
-                1
-              </Text>
+              {answer ? (
+                <Icon name="flight" size={20} color={theme.color.onCta} />
+              ) : (
+                <Text variant="label" tone="onCta">
+                  1
+                </Text>
+              )}
             </View>
             <View style={{ flex: 1 }}>
-              <Text variant="bodyStrong">{locale === 'pt-BR' ? first.namePt : first.name}</Text>
+              <Text variant="bodyStrong">
+                {answer?.title ?? (locale === 'pt-BR' ? first.namePt : first.name)}
+              </Text>
               <Text variant="caption" tone="secondary">
-                {t('nights', { count: first.nights })}
+                {answer?.detail ?? t('nights', { count: first.nights })}
               </Text>
             </View>
           </Card>
@@ -185,15 +201,15 @@ export function MapIllustration({ destination }: { destination: string | null })
   );
 }
 
-/** The savings answer as a card: the monthly amount, a bar that fills, the estimate beside it. */
+/** The savings answer as a card: the monthly amount, a bar that fills, the estimate under it. `label` says for what. */
 export function SavingsIllustration({
   monthly,
   estimate,
   label,
 }: {
-  monthly: Money | null;
-  estimate: Money | null;
-  label?: string;
+  monthly: Money;
+  estimate: Money;
+  label: string;
 }) {
   const theme = useTheme();
   const { locale } = useLocale();
@@ -204,17 +220,16 @@ export function SavingsIllustration({
     if (!reduced) fill.set(withDelay(300, withTiming(0.62, { duration: 900, easing: EASE_OUT })));
   }, [fill, reduced]);
   const bar = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.get() }] }));
-  const show = (value: Money | null, fallback: number) =>
-    formatMoney(value ?? money(BigInt(fallback * 100), 'USD'), locale, { precision: 'whole' });
+  const show = (value: Money) => formatMoney(value, locale, { precision: 'whole' });
   return (
     <Frame>
       <Card style={{ gap: 10 }}>
         <Text variant="caption" tone="secondary">
-          {label ?? t('onboarding.savings.titleNoPlan')}
+          {label}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
           <Text variant="display" style={{ fontSize: 40, lineHeight: 46 }}>
-            {show(monthly, 280)}
+            {show(monthly)}
           </Text>
           <Text variant="body" tone="secondary">
             {t('onboarding.savings.perMonth')}
@@ -244,26 +259,26 @@ export function SavingsIllustration({
           />
         </View>
         <Text variant="caption" tone="secondary">
-          {show(estimate, 3400)} {t('common.estimate')}
+          {show(estimate)} {t('common.estimate')}
         </Text>
       </Card>
     </Frame>
   );
 }
 
-/** Three people on one plan, each with their share and how much they saved. */
+/** Three people on one plan, each with how much of their part they saved. */
 export function TogetherIllustration() {
   const theme = useTheme();
   const t = useTranslations('mobile.illustrations');
   const people = [
-    { initial: t('you').slice(0, 1), color: theme.color.cta, share: 0.33, saved: 0.7 },
-    { initial: 'M', color: theme.color.airmailDeep, share: 0.33, saved: 0.45 },
-    { initial: 'L', color: theme.color.savings, share: 0.34, saved: 0.9 },
+    { name: t('you'), color: theme.color.cta, ink: theme.color.onCta, saved: 0.7 },
+    { name: t('friendA'), color: theme.color.primary, ink: theme.color.onPrimary, saved: 0.45 },
+    { name: t('friendB'), color: theme.color.savings, ink: theme.color.onSavings, saved: 0.9 },
   ];
   return (
     <Frame>
       {people.map((p, i) => (
-        <Animated.View key={i} entering={FadeIn.delay(150 * i).duration(250)}>
+        <Animated.View key={p.name} entering={FadeIn.delay(150 * i).duration(250)}>
           <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View
               style={{
@@ -275,12 +290,12 @@ export function TogetherIllustration() {
                 justifyContent: 'center',
               }}
             >
-              <Text variant="bodyStrong" style={{ color: '#FFFFFF' }}>
-                {p.initial}
+              <Text variant="bodyStrong" style={{ color: p.ink }}>
+                {p.name.slice(0, 1)}
               </Text>
             </View>
             <View style={{ flex: 1, gap: 6 }}>
-              <Text variant="label">{i === 0 ? t('you') : t('share')}</Text>
+              <Text variant="label">{p.name}</Text>
               <View
                 style={{ height: 8, borderRadius: 4, backgroundColor: theme.color.savingsTint }}
               >
@@ -331,9 +346,7 @@ export function PipIllustration({ destination }: { destination: string | null })
                 justifyContent: 'center',
               }}
             >
-              <Text variant="caption" tone="onPrimary">
-                ✓
-              </Text>
+              <Icon name="check" size={14} strokeWidth={3} color={theme.color.onPrimary} />
             </View>
             <Text variant="label" style={{ flex: 1 }}>
               {c}

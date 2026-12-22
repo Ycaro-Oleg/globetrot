@@ -14,6 +14,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useTranslations } from 'use-intl';
 import { useTheme } from '../lib/theme';
 import { IconButton } from './icon-button';
+import { SnackbarHost } from './snackbar';
 import { Text } from './text';
 
 export function Sheet({
@@ -147,6 +148,7 @@ function SheetBody({
             </View>
           ) : null}
         </Animated.View>
+        <SnackbarHost lift={16} />
       </KeyboardAvoidingView>
     </GestureHandlerRootView>
   );

@@ -184,4 +184,5 @@ jobs:
         with:
           name: journey-${{ matrix.locale }}
           path: /tmp/journey
+          include-hidden-files: true
           retention-days: 14
