@@ -113,6 +113,12 @@ pnpm --filter @globetrot/mobile doctor      # expo-doctor: dependency and config
 - The flows take their texts from the catalogs, so a copy change does not break them. A crash or a freeze of the app in the device log fails the job even when the flow went on.
 - The builds have no store, map or Google keys, so purchases, detailed tiles and Google sign-in are not covered there.
 
+## The iPhone app in CI
+
+`.github/workflows/ios.yml` compiles the app on GitHub's own Macs and opens it on an iPhone simulator, with no Mac, Apple account or signing. It runs by hand (*Actions → iOS simulator → Run workflow*), takes about half an hour, sometimes after a queue, and leaves the pictures (`ios-screens`) and the app for a simulator (`globetrot-ios-simulator`). The first run passed on 2026-12-22, up to the savings answer: this build talks to production, so it stops before the sign-up.
+
+`react-native-purchases` stays on **11.x** until Expo's Swift Package Manager support leaves preview: version 12 cannot be installed on iOS with CocoaPods, which Expo uses. On Android both bring the same store library.
+
 ## Settings
 
 Read in `app.config.ts`, set as EAS environment variables (or a local `.env` in the app folder, never committed).

@@ -103,12 +103,13 @@ Everything is encrypted in transit. People can ask for deletion (in the app, on 
 
 Nothing here needs a Mac. Checked on 2026-12-21; the only fixed cost is Apple's US$99 a year.
 
-1. **See it now, free:** `npx eas-cli build -p ios --profile ios-simulator` builds in the cloud with no Apple account. Upload the result to [Appetize](https://appetize.io) to use it in the browser (30 minutes a month free).
-2. **Enrol** in the [Apple Developer Program](https://developer.apple.com/programs/enroll/) on the web, as a person (US$99 a year, identity check; it can take days in Brazil). An iPhone, even borrowed, helps when the web check fails.
-3. **Sign and build:** `npx eas-cli build -p ios --profile production`. EAS creates the certificates after an Apple sign-in in the terminal.
-4. **Send:** `npx eas-cli submit -p ios` works from Linux, with an App Store Connect API key. The build shows up in TestFlight, which installs it on real iPhones.
-5. **Before the review:** Sign in with Apple (or leave Google sign-in out of the iOS build), the same products in App Store Connect and RevenueCat with `EXPO_PUBLIC_REVENUECAT_IOS_KEY`, screenshots of 1206 x 2622, and the forms above.
-6. Ask for the **Small Business Program** (a lower commission) before the first sale.
+1. **Check it compiles and opens, free:** run the *iOS simulator* workflow on GitHub ([mobile.md](mobile.md#the-iphone-app-in-ci)). Its pictures were good on 2026-12-22.
+2. **Use it in the browser, free:** `npx eas-cli build -p ios --profile ios-simulator` builds in the cloud with no Apple account. Upload the result to [Appetize](https://appetize.io) to use it in the browser (30 minutes a month free).
+3. **Enrol** in the [Apple Developer Program](https://developer.apple.com/programs/enroll/) on the web, as a person (US$99 a year, identity check; it can take days in Brazil). An iPhone, even borrowed, helps when the web check fails.
+4. **Sign and build:** `npx eas-cli build -p ios --profile production`. EAS creates the certificates after an Apple sign-in in the terminal.
+5. **Send:** `npx eas-cli submit -p ios` works from Linux, with an App Store Connect API key. The build shows up in TestFlight, which installs it on real iPhones.
+6. **Before the review:** Sign in with Apple (or leave Google sign-in out of the iOS build), the same products in App Store Connect and RevenueCat with `EXPO_PUBLIC_REVENUECAT_IOS_KEY`, screenshots of 1206 x 2622, and the forms above.
+7. Ask for the **Small Business Program** (a lower commission) before the first sale.
 
 What is missing without an iPhone: trying a purchase, notifications and the feel of the gestures on a real one. Ask a tester with an iPhone to do it through TestFlight.
 
