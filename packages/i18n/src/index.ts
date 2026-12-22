@@ -21,6 +21,7 @@ export {
   COUNTRY_HEADER,
   DEFAULT_LOCALE,
   detectLocale,
+  isLinkPreview,
   isSupportedLocale,
   LOCALE_COOKIE,
   localeForCountry,

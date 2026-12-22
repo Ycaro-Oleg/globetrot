@@ -120,6 +120,32 @@ describe('detectLocale', () => {
     expect(detectLocale({ acceptLanguage: '*', country: 'MZ' })).toBe('pt-BR');
   });
 
+  it.each([
+    'Twitterbot/1.0',
+    'WhatsApp/2.23.20.0',
+    'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+    'TelegramBot (like TwitterBot)',
+    'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)',
+    'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)',
+    'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
+  ])('shows a link preview in Portuguese: %s', (userAgent) => {
+    expect(detectLocale({ userAgent })).toBe('pt-BR');
+    expect(detectLocale({ userAgent, acceptLanguage: 'en', country: 'US' })).toBe('pt-BR');
+  });
+
+  it.each([
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Twitter for iPhone/10.50',
+    'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36 [FBAN/FB4A;FBAV/480.0]',
+    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    '',
+    null,
+  ])('leaves a person (and a search engine) as detected: %s', (userAgent) => {
+    expect(detectLocale({ userAgent, acceptLanguage: 'en-US' })).toBe('en');
+    expect(detectLocale({ userAgent })).toBe('en');
+    expect(detectLocale({ userAgent, acceptLanguage: 'pt-BR' })).toBe('pt-BR');
+  });
+
   it('falls back to English otherwise', () => {
     expect(detectLocale({})).toBe('en');
     expect(detectLocale({ acceptLanguage: 'de-DE', country: 'DE' })).toBe('en');
