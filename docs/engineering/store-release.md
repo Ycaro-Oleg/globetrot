@@ -11,7 +11,7 @@ What goes into the store listings and forms, and the order of a first release. T
 | Category | Travel & Local (Play), Travel (App Store) |
 | Contact | the owner's email; website `https://globetrot.com.br` |
 | Privacy policy | `https://globetrot.com.br/privacy` (published) |
-| Account deletion | In the app: Profile, Settings, Your data. On the web: Settings. By email: the contact above. Give Google `https://globetrot.com.br/privacy` as the deletion URL (the policy explains all three ways) |
+| Account deletion | In the app: Profile, Settings, Your data. On the web: Settings. By email: the contact above. Give Google `https://globetrot.com.br/delete-account` as the deletion URL: it needs no sign-in and says how, what is deleted, what is kept and for how long (the page opens in the visitor's language) |
 | Ads | None |
 | Price | Free to download; in-app purchases (plans, credit packs, trip pass) |
 
@@ -60,8 +60,10 @@ What goes into the store listings and forms, and the order of a first release. T
 | File | Use |
 |---|---|
 | `apps/mobile/store/store-icon-512.png` | Play's 512 x 512 icon |
-| `apps/mobile/store/feature-graphic.png` | Play's 1024 x 500 feature graphic |
-| Screenshots | The owner takes at least 4 on the phone from the test build (map, budget, onboarding, passport), in both languages; the stores need real device or simulator captures |
+| `apps/mobile/store/feature-graphic-{pt-BR,en}.png` | Play's 1024 x 500 feature graphic, one per language |
+| `apps/mobile/store/screenshots/{pt-BR,en}/` | Six 1080 x 1920 screenshots per language: real captures of the app from a CI journey, with a caption (`captions.json`) |
+
+`apps/mobile/store/build.mjs` draws all of them. For the screenshots, download a `journey-*` artifact of the Android workflow and run `node apps/mobile/store/build.mjs --shots <its folder> --locale pt-BR` (then `en`).
 
 ## Play Console forms
 
@@ -84,9 +86,9 @@ Everything is encrypted in transit. People can ask for deletion (in the app, on 
 
 - Target audience: 18 and over (the privacy policy and plans are written for adults; no content for children).
 - Ads: none. News app: no. Government app: no. Health: no.
-- Content rating questionnaire: no violence, sexual content, profanity, drugs or gambling. User-generated content: trips and photos are private; the community is off until `FEATURE_COMMUNITY` is turned on, and the form must be answered again then.
+- Content rating questionnaire: no violence, sexual content, profanity, drugs or gambling. **Users can share content: yes.** Trips are private by default, but a person can open a trip to anyone with its link (title, stops, nights, never their name) and invite people by link to plan it together. There is no public feed or chat: the community is off until `FEATURE_COMMUNITY` is turned on, and the form must be answered again then. Sharing the phone's location with others: no. Digital purchases: yes.
 - Financial features: none beyond purchases through the store.
-- Permissions: notifications only (`POST_NOTIFICATIONS`), asked after the onboarding and explained first.
+- Permissions: `POST_NOTIFICATIONS` (the only one asked, after the onboarding and explained first), `INTERNET` and `VIBRATE` (both granted at install). No location, camera, microphone or storage. Compare with the uploaded build (App bundle explorer, Permissions): libraries may add install-time ones, such as Google Play's billing.
 - Account access for the reviewers: a test account with a verified email, a trip with stops and a few costs; give the credentials in the console, never in the repository.
 
 ## App Store forms (when iOS ships)
@@ -97,11 +99,25 @@ Everything is encrypted in transit. People can ask for deletion (in the app, on 
 - Account deletion in the app: Profile, Settings, Your data.
 - Review notes: the test account, and that purchases need the store's sandbox.
 
+## iPhone without a Mac
+
+Nothing here needs a Mac. Checked on 2026-12-21; the only fixed cost is Apple's US$99 a year.
+
+1. **Check it compiles and opens, free:** run the *iOS simulator* workflow on GitHub ([mobile.md](mobile.md#the-iphone-app-in-ci)). Its pictures were good on 2026-12-22.
+2. **Use it in the browser, free:** `npx eas-cli build -p ios --profile ios-simulator` builds in the cloud with no Apple account. Upload the result to [Appetize](https://appetize.io) to use it in the browser (30 minutes a month free).
+3. **Enrol** in the [Apple Developer Program](https://developer.apple.com/programs/enroll/) on the web, as a person (US$99 a year, identity check; it can take days in Brazil). An iPhone, even borrowed, helps when the web check fails.
+4. **Sign and build:** `npx eas-cli build -p ios --profile production`. EAS creates the certificates after an Apple sign-in in the terminal.
+5. **Send:** `npx eas-cli submit -p ios` works from Linux, with an App Store Connect API key. The build shows up in TestFlight, which installs it on real iPhones.
+6. **Before the review:** Sign in with Apple (or leave Google sign-in out of the iOS build), the same products in App Store Connect and RevenueCat with `EXPO_PUBLIC_REVENUECAT_IOS_KEY`, screenshots of 1206 x 2622, and the forms above.
+7. Ask for the **Small Business Program** (a lower commission) before the first sale.
+
+What is missing without an iPhone: trying a purchase, notifications and the feel of the gestures on a real one. Ask a tester with an iPhone to do it through TestFlight.
+
 ## First release, in order
 
 1. The owner creates the Play developer account, the payments profile (reais, 15% fee tier) and the testers' list ([the owner's guide](https://claude.ai/artifact/NMDcex9QEaow7zi1dP6UXo)).
 2. `npx eas-cli init`, then `npx eas-cli build -p android --profile production` with the EAS variables set (`EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GEOAPIFY_API_KEY`, `EAS_PROJECT_ID`).
-3. Upload the first `.aab` by hand to the internal test track (the Play API refuses a first upload), then create the closed test with at least 12 testers; the 14 days start when the 12th joins.
+3. Upload the first `.aab` by hand to the internal test track (the Play API refuses a first upload), then create the closed test with at least 12 testers (invite 15 to 20: someone always leaves); the 14 days start when the 12th joins. People in the closed test already pay for real, unless they are on the license testers' list.
 4. Fill in the listing, Data safety and content rating from this page, set up the products and trial offers ([revenuecat.md](../integrations/revenuecat.md)), and submit for review.
 5. After 14 days, apply for production access; later builds go with `npx eas-cli submit -p android --profile production`.
 6. JavaScript-only fixes go out with `npx eas-cli update --channel production`; anything native needs a new build.

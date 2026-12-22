@@ -1,0 +1,22 @@
+# Inviting someone, and Pip.
+appId: br.com.globetrot.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ${TAB_DISCOVER}
+    timeout: 60000
+- scrollUntilVisible:
+    element: ${PEOPLE}
+- tapOn: ${PEOPLE}
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 80-people
+- back
+- scrollUntilVisible:
+    element: ${PIP}
+    direction: UP
+- tapOn: ${PIP}
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 81-pip

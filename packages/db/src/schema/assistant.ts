@@ -1,6 +1,6 @@
 // Pip's proposals and the AI usage they cost. A proposal is a change list the person previews, partly applies
 // and can undo; nothing is changed by the model directly. Rules: docs/product/business-rules.md#ai-pip.
-import { PROPOSAL_STATUSES } from '@globetrot/domain';
+import { PIP_REPORT_REASONS, PROPOSAL_STATUSES } from '@globetrot/domain';
 import { sql } from 'drizzle-orm';
 import { check, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
@@ -41,6 +41,31 @@ export const aiProposal = pgTable(
     ),
     check('ai_proposal_request_length', sql`char_length(${table.request}) between 1 and 500`),
     check('ai_proposal_changes_array', sql`jsonb_typeof(${table.changes}) = 'array'`),
+  ],
+);
+
+/**
+ * "Report this answer" (Google Play asks for it in apps with generated content): one per proposal, read by the
+ * team. Whose it is comes from the proposal, and it goes with the proposal, its trip or the account.
+ */
+export const aiReport = pgTable(
+  'ai_report',
+  {
+    proposalId: uuid('proposal_id')
+      .primaryKey()
+      .references(() => aiProposal.id, { onDelete: 'cascade' }),
+    reason: text('reason').notNull(),
+    /** What the person wrote about it. Personal: never logged or audited. */
+    note: text('note'),
+    createdAt: instant('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('ai_report_created_at_idx').on(table.createdAt),
+    check(
+      'ai_report_reason_valid',
+      sql`${table.reason} in (${sql.raw(PIP_REPORT_REASONS.map((r) => `'${r}'`).join(', '))})`,
+    ),
+    check('ai_report_note_length', sql`char_length(${table.note}) between 1 and 500`),
   ],
 );
 

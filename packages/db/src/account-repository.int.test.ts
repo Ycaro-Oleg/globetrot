@@ -256,8 +256,9 @@ async function seed() {
     outputTokens: 300,
     createdAt: at(6),
   });
+  const anaProposal = id();
   await db.insert(schema.aiProposal).values({
-    id: id(),
+    id: anaProposal,
     ownerId: 'u-ana',
     tripId: leoTrip,
     request: 'Add a day in Kyoto',
@@ -267,6 +268,12 @@ async function seed() {
     applied: [0],
     createdAt: at(6),
     decidedAt: at(7),
+  });
+  await db.insert(schema.aiReport).values({
+    proposalId: anaProposal,
+    reason: 'wrong',
+    note: 'That temple closed',
+    createdAt: at(8),
   });
   await db
     .insert(schema.accountNotice)
@@ -438,6 +445,15 @@ describe('account export (PostgreSQL)', () => {
         decidedAt: iso(7),
       },
     ]);
+    expect(data.pipReports).toEqual([
+      {
+        tripId: leoTrip,
+        request: 'Add a day in Kyoto',
+        reason: 'wrong',
+        note: 'That temple closed',
+        createdAt: iso(8),
+      },
+    ]);
     expect(data.pipUsage).toEqual([
       {
         provider: 'deepseek',
@@ -593,6 +609,7 @@ describe('account export (PostgreSQL)', () => {
       savingsCheckins: [],
       paidCosts: [],
       miles: { balances: [], onTrips: [] },
+      pipReports: [],
       pipUsage: [],
       inboundAddress: null,
       billing: { subscription: null, pipCredits: [], tripPasses: [], passCredits: [] },

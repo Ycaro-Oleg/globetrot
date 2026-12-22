@@ -216,6 +216,20 @@ export function createBillingRepository(executor: Executor) {
         .returning({ id: paymentIssue.id });
       return inserted.length > 0;
     },
+    /** A credit taken back reads as used on no trip: it cannot be used, and its payment cannot grant it again. */
+    async revokePassCredit(ref: string, at: Date) {
+      const [gone] = await executor
+        .update(passCredit)
+        .set({ usedAt: at })
+        .where(and(eq(passCredit.ref, ref), isNull(passCredit.usedAt)))
+        .returning({ id: passCredit.id, userId: passCredit.userId });
+      if (gone) return { ...gone, revoked: true };
+      const [row] = await executor
+        .select({ id: passCredit.id, userId: passCredit.userId })
+        .from(passCredit)
+        .where(eq(passCredit.ref, ref));
+      return row ? { ...row, revoked: false } : null;
+    },
     async saveSubscription(
       userId: string,
       record: {

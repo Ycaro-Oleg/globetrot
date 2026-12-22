@@ -1,5 +1,6 @@
 import { ActivityIndicator, View } from 'react-native';
 import { useTheme } from '../lib/theme';
+import { Icon, type IconName } from './icon';
 import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
@@ -11,6 +12,7 @@ export function Button({
   disabled,
   busy,
   accessibilityHint,
+  icon,
 }: {
   label: string;
   onPress: () => void;
@@ -18,6 +20,7 @@ export function Button({
   disabled?: boolean;
   busy?: boolean;
   accessibilityHint?: string;
+  icon?: IconName;
 }) {
   const theme = useTheme();
   const inactive = disabled || busy;
@@ -45,18 +48,29 @@ export function Button({
         borderColor: theme.color.outline,
         alignItems: 'center',
         justifyContent: 'center',
-        paddingHorizontal: 24,
+        paddingHorizontal: 20,
+        paddingVertical: 8,
         opacity: disabled ? 0.45 : 1,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {busy ? (
           <ActivityIndicator color={variant === 'primary' ? theme.color.onCta : theme.color.text} />
+        ) : icon ? (
+          <Icon
+            name={icon}
+            size={20}
+            color={variant === 'primary' ? theme.color.onCta : theme.color.text}
+          />
         ) : null}
         <Text
           variant="bodyStrong"
           tone={tone}
-          style={variant === 'ghost' ? { textDecorationLine: 'underline' } : null}
+          style={{
+            flexShrink: 1,
+            textAlign: 'center',
+            textDecorationLine: variant === 'ghost' ? 'underline' : 'none',
+          }}
         >
           {label}
         </Text>

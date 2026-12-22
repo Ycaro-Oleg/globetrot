@@ -39,7 +39,7 @@ import {
   LOAD_SCALE_HOURS,
   type BoardPlace,
   type BoardStop,
-} from './day-board';
+} from '@globetrot/client-core';
 import { AskPipLink } from '../_components/ask-pip-link';
 import { isApplePlatform, moveKeyIntent } from './move-to';
 import styles from './days.module.css';

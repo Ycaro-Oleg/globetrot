@@ -1,0 +1,19 @@
+# Lists and stamps.
+appId: br.com.globetrot.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ${TAB_DISCOVER}
+    timeout: 60000
+- tapOn: ${LISTS}
+- extendedWaitUntil:
+    visible: ${LISTS_TITLE}
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 60-lists
+- scroll
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 61-lists-scrolled

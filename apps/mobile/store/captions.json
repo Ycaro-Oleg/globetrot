@@ -1,0 +1,24 @@
+{
+  "pt-BR": {
+    "feature": "Sua próxima viagem começa no mapa.",
+    "screens": [
+      { "shot": "30-map", "caption": "Veja a rota inteira no mapa" },
+      { "shot": "50-budget", "caption": "Saiba quanto guardar por mês" },
+      { "shot": "40-days", "caption": "Um roteiro para cada dia" },
+      { "shot": "20-trip", "caption": "A viagem toda em um lugar só" },
+      { "shot": "70-discover", "caption": "Comece por um roteiro pronto" },
+      { "shot": "60-lists", "caption": "Chegue com tudo pronto" }
+    ]
+  },
+  "en": {
+    "feature": "Your next trip starts on the map.",
+    "screens": [
+      { "shot": "30-map", "caption": "See the whole route on a map" },
+      { "shot": "50-budget", "caption": "Know how much to save each month" },
+      { "shot": "40-days", "caption": "A plan for every day" },
+      { "shot": "20-trip", "caption": "Your whole trip in one place" },
+      { "shot": "70-discover", "caption": "Start from a ready-made plan" },
+      { "shot": "60-lists", "caption": "Arrive with everything ready" }
+    ]
+  }
+}

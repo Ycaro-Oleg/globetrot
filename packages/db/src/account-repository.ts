@@ -6,6 +6,7 @@ import {
   accountNotice,
   accountOrigin,
   aiProposal,
+  aiReport,
   aiUsage,
   auditEvent,
   checklistItem,
@@ -105,6 +106,7 @@ export const EXPORT_COVERAGE = {
     post_report: 'community.reports: the person’s own',
     media_asset: 'media',
     ai_proposal: 'pipProposals',
+    ai_report: 'pipReports: the answers of Pip’s the person reported, and why',
     ai_usage: 'pipUsage',
     inbound_address:
       'inboundAddress: when it was made; never the address, which lets anyone send bookings in',
@@ -479,6 +481,18 @@ export function createAccountRepository(executor: Executor) {
           .from(aiProposal)
           .where(eq(aiProposal.ownerId, userId))
           .orderBy(asc(aiProposal.createdAt)),
+        pipReports: executor
+          .select({
+            tripId: aiProposal.tripId,
+            request: aiProposal.request,
+            reason: aiReport.reason,
+            note: aiReport.note,
+            createdAt: aiReport.createdAt,
+          })
+          .from(aiReport)
+          .innerJoin(aiProposal, eq(aiProposal.id, aiReport.proposalId))
+          .where(eq(aiProposal.ownerId, userId))
+          .orderBy(asc(aiReport.createdAt)),
         pipUsage: executor
           .select({
             provider: aiUsage.provider,
@@ -640,6 +654,7 @@ export function createAccountRepository(executor: Executor) {
         },
         media: rows.media.map((row) => strip(row, 'ownerId')),
         pipProposals: rows.proposals,
+        pipReports: rows.pipReports,
         pipUsage: rows.pipUsage,
         inboundAddress: rows.inbound[0] ?? null,
         billing: {

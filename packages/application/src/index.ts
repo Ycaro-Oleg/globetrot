@@ -228,6 +228,7 @@ import {
   createAskPip,
   createDiscardProposal,
   createListProposals,
+  createReportProposal,
   createUndoProposal,
 } from './assistant/operations';
 export { defineOperation, type Operation } from './operation';
@@ -265,6 +266,7 @@ export type {
   AssistantReader,
   AssistantWriter,
   ProposalRecord,
+  ProposalReport,
   FeedScope,
   MediaReader,
   MediaRecord,
@@ -479,7 +481,9 @@ export {
   pipChangeSchema,
   proposalListSchema,
   proposalDecisionSchema,
+  proposalReportSchema,
   proposalSchema,
+  reportProposalFields,
   type PipChange,
   type ProposalView,
 } from './assistant/schemas';
@@ -562,6 +566,7 @@ export function createApplication(ports: Ports) {
     applyProposal: createApplyProposal(ports),
     discardProposal: createDiscardProposal(ports),
     undoProposal: createUndoProposal(ports),
+    reportProposal: createReportProposal(ports),
     getBilling: createGetBilling(ports),
     startCheckout: createStartCheckout(ports),
     openBillingPortal: createOpenBillingPortal(ports),

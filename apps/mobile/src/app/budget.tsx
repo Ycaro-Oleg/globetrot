@@ -1,440 +1,599 @@
 /**
- * The Budget on the phone (#239): the savings answer (the domain's own rule, recomputed as the monthly amount
- * changes), the six-month bars with a text summary, the money charts (how the savings grow, how much is settled,
- * where the money goes; `money-charts.tsx`), and the costs with
- * an add form and remove with undo. The same endpoints as the web's Budget screen.
+ * The Budget on the phone, in the order people open it for: how much the trip costs and whether they are on track
+ * (the domain's own rule, recomputed while the monthly amount changes), the plan (per month and already saved), the
+ * costs, then the charts, the group's parts and miles. Same endpoints as the web's Budget screen.
  */
-import { chartBars, livePlan, parseAmount } from '@globetrot/client-core';
-import { formatMoney, fromDecimal, money, toLocalDate, type Money } from '@globetrot/domain';
-import { formatYearMonth } from '@globetrot/i18n';
+import { livePlan } from '@globetrot/client-core';
+import {
+  formatMoney,
+  fromDecimal,
+  toLocalDate,
+  type Money,
+  type SavingsPlan,
+} from '@globetrot/domain';
+import { formatLocalDate, formatYearMonth } from '@globetrot/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useTranslations } from 'use-intl';
+import { AmountSheet } from '../components/amount-sheet';
 import { Button } from '../components/button';
-import { FieldError, Screen } from '../components/screen';
-import { Card, Failed, Loading } from '../components/states';
-import { Text } from '../components/text';
+import { bodyOf, CostSheet, type Cost, type CostBody } from '../components/cost-sheet';
+import { IconButton } from '../components/icon-button';
 import { GroupMoneyCard } from '../components/group-money-card';
-import { CategoryBars, SavingsChart, StatusBar } from '../components/money-charts';
+import { Icon } from '../components/icon';
+import { Group, ListRow } from '../components/list-row';
 import { MilesCard } from '../components/miles-card';
-import { TextField } from '../components/text-field';
+import { CategoryBars, SavingsChart, StatusBar } from '../components/money-charts';
 import { PressableScale } from '../components/pressable-scale';
+import { Screen } from '../components/screen';
+import { useSnackbar } from '../components/snackbar';
+import { StartDateField, toCalendarDate } from '../components/start-date-field';
+import { Card, Failed, OfflineNote, Skeleton } from '../components/states';
+import { Text } from '../components/text';
+import { asMoney, monthlyStep, stepped } from '../lib/amounts';
+import { answersKey } from '../lib/funnel';
 import { useLocale } from '../lib/i18n';
-import { useCurrentTrip } from '../lib/queries';
+import { useCurrentTrip, useDestinations } from '../lib/queries';
 import { useSession } from '../lib/session';
 import { useTheme } from '../lib/theme';
+import { useAction } from '../lib/use-action';
+import { useSavings } from '../lib/use-savings';
 
-const CATEGORIES = [
-  'flights',
-  'stay',
-  'local_transport',
-  'intercity_transport',
-  'food',
-  'experiences',
-  'insurance',
-  'documents',
-  'taxes',
-  'shopping',
-  'buffer',
-  'other',
-] as const;
-const STATUSES = ['estimate', 'confirmed', 'paid', 'unknown'] as const;
-type Category = (typeof CATEGORIES)[number];
-type Status = (typeof STATUSES)[number];
-const STEP = 50;
-
-const asMoney = (m: { amount: string; currency: string }): Money =>
-  fromDecimal(m.amount, m.currency as never);
+/** How many costs show before "See all". */
+const FEW = 6;
 
 export default function Budget() {
   const t = useTranslations('mobile.budget');
+  const tb = useTranslations('budgetPage');
   const tm = useTranslations('money');
-  const theme = useTheme();
   const { locale } = useLocale();
   const { api } = useSession();
+  const { show } = useSnackbar();
+  const { run } = useAction();
   const queryClient = useQueryClient();
-  const { trip, loading } = useCurrentTrip();
+  const { trip, loading, error: tripError, refetch } = useCurrentTrip();
   const tripId = trip?.id ?? null;
+  const stops = useDestinations(tripId);
+  const { chosen, chooseMonthly, saveSaved } = useSavings(tripId);
+  const [sheet, setSheet] = useState<'monthly' | 'saved' | { cost: Cost | null } | null>(null);
+  // Names one new cost until it is in: if the answer is lost, trying again cannot add it twice.
+  const attempt = useRef(0);
+  const [all, setAll] = useState(false);
+  // Today in the phone's own calendar, not UTC's (the evening in Brazil is already tomorrow in UTC).
+  const [today] = useState(() => toCalendarDate(new Date()));
 
+  const path = { id: tripId ?? '' };
   const budget = useQuery({
     queryKey: ['budget', tripId],
     enabled: !!tripId,
     queryFn: async () => {
-      const { data } = await api.GET('/v1/trips/{id}/budget', {
-        params: { path: { id: tripId! } },
-      });
+      const { data } = await api.GET('/v1/trips/{id}/budget', { params: { path } });
       if (!data) throw new Error('budget');
       return data;
+    },
+  });
+  const expenses = useQuery({
+    queryKey: ['expenses', tripId],
+    enabled: !!tripId,
+    queryFn: async () => {
+      const { data } = await api.GET('/v1/trips/{id}/expenses', { params: { path } });
+      if (!data) throw new Error('expenses');
+      return data.expenses;
     },
   });
   const history = useQuery({
     queryKey: ['savings-history', tripId],
     enabled: !!tripId,
     queryFn: async () =>
-      (
-        await api.GET('/v1/trips/{id}/savings/history', {
-          params: { path: { id: tripId! } },
-        })
-      ).data ?? null,
+      (await api.GET('/v1/trips/{id}/savings/history', { params: { path } })).data ?? null,
   });
-  const expenses = useQuery({
-    queryKey: ['expenses', tripId],
+  // The group card's own read: who can have paid.
+  const group = useQuery({
+    queryKey: ['group-money', tripId],
     enabled: !!tripId,
-    queryFn: async () =>
-      (await api.GET('/v1/trips/{id}/expenses', { params: { path: { id: tripId! } } })).data
-        ?.expenses ?? [],
+    queryFn: async () => {
+      const { data } = await api.GET('/v1/trips/{id}/money', { params: { path } });
+      if (!data) throw new Error('group-money');
+      return data;
+    },
   });
 
-  // The monthly amount: what the person chose here, until then what the trip already has.
-  const [chosen, setMonthly] = useState<number | null>(null);
+  if (!trip && !loading)
+    return (
+      <Screen title={t('title')}>
+        {tripError ? (
+          <Failed onRetry={() => void refetch()} />
+        ) : (
+          <>
+            <Text variant="body" tone="secondary">
+              {tb('noTrip')}
+            </Text>
+            <Button label={tb('goTrips')} onPress={() => router.push('/trips')} />
+          </>
+        )}
+      </Screen>
+    );
+  const again = () =>
+    Promise.all([
+      budget.refetch(),
+      expenses.refetch(),
+      history.refetch(),
+      group.refetch(),
+      queryClient.invalidateQueries({ queryKey: ['miles', tripId] }),
+    ]);
   const data = budget.data;
-  const monthly = chosen ?? (data ? Math.round(Number(data.savings.monthly.amount)) : null);
+  if (!trip || !data)
+    return (
+      <Screen title={t('title')}>
+        {trip && budget.error ? (
+          <Failed onRetry={() => void again()} />
+        ) : (
+          <>
+            <Skeleton height={190} />
+            <Skeleton height={130} />
+            <Skeleton height={200} />
+          </>
+        )}
+      </Screen>
+    );
 
-  const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState<Category>('other');
-  const [status, setStatus] = useState<Status>('estimate');
-  const [currency, setCurrency] = useState('');
-  const [fxRate, setFxRate] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null);
-
-  // Today in the phone's own calendar, not UTC's (the evening in Brazil is already tomorrow in UTC).
-  const todayIso = useMemo(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  }, []);
-  const today = useMemo(() => toLocalDate(todayIso), [todayIso]);
-  const startDate = trip?.startDate ?? null;
-  const live = useMemo(() => {
-    if (!data || monthly === null) return null;
-    const total = asMoney(data.total);
-    const saved = asMoney(data.savings.saved);
-    const perMonth = fromDecimal(String(monthly), total.currency);
-    const start = startDate ? toLocalDate(startDate) : null;
-    return {
-      plan: livePlan({ total, saved, monthly: perMonth, startDate: start, today }),
-      bars: chartBars({ total, saved, monthly: perMonth, startDate: start, today }),
-      total,
-      perMonth,
-    };
-  }, [data, monthly, startDate, today]);
-
-  if (loading || budget.isLoading) return <Loading />;
-  if (budget.error || !data || !trip) return <Failed onRetry={() => void budget.refetch()} />;
-  const tripCurrency = data.currency;
-  const fmt = (m: Money) => formatMoney(m, locale, { precision: 'whole' });
+  const canEdit = trip.role !== 'viewer';
+  const currency = data.currency;
+  const total = asMoney(data.total);
+  const saved = asMoney(data.savings.saved);
+  const monthly = chosen ?? asMoney(data.savings.monthly);
+  const plan = livePlan({
+    total,
+    saved,
+    monthly,
+    startDate: trip.startDate ? toLocalDate(trip.startDate.slice(0, 10)) : null,
+    today: toLocalDate(today),
+  });
+  const fmt = (value: Money) => formatMoney(value, locale, { precision: 'whole' });
+  const exact = (value: Money) => formatMoney(value, locale);
   /** A chart value (major units) in the trip's currency, whole units. */
-  const whole = (value: number) => fmt(fromDecimal(value.toFixed(2), tripCurrency as never));
-  const refresh = async () => {
-    await Promise.all(
-      ['budget', 'expenses', 'habit'].map((key) =>
+  const whole = (value: number) =>
+    fmt(fromDecimal(value.toFixed(8), currency, { rounding: 'half-even' }));
+  const step = monthlyStep(currency, total);
+  const people = group.data && group.data.people.length > 1 ? group.data.people : [];
+  // Newest first, so the one just added is in sight.
+  const costs = [...(expenses.data ?? [])].reverse();
+  const shown = all ? costs : costs.slice(0, FEW);
+
+  const refresh = () =>
+    Promise.all(
+      ['budget', 'expenses', 'habit', 'checklist', 'group-money', 'savings-history'].map((key) =>
         queryClient.invalidateQueries({ queryKey: [key, tripId] }),
       ),
     );
+
+  const saveCost = async (cost: Cost | null, body: CostBody) => {
+    attempt.current ||= Date.now();
+    const result = await run<unknown>(
+      'cost',
+      () =>
+        cost
+          ? api.PUT('/v1/trips/{id}/expenses/{expenseId}', {
+              params: { path: { ...path, expenseId: cost.id } },
+              body,
+            })
+          : api.POST('/v1/trips/{id}/expenses', {
+              params: { path },
+              headers: { 'Idempotency-Key': `${attempt.current}-${answersKey(body)}` },
+              body,
+            }),
+      // Said inside the sheet: the snackbar is under it.
+      { quiet: true },
+    );
+    if (result.ok) {
+      attempt.current = 0;
+      show({ message: cost ? t('changed') : t('added') });
+      void refresh();
+    }
+    return result;
   };
 
-  const saveMonthly = async (next: number) => {
-    setMonthly(next);
-    await api.PUT('/v1/trips/{id}/savings', {
-      params: { path: { id: trip.id } },
-      body: { saved: data.savings.saved.amount, monthly: String(next) },
-    });
-    await refresh();
-  };
-
-  const addExpense = async () => {
-    const parsed = parseAmount(amount, currency || tripCurrency);
-    if (!description.trim() || !parsed) return setError(t('amount'));
-    const other = (currency || tripCurrency) !== tripCurrency;
-    const { error: failure } = await api.POST('/v1/trips/{id}/expenses', {
-      params: { path: { id: trip.id } },
-      body: {
-        description: description.trim(),
-        category,
-        status,
-        amount: amount.trim().replace(',', '.'),
-        currency: currency || tripCurrency,
-        ...(other ? { fxRate: fxRate.trim().replace(',', '.') } : {}),
+  const removeCost = async (cost: Cost) => {
+    // The trip's own estimate comes back as the estimate, with its parts, not as one more cost.
+    const back = {
+      ...bodyOf(cost),
+      ...(cost.guess
+        ? {
+            guess: true,
+            ...(data.guess?.lines.length
+              ? {
+                  guessLines: data.guess.lines.map((line) => ({
+                    category: line.category,
+                    amount: line.amount.amount,
+                  })),
+                }
+              : {}),
+          }
+        : {}),
+    };
+    const result = await run('remove', () =>
+      api.DELETE('/v1/trips/{id}/expenses/{expenseId}', {
+        params: { path: { ...path, expenseId: cost.id } },
+      }),
+    );
+    if (!result.ok) return;
+    show({
+      message: `${t('removed')}: ${cost.description}`,
+      action: {
+        label: t('undo'),
+        onPress: () =>
+          void run('undo', () =>
+            api.POST('/v1/trips/{id}/expenses', { params: { path }, body: back }),
+          ).then(refresh),
       },
     });
-    if (failure)
-      return setError(t('fxRate', { currency: currency || tripCurrency, trip: tripCurrency }));
-    setError(null);
-    setDescription('');
-    setAmount('');
-    await refresh();
+    void refresh();
   };
 
-  const removeExpense = async (id: string, name: string) => {
-    await api.DELETE('/v1/trips/{id}/expenses/{expenseId}', {
-      params: { path: { id: trip.id, expenseId: id } },
+  const guessNote = () => {
+    if (!data.guess) return null;
+    if (Number(data.guess.counted.amount) <= 0) return tb('guessCovered');
+    if (costs.length < 2) return tb('guessNote');
+    return tb('guessLeft', {
+      counted: fmt(asMoney(data.guess.counted)),
+      amount: fmt(asMoney(data.guess.amount)),
     });
-    setRemoved({ id, name });
-    await refresh();
   };
-
-  const plan = live?.plan;
-  const answer =
-    !plan || plan.status === 'no-costs'
-      ? t('answerNoCosts')
-      : plan.status === 'fully-saved'
-        ? t('answerFully')
-        : plan.readyMonth && live
-          ? t('answer', {
-              monthly: fmt(live.perMonth),
-              month: formatYearMonth(plan.readyMonth, locale),
-            })
-          : t('answerNoMonthly');
-
-  const bars = live?.bars ?? [];
-  const barSummary = bars
-    .map((b) => `${formatYearMonth(b.month, locale)}: ${fmt(b.value)}`)
-    .join('. ');
+  const costDetail = (cost: Cost) => {
+    const payer = people.find((p) => p.userId === cost.paidBy);
+    return [
+      t(`categories.${cost.category}`),
+      t(`statuses.${cost.status}`),
+      cost.fx ? exact(asMoney(cost.original)) : null,
+      payer ? tb('paidByName', { name: payer.name }) : null,
+      cost.guess ? guessNote() : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  };
 
   return (
-    <Screen>
-      <Text variant="display">{t('title')}</Text>
-      <Card>
-        <Text variant="label" tone="secondary">
-          {t('total')}
-        </Text>
-        <Text variant="display" style={{ fontSize: 34, lineHeight: 40 }}>
-          {live ? fmt(live.total) : ''}
-        </Text>
-        <Text variant="caption" tone="secondary">
-          {t('estimate')}
-        </Text>
-        <Text variant="body" accessibilityLiveRegion="polite">
-          {answer}
-        </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="−"
-            onPress={() => void saveMonthly(Math.max(0, (monthly ?? 0) - STEP))}
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              backgroundColor: theme.color.nested,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text variant="heading">−</Text>
-          </PressableScale>
-          <View
-            style={{ flex: 1, alignItems: 'center' }}
-            accessibilityRole="adjustable"
-            accessibilityLabel={t('monthly')}
-            accessibilityValue={{ text: fmt(live?.perMonth ?? money(0n, tripCurrency as never)) }}
-          >
-            <Text variant="caption" tone="secondary">
-              {t('monthly')}
-            </Text>
-            <Text variant="title">{fmt(live?.perMonth ?? money(0n, tripCurrency as never))}</Text>
-          </View>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="+"
-            onPress={() => void saveMonthly((monthly ?? 0) + STEP)}
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              backgroundColor: theme.color.nested,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text variant="heading">+</Text>
-          </PressableScale>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 16 }}>
-          <Text variant="caption" tone="secondary">
-            {t('saved')}: {fmt(asMoney(data.savings.saved))}
-          </Text>
-          <Text variant="caption" tone="secondary">
-            {t('left')}: {fmt(asMoney(data.savings.left))}
-          </Text>
-        </View>
-      </Card>
+    <Screen
+      title={t('title')}
+      onRefresh={again}
+      footer={
+        canEdit ? (
+          <Button label={t('addCost')} icon="add" onPress={() => setSheet({ cost: null })} />
+        ) : null
+      }
+    >
+      {budget.error || expenses.error ? <OfflineNote onRetry={() => void again()} /> : null}
 
-      {bars.length > 0 ? (
-        <Card>
-          <Text variant="label" tone="secondary">
-            {t('bars')}
+      <Answer
+        plan={plan}
+        monthly={monthly}
+        estimated={data.byStatus.some(
+          (s) => s.status === 'estimate' && Number(s.amount.amount) > 0,
+        )}
+        paid={data.byStatus.find((s) => s.status === 'paid')?.amount ?? null}
+        fmt={fmt}
+      />
+
+      {plan.departed ? null : (
+        <>
+          <Text variant="heading" accessibilityRole="header">
+            {t('plan')}
           </Text>
-          <View
-            accessible
-            accessibilityLabel={`${t('bars')}. ${barSummary}`}
-            style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 110 }}
-          >
-            {bars.map((bar) => {
-              const share =
-                live && live.total.amountMinor > 0n
-                  ? Math.min(1, Number(bar.value.amountMinor) / Number(live.total.amountMinor))
-                  : 0;
-              return (
-                <View key={bar.month} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-                  <View
-                    style={{
-                      width: '100%',
-                      height: Math.max(6, share * 80),
-                      borderRadius: 8,
-                      backgroundColor: bar.done ? theme.color.savings : theme.color.airmailDeep,
-                    }}
-                  />
-                  <Text variant="caption" tone="secondary">
-                    {bar.ready ? '✓ ' : ''}
-                    {formatYearMonth(bar.month, locale).slice(0, 3)}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
+          <Group>
+            <Monthly
+              amount={fmt(monthly)}
+              {...(canEdit
+                ? {
+                    onLess: () => chooseMonthly(stepped(monthly, step, -1)),
+                    onMore: () => chooseMonthly(stepped(monthly, step, 1)),
+                    onType: () => setSheet('monthly'),
+                  }
+                : {})}
+            />
+            <ListRow
+              icon="budget"
+              title={tb('savedLabel')}
+              value={fmt(saved)}
+              {...(canEdit ? { onPress: () => setSheet('saved') } : {})}
+            />
+          </Group>
+          {trip.startDate ? null : (
+            <StartDateField tripId={trip.id} startDate={null} readOnly={!canEdit} />
+          )}
+        </>
+      )}
+
+      <Text variant="heading" accessibilityRole="header">
+        {t('costs')}
+      </Text>
+      {expenses.isPending ? <Skeleton height={120} /> : null}
+      {expenses.data && costs.length === 0 ? (
+        <Card>
+          <Text variant="body" tone="secondary">
+            {tb('noExpenses')}
+          </Text>
         </Card>
       ) : null}
-
-      {history.data ? (
-        <SavingsChart
-          history={history.data}
-          budget={data}
-          today={todayIso}
-          locale={locale}
-          money={whole}
+      {costs.length > 0 ? (
+        <Group>
+          {shown.map((cost) => (
+            <ListRow
+              key={cost.id}
+              title={cost.description}
+              detail={costDetail(cost)}
+              value={fmt(asMoney(cost.inTripCurrency))}
+              {...(canEdit ? { onPress: () => setSheet({ cost }) } : {})}
+            />
+          ))}
+        </Group>
+      ) : null}
+      {costs.length > shown.length ? (
+        <Button
+          label={t('seeAll', { count: costs.length })}
+          variant="secondary"
+          onPress={() => setAll(true)}
         />
       ) : null}
-      <StatusBar
-        budget={data}
-        money={whole}
-        statusLabel={(status) => t(`statuses.${status}` as never)}
-        estimateNote={tm('estimateNote')}
-      />
-      <CategoryBars
-        budget={data}
-        money={whole}
-        percent={(share) =>
-          new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(
-            share,
-          )
-        }
-        categoryLabel={(category) => t(`categories.${category}` as never)}
-      />
 
-      <Card>
-        <Text variant="label" tone="secondary">
-          {t('costs')}
-        </Text>
-        {(expenses.data ?? []).length === 0 ? (
-          <Text variant="body" tone="secondary">
-            {t('noCosts')}
-          </Text>
-        ) : null}
-        {(expenses.data ?? []).map((cost) => (
-          <View
-            key={cost.id}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text variant="bodyStrong">{cost.description}</Text>
-              <Text variant="caption" tone="secondary">
-                {t(`categories.${cost.category}`)} · {t(`statuses.${cost.status}`)}
-              </Text>
-            </View>
-            <Text variant="bodyStrong">{fmt(asMoney(cost.inTripCurrency))}</Text>
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={t('remove', { name: cost.description })}
-              onPress={() => void removeExpense(cost.id, cost.description)}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text variant="bodyStrong">✕</Text>
-            </PressableScale>
-          </View>
-        ))}
-        {removed ? (
-          <Text variant="caption" tone="secondary" accessibilityLiveRegion="polite">
-            {t('removed')}: {removed.name}
-          </Text>
-        ) : null}
-      </Card>
+      {costs.length > 0 ? (
+        <>
+          <StatusBar
+            budget={data}
+            money={whole}
+            statusLabel={(status) => t(`statuses.${status}` as never)}
+            estimateNote={tm('estimateNote')}
+          />
+          <CategoryBars
+            budget={data}
+            money={whole}
+            percent={(share) =>
+              new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(
+                share,
+              )
+            }
+            categoryLabel={(category) => t(`categories.${category}` as never)}
+          />
+          {history.data && !plan.departed ? (
+            <SavingsChart
+              history={history.data}
+              budget={data}
+              today={today}
+              locale={locale}
+              money={whole}
+            />
+          ) : null}
+        </>
+      ) : null}
 
       <GroupMoneyCard tripId={trip.id} />
       <MilesCard tripId={trip.id} />
 
-      <Card>
-        <Text variant="label" tone="secondary">
-          {t('addCost')}
-        </Text>
-        <TextField
-          label={t('description')}
-          value={description}
-          onChangeText={setDescription}
-          maxLength={120}
+      {sheet === 'monthly' ? (
+        <AmountSheet
+          title={t('askMonthly')}
+          label={t('monthly')}
+          value={monthly}
+          onClose={() => setSheet(null)}
+          onSave={async (amount) => {
+            chooseMonthly(amount);
+            return null;
+          }}
         />
-        <TextField
-          label={t('amount')}
-          value={amount}
-          onChangeText={setAmount}
-          keyboardType="decimal-pad"
+      ) : null}
+      {sheet === 'saved' ? (
+        <SavedSheet value={saved} onClose={() => setSheet(null)} save={saveSaved} />
+      ) : null}
+      {sheet !== null && typeof sheet === 'object' ? (
+        <CostSheet
+          cost={sheet.cost}
+          tripCurrency={currency}
+          stops={stops.data ?? []}
+          people={people}
+          onClose={() => setSheet(null)}
+          onSave={(body) => saveCost(sheet.cost, body)}
+          onRemove={(cost) => void removeCost(cost)}
         />
-        <TextField
-          label={t('currency')}
-          value={currency}
-          onChangeText={(v) => setCurrency(v.toUpperCase().slice(0, 3))}
-          placeholder={tripCurrency}
-          autoCapitalize="characters"
-        />
-        {currency && currency !== tripCurrency ? (
-          <TextField
-            label={t('fxRate', { currency, trip: tripCurrency })}
-            value={fxRate}
-            onChangeText={setFxRate}
-            keyboardType="decimal-pad"
-          />
-        ) : null}
-        <Text variant="label" tone="secondary">
-          {t('category')}
-        </Text>
-        <View
-          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
-          accessibilityRole="radiogroup"
-        >
-          {CATEGORIES.map((value) => (
-            <Button
-              key={value}
-              label={t(`categories.${value}`)}
-              variant={category === value ? 'primary' : 'secondary'}
-              onPress={() => setCategory(value)}
-            />
-          ))}
-        </View>
-        <Text variant="label" tone="secondary">
-          {t('status')}
-        </Text>
-        <View
-          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
-          accessibilityRole="radiogroup"
-        >
-          {STATUSES.map((value) => (
-            <Button
-              key={value}
-              label={t(`statuses.${value}`)}
-              variant={status === value ? 'primary' : 'secondary'}
-              onPress={() => setStatus(value)}
-            />
-          ))}
-        </View>
-        <FieldError message={error} />
-        <Button
-          label={t('add')}
-          onPress={() => void addExpense()}
-          disabled={!description.trim() || !amount.trim()}
-        />
-      </Card>
+      ) : null}
     </Screen>
+  );
+}
+
+function SavedSheet({
+  value,
+  onClose,
+  save,
+}: {
+  value: Money;
+  onClose: () => void;
+  save: ReturnType<typeof useSavings>['saveSaved'];
+}) {
+  const t = useTranslations('mobile.budget');
+  const tb = useTranslations('budgetPage');
+  const tc = useTranslations('mobile.common');
+  return (
+    <AmountSheet
+      title={t('askSaved')}
+      label={tb('savedLabel')}
+      value={value}
+      onClose={onClose}
+      onSave={async (amount) => {
+        const result = await save(amount);
+        return result.ok ? null : result.code ? tb('savingsError') : tc('offline');
+      }}
+    />
+  );
+}
+
+/** The trip's cost, then one sentence: yes by when, or not yet and what it would take. */
+function Answer({
+  plan,
+  monthly,
+  estimated,
+  paid,
+  fmt,
+}: {
+  plan: SavingsPlan;
+  monthly: Money;
+  estimated: boolean;
+  paid: { amount: string; currency: string } | null;
+  fmt: (value: Money) => string;
+}) {
+  const t = useTranslations('mobile.budget');
+  const tb = useTranslations('budgetPage');
+  const theme = useTheme();
+  const { locale } = useLocale();
+  const total = fmt(plan.total);
+  const month = plan.readyMonth ? formatYearMonth(plan.readyMonth, locale) : '';
+  const late = plan.onTime === false;
+  const [good, sentence] =
+    plan.status === 'no-costs'
+      ? [null, t('answerNoCosts')]
+      : plan.departed
+        ? [
+            null,
+            t('paidSoFar', {
+              amount: fmt(asMoney(paid ?? { amount: '0', currency: plan.total.currency })),
+              total,
+            }),
+          ]
+        : plan.status === 'fully-saved'
+          ? [true, `${tb('leadYes')} ${tb('restAlready')}`]
+          : plan.readyMonth === null
+            ? [null, tb('setMonthly')]
+            : late
+              ? [
+                  false,
+                  `${tb('leadNotYet')} ${
+                    plan.monthlyNeeded
+                      ? tb('restLate', { month, needed: fmt(plan.monthlyNeeded) })
+                      : tb('restLateNoNeeded', { month })
+                  }`,
+                ]
+              : [true, `${tb('leadYes')} ${tb('restYes', { month, amount: fmt(monthly) })}`];
+  const progress = tb('progressText', {
+    percent: Math.floor(plan.progressBasisPoints / 100),
+    saved: fmt(plan.saved),
+    total,
+  });
+  const toGo =
+    plan.status !== 'saving' || plan.departed
+      ? null
+      : plan.monthsUntilDeparture !== null && plan.departure
+        ? tb('subToGo', {
+            left: fmt(plan.left),
+            months: plan.monthsUntilDeparture,
+            date: formatLocalDate(plan.departure, locale, { day: 'numeric', month: 'long' }),
+          })
+        : tb('subToGoNoDate', { left: fmt(plan.left) });
+  return (
+    <Card>
+      <Text variant="label" tone="secondary">
+        {t('total')}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }}>
+        <Text variant="display">{total}</Text>
+        {estimated ? (
+          <Text variant="caption" tone="secondary">
+            {t('estimate')}
+          </Text>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {good === null ? null : (
+          <View style={{ paddingTop: 1 }}>
+            <Icon
+              name={good ? 'check' : 'time'}
+              size={20}
+              color={good ? theme.color.savings : theme.color.warning}
+            />
+          </View>
+        )}
+        <Text variant="bodyStrong" accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+          {sentence}
+        </Text>
+      </View>
+      {plan.status === 'no-costs' || plan.departed ? null : (
+        <>
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={progress}
+            accessibilityValue={{ min: 0, max: 100, now: plan.progressBasisPoints / 100 }}
+            style={{
+              height: 10,
+              borderRadius: 5,
+              backgroundColor: theme.color.track,
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              style={{
+                height: 10,
+                borderRadius: 5,
+                width: `${plan.progressBasisPoints / 100}%`,
+                backgroundColor: theme.color.savings,
+              }}
+            />
+          </View>
+          <Text variant="label">{progress}</Text>
+        </>
+      )}
+      {toGo ? (
+        <Text variant="caption" tone="secondary">
+          {toGo}
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
+
+/** The monthly amount: a round step down or up, or tap the number to type it. */
+function Monthly({
+  amount,
+  onLess,
+  onMore,
+  onType,
+}: {
+  amount: string;
+  onLess?: () => void;
+  onMore?: () => void;
+  onType?: () => void;
+}) {
+  const t = useTranslations('mobile.budget');
+  if (!onLess || !onMore || !onType) return <ListRow title={t('monthly')} value={amount} />;
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+      }}
+    >
+      <IconButton icon="minus" label={t('less')} onPress={onLess} />
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={`${t('monthly')}: ${amount}`}
+        accessibilityHint={t('askMonthly')}
+        onPress={onType}
+        containerStyle={{ flex: 1 }}
+        style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Text variant="caption" tone="secondary">
+          {t('monthly')}
+        </Text>
+        <Text
+          variant="title"
+          accessibilityRole="none"
+          style={{ textAlign: 'center', textDecorationLine: 'underline' }}
+        >
+          {amount}
+        </Text>
+      </PressableScale>
+      <IconButton icon="add" label={t('more')} onPress={onMore} />
+    </View>
   );
 }

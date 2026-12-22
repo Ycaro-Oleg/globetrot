@@ -733,6 +733,14 @@ export interface ProposalRecord {
   readonly decidedAt: Date | null;
 }
 
+/** Why the person reported one of Pip's answers. */
+export interface ProposalReport {
+  readonly proposalId: string;
+  readonly reason: string;
+  readonly note: string | null;
+  readonly createdAt: Date;
+}
+
 export interface AssistantReader {
   findProposal(id: string): Promise<ProposalRecord | null>;
   /** Newest first. */
@@ -758,6 +766,8 @@ export interface AssistantWriter extends AssistantReader {
       readonly undo?: unknown;
     },
   ): Promise<void>;
+  /** Keeps the proposal's one report, replacing another; `false` when the same report is already there. */
+  saveReport(report: ProposalReport): Promise<boolean>;
   recordUsage(row: {
     readonly id: string;
     readonly userId: string;
@@ -1133,6 +1143,15 @@ export interface BillingWriter extends BillingReader {
     readonly ref: string;
     readonly createdAt: Date;
   }): Promise<boolean>;
+  /**
+   * Takes back a pass credit whose payment was refunded: null when that payment gave none. `revoked` is true when
+   * it was still unused and is gone now; false when it was used on a trip (then the trip's pass,
+   * `credit:{id}`, is what is left to revoke) or already taken back. It is never granted again.
+   */
+  revokePassCredit(
+    ref: string,
+    at: Date,
+  ): Promise<{ readonly id: string; readonly userId: string; readonly revoked: boolean } | null>;
   /** Records a trip pass; false (and nothing added) when `providerRef` was already used. */
   grantTripPass(row: {
     readonly id: string;
@@ -1162,7 +1181,8 @@ export interface PaymentsPort {
   /** The provider's page to change the card, switch or cancel the plan. */
   portalUrl(input: { readonly providerCustomerId: string }): Promise<string | null>;
   /**
-   * Ends a subscription at once, with no refund (#201: deleting the account): `canceled` (also when it already
+   * Ends a subscription at once, with no refund (#201: deleting the account; ADR-0042: a store plan taking over
+   * from one whose renewal keeps failing): `canceled` (also when it already
    * was), `missing` (the provider no longer has it: nothing left to charge) or `off` (payments are off). Throws
    * when the provider does not confirm, so the caller stops before deleting anything. Safe to repeat.
    */

@@ -1,0 +1,40 @@
+# Discover, the profile, settings and the trips.
+appId: br.com.globetrot.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ${TAB_DISCOVER}
+    timeout: 60000
+- tapOn: ${TAB_DISCOVER}
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 70-discover
+- tapOn:
+    text: ${PLAN_PREVIEW}
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 71-discover-plan
+- back
+- tapOn: ${TAB_PROFILE}
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 72-profile
+- scrollUntilVisible:
+    element: ${TRIPS}
+- tapOn: ${TRIPS}
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 73-trips
+- back
+- scrollUntilVisible:
+    element: ${SETTINGS}
+- tapOn: ${SETTINGS}
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 74-settings
+- scroll
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 75-settings-scrolled
