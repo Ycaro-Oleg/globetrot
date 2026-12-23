@@ -28,3 +28,4 @@ Globetrot had no way to be found: the landing is one page, shared trips are priv
 
 ## Later changes
 - 2026-12-02 ([ADR-0043](0043-trip-cost-estimates-and-starting-currency.md)): `/roteiros` pages start in reais; `/itineraries` pages still start in US dollars, and the switch still wins.
+- 2026-12-21, the owner's request: **"Where can I go?"**, `/pra-onde-da` and `/where-can-i-go`, both in the sitemap. The world map coloured by when each country is affordable for what someone saves a month, with the same answers in lists. It adds no figures of its own: suggested destinations use the planner's sum and other countries their cost level (`whereCanIGo` in the domain). The answers are in the address, so each has its own link preview and story image; they are kept out of analytics. Countries under a serious travel warning are never suggested ([rules](../../product/business-rules.md#where-can-i-go)).

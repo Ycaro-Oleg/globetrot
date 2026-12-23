@@ -1,0 +1,445 @@
+/* "Where can I go?": the question, the coloured world, then the places by when they are possible. */
+.page {
+  /* One hue, dark to light, so the order reads without telling colours apart. */
+  --in-time: #047857;
+  --six-months: #34b98a;
+  --within: #a7e9cf;
+  --later: #c3cbc8;
+  --none: #e6e9eb;
+
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 1040px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+  color: var(--gt-semantic-color-text);
+}
+
+:global([data-theme='red-eye']) .page {
+  --in-time: #6ee7b7;
+  --six-months: #2aa57a;
+  --within: #17694f;
+  --later: #4a4f4d;
+  --none: #2a2a2d;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.top a {
+  color: var(--gt-semantic-color-text);
+  font-weight: 700;
+}
+
+.top .logo {
+  color: var(--gt-semantic-color-cta);
+  font-size: 22px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(36px, 7vw, 64px);
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+.hero p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: 18px;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  align-items: end;
+  padding: 20px;
+  border: 1px solid var(--gt-semantic-color-hairline);
+  border-radius: 20px;
+  background: var(--gt-semantic-color-surface-card);
+}
+
+.form label,
+.pick label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.form input,
+.form select,
+.pick select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--gt-semantic-color-input-border);
+  border-radius: 12px;
+  background: var(--gt-semantic-color-input-surface);
+  color: var(--gt-semantic-color-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.form button,
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gt-semantic-color-cta);
+  color: var(--gt-semantic-color-on-cta);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cta {
+  align-self: flex-start;
+  background: var(--gt-semantic-color-primary);
+  color: var(--gt-semantic-color-on-primary);
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-margin-top: 16px;
+}
+
+.answer h2 {
+  max-width: 24ch;
+  margin: 0;
+  font-size: clamp(28px, 4.6vw, 44px);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.example {
+  margin: 0;
+  font-weight: 700;
+}
+
+.basis,
+.note {
+  margin: 0;
+  color: var(--gt-semantic-color-text-secondary);
+}
+
+.mapBox {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.map path {
+  stroke: var(--gt-semantic-color-surface-page);
+  stroke-width: 0.7;
+  transition: opacity 150ms;
+}
+
+.map path[data-reach='in-time'],
+.map path[data-reach='within-6-months'],
+.map path[data-reach='within-a-year'],
+.map path[data-reach='later'] {
+  cursor: pointer;
+}
+
+.map path[data-reach='in-time']:hover,
+.map path[data-reach='within-6-months']:hover,
+.map path[data-reach='within-a-year']:hover,
+.map path[data-reach='later']:hover {
+  opacity: 0.75;
+}
+
+.map path[data-picked] {
+  stroke: var(--gt-semantic-color-text);
+  stroke-width: 2;
+}
+
+.map [data-reach='in-time'] {
+  fill: var(--in-time);
+}
+
+.map [data-reach='within-6-months'] {
+  fill: var(--six-months);
+}
+
+.map [data-reach='within-a-year'] {
+  fill: var(--within);
+}
+
+.map [data-reach='later'] {
+  fill: var(--later);
+}
+
+.map [data-reach='none'] {
+  fill: var(--none);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  list-style: none;
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend span {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--gt-semantic-color-input-border);
+  border-radius: 5px;
+}
+
+.legend [data-reach='in-time'] {
+  background: var(--in-time);
+}
+
+.legend [data-reach='within-6-months'] {
+  background: var(--six-months);
+}
+
+.legend [data-reach='within-a-year'] {
+  background: var(--within);
+}
+
+.legend [data-reach='later'] {
+  background: var(--later);
+}
+
+.legend [data-reach='none'] {
+  background: var(--none);
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) 1fr;
+  gap: 6px 20px;
+}
+
+.pick label {
+  grid-column: 1 / -1;
+}
+
+.pick p {
+  align-self: center;
+  min-height: 1.5em;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.share a,
+.share button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--gt-semantic-color-input-border);
+  border-radius: 999px;
+  background: var(--gt-semantic-color-surface-card);
+  color: var(--gt-semantic-color-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.share .note {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group h2 {
+  margin: 0;
+  font-size: 24px;
+  letter-spacing: -0.015em;
+}
+
+.group > p {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--gt-semantic-color-text-secondary);
+}
+
+.group > a:not(.cta) {
+  align-self: flex-start;
+  color: var(--gt-semantic-color-text);
+  font-weight: 700;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  overflow: hidden;
+  border: 1px solid var(--gt-semantic-color-hairline);
+  border-radius: 16px;
+  background: var(--gt-semantic-color-surface-card);
+}
+
+.cards li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.cards h3,
+.cards p {
+  margin: 0;
+}
+
+.cards li > div > a {
+  align-self: flex-start;
+  color: var(--gt-semantic-color-text);
+  font-weight: 700;
+}
+
+.cards small {
+  color: var(--gt-semantic-color-text-secondary);
+  font-size: 11px;
+}
+
+.cards small a {
+  color: inherit;
+}
+
+.rows {
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--gt-semantic-color-hairline);
+  border-radius: 12px;
+  background: var(--gt-semantic-color-surface-card);
+  list-style: none;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(150px, auto);
+  gap: 4px 16px;
+  padding: 12px 0;
+}
+
+.rows li + li {
+  border-top: 1px solid var(--gt-semantic-color-hairline);
+}
+
+.rows a {
+  color: var(--gt-semantic-color-text);
+  font-weight: 700;
+}
+
+.rows span {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rows span:last-child {
+  color: var(--gt-semantic-color-text-secondary);
+}
+
+.group summary {
+  min-height: 44px;
+  font-weight: 700;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  .form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .form label:first-child,
+  .form label:last-of-type,
+  .form button {
+    grid-column: 1 / -1;
+  }
+
+  .pick {
+    grid-template-columns: 1fr;
+  }
+
+  .rows li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .rows span:last-child {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map path {
+    transition: none;
+  }
+}
