@@ -25,3 +25,4 @@ Mistakes are possible, so humans and agents must follow the convention. If the p
 - 2026-12-21. v0.11.0 (#354) shipped #353, the halftone share card and link previews in Portuguese.
 - 2026-12-21. v0.12.0 (#358) shipped #357, the short link `/viajar`.
 - 2026-12-22. v0.13.0 (#364) shipped #361: what the rebuilt Android app needs from the site and the API, and plan changes through the Stripe portal.
+- 2026-12-23. v0.14.0 (#369) shipped #362: "Where can I go?", the public map of what someone's savings reach.
