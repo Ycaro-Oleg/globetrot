@@ -154,7 +154,7 @@ export interface Screen {
 export interface View extends XY {
   readonly scale: number;
 }
-interface Room {
+export interface Room {
   readonly top: number;
   readonly right: number;
   readonly bottom: number;
@@ -198,14 +198,26 @@ export interface Camera {
   readonly legs: readonly number[];
 }
 
-export function setUpCamera(stops: readonly TrailerStop[], screen: Screen): Camera {
+/** Another frame than the screen's own: the room the words leave for the route, and how high the pin stands. */
+export interface Framing {
+  readonly room: Room;
+  readonly pin: number;
+}
+
+export function setUpCamera(
+  stops: readonly TrailerStop[],
+  screen: Screen,
+  framing?: Framing,
+): Camera {
   const points = placeStops(stops);
   const short = Math.min(screen.width, screen.height);
   const wide = screen.width > screen.height * 1.1;
   // The words sit at the foot of a phone, and at the left of a wide screen's foot: the route keeps clear of them.
-  const room: Room = wide
-    ? { top: 110, right: 90, bottom: 90, left: screen.width * 0.5 }
-    : { top: 120, right: 56, bottom: screen.height * 0.48, left: 56 };
+  const room: Room = framing
+    ? framing.room
+    : wide
+      ? { top: 110, right: 90, bottom: 90, left: screen.width * 0.5 }
+      : { top: 120, right: 56, bottom: screen.height * 0.48, left: 56 };
   const arcs = points.slice(1).map((point, index) => onArc(points[index]!, point, 0.5));
   const legs = points.slice(1).map((point, index) => {
     const from = points[index]!;
@@ -217,14 +229,15 @@ export function setUpCamera(stops: readonly TrailerStop[], screen: Screen): Came
   return {
     points,
     overview: fit([...points, ...arcs], screen, room, short / NEAR),
-    stops: points.map((point, index) => ({
-      ...point,
+    stops: points.map((point, index) => {
       // As near as a city reads, or nearer when a neighbour is a short hop away.
-      scale: Math.min(
+      const scale = Math.min(
         short / NEAREST,
         Math.max(short / NEAR, legs[index - 1] ?? 0, legs[index] ?? 0),
-      ),
-    })),
+      );
+      const raised = framing ? screen.height / 2 - framing.pin : 0;
+      return { x: point.x, y: point.y + raised / scale, scale };
+    }),
     legs,
   };
 }
@@ -347,6 +360,17 @@ export function frameAt(camera: Camera, scenes: readonly Scene[], time: number):
     arrived: false,
   };
 }
+
+/** How much the stops' names show on the map: on the opening and the finale, where there is room for them. */
+export function namesAt(scene: Scene, time: number): number {
+  if (scene.kind === 'stop') return 0;
+  if (scene.kind === 'opening') return 1;
+  return Math.max(0, 1 - Math.max(0, scene.start + scene.travel - time) / 500);
+}
+
+/** The whole route is flown: the finale, once the last photo has closed. */
+export const routeDone = (scene: Scene, time: number) =>
+  scene.kind === 'finale' && time - scene.start > WINDOW_CLOSE;
 
 export interface Totals {
   readonly nights: number;

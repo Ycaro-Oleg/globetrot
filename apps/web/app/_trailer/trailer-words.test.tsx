@@ -3,7 +3,8 @@ import { NextIntlClientProvider } from 'next-intl';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { buildScenes } from './film';
-import { daysUntil, SceneWords, type Trailer } from './trailer-player';
+import { SceneWords } from './trailer-player';
+import { daysUntil, type Trailer } from './words';
 import { WatchTrip } from './watch-trip';
 
 const trailer: Trailer = {
