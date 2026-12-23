@@ -3,11 +3,27 @@ import {
   entitlements,
   overTripLimit,
   passedTripIds,
+  subscriptionGrants,
   type Entitlements,
 } from '@globetrot/domain';
 import type { Actor } from '../actor';
 import { NotFoundError, PlanLimitError } from '../errors';
 import type { BillingAccount, BillingReader, TripReader } from '../ports';
+
+/**
+ * Whether the account's plan holds at `now`. A store can take hours to report a renewal (ADR-0042), so a store plan
+ * that still renews holds after its period for as long as one whose renewal failed: until the store says otherwise,
+ * nobody who was charged loses it, and no second plan is sold beside it.
+ */
+export function planGrants(
+  account: Pick<BillingAccount, 'subscription' | 'provider'>,
+  now: Date,
+): boolean {
+  const plan = account.subscription;
+  if (!plan) return false;
+  const renewsInStore = plan.status === 'active' && (account.provider ?? 'stripe') !== 'stripe';
+  return subscriptionGrants(renewsInStore ? { ...plan, status: 'past_due' } : plan, now);
+}
 
 /** The account's plan facts and what they allow at `now`. An account that does not exist is "not found". */
 export async function loadRights(
@@ -17,13 +33,19 @@ export async function loadRights(
 ): Promise<{ account: BillingAccount; rights: Entitlements; passed: Set<string> }> {
   const account = await billing.findAccount(actor.userId);
   if (!account) throw new NotFoundError();
+  const { signedUpAt, subscription: plan } = account;
+  // Waiting for the store to report the renewal: the plan holds, and nothing says that a payment failed.
+  const waiting = plan !== null && !subscriptionGrants(plan, now) && planGrants(account, now);
+  const rights = waiting
+    ? {
+        ...entitlements({ signedUpAt, subscription: { ...plan, status: 'past_due' }, now }),
+        status: plan.status,
+        renewsAt: plan.currentPeriodEnd,
+      }
+    : entitlements({ signedUpAt, subscription: plan, now });
   return {
     account,
-    rights: entitlements({
-      signedUpAt: account.signedUpAt,
-      subscription: account.subscription,
-      now,
-    }),
+    rights,
     passed: passedTripIds(account.passes, now),
   };
 }
@@ -94,6 +116,8 @@ export const OPEN_WHEN_READ_ONLY: ReadonlySet<string> = new Set([
   'deletePost',
   'deleteComment',
   'reportPost',
+  // Reporting an answer of Pip's, like reporting a post.
+  'reportProposal',
   'setMute',
   'updateHandle',
   'startCheckout',

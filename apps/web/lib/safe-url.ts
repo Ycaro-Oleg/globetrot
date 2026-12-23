@@ -106,11 +106,13 @@ export function carriesToken(pathname: string): boolean {
 
 /** Query parameters that are a secret or name a person: any `…token…`, and a referral code (`?ref=`). */
 const SECRET_PARAM = /token|^ref$/i;
+/** What a person saves, on "Where can I go?" (`/pra-onde-da`, `/where-can-i-go`) and on the way to the planner. */
+const AMOUNT_PARAM = /^(?:guardo|tenho|monthly|saved)$/i;
 
 /**
  * Whether the raw `url` (the page's address, or `document.referrer`) shows a secret or names a trip or a person: in
  * its path, as a token page, as a secret parameter or an id (`?confirmDelete=<trip id>`), or inside another address
- * it carries (`next`, a callback). The Meta Pixel sends the raw address and the raw referrer, so it sends nothing
+ * it carries (`next`, a callback), or an amount someone typed. The Meta Pixel sends the raw address and the raw referrer, so it sends nothing
  * while this holds for either. Campaign click ids (`fbclid`, `gclid`) are not secrets and do not count.
  */
 export function exposesSecret(url: string, depth = 0): boolean {
@@ -124,7 +126,7 @@ export function exposesSecret(url: string, depth = 0): boolean {
   }
   if (carriesToken(parsed.pathname) || scrubPath(parsed.pathname) !== parsed.pathname) return true;
   for (const [name, value] of parsed.searchParams) {
-    if (SECRET_PARAM.test(name) || ID_SHAPED.test(value)) return true;
+    if (SECRET_PARAM.test(name) || AMOUNT_PARAM.test(name) || ID_SHAPED.test(value)) return true;
     if (/^(?:\/|https?:\/\/)/i.test(value) && exposesSecret(value, depth + 1)) return true;
   }
   return false;

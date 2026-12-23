@@ -63,6 +63,13 @@ function ceilDiv(a: bigint, b: bigint): bigint {
   return (a + b - 1n) / b;
 }
 
+/** Months of `monthly` needed to cover `left`: 0 when nothing is left, null when nothing is set aside. */
+export function monthsToSave(left: Money, monthly: Money): number | null {
+  if (left.amountMinor <= 0n) return 0;
+  if (monthly.amountMinor <= 0n) return null;
+  return Number(ceilDiv(left.amountMinor, monthly.amountMinor));
+}
+
 /**
  * Answers "can I afford this, and when?" (business rules: Savings plan).
  * `today` is injected so the rule stays pure and testable.
@@ -88,10 +95,7 @@ export function savingsPlan(trip: TripPlan, today: LocalDate): SavingsPlan {
             : (saved.amountMinor * 10_000n) / total.amountMinor,
       );
 
-  let monthsNeeded: number | null = null;
-  if (status !== 'saving') monthsNeeded = 0;
-  else if (monthly.amountMinor > 0n)
-    monthsNeeded = Number(ceilDiv(left.amountMinor, monthly.amountMinor));
+  const monthsNeeded = monthsToSave(left, monthly);
   const readyMonth = monthsNeeded === null ? null : addMonths(yearMonthOf(today), monthsNeeded);
 
   const departure = trip.startDate;

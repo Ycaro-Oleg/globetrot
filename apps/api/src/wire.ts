@@ -159,6 +159,7 @@ export function createServices(
   const paymentEvents = createPaymentEvents({
     users,
     billing,
+    payments,
     trips,
     destinations,
     unitOfWork,

@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { loadApiConfig } from './config';
 import { createServices } from './wire';
 
+const STORE_SECRET = 'a-shared-secret-for-tests';
 const PASSWORD = 'correct horse battery staple';
 const databases: TestDatabase[] = [];
 afterEach(async () => {
@@ -18,7 +19,11 @@ afterEach(async () => {
 let addressCounter = 0;
 const nextAddress = () => `198.18.4.${++addressCounter}`;
 
-async function harness(extraEnv: Record<string, string> = {}, stripeFetch?: typeof fetch) {
+async function harness(
+  extraEnv: Record<string, string> = {},
+  stripeFetch?: typeof fetch,
+  revenueCatFetch?: typeof fetch,
+) {
   const database = await createTestDatabase();
   databases.push(database);
   const config = loadApiConfig({
@@ -31,6 +36,7 @@ async function harness(extraEnv: Record<string, string> = {}, stripeFetch?: type
   const { app } = createServices(database.db, config, {
     email: createFakeEmail().port,
     ...(stripeFetch ? { stripeFetch } : {}),
+    ...(revenueCatFetch ? { revenueCatFetch } : {}),
   });
   const origin = config.auth.baseURL;
   async function signUp(email: string) {
@@ -67,7 +73,13 @@ async function harness(extraEnv: Record<string, string> = {}, stripeFetch?: type
       headers: { 'content-type': 'application/json', 'stripe-signature': signature },
       body,
     });
-  return { db: database.db, signUp, call, webhook };
+  const storeWebhook = (event: Record<string, unknown>) =>
+    app.request(`${origin}/v1/webhooks/revenuecat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: STORE_SECRET },
+      body: JSON.stringify({ api_version: '1.0', event }),
+    });
+  return { db: database.db, signUp, call, webhook, storeWebhook };
 }
 
 describe('billing against a real database', () => {
@@ -302,6 +314,91 @@ describe('billing against a real database', () => {
     // The pass's payment still grants nothing again.
     expect((await webhook(pix, pixSignature)).status).toBe(200);
     expect((await call(ana.cookie, 'GET', '/v1/me/billing')).json.passes).toEqual([]);
+  });
+
+  it('brings in Google Play purchases, takes back a refunded pass, used or not, and follows a transfer (ADR-0042)', async () => {
+    const subscribers: Record<string, unknown> = {};
+    const { db, signUp, call, storeWebhook } = await harness(
+      { REVENUECAT_SECRET_KEY: 'sk_test_store', REVENUECAT_WEBHOOK_AUTH: STORE_SECRET },
+      undefined,
+      async (input) => {
+        const id = decodeURIComponent(String(input).split('/').at(-1)!);
+        return new Response(JSON.stringify({ subscriber: subscribers[id] ?? {} }));
+      },
+    );
+    const ana = await signUp('ana@example.com');
+    const bruno = await signUp('bruno@example.com');
+    const at = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+    const explorer = {
+      explorer: {
+        store: 'play_store',
+        product_plan_identifier: 'monthly',
+        period_type: 'normal',
+        purchase_date: at(-1),
+        expires_date: at(29),
+        grace_period_expires_date: null,
+        unsubscribe_detected_at: null,
+        billing_issues_detected_at: null,
+        refunded_at: null,
+        store_transaction_id: 'GPA.1',
+      },
+    };
+    const pass = (id: string) => ({
+      id,
+      store: 'play_store',
+      purchase_date: at(0),
+      store_transaction_id: `GPA.${id}`,
+    });
+    subscribers[ana.id] = {
+      subscriptions: explorer,
+      non_subscriptions: { trip_pass: [pass('used'), pass('kept')] },
+    };
+    const bought = { type: 'INITIAL_PURCHASE', id: 'e1', app_user_id: ana.id };
+    expect((await storeWebhook(bought)).status).toBe(200);
+    expect((await storeWebhook(bought)).status).toBe(200);
+    const billing = async (who: typeof ana) =>
+      (await call(who.cookie, 'GET', '/v1/me/billing')).json;
+    expect(await billing(ana)).toMatchObject({
+      access: 'explorer',
+      provider: 'play_store',
+      passCredits: 2,
+    });
+
+    const trip = await call(ana.cookie, 'POST', '/v1/trips', { title: 'Lisbon' });
+    await call(ana.cookie, 'POST', `/v1/trips/${String(trip.json.id)}/pass/redeem`);
+    expect(await billing(ana)).toMatchObject({
+      passCredits: 1,
+      passes: [{ tripId: trip.json.id }],
+    });
+
+    subscribers[ana.id] = { subscriptions: explorer, non_subscriptions: {} };
+    const refund = (id: string) =>
+      storeWebhook({
+        type: 'CANCELLATION',
+        id: `refund-${id}`,
+        app_user_id: ana.id,
+        cancel_reason: 'CUSTOMER_SUPPORT',
+        product_id: 'trip_pass',
+        transaction_id: `GPA.${id}`,
+      });
+    for (const id of ['used', 'kept', 'kept']) expect((await refund(id)).status).toBe(200);
+    expect(await billing(ana)).toMatchObject({ access: 'explorer', passCredits: 0, passes: [] });
+    expect((await createBillingRepository(db).findAccount(ana.id))?.topUpBalance).toBe(0);
+
+    subscribers[bruno.id] = subscribers[ana.id];
+    subscribers[ana.id] = {};
+    expect(
+      (
+        await storeWebhook({
+          type: 'TRANSFER',
+          id: 'e2',
+          transferred_from: [ana.id],
+          transferred_to: [bruno.id],
+        })
+      ).status,
+    ).toBe(200);
+    expect((await billing(ana)).access).toBe('trial');
+    expect(await billing(bruno)).toMatchObject({ access: 'explorer', provider: 'play_store' });
   });
 
   it('shares a trip publicly by link, with no session, and stops it for good', async () => {

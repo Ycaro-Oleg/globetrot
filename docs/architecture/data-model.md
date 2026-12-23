@@ -1,6 +1,6 @@
 # Data model and migrations
 
-Status: **built: 54 tables in 43 migrations (`0000_extensions` to `0042_departure_notice`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
+Status: **built: 55 tables in 45 migrations (`0000_extensions` to `0044_ai_report`).** This doc owns the database conventions and the schema reference. Entities and relationships are in [`domain-model.md`](domain-model.md). Decisions: [ADR-0002](adr/0002-monorepo-and-stack.md) and [ADR-0006](adr/0006-api-and-application-layer.md).
 
 ## Where things live
 
@@ -54,6 +54,7 @@ Every table, in the order it was introduced. `pnpm --filter @globetrot/db genera
 | `community_profile`, `post`, `post_comment`, `post_like`, `post_save`, `comment_like`, `follow`, `mute`, `post_report` | `0015_community` (`post.photos`: `0016_photos`) | `schema/community.ts` | Handles, posts, comments, likes, saves, follows, mutes and reports | the person (`user`) | [below](#community) |
 | `media_asset` | `0016_photos` | `schema/media.ts` | One uploaded photo; the bytes are in object storage | `owner_id` | [below](#media-uploaded-photos) |
 | `ai_proposal`, `ai_usage` | `0017_pip` | `schema/assistant.ts` | Pip's change lists, and the tokens of each request | the person | [below](#pip-ai-proposals-and-usage) |
+| `ai_report` | `0044_ai_report` | `schema/assistant.ts` | Why a person reported one of Pip's answers | the person (through `proposal_id`) | [below](#pip-ai-proposals-and-usage) |
 | `subscription`, `credit_ledger` | `0018_billing` | `schema/billing.ts` | The paid plan; bought and spent Pip credits | `user_id` | [below](#plans-and-credits) |
 | `account_notice` | `0019_account_notice` | `schema/billing.ts` | One-time account emails already sent | `user_id` | [below](#plans-and-credits) |
 | `trip_share` | `0020_trip_share` | `schema/share.ts` | A trip's public link | the trip's owner | [below](#shared-trips) |
@@ -261,9 +262,10 @@ Migration `0017_pip`. Rules: [business rules](../product/business-rules.md#ai-pi
 | Table | What | Rules |
 |---|---|---|
 | `ai_proposal` | One change list Pip proposed for a trip | `owner_id` (`user`, cascade), `trip_id` (`trip`, cascade), `request` (1–500, personal: never logged or audited), `summary`, `changes` (jsonb array of validated changes), `status` in `PROPOSAL_STATUSES`, `applied` (indexes), `undo` (route and monthly amount before, ids created), `decided_at` |
+| `ai_report` | "Report this answer" on a proposal, for the team to read (migration `0044_ai_report`) | `proposal_id` (primary key, `ai_proposal`, cascade: it goes with the proposal, its trip or the account), `reason` in `PIP_REPORT_REASONS`, `note` (1–500 or null, personal: never logged or audited), `created_at`. Whose report it is comes from the proposal. To read them: join `ai_proposal` for the summary and the changes, newest first |
 | `ai_usage` | Tokens per request | `user_id` (cascade), `provider`, `model`, `input_tokens`, `output_tokens`. Counts toward the daily cap and the period's credits |
 
-- Audit: `pip.propose` (number and kinds of changes), `pip.apply` (applied and offered counts), `pip.discard`, `pip.undo`. Never the request or the changes' text.
+- Audit: `pip.propose` (number and kinds of changes), `pip.apply` (applied and offered counts), `pip.discard`, `pip.undo`, `pip.report` (the reason and whether there is a note). Never the request, the note or the changes' text.
 
 ## Shared trips
 

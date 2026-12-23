@@ -3,7 +3,9 @@ import {
   askPipFields,
   proposalDecisionSchema,
   proposalListSchema,
+  proposalReportSchema,
   proposalSchema,
+  reportProposalFields,
   tripIdSchema,
   type Application,
 } from '@globetrot/application';
@@ -111,6 +113,31 @@ const undoRoute = decide(
   'Within 24 hours: puts the route and the monthly amount back as they were and removes what applying added.',
 );
 
+const reportRoute = createRoute({
+  method: 'post',
+  path: '/v1/pip/proposals/{proposalId}/report',
+  operationId: 'reportProposal',
+  tags,
+  summary: 'Report one of Pip’s answers',
+  description:
+    'For an answer that is wrong, unsafe or offensive: the team reads why. One report per proposal: the same again ' +
+    'changes nothing, another reason or note replaces it. The trip and the proposal stay as they are.',
+  security,
+  request: {
+    params: proposalParams,
+    body: { required: true, content: { 'application/json': { schema: reportProposalFields } } },
+  },
+  responses: {
+    200: {
+      description: 'The report was kept.',
+      content: { 'application/json': { schema: proposalReportSchema } },
+    },
+    401: problemResponse('No valid session.'),
+    404: notFound,
+    422: problemResponse('The reason is unknown or the note is too long.'),
+  },
+});
+
 /** The actor comes from the session only. */
 export function registerPipRoutes(app: OpenAPIHono<Env>, application: Application) {
   app.openapi(askRoute, async (c) =>
@@ -149,6 +176,15 @@ export function registerPipRoutes(app: OpenAPIHono<Env>, application: Applicatio
     c.json(
       await application.undoProposal.execute(c.get('actor'), {
         proposalId: c.req.param('proposalId'),
+      }),
+      200,
+    ),
+  );
+  app.openapi(reportRoute, async (c) =>
+    c.json(
+      await application.reportProposal.execute(c.get('actor'), {
+        ...c.req.valid('json'),
+        proposalId: c.req.valid('param').proposalId,
       }),
       200,
     ),

@@ -18,9 +18,10 @@ import { createAppApi } from './api';
 import { createAuthApi, type AuthApi } from './auth';
 import { API_ORIGIN } from './env';
 import { getCurrentLocale } from './i18n';
-import { forgetPushToken } from './notifications';
+import { registerOnNextSignIn, releaseDevice } from './notifications';
 import { clearOffline } from './offline';
 import { forget as forgetPurchases } from './purchases';
+import { dropRoutes, sendRoutes } from './route-store';
 import { secureDelete, secureGet, secureSet } from './secure-storage';
 
 const TOKEN_KEY = 'globetrot.session';
@@ -49,7 +50,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(async () => {
     token.current = null;
+    dropRoutes();
     await secureDelete(TOKEN_KEY);
+    await registerOnNextSignIn().catch(() => undefined);
     queryClient.clear();
     await clearOffline();
     setStatus('signedOut');
@@ -66,10 +69,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const auth = useMemo(() => createAuthApi(API_ORIGIN, getCurrentLocale), []);
 
   useEffect(() => {
-    void secureGet(TOKEN_KEY).then((stored) => {
-      token.current = stored;
-      setStatus(stored ? 'signedIn' : 'signedOut');
-    });
+    void secureGet(TOKEN_KEY)
+      // The Keystore can lose its key (a restored backup, a changed screen lock): start signed out, never stuck.
+      .catch(async () => {
+        await secureDelete(TOKEN_KEY).catch(() => undefined);
+        return null;
+      })
+      .then((stored) => {
+        token.current = stored;
+        setStatus(stored ? 'signedIn' : 'signedOut');
+      });
   }, []);
 
   const value = useMemo<SessionState>(
@@ -89,7 +98,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       async signOut() {
         const current = token.current;
         if (current) {
-          await forgetPushToken(api).catch(() => undefined);
+          await sendRoutes();
+          await releaseDevice(api).catch(() => undefined);
           await forgetPurchases();
           await auth.signOut(current).catch(() => undefined);
         }

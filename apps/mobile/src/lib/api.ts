@@ -17,7 +17,8 @@ export function createAppApi(
       const headers = new Headers(request.headers);
       if (token) headers.set('authorization', `Bearer ${token}`);
       const response = await fetch(new Request(request, { headers, credentials: 'omit' }));
-      if (response.status === 401 && token) onUnauthenticated();
+      // A late answer to a token already replaced says nothing about the session there is now.
+      if (response.status === 401 && token && token === getToken()) onUnauthenticated();
       return response;
     },
   });

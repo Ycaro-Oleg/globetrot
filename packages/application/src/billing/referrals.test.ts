@@ -48,6 +48,33 @@ describe('referrals (ADR-0029)', () => {
     expect((await app.claimReferral.execute(as(carla), { code })).claimed).toBe(false);
   });
 
+  it('waits for the first real payment: a store trial earns nothing, its first charge does', async () => {
+    const { app, events } = setup();
+    const { code } = await app.getReferral.execute(as(ana), {});
+    await app.claimReferral.execute(as(bruno), { code });
+    const trial = {
+      kind: 'subscription' as const,
+      userId: bruno.id,
+      paid: false,
+      record: {
+        plan: 'explorer' as const,
+        interval: 'year' as const,
+        status: 'active' as const,
+        startedAt: new Date('2026-11-27T00:00:00.000Z'),
+        currentPeriodEnd: new Date('2026-12-04T00:00:00.000Z'),
+        providerCustomerId: null,
+        providerSubscriptionId: 'rc:u-bruno',
+        provider: 'play_store' as const,
+      },
+    };
+    const passes = async () => (await app.getBilling.execute(as(ana), {})).passCredits;
+    expect(await events.apply(trial)).toBe('applied');
+    expect(await passes()).toBe(0);
+    // Paid, with the renewal already turned off: a payment all the same.
+    await events.apply({ ...trial, paid: true, record: { ...trial.record, status: 'canceled' } });
+    expect(await passes()).toBe(1);
+  });
+
   it('rewards the referrer with a free pass when the friend first pays, once, and the pass opens a trip', async () => {
     const { app, events, state } = setup();
     const { code } = await app.getReferral.execute(as(ana), {});

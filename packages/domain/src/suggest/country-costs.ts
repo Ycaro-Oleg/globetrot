@@ -97,6 +97,9 @@ const LEVEL_OF = new Map<string, CostLevel>(
   ),
 );
 
+/** Every country with a cost level. */
+export const COSTED_COUNTRIES: readonly string[] = [...LEVEL_OF.keys()].sort();
+
 /** The country's cost level, or null when Globetrot has no figure for it. */
 export function costLevelOf(countryCode: string | null | undefined): CostLevel | null {
   return (countryCode && LEVEL_OF.get(countryCode.toUpperCase())) || null;

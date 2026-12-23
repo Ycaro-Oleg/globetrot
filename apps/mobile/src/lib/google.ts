@@ -33,6 +33,9 @@ export async function pickGoogleAccount(): Promise<string | null> {
     configured = true;
   }
   await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+  // Google remembers the last account and would sign it in again without asking: forgotten first, so the person can
+  // always choose another one (it signs nobody out of the phone).
+  await GoogleSignin.signOut().catch(() => null);
   const response = await GoogleSignin.signIn();
   return isSuccessResponse(response) ? response.data.idToken : null;
 }

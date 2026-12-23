@@ -47,6 +47,14 @@ export {
   type TripAdvice,
   type TripEstimate,
 } from './estimate';
+export {
+  REACHES,
+  reachByCountry,
+  whereCanIGo,
+  type Reach,
+  type ReachInput,
+  type ReachPlace,
+} from './reach';
 export { SUGGEST_RATE_CURRENCIES, suggestReferenceRate } from './rates';
 export {
   DESTINATION_IMAGES,

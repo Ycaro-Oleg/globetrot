@@ -87,7 +87,7 @@ export function SavingsChart({
 
   return (
     <Card>
-      <Text variant="label" tone="secondary">
+      <Text variant="heading" accessibilityRole="header">
         {t('savingsChart')}
       </Text>
       <Text variant="body">{summary}</Text>
@@ -192,7 +192,7 @@ function Legend({ swatch, label }: { swatch: React.ReactNode; label: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       {swatch}
-      <Text variant="caption" tone="secondary">
+      <Text variant="caption" tone="secondary" style={{ flexShrink: 1 }}>
         {label}
       </Text>
     </View>
@@ -216,7 +216,7 @@ export function CategoryBars({
   const largest = rows[0]?.amount ?? 0;
   return (
     <Card>
-      <Text variant="label" tone="secondary">
+      <Text variant="heading" accessibilityRole="header">
         {t('byCategory')}
       </Text>
       {rows.length === 0 ? (
@@ -240,7 +240,7 @@ export function CategoryBars({
               {percent(row.share)}
             </Text>
           </View>
-          <View style={{ height: 10, borderRadius: 5, backgroundColor: theme.color.page }}>
+          <View style={{ height: 10, borderRadius: 5, backgroundColor: theme.color.track }}>
             <View
               style={{
                 height: 10,
@@ -279,7 +279,7 @@ export function StatusBar({
   } as const;
   return (
     <Card>
-      <Text variant="label" tone="secondary">
+      <Text variant="heading" accessibilityRole="header">
         {t('byStatus')}
       </Text>
       <View
@@ -298,9 +298,9 @@ export function StatusBar({
           key={row.status}
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
-          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View
               style={{
                 width: 18,
@@ -311,11 +311,19 @@ export function StatusBar({
                 justifyContent: 'center',
               }}
             >
-              <Text variant="caption" tone="onPrimary" style={{ fontSize: 11, lineHeight: 14 }}>
+              <Text
+                variant="caption"
+                tone="onPrimary"
+                // Inside an 18 dp dot: the word next to it is what grows.
+                maxFontSizeMultiplier={1}
+                style={{ fontSize: 11, lineHeight: 14 }}
+              >
                 {STATUS_GLYPH[row.status]}
               </Text>
             </View>
-            <Text variant="body">{statusLabel(row.status)}</Text>
+            <Text variant="body" style={{ flexShrink: 1 }}>
+              {statusLabel(row.status)}
+            </Text>
           </View>
           <Text variant="bodyStrong">{money(row.amount)}</Text>
         </View>

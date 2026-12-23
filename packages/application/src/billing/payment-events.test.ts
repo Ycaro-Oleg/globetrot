@@ -220,6 +220,173 @@ describe('store purchases (ADR-0042)', () => {
     expect(state.subscriptions.get(ana.id)?.providerSubscriptionId).toBe('sub_1');
   });
 
+  describe('a Stripe plan and a store plan on one account', () => {
+    const buyInStore = { kind: 'subscription' as const, userId: ana.id, record: storeRecord };
+
+    it('a late cancellation of an old Stripe plan leaves the running store plan alone', async () => {
+      const { events, state } = setup();
+      await events.apply({
+        kind: 'subscription',
+        userId: ana.id,
+        record: { ...record, status: 'canceled', currentPeriodEnd: record.startedAt },
+      });
+      expect(await events.apply(buyInStore)).toBe('applied');
+      expect(
+        await events.apply({
+          kind: 'subscription',
+          userId: ana.id,
+          record: { ...record, status: 'canceled' },
+        }),
+      ).toBe('duplicate');
+      expect(state.subscriptions.get(ana.id)).toMatchObject({
+        provider: 'play_store',
+        status: 'active',
+      });
+    });
+
+    it('a late cancellation in Stripe leaves a store plan that is waiting for its renewal alone', async () => {
+      const { events, state, setNow } = setup();
+      await events.apply(buyInStore);
+      setNow(new Date(storeRecord.currentPeriodEnd.getTime() + 3_600_000));
+      expect(
+        await events.apply({
+          kind: 'subscription',
+          userId: ana.id,
+          record: { ...record, status: 'canceled' },
+        }),
+      ).toBe('duplicate');
+      expect(state.subscriptions.get(ana.id)?.provider).toBe('play_store');
+    });
+
+    it('cancels a Stripe plan whose renewal is failing before the store plan takes its place', async () => {
+      const { events, state, payments } = setup();
+      payments.enabled = true;
+      const failing = {
+        ...record,
+        status: 'past_due' as const,
+        currentPeriodEnd: new Date('2026-11-06T00:00:00.000Z'),
+      };
+      await events.apply({ kind: 'subscription', userId: ana.id, record: failing });
+      expect(await events.apply(buyInStore)).toBe('applied');
+      expect(payments.canceled).toEqual(['sub_1']);
+      // The Stripe customer stays, so old receipts and later one-off payments still find it.
+      expect(state.subscriptions.get(ana.id)).toMatchObject({
+        provider: 'play_store',
+        providerCustomerId: 'cus_1',
+      });
+    });
+
+    it('changes nothing when Stripe does not confirm, so the event is tried again', async () => {
+      const { events, state, payments } = setup();
+      payments.enabled = true;
+      payments.cancelFails = true;
+      const failing = {
+        ...record,
+        status: 'past_due' as const,
+        currentPeriodEnd: new Date('2026-11-06T00:00:00.000Z'),
+      };
+      await events.apply({ kind: 'subscription', userId: ana.id, record: failing });
+      await expect(events.apply(buyInStore)).rejects.toThrow();
+      expect(state.subscriptions.get(ana.id)?.providerSubscriptionId).toBe('sub_1');
+    });
+
+    it('an old store plan that ended never replaces, or cancels, a Stripe plan in its grace', async () => {
+      const { events, state, payments, setNow } = setup();
+      payments.enabled = true;
+      setNow(new Date('2026-12-08T00:00:00.000Z'));
+      await events.apply({
+        kind: 'subscription',
+        userId: ana.id,
+        record: { ...record, status: 'past_due' },
+      });
+      expect(
+        await events.apply({
+          ...buyInStore,
+          record: { ...storeRecord, status: 'canceled', currentPeriodEnd: record.startedAt },
+        }),
+      ).toBe('duplicate');
+      expect(payments.canceled).toEqual([]);
+      expect(state.subscriptions.get(ana.id)?.providerSubscriptionId).toBe('sub_1');
+    });
+
+    it('stops an old Stripe plan still retrying a payment while the store plan runs', async () => {
+      const { events, state, payments } = setup();
+      payments.enabled = true;
+      await events.apply(buyInStore);
+      expect(
+        await events.apply({
+          kind: 'subscription',
+          userId: ana.id,
+          record: { ...record, status: 'past_due' },
+        }),
+      ).toBe('duplicate');
+      expect(payments.canceled).toEqual(['sub_1']);
+      expect(state.subscriptions.get(ana.id)?.provider).toBe('play_store');
+    });
+
+    it('keeps a Stripe plan that was paid anyway, so deleting the account can still cancel it', async () => {
+      const { events, ports } = setup();
+      await events.apply(buyInStore);
+      expect(await events.apply({ kind: 'subscription', userId: ana.id, record })).toBe('applied');
+      expect(await ports.billing.findRenewingSubscription(ana.id)).toBe('sub_1');
+    });
+
+    it('ends the store plan of an account it was moved away from, and only a store plan', async () => {
+      const { events, app } = setup();
+      const moved = {
+        kind: 'store-plan-moved' as const,
+        userId: ana.id,
+        providerSubscriptionId: 'rc:u-ana',
+      };
+      const provider = async () =>
+        (await app.getBilling.execute({ kind: 'user', userId: ana.id }, {})).access;
+      expect(await events.apply(moved)).toBe('duplicate');
+      await events.apply(buyInStore);
+      expect(await provider()).toBe('explorer');
+      expect(await events.apply(moved)).toBe('applied');
+      expect(await provider()).not.toBe('explorer');
+      expect(await events.apply(moved)).toBe('duplicate');
+      await events.apply({ kind: 'subscription', userId: ana.id, record });
+      expect(await events.apply(moved)).toBe('duplicate');
+      expect(await provider()).toBe('explorer');
+    });
+  });
+
+  describe('refunds in the store', () => {
+    const buyPass = { kind: 'pass-credit' as const, userId: ana.id, paymentId: 'rc:gpa.9' };
+    const refund = { kind: 'refund' as const, paymentId: 'rc:gpa.9', full: true, eventId: 'rc:e1' };
+    const actor = { kind: 'user' as const, userId: ana.id };
+
+    it('takes back an unused pass and its credits, once, and grants nothing again', async () => {
+      const { events, app, state } = setup();
+      await events.apply(buyPass);
+      expect(await events.apply(refund)).toBe('applied');
+      expect(await events.apply(refund)).toBe('duplicate');
+      expect(await events.apply({ ...refund, eventId: 'rc:e2' })).toBe('recorded');
+      expect(await events.apply(buyPass)).toBe('duplicate');
+      const billing = await app.getBilling.execute(actor, {});
+      expect(billing.passCredits).toBe(0);
+      expect(billing.credits.topUpLeft).toBe(0);
+      expect(state.audit.filter((e) => e.action === 'billing.refund')).toEqual([
+        expect.objectContaining({
+          entityType: 'account',
+          metadata: { item: 'trip-pass', creditsRemoved: 50 },
+        }),
+      ]);
+    });
+
+    it('takes back a pass already used on a trip', async () => {
+      const { events, app } = setup();
+      const trip = await app.createTrip.execute(actor, { title: 'Lisbon', startDate: null });
+      await events.apply(buyPass);
+      await app.redeemPassCredit.execute(actor, { tripId: trip.id });
+      expect((await app.getBilling.execute(actor, {})).passes).toHaveLength(1);
+      expect(await events.apply(refund)).toBe('applied');
+      expect((await app.getBilling.execute(actor, {})).passes).toEqual([]);
+      expect(await events.apply({ ...refund, eventId: 'rc:e2' })).toBe('recorded');
+    });
+  });
+
   it('turns a store trip pass into a pass credit with its Pip credits, once', async () => {
     const { events, app } = setup();
     expect(await events.apply({ kind: 'pass-credit', userId: ana.id, paymentId: 'rc:gpa.9' })).toBe(

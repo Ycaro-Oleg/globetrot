@@ -4,7 +4,7 @@
  */
 import { tokens } from '@globetrot/tokens';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import { Appearance, useColorScheme } from 'react-native';
 import { readJson, writeJson } from './storage';
 
 export type ThemeChoice = 'system' | 'day' | 'red-eye';
@@ -28,6 +28,8 @@ function build(name: ThemeName) {
       textTertiary: c('text-tertiary'),
       outline: c('outline'),
       rule: c('rule'),
+      hairline: c('hairline'),
+      track: c('track'),
       primary: c('primary'),
       onPrimary: c('on-primary'),
       primaryTint: c('primary-tint'),
@@ -39,6 +41,8 @@ function build(name: ThemeName) {
       land: c('land'),
       savings: c('savings'),
       savingsTint: c('savings-tint'),
+      /** Ink on a savings fill: white by day, the page's charcoal on the night's light green. */
+      onSavings: name === 'red-eye' ? c('surface-page') : c('surface-card'),
       warning: c('warning'),
       warningTint: c('warning-tint'),
       danger: c('danger'),
@@ -83,6 +87,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void readJson<ThemeChoice>(KEY, 'system').then(setChoiceState);
   }, []);
+  // The system's own dialogs (dates, alerts, the keyboard) follow the choice too.
+  useEffect(() => {
+    Appearance.setColorScheme(
+      choice === 'system' ? 'unspecified' : choice === 'red-eye' ? 'dark' : 'light',
+    );
+  }, [choice]);
   const value = useMemo<ThemeState>(() => {
     const name: ThemeName = choice === 'system' ? (scheme === 'dark' ? 'red-eye' : 'day') : choice;
     return {

@@ -1258,6 +1258,8 @@ try {
       ['itinerary-pt-phone', '/roteiros/japao', 'phone'],
       ['route-cost-phone', '/quanto-custa/fortaleza-sao-paulo', 'phone'],
       ['itinerary-en-desktop', '/itineraries/portugal?currency=EUR', 'desktop'],
+      ['reach-pt-phone', '/pra-onde-da?de=fortaleza&guardo=500', 'phone'],
+      ['reach-en-desktop', '/where-can-i-go', 'desktop'],
     ]) {
       entries.push([name, false, async (page) => go(page, `${base}${path}`), VIEWPORTS[layout]]);
     }

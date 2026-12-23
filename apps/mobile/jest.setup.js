@@ -34,16 +34,43 @@ jest.mock('react-native-reanimated', () => {
     Keyframe,
     FadeIn: chain(),
     FadeInDown: chain(),
+    FadeOut: chain(),
+    SlideInDown: chain(),
     useReducedMotion: () => false,
     useSharedValue: (value) => ({ get: () => value, set: () => {}, value }),
     useAnimatedStyle: (fn) => fn(),
     useAnimatedProps: (fn) => fn(),
     withDelay: (_ms, value) => value,
     withTiming: (value) => value,
+    withSpring: (value) => value,
+    useAnimatedRef: () => require('react').useRef(null),
+    useAnimatedScrollHandler: () => () => {},
+    scrollTo: () => {},
     Easing: { bezier: () => (t) => t },
     cubicBezier: () => 'ease-out',
   };
 });
+// Navigation: a screen under test only needs to know that it asked. Tests that check it mock it themselves.
+jest.mock('expo-router', () => ({
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    navigate: jest.fn(),
+    back: jest.fn(),
+    dismissAll: jest.fn(),
+    dismissTo: jest.fn(),
+    canGoBack: jest.fn(() => true),
+    canDismiss: jest.fn(() => true),
+    setParams: jest.fn(),
+  },
+  useLocalSearchParams: () => ({}),
+  useIsFocused: jest.fn(() => true),
+  useSegments: jest.fn(() => []),
+  useFocusEffect: (effect) => require('react').useEffect(effect, [effect]),
+  Redirect: () => null,
+  Link: ({ children }) => children ?? null,
+  Stack: Object.assign(({ children }) => children ?? null, { Screen: () => null }),
+}));
 jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(),
   impactAsync: jest.fn(),
@@ -56,6 +83,7 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
     configure: jest.fn(),
     hasPlayServices: jest.fn(async () => true),
     signIn: jest.fn(),
+    signOut: jest.fn(async () => null),
   },
   isSuccessResponse: (r) => r?.type === 'success',
 }));
@@ -76,6 +104,7 @@ jest.mock('react-native-purchases', () => ({
     purchaseStoreProduct: jest.fn(),
     restorePurchases: jest.fn(),
     showManageSubscriptions: jest.fn(),
+    getCustomerInfo: jest.fn(async () => ({ activeSubscriptions: [] })),
     PRODUCT_CATEGORY: { NON_SUBSCRIPTION: 'NON_SUBSCRIPTION' },
     PURCHASES_ERROR_CODE: { PURCHASE_CANCELLED_ERROR: '1' },
   },
@@ -111,4 +140,20 @@ jest.mock('expo-file-system', () => ({
   })),
   Paths: { document: { uri: 'file:///doc/' }, cache: { uri: 'file:///cache/' } },
   Directory: jest.fn(),
+}));
+
+// The bottom sheet: gestures and the UI thread do nothing here, and the phone has no notch.
+jest.mock('react-native-worklets', () => ({ scheduleOnRN: (fn, ...args) => fn(...args) }));
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = require('react-native');
+  const gesture = new Proxy({}, { get: () => () => gesture });
+  return {
+    Gesture: { Pan: () => gesture, Native: () => gesture },
+    GestureDetector: ({ children }) => children,
+    GestureHandlerRootView: View,
+  };
+});
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));

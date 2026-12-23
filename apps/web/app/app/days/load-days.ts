@@ -7,7 +7,7 @@ import {
 } from '../../../lib/current-trip';
 import { createServerApiClient } from '../../../lib/stored-preferences';
 import type { DayIdeas } from './actions';
-import type { BoardPlace, BoardStop } from './day-board';
+import type { BoardPlace, BoardStop } from '@globetrot/client-core';
 import type { MapSpot } from './days-view';
 
 export type DaysData = {

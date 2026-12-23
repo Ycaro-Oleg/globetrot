@@ -55,6 +55,16 @@ describe('the whole trip estimate', () => {
     expect(major(flight.high)).toBeGreaterThanOrEqual(1600);
   });
 
+  it('prices a flight from Brazil to Africa through Europe, not across the narrow Atlantic', () => {
+    const accra = { latitude: 5.56, longitude: -0.2, countryCode: 'GH' };
+    const luanda = { latitude: -8.84, longitude: 13.23, countryCode: 'AO' };
+    const flightTo = (destination: typeof accra) => lineOf(trip({ destination }), 'flight')!.middle;
+    // Accra is nearer than Lisbon in a straight line, and dearer to fly to.
+    expect(major(flightTo(accra))).toBeGreaterThan(major(flightTo(LISBON)));
+    // Luanda has flights of its own from Brazil.
+    expect(major(flightTo(luanda))).toBeLessThan(major(flightTo(accra)));
+  });
+
   it('adds up: each total is the sum of its lines, low to high', () => {
     for (const destination of [SAO_PAULO, CURITIBA, LISBON]) {
       const estimate = trip({ destination, days: 9, stay: 'hotel', transport: 'rides' })!;

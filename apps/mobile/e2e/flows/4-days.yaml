@@ -1,0 +1,19 @@
+# The day plan.
+appId: br.com.globetrot.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ${TAB_DISCOVER}
+    timeout: 60000
+- tapOn: ${DAYS}
+- extendedWaitUntil:
+    visible: ${ADD_PLACE}
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 40-days
+- tapOn: ${ADD_PLACE}
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 41-days-add

@@ -100,7 +100,7 @@
       "deleteList1": "Your trips, with their stops, costs, savings, lists and day plans.",
       "deleteList2": "Your visas, your community profile, posts, comments, likes and follows.",
       "deleteList3": "Your photos, your settings and every signed-in device.",
-      "deletePlan": "If you pay for a plan, it is canceled right away and nothing more is charged.",
+      "deletePlan": "If you pay for a plan on the web, it is canceled right away and nothing more is charged. If you subscribed in the phone app, cancel it in Google Play or the App Store too.",
       "confirmLabel": "To confirm, type your email: {email}",
       "mismatch": "That is not your account’s email.",
       "planNotCanceled": "We could not cancel your plan, so nothing was deleted. Try again in a few minutes.",
@@ -259,7 +259,8 @@
       "continue": "Start planning my trip",
       "errorTitle": "That link did not work",
       "errorBody": "It has expired or was already used. Enter your email and we will send a new one.",
-      "sendNew": "Send a new link"
+      "sendNew": "Send a new link",
+      "openApp": "Open the app"
     },
     "errors": {
       "generic": "Something went wrong. Try again.",
@@ -350,7 +351,7 @@
       },
       "s2": {
         "h": "Plans, the trip pass and Pip credits",
-        "p": "Every account starts with a free week with everything open, then stays on the free plan for good, with one active trip and fewer Pip credits. You can also pay for the Explorer or Voyager plan (monthly or yearly), a trip pass (one payment that opens everything paid on one trip and adds Pip credits to your account) or a pack of Pip credits. Prices are the ones shown on the plans page and at checkout, and promotion codes may apply. You can cancel a plan at any time and keep it until the end of the period paid. Your data is never deleted for lack of a plan: you can always see, export and delete it. Bought Pip credits never expire. If a payment is refunded in full, the trip pass it bought ends and the unspent credits of that purchase are removed. Payments are handled by Stripe under its terms."
+        "p": "Every account starts with a free week with everything open, then stays on the free plan for good, with one active trip and fewer Pip credits. You can also pay for the Explorer or Voyager plan (monthly or yearly), a trip pass (one payment that opens everything paid on one trip and adds Pip credits to your account) or a pack of Pip credits. Prices are the ones shown on the plans page and at checkout, or by the store in the phone app, and promotion codes may apply on the web. You can cancel a plan at any time and keep it until the end of the period paid. Your data is never deleted for lack of a plan: you can always see, export and delete it. Bought Pip credits never expire. If a payment is refunded in full, the trip pass it bought ends and the unspent credits of that purchase are removed. Payments on the web are handled by Stripe under its terms. Purchases in the phone app are charged and refunded by Google Play or the App Store, under the store’s terms: manage or cancel the subscription and ask for a refund there."
       },
       "s3": {
         "h": "Estimates, not bookings",
@@ -372,6 +373,37 @@
         "h": "Changes and law",
         "p": "We may update these terms; we will say so here with a date. Contact: ycaro.oleg@gmail.com."
       }
+    },
+    "deletion": {
+      "title": "Delete your Globetrot account",
+      "intro": "You can delete your account in the Globetrot app for Android or on this site. It takes a minute, happens right away and cannot be undone. To keep a copy of your trips, download your data on the same screen first.",
+      "appTitle": "In the app",
+      "appStep1": "Open Globetrot and go to {profile}, then {settings}.",
+      "appStep2": "Under “{data}”, tap “{button}”.",
+      "appStep3": "Type your email to confirm and tap “{button}”.",
+      "webTitle": "On the web",
+      "webStep1": "<link>Open {settings}</link>, signing in to your account if asked.",
+      "webStep2": "Under “{data}”, choose “{button}”.",
+      "webStep3": "Type your email to confirm and choose “{button}”.",
+      "mailTitle": "By email",
+      "mailBody": "Cannot get into your account? Write to {contact} from the address you signed up with and ask for the deletion. This is also the contact for any question about your data.",
+      "subscriptionTitle": "If you have a subscription",
+      "subscriptionStore": "Bought in the app: cancel it in Google Play or the App Store too. Deleting the account does not stop the store from charging.",
+      "subscriptionWeb": "Bought on the site: it is cancelled together with the account and nothing more is charged. The rest of the paid period is not refunded.",
+      "goneTitle": "What is deleted",
+      "gone1": "Your name, email, password, sign-in sessions, settings and notification tokens.",
+      "gone2": "Your trips, with their stops, costs, savings, lists, day plans, stamps and Pip requests.",
+      "gone3": "Your photos, your visas and your community profile, posts, comments, likes and follows.",
+      "gone4": "Your plan, trip passes and Pip credits, used or not, and where your first visit came from.",
+      "gone5": "Your entry on our interest list, if the email is the same.",
+      "keptTitle": "What is kept, and for how long",
+      "kept1": "The change log: which kind of change was made and when, under a random number that no longer leads to you. It has no name, email or trip content, and is kept with no end date, for security.",
+      "kept2": "Technical records that stop a request from being processed twice: up to 7 days.",
+      "kept3": "If a payment was refunded or disputed, the payment’s number, not tied to you, with no end date.",
+      "kept4": "What you added to a trip that belongs to someone else stays in that trip, without your name.",
+      "kept5": "Google Play, the App Store, RevenueCat and Stripe keep their own payment records, for as long as their terms say.",
+      "policy": "Read the privacy policy",
+      "link": "How to delete your account, step by step"
     }
   },
   "app": {
@@ -2561,6 +2593,71 @@
     "othersTitle": "Other trips",
     "fromTitle": "What it costs, with the way there"
   },
+  "reach": {
+    "metaTitle": "Where can I go with what I save each month?",
+    "metaDescription": "Say where you leave from and what you save each month. The map shows the countries within your reach, with flights, a place to stay and food, and the month you can go.",
+    "title": "Where can I go?",
+    "lead": "Say where you leave from and how much you can save each month. The map shows the countries within your reach, with flights, a place to stay, food and sights included.",
+    "plan": "Plan a trip",
+    "form": {
+      "from": "Leaving from",
+      "monthly": "I save each month",
+      "saved": "Already saved",
+      "currency": "Currency",
+      "days": "Length",
+      "dayCount": "{count, plural, one {# day} other {# days}}",
+      "by": "I want to go by",
+      "submit": "Show me the map"
+    },
+    "example": "This is an example. Put your own numbers above.",
+    "headline": "Saving {amount} a month, you can go to {count, plural, one {# country} other {# countries}} by {month}.",
+    "headlineHome": "Saving {amount} a month, by {month} you can travel within your own country. Others come later.",
+    "headlineNone": "Saving {amount} a month is not enough by {month} yet. See below when each place gets possible.",
+    "basis": "A trip of {days, plural, one {# day} other {# days}} for one person, leaving from {city}, on a budget.",
+    "basisSaved": "It counts {amount} already saved.",
+    "legend": {
+      "in-time": "In time",
+      "within-6-months": "Up to 6 months later",
+      "within-a-year": "Up to a year later",
+      "later": "Takes longer",
+      "none": "No estimate"
+    },
+    "pick": "Look at a country",
+    "pickNone": "Choose here or tap the map",
+    "cost": "≈ {amount}",
+    "ready": "you can go now",
+    "from": "you can go in {month}",
+    "never": "needs monthly saving",
+    "groups": {
+      "in-time": "You can go by {month}",
+      "within-6-months": "A little later: up to 6 months more",
+      "within-a-year": "Further on: up to a year more",
+      "later": "Needs more time"
+    },
+    "seeAll": "{count, plural, one {See # place} other {See # places}}",
+    "planThis": "Plan this trip",
+    "share": {
+      "send": "Share",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Could not copy. Copy the page's address instead.",
+      "story": "Download the story image",
+      "note": "The link and the image show the numbers you typed."
+    },
+    "nextTitle": "Found a place?",
+    "nextBody": "Create a free account and build the trip on the map: cities, days, costs and how much is left to save.",
+    "nextCta": "Create my trip",
+    "howTitle": "How this is worked out",
+    "howCost": "Each amount adds up the way there and back, a hostel, food, public transport, sights and 10% for surprises. These are typical prices researched up to {date}: an estimate, not a quote. Fares change every day, so check before you buy.",
+    "howCountries": "Places with a ready itinerary use prices researched in the city. Other countries use the country's price level and the distance to its main city, so they are less precise.",
+    "howEntry": "Passport, visa, vaccines and insurance are not included. Countries the US government says not to visit, or to think twice about, have no estimate here. The exception is Colombia, where the warning is about some regions. Before you buy, check the entry and safety rules with an official source.",
+    "howRate": "Converted at the European Central Bank's reference rate of {date}.",
+    "otherLanguage": "Ver esta página em português",
+    "imageBasis": "Leaving from {city} · {days, plural, one {# day} other {# days}} · estimate per person",
+    "imageSaved": "With {amount} already saved",
+    "imageAsk": "And you, where can you go?",
+    "landingLink": "Not sure where to go? See on the map what fits your budget"
+  },
   "imagery": {
     "credit": "Photo: <author>{name}</author> · <licence>{license}</licence> · Wikimedia Commons",
     "credits": "Photos from Wikimedia Commons:",
@@ -2791,13 +2888,16 @@
       "saved": "Saved",
       "error": "Something went wrong. Try again.",
       "offline": "No connection. Check your internet and try again.",
+      "offlineCopy": "No connection. Showing the copy saved on this phone.",
       "estimate": "≈ estimate"
     },
     "welcome": {
       "title": "Your next trip starts on the map.",
       "body": "Plan the route, see what it costs and how much to save each month to get there.",
       "start": "Get started",
-      "haveAccount": "I already have an account"
+      "haveAccount": "I already have an account",
+      "example": "{destination}, {days, number} days from {city}",
+      "exampleCost": "≈ {cost} (estimate), or {monthly} a month until {month}"
     },
     "onboarding": {
       "progress": "Step {current, number} of {total, number}",
@@ -2817,7 +2917,9 @@
         "notSure": "Not sure yet"
       },
       "from": {
-        "skip": "I would rather not say"
+        "skip": "I would rather not say",
+        "search": "Search your city",
+        "none": "We do not have that city yet. Choose the nearest one, or continue without it."
       },
       "when": {
         "title": "When would you like to go?",
@@ -2829,7 +2931,9 @@
         "body": "{destination} for {days, number} days costs {cost}. Globetrot keeps that number up to date as your plan changes.",
         "bodyNoPlan": "Add the trip’s costs and Globetrot works out what to set aside each month to make it.",
         "currency": "Currency",
-        "perMonth": "/month"
+        "perMonth": "/month",
+        "example": "Example: {destination} in {month}",
+        "goal": "{destination} in {month}"
       },
       "who": {
         "title": "Who is coming with you?",
@@ -2865,15 +2969,43 @@
       "voyagerLine": "Unlimited trips and 400 Pip credits a month",
       "yearly": "Yearly",
       "monthly": "Monthly",
-      "bestValue": "Best value",
-      "trial": "Try 7 days free",
+      "trial": "Try {days, plural, one {# day} other {# days}} free",
       "continueFree": "Continue with the free plan",
       "otherPlans": "See Voyager",
-      "terms": "Free for 7 days, then {price} per {period, select, year {year} other {month}}. Renews automatically until you cancel in {store}, at least 24 hours before it renews.",
-      "storeSoon": "Purchases in the app arrive in the next update. Your first week has everything unlocked.",
+      "terms": "Free for {days, plural, one {# day} other {# days}}, then {price} per {period, select, year {year} other {month}}. Renews automatically until you cancel in {store}, at least 24 hours before it renews.",
       "restore": "Restore purchases",
       "termsLink": "Terms",
-      "privacyLink": "Privacy"
+      "privacyLink": "Privacy",
+      "termsPaid": "{price} per {period, select, year {year} other {month}}. Renews automatically until you cancel in {store}, at least 24 hours before it renews.",
+      "termsPass": "One payment of {price}. It does not renew.",
+      "subscribe": "Subscribe: {price} per {period, select, year {year} other {month}}",
+      "price": "{price} per {period, select, year {year} other {month}}",
+      "perMonth": "That is {price} a month",
+      "yearlySaving": "Yearly, {percent, number}% off",
+      "period": "Billing period",
+      "choose": "Choose what fits your trip",
+      "passOnce": "{price}, once",
+      "passLine1": "One trip with everything unlocked",
+      "passLine2": "As many people as you like planning with you",
+      "passLine3": "{credits, number} Pip credits that never expire",
+      "passLine4": "Lasts until {days, number} days after you come back",
+      "weekTitle": "Your first week has everything.",
+      "weekBody": "Plan the whole trip in one place, from the first idea to the packed bag.",
+      "weekMap": "The whole route on one map",
+      "weekBudget": "What it costs and how much to save each month",
+      "weekDays": "A plan for each day of the trip",
+      "weekPip": "Ideas from Pip, when you want them",
+      "weekPeople": "Everyone who is going, on the same plan",
+      "weekAfter": "After that you keep one active trip, free.",
+      "weekStart": "Create my account",
+      "freeTitle": "Your free plan keeps one active trip.",
+      "freeBody": "To start another, archive the one you are not planning now. It stays saved, with everything in it. Plans arrive in the app soon.",
+      "seeTrips": "See my trips",
+      "onPlanTitle": "You are on {plan}.",
+      "onPlanBody": "Everything in your plan is unlocked. There is nothing to buy here.",
+      "limit": "You are using every active trip your plan keeps. Explorer keeps {max, number}, and a trip with a pass does not count.",
+      "unreachable": "We could not load the plans. Check your internet and try again.",
+      "notNow": "Not now"
     },
     "auth": {
       "signUpTitle": "Create your account",
@@ -2907,7 +3039,12 @@
         "name": "Tell us your first name."
       },
       "google": "Continue with Google",
-      "or": "or with email"
+      "or": "or with email",
+      "signUpBody": "Your trip is saved on it, on any phone.",
+      "verifyPassword": "Enter your password to continue on this phone.",
+      "verifyOther": "Use another email",
+      "verifySpam": "Nothing there? Look in the spam folder.",
+      "googleFailed": "We could not sign you in with Google. Try again or use your email."
     },
     "notifications": {
       "title": "Keep your trip on track",
@@ -2947,13 +3084,25 @@
         "all": "All",
         "active": "Active",
         "archived": "Archived"
-      }
+      },
+      "more": "Options for {title}",
+      "unarchive": "Unarchive",
+      "unarchived": "{title} is active again.",
+      "renamed": "Name saved.",
+      "archiveDetail": "Leaves your list. You can bring it back any time.",
+      "namePlaceholder": "e.g. Portugal in May",
+      "readyPlan": "See ready plans"
     },
     "discover": {
       "title": "Discover",
       "body": "Ready plans that become your trip in one tap.",
       "use": "Plan this trip",
-      "days": "{days, number} days"
+      "days": "{days, number} days",
+      "stops": "Your route",
+      "preview": "See the plan for {name}",
+      "estimateFor": "≈ {amount} per person, estimate without the flight",
+      "credit": "Photo: {name} · {license}",
+      "places": "{count, plural, one {# place to visit} other {# places to visit}}"
     },
     "profile": {
       "title": "You",
@@ -2967,8 +3116,20 @@
       "buyTitle": "Pip credits and passes",
       "credits50": "50 Pip credits",
       "credits200": "200 Pip credits",
-      "tripPass": "Trip pass (one trip, plus 50 credits)",
-      "bought": "Done. It is on your account."
+      "bought": "Done. It is on your account.",
+      "seePlans": "See plans",
+      "renews": "Renews on {date}.",
+      "ends": "Yours until {date}.",
+      "pastDue": "The last payment did not go through. Update it to keep your plan.",
+      "managedOnWeb": "You subscribed on the Globetrot website. Your plan is managed there, in your account.",
+      "freeDetail": "One active trip, with every tool.",
+      "trialDetail": "Everything is unlocked during your free week.",
+      "credits": "Pip credits",
+      "tripPassTitle": "Trip pass",
+      "tripPassDetail": "One trip with everything unlocked, plus {credits, number} credits",
+      "creditsDetail": "They never expire",
+      "manage": "Manage subscription",
+      "account": "Account"
     },
     "settings": {
       "title": "Settings",
@@ -2993,8 +3154,29 @@
       "privacy": "Privacy policy",
       "version": "Version {version}",
       "weekly": "Weekly saving reminder",
-      "tripNotices": "Trip countdown and someone joining",
-      "deleteStoreNote": "If you subscribed in the app, cancel it in Google Play or the App Store too: deleting the account does not stop the store from charging."
+      "tripNotices": "Trip notifications",
+      "deleteStoreNote": "If you subscribed in the app, cancel it in Google Play or the App Store too: deleting the account does not stop the store from charging.",
+      "preferences": "Preferences",
+      "push": "Notifications on this phone",
+      "pushDetail": "Lets Globetrot reach you on this device",
+      "weeklyDetail": "A short email on Sundays when you have not noted the week’s saving yet",
+      "openPhone": "Phone settings",
+      "pushSoon": "Notifications are allowed, but this phone could not be registered yet. We will try again when you open the app.",
+      "exportDetail": "A file with your account, your trips and everything in them",
+      "exportFailed": "The file could not be saved. Try again.",
+      "manageSubscription": "Manage the subscription in {store}",
+      "linkFailed": "Could not open the page. Try again.",
+      "tripDetail": "The countdown to the trip and when someone joins it",
+      "currencies": {
+        "BRL": "Brazilian real",
+        "USD": "US dollar",
+        "EUR": "Euro",
+        "GBP": "British pound",
+        "ARS": "Argentine peso",
+        "CLP": "Chilean peso",
+        "MXN": "Mexican peso",
+        "JPY": "Japanese yen"
+      }
     },
     "illustrations": {
       "nights": "{count, plural, one {# night} other {# nights}}",
@@ -3008,7 +3190,9 @@
       "stampFlight": "Flight",
       "stampMoney": "Money",
       "stampBag": "Bag",
-      "passport": "Passport"
+      "passport": "Passport",
+      "friendA": "Marina",
+      "friendB": "Lucas"
     },
     "board": {
       "title": "Map",
@@ -3042,7 +3226,31 @@
       "newSpot": "Add a place",
       "newTodo": "Add a to-do",
       "done": "{name}, done",
-      "removeItem": "Remove {name}"
+      "removeItem": "Remove {name}",
+      "details": "Details of {place}",
+      "summary": "{stops, plural, one {# stop} other {# stops}}, {nights, plural, one {# night} other {# nights}}",
+      "sheetUp": "Show more of the route",
+      "sheetDown": "Show more of the map",
+      "fit": "See the whole route",
+      "pinOnMap": "Pin a place on the map",
+      "pinUnnamed": "There is no named place here. Move the map a little and try again.",
+      "added": "{place} is on your route.",
+      "already": "{place} is already on your route.",
+      "full": "Your route has reached {max} stops. Remove one to add another.",
+      "addStop": "Add a stop",
+      "clearSearch": "Clear the search",
+      "nightsLabel": "Nights",
+      "order": "Order on the route",
+      "position": "{index} of {count}",
+      "directions": "Directions",
+      "directionsHint": "Opens your maps app",
+      "itemRemoved": "{name} is off the list.",
+      "photoRemoved": "Photo removed.",
+      "mapCalm": "The detailed map did not load. Your route is still here.",
+      "viewOnly": "You are looking at this trip. Whoever created it can let you edit.",
+      "emptyViewer": "No stops on this route yet.",
+      "noTrip": "Create a trip to start your route on the map.",
+      "openTrips": "See my trips"
     },
     "today": {
       "title": "This week",
@@ -3100,7 +3308,25 @@
       },
       "months": "{count, plural, one {# month} other {# months}}",
       "noCosts": "No costs yet.",
-      "bars": "Savings by month"
+      "bars": "Savings by month",
+      "editCost": "Edit cost",
+      "removeCost": "Remove this cost",
+      "less": "Less per month",
+      "more": "More per month",
+      "nameMissing": "Say what it is.",
+      "amountInvalid": "Type an amount above zero, like 1500 or 49.90.",
+      "numberInvalid": "Type a number, like 300 or 49.90.",
+      "currencyInvalid": "Type the three letters of the currency, like EUR.",
+      "otherCurrency": "Other",
+      "currencyCode": "Currency code",
+      "askMonthly": "How much can you put aside a month?",
+      "askSaved": "How much have you saved already?",
+      "seeAll": "See all {count}",
+      "plan": "Your plan",
+      "rateLabel": "What is 1 {currency} worth in {trip}?",
+      "added": "Cost added",
+      "changed": "Cost saved",
+      "paidSoFar": "Paid so far: {amount} of {total}"
     },
     "lists": {
       "title": "Lists and stamps",
@@ -3132,11 +3358,143 @@
       "noVisas": "No visas yet. Mark a stop visited on the map to stamp your first.",
       "visaOn": "{country} · {city}",
       "newStamp": "New stamp: {name}",
-      "starter": "Add a starter list"
+      "starter": "Add a starter list",
+      "showIdeas": "See suggestions",
+      "hideIdeas": "Hide suggestions",
+      "removedItem": "{name} removed",
+      "addIn": "Add an item: {group}",
+      "addSuggestion": "Add {name}",
+      "allDone": "All done",
+      "undo": "Undo"
     },
     "startDate": {
       "change": "Change the date",
-      "clear": "Remove the date"
+      "clear": "Remove the date",
+      "removed": "Date removed"
+    },
+    "people": {
+      "intro": "Everyone here sees the same route, days, money and lists.",
+      "inviteTitle": "Invite someone",
+      "send": "Send the invite",
+      "sendAgain": "Send the invite again",
+      "message": "Let’s plan “{trip}” together on Globetrot. Open the link to join the trip:",
+      "worksUntil": "{role} · works until {date}",
+      "pending": "Invites waiting",
+      "cancelInvite": "Cancel this invite ({role})",
+      "cancelTitle": "Cancel this invite?",
+      "cancelBody": "The link stops working for anyone who has not joined yet.",
+      "cancelYes": "Cancel invite",
+      "keep": "Keep it",
+      "removePerson": "Remove {name}",
+      "removeTitle": "Remove {name} from the trip?",
+      "removeBody": "They stop seeing this trip. You can invite them again later.",
+      "leaveTitle": "Leave “{trip}”?",
+      "leaveBody": "You stop seeing this trip. To come back, ask {owner} for a new invite.",
+      "leaveYes": "Leave",
+      "left": "You left “{trip}”.",
+      "seePlans": "See plans",
+      "noTrip": "Create a trip first, then invite whoever is going with you."
+    },
+    "invite": {
+      "signedOut": "Someone invited you to plan a trip together. Create your account or sign in and the invite opens by itself.",
+      "createAccount": "Create my account",
+      "signIn": "I already have an account",
+      "welcome": "You are in. Here is “{trip}”."
+    },
+    "shared": {
+      "title": "Shared itinerary",
+      "notFoundTitle": "This itinerary is not here any more",
+      "notFound": "The link stopped working. Ask whoever sent it for a new one.",
+      "home": "Open Globetrot",
+      "openMap": "See {place} on the map",
+      "copied": "It is yours now. Change whatever you like."
+    },
+    "days": {
+      "menu": "Options for {name}",
+      "move": "Move to another day",
+      "edit": "Edit",
+      "remove": "Remove",
+      "addTo": "Add a place: {day}",
+      "dayField": "Day",
+      "here": "Where it is now",
+      "editTitle": "Edit the place"
+    },
+    "home": {
+      "channel": "Trip reminders",
+      "otherTrips": "See your other trips",
+      "pip": "Talk to Pip",
+      "shortcuts": "Trip tools",
+      "map": "Map",
+      "days": "Days",
+      "budget": "Budget",
+      "lists": "Lists",
+      "nextUp": "What to do now",
+      "saved": "I set aside {amount}",
+      "otherAmount": "Another amount",
+      "amountError": "Type an amount, like 150 or 150.50.",
+      "stay": "Where you sleep",
+      "directionsTo": "Directions to {place}",
+      "directionsFailed": "Could not open the maps app.",
+      "moreStops": "{count, plural, one {See # more stop on the map} other {See # more stops on the map}}",
+      "peopleBody": "Who is going, and the link to invite them",
+      "stopTitle": "Stop sharing?",
+      "stopBody": "The link you sent stops opening. If you share again, it will be a new one.",
+      "viewer": "You can see this trip. Whoever organizes it can let you edit.",
+      "backBody": "Keep the trip: mark what you visited and settle the costs.",
+      "myMoney": "Update my part",
+      "milesSummary": "{balance, number} miles, {onTrip, number} on this trip"
+    },
+    "pip": {
+      "report": "Report this answer",
+      "reportBody": "Your report goes to the Globetrot team with this answer and what you asked.",
+      "reasonLabel": "What is wrong?",
+      "reasons": {
+        "wrong": "The information is wrong",
+        "unsafe": "It could put someone at risk",
+        "offensive": "It is offensive or inappropriate",
+        "other": "Something else"
+      },
+      "note": "More details (optional)",
+      "send": "Send report",
+      "reported": "Report sent. Thank you for telling us.",
+      "history": "Earlier answers",
+      "historyEmpty": "What you ask Pip will be kept here.",
+      "askAgain": "Ask for something else",
+      "viewer": "You can see this trip but not change it. Ask whoever organizes it to let you edit."
+    },
+    "store": {
+      "bought": "{plan} is on. Enjoy the trip!",
+      "late": "Payment confirmed. It shows on your account in a moment.",
+      "pending": "Your payment is being processed. As soon as {store} confirms it, it shows on your account.",
+      "owned": "You already have this purchase in {store}. Tap Restore purchases to bring it to this account.",
+      "elsewhere": "This purchase belongs to another Globetrot account. Sign in with that one to use it.",
+      "covered": "Your account already has an active plan. Nothing was charged.",
+      "offline": "No connection. Nothing was charged. Check your internet and try again.",
+      "failed": "{store} could not finish the purchase. Try again in a moment.",
+      "restored": "Purchases restored. They are on this account.",
+      "nothing": "We found no purchases to restore in this {store} account.",
+      "restoreFailed": "We could not check your purchases. Try again in a moment.",
+      "off": "Purchases in the app are not open yet.",
+      "manageFailed": "Open {store} and look for your subscriptions there.",
+      "unsure": "The connection dropped. If {store} charged you, the purchase shows on your account when the internet is back. Before trying again, tap Restore purchases."
+    },
+    "passes": {
+      "use": "Use my pass",
+      "count": "{count, plural, one {# pass to use on one of your trips} other {# passes to use on your trips}}",
+      "choose": "Which trip gets the pass?",
+      "body": "Everything is unlocked on the trip you choose, until {days, number} days after you come back.",
+      "later": "Decide later",
+      "kept": "Your pass is saved in your profile.",
+      "noTrips": "Your pass is saved in your profile. Create a trip and use it whenever you like.",
+      "noDate": "No dates yet",
+      "gone": "This pass has already been used."
+    },
+    "funnel": {
+      "limit": "Your plan is full, so the new trip was not created. Your answers are saved on this phone.",
+      "offline": "No connection to create your trip. Your answers are saved on this phone.",
+      "failed": "We could not create your trip yet. Your answers are saved on this phone.",
+      "created": "Your trip is ready.",
+      "seePlans": "See plans"
     }
   },
   "push": {

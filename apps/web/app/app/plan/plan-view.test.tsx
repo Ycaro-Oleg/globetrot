@@ -23,6 +23,7 @@ const trial: BillingView = {
   interval: null,
   status: null,
   renewsAt: null,
+  endsAt: null,
   provider: null,
   maxActiveTrips: 10,
   activeTrips: 2,
@@ -85,6 +86,40 @@ describe.each(SUPPORTED_LOCALES)('plan page (%s)', (locale) => {
     expect(html).toMatch(locale === 'en' ? /\$3\.33/ : /US\$\s?3,33/);
     expect(html).toMatch(locale === 'en' ? /\$39\.99/ : /US\$\s?39,99/);
     expect(html).not.toMatch(/planPage\.|plans\./);
+  });
+
+  it('sells no second plan while a store charges for one, and says where to change it', () => {
+    const html = wrap(
+      locale,
+      <PlanView
+        billing={{ ...voyager, access: 'explorer', plan: 'explorer', provider: 'play_store' }}
+      />,
+    );
+    const seen = text(html);
+    const managed = copy.managedByStore.replace('{store}', 'Google Play');
+    // Under the plan, and in place of the button on every other offer.
+    expect(seen.split(managed).length).toBeGreaterThan(2);
+    for (const plan of ['explorer', 'voyager'] as const) {
+      expect(seen).not.toContain(copy.choose.replace('{plan}', plans[plan].name));
+    }
+  });
+
+  it('says a canceled year ends with the year, not with its month of credits', () => {
+    const html = wrap(
+      locale,
+      <PlanView
+        billing={{
+          ...voyager,
+          interval: 'year',
+          status: 'canceled',
+          renewsAt: null,
+          endsAt: '2027-11-05T00:00:00.000Z',
+        }}
+      />,
+    );
+    expect(text(html)).toContain(
+      copy.ends.replace('{date}', locale === 'en' ? 'November 5' : '5 de novembro'),
+    );
   });
 
   it('offers nothing to buy in waitlist mode, and says nothing is charged yet', () => {

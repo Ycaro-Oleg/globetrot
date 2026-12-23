@@ -5,15 +5,17 @@
  */
 import {
   estimatePlan,
+  fullMonthsBetween,
   HOME_CITIES,
   homeCity,
-  minorUnitExponent,
   money,
+  roundUpFriendly,
   SUGGEST_RATE_CURRENCIES,
   suggestedDestination,
   suggestPlan,
   toDecimalString,
   type CurrencyCode,
+  type LocalDate,
   type Money,
 } from '@globetrot/domain';
 import { startingCurrency } from '@globetrot/i18n';
@@ -56,11 +58,48 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
 export const currencyOf = (answers: OnboardingAnswers, locale: string): string =>
   answers.currency ?? startingCurrency(locale);
 
+/** Where most people in Brazil fly out from, first in the list so few have to search. */
+const BUSIEST = [
+  'sao-paulo',
+  'rio-de-janeiro',
+  'brasilia',
+  'belo-horizonte',
+  'recife',
+  'salvador',
+  'fortaleza',
+  'porto-alegre',
+  'curitiba',
+];
+
 /** The departure cities to pick from: Brazil's first for someone reading in Portuguese, the rest first otherwise. */
 export function homeCitiesFor(locale: string) {
-  const brazil = HOME_CITIES.filter((city) => city.countryCode === 'BR');
+  const place = (id: string) => (BUSIEST.includes(id) ? BUSIEST.indexOf(id) : BUSIEST.length);
+  const brazil = HOME_CITIES.filter((city) => city.countryCode === 'BR').sort(
+    (a, b) => place(a.id) - place(b.id),
+  );
   const world = HOME_CITIES.filter((city) => city.countryCode !== 'BR');
   return locale === 'pt-BR' ? [...brazil, ...world] : [...world, ...brazil];
+}
+
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+/** The cities a typed name fits, in either language, whatever the accents and the case. */
+export function searchHomeCities(query: string, locale: string) {
+  const wanted = plain(query);
+  const cities = homeCitiesFor(locale);
+  if (!wanted) return cities;
+  return cities.filter((city) =>
+    [city.pt, city.en].some((name) =>
+      plain(name)
+        .split(' ')
+        .some((_, i, words) => words.slice(i).join(' ').startsWith(wanted)),
+    ),
+  );
 }
 
 /** The currencies the suggested plans can be shown in. */
@@ -76,11 +115,15 @@ export function upcomingMonths(today: Date, count = 12): string[] {
   return months;
 }
 
-/** Whole months from this month to `month` (at least 1). */
+/**
+ * Whole months until the trip starts, on the first of `month` (at least 1). Counted as the budget counts them, or the
+ * amount promised here would be called too little there.
+ */
 export function monthsUntil(month: string, today: Date): number {
-  const [year, mon] = month.split('-').map(Number) as [number, number];
-  const diff = (year - today.getUTCFullYear()) * 12 + (mon - 1 - today.getUTCMonth());
-  return Math.max(1, diff);
+  return Math.max(
+    1,
+    fullMonthsBetween(today.toISOString().slice(0, 10) as LocalDate, `${month}-01` as LocalDate),
+  );
 }
 
 export interface OnboardingPlan {
@@ -117,10 +160,10 @@ export function onboardingPlan(
   const estimate = trip.middle;
   let monthly: Money | null = null;
   if (answers.month) {
-    const unit = 10n ** BigInt(minorUnitExponent(estimate.currency as CurrencyCode));
     const months = BigInt(monthsUntil(answers.month, today));
-    const perMonth = (estimate.amountMinor + months * unit - 1n) / (months * unit);
-    monthly = money(perMonth * unit, estimate.currency);
+    monthly = roundUpFriendly(
+      money((estimate.amountMinor + months - 1n) / months, estimate.currency),
+    );
   }
   return {
     destinationName: locale === 'pt-BR' ? destination.namePt : destination.name,

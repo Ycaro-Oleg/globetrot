@@ -1,0 +1,104 @@
+# First opening to a planned trip (run.mjs passes the texts from the message catalogs).
+appId: br.com.globetrot.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: ${START}
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 01-welcome
+- tapOn: ${START}
+- extendedWaitUntil:
+    visible: ${NOTES}
+    timeout: 20000
+- takeScreenshot: 02-planning
+- tapOn: ${NOTES}
+- extendedWaitUntil:
+    visible: ${CONTINUE}
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 03-feature-map
+- tapOn: ${CONTINUE}
+- extendedWaitUntil:
+    visible: ${WHERE}
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 04-where
+- scrollUntilVisible:
+    element: ${COUNTRY}
+- tapOn: ${COUNTRY}
+- scrollUntilVisible:
+    element: ${HOME}
+- takeScreenshot: 05-from
+- tapOn: ${HOME}
+- extendedWaitUntil:
+    visible: ${WHEN}
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 06-when
+- tapOn:
+    text: '.*20\d\d'
+    index: 6
+- extendedWaitUntil:
+    visible: ${CONTINUE}
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 07-savings
+- tapOn: ${CONTINUE}
+- tapOn: ${COUPLE}
+- extendedWaitUntil:
+    visible: ${CONTINUE}
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 08-feature-together
+- tapOn: ${CONTINUE}
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 09-feature-last
+- tapOn: ${CONTINUE}
+- extendedWaitUntil:
+    visible: ${WEEK_START}
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 10-offer
+- tapOn: ${WEEK_START}
+- extendedWaitUntil:
+    visible: ${SIGN_UP_TITLE}
+    timeout: 20000
+- tapOn: ${NAME}
+- inputText: Marina
+- tapOn: ${EMAIL}
+- inputText: ${ADDRESS}
+- hideKeyboard
+- tapOn: ${PASSWORD}
+- inputText: ${SECRET}
+- takeScreenshot: 11-sign-up-keyboard
+- hideKeyboard
+- tapOn: ${CREATE_ACCOUNT}
+- extendedWaitUntil:
+    visible: ${VERIFY_TITLE}
+    timeout: 30000
+- takeScreenshot: 12-verify
+- runScript: ../verify.js
+- tapOn: ${VERIFY_CHECK}
+- extendedWaitUntil:
+    visible: ${LATER}
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 13-notifications
+- tapOn: ${LATER}
+- extendedWaitUntil:
+    visible: ${TAB_DISCOVER}
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 14-trip
