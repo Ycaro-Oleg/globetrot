@@ -124,7 +124,8 @@ export function LandingSuggest({
   const moved = useRef(false);
 
   // Arriving from a public page ("Make this trip mine", `/?plano=japan#planner`, or with the city too,
-  // `&de=fortaleza`): those are already picked, so the next step is what the person likes.
+  // `&de=fortaleza`), or from "Where can I go?" with the days and the monthly amount as well: those are already
+  // picked, so the next step is what the person likes.
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
     const picked = query.get('plano');
@@ -134,6 +135,16 @@ export function LandingSuggest({
       setDestination(picked);
     }
     if (from) setOrigin(from.id);
+    const length = Number(query.get('dias'));
+    if (Number.isInteger(length) && length >= SUGGEST_MIN_DAYS && length <= SUGGEST_MAX_DAYS) {
+      setPickedDays(length);
+    }
+    const amount = Number(query.get('guardo'));
+    const currencyAsked = query.get('moeda');
+    if (currencyAsked && isCode(currencyAsked) && Number.isInteger(amount) && amount > 0) {
+      setCode(currencyAsked);
+      setMonthly(amount);
+    }
   }, []);
 
   const currency = toCurrencyCode(code);

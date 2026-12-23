@@ -23,6 +23,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { isInterestListEnabled, isWaitlistEnabled } from '../lib/flags';
 import { setScaffoldLocale } from './actions';
 import { livePlan } from './app/(trip)/budget/budget-plan';
+import { REACH_PATH } from './_reach/query';
 import { DestinationPhoto } from './_imagery/destination-photo';
 import { LandingLiveMap } from './landing-live-map';
 import { LandingSuggest } from './landing-suggest';
@@ -59,6 +60,7 @@ export function Landing() {
   const t = useTranslations('landing');
   const auth = useTranslations('auth');
   const imagery = useTranslations('imagery');
+  const reach = useTranslations('reach');
   const locale = useLocale();
   const pt = locale === 'pt-BR';
   const prices = startingCurrency(locale);
@@ -248,6 +250,9 @@ export function Landing() {
           <TrackedLink href="#planner" className={styles.mapLink} event="cta_click">
             {t('mapCta')} <ArrowRight size={18} aria-hidden="true" />
           </TrackedLink>
+          <Link href={REACH_PATH[pt ? 'pt' : 'en']} className={styles.mapLink}>
+            {reach('landingLink')} <ArrowRight size={18} aria-hidden="true" />
+          </Link>
         </section>
 
         <section className={styles.band} id="pip" aria-labelledby="pip-title">
