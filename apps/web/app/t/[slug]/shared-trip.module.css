@@ -67,6 +67,14 @@
   font-size: 17px;
 }
 
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+}
+
 .map {
   margin: 0;
   overflow: hidden;

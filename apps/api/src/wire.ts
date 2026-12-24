@@ -198,6 +198,16 @@ export function createServices(
     preferences: createPreferencesRepository(db),
   };
   const assistant = createAssistantRepository(db);
+  // Destination photos (ADR-0038): stock photos only with a Pexels key; the encyclopedia needs none, but tests
+  // and end-to-end runs (WIKIPEDIA_PLACES=off) never call out to it. One of each, so the signed-in trip and its
+  // public page share what was already found.
+  const photos = overrides.photos ?? createPexelsPhotos(config.pexelsKey);
+  const notablePlaces =
+    overrides.notablePlaces ??
+    (config.nodeEnv === 'test' || !config.wikipediaPlaces
+      ? { near: async () => null }
+      : createWikipediaPlaces(config.wikimediaUserAgent));
+  const rateLimiter = createMemoryRateLimiter();
   const application = createApplication({
     ...reads,
     users,
@@ -222,15 +232,9 @@ export function createServices(
     ids,
     geocoding: overrides.geocoding ?? createGeoapifyGeocoder(config.geoapifyKey),
     cities: createCityIndex(),
-    // Destination photos (ADR-0038): stock photos only with a Pexels key; the encyclopedia needs none, but tests
-    // and end-to-end runs (WIKIPEDIA_PLACES=off) never call out to it.
-    photos: overrides.photos ?? createPexelsPhotos(config.pexelsKey),
-    notablePlaces:
-      overrides.notablePlaces ??
-      (config.nodeEnv === 'test' || !config.wikipediaPlaces
-        ? { near: async () => null }
-        : createWikipediaPlaces(config.wikimediaUserAgent)),
-    rateLimiter: createMemoryRateLimiter(),
+    photos,
+    notablePlaces,
+    rateLimiter,
     // Pushes to the phone app (ADR-0040), e.g. "someone joined your trip". None in tests: nothing goes out.
     ...(config.nodeEnv === 'test'
       ? {}
@@ -287,7 +291,14 @@ export function createServices(
           perMinute,
         ),
     },
-    sharedTrips: createSharedTrips({ ...reads, dayPlaces: createDayPlaceRepository(db), clock }),
+    sharedTrips: createSharedTrips({
+      ...reads,
+      dayPlaces: createDayPlaceRepository(db),
+      clock,
+      photos,
+      notablePlaces,
+      rateLimiter,
+    }),
     application,
     trustedOrigins: config.auth.trustedOrigins,
     readiness: async () => {

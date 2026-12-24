@@ -120,7 +120,12 @@ export {
   tripMembersSchema,
 } from './members/operations';
 export { dayIdeasSchema } from './days/ideas';
-export { placePhotoSchema, tripPhotosSchema } from './photos/operations';
+export {
+  placePhotoSchema,
+  sharedTripPhotosSchema,
+  tripPhotosSchema,
+  type SharedTripPhotos,
+} from './photos/operations';
 export {
   createSharedTrips,
   createTripFromShareFields,

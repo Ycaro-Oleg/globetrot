@@ -9,6 +9,7 @@ import { recordNewStamps } from '../checklists/stamps';
 import { IdempotencyKeyReusedError, NotFoundError } from '../errors';
 import { defineOperation } from '../operation';
 import type { DayPlaceRecord, Ports } from '../ports';
+import { photosOfStops, type SharedTripPhotos } from '../photos/operations';
 import { idempotencyKeySchema, loadOwnedTrip } from './operations';
 import { tripCreatedSchema, tripIdSchema, toTripView } from './schemas';
 
@@ -62,6 +63,8 @@ export const sharedTripSchema = z.object({
 export type SharedTripView = z.infer<typeof sharedTripSchema>;
 
 export const SHARE_SLUG = /^[A-Za-z0-9_-]{22}$/;
+/** Looking up a shared trip's photos, per link: the providers keep what they found, so this only stops abuse. */
+const SHARED_PHOTOS_PER_MINUTE = 30;
 
 export function createGetTripShare(deps: Pick<Ports, 'trips' | 'shares'>) {
   return defineOperation({
@@ -177,15 +180,39 @@ export function createSharedTrips(
     | 'savings'
     | 'preferences'
     | 'clock'
+    | 'photos'
+    | 'notablePlaces'
+    | 'rateLimiter'
   >,
 ) {
+  /** The trip behind a link that works, with its link. */
+  const open = async (slug: string) => {
+    if (!SHARE_SLUG.test(slug)) return null;
+    const share = await deps.shares.findBySlug(slug);
+    if (!share) return null;
+    const trip = await deps.trips.findById(share.tripId);
+    return trip && trip.status !== 'archived' ? { share, trip } : null;
+  };
   return {
+    /**
+     * A photo of each stop's place, for the page's film. Only what the route already shows is looked up (the
+     * stops), so it says nothing the page does not. Past the limit it answers no photos: the film plays without.
+     */
+    async photos(slug: string, language: 'en' | 'pt-BR'): Promise<SharedTripPhotos | null> {
+      const found = await open(slug);
+      if (!found) return null;
+      const stops = [...(await deps.destinations.listByTrip(found.trip.id))].sort(
+        (a, b) => a.position - b.position,
+      );
+      if (!deps.rateLimiter.consume(`shared-photos:${slug}`, SHARED_PHOTOS_PER_MINUTE)) {
+        return { stops: stops.map(() => null) };
+      }
+      return { stops: await photosOfStops(deps, stops, language) };
+    },
     async view(slug: string): Promise<SharedTripView | null> {
-      if (!SHARE_SLUG.test(slug)) return null;
-      const share = await deps.shares.findBySlug(slug);
-      if (!share) return null;
-      const trip = await deps.trips.findById(share.tripId);
-      if (!trip || trip.status === 'archived') return null;
+      const found = await open(slug);
+      if (!found) return null;
+      const { share, trip } = found;
       const [stops, expenses, savings, preferences, places] = await Promise.all([
         deps.destinations.listByTrip(trip.id),
         deps.expenses.listByTrip(trip.id),

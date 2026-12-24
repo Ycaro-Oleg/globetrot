@@ -6,7 +6,6 @@ import {
   type Application,
   type InboundEmail,
   type InboundOutcome,
-  type SharedTripView,
 } from '@globetrot/application';
 import { timingSafeEqual } from 'node:crypto';
 import { HTTPException } from 'hono/http-exception';
@@ -19,7 +18,7 @@ import { registerMediaRoutes } from './routes/media';
 import { registerAccountRoutes } from './routes/account';
 import { registerPushRoutes } from './routes/push';
 import { registerBillingRoutes } from './routes/billing';
-import { registerShareRoutes, registerSharedTripRoute } from './routes/shares';
+import { registerShareRoutes, registerSharedTripRoute, type SharedTrips } from './routes/shares';
 import { registerMemberRoutes } from './routes/members';
 import { registerHabitRoutes } from './routes/habit';
 import { registerLeadRoutes, type LeadRoutesDependencies } from './routes/leads';
@@ -55,7 +54,7 @@ export interface AppDependencies {
   readonly readiness?: () => Promise<boolean>;
   /** Stripe's webhook: raw body and signature in, the HTTP status out (ADR-0019). Absent: the route is 404. */
   /** The public view of shared trips; absent, the route answers 404. */
-  readonly sharedTrips?: { view(slug: string): Promise<SharedTripView | null> } | undefined;
+  readonly sharedTrips?: SharedTrips | undefined;
   /** The interest list for visitors without an account (ADR-0037); absent, its routes answer 404. */
   readonly leads?: LeadRoutesDependencies | undefined;
   /** Called with each unexpected error (a bug), after it is logged: error monitoring, when on. */
@@ -144,7 +143,7 @@ export function createApp({
   paymentWebhook,
   storeWebhook,
   inboundEmail,
-  sharedTrips = { view: async () => null },
+  sharedTrips = { view: async () => null, photos: async () => null },
   leads,
   onUnexpectedError = () => {},
 }: AppDependencies) {

@@ -584,6 +584,29 @@ const readBody = (request) =>
     });
   });
 
+/** Presses "Watch the trip" and waits for the film. */
+async function openTrailer(page) {
+  const names = Object.values(CATALOGS).map((catalog) => catalog.trailer.watch);
+  await page.getByRole('button', { name: new RegExp(names.join('|')) }).click();
+  await page.locator('[role=dialog] canvas').waitFor();
+}
+
+/** Goes to the trailer's last scene and opens "Save the video", in a browser that cannot make one. */
+async function openVideo(page) {
+  await page.evaluate(() => {
+    delete window.VideoEncoder;
+  });
+  const words = Object.values(CATALOGS).map((catalog) => catalog.trailer.video);
+  const save = page.getByRole('button', { name: new RegExp(words.map((w) => w.save).join('|')) });
+  for (let press = 0; press < 40 && !(await save.isVisible()); press++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(100);
+  }
+  await save.focus();
+  await page.keyboard.press('Enter');
+  await page.getByText(new RegExp(words.map((w) => w.unsupported).join('|'))).waitFor();
+}
+
 /** How many times the stand-in was asked to confirm a list entry: opening the confirm page must not ask. */
 let listConfirmCalls = 0;
 const stub = createServer(async (request, response) => {
@@ -1332,6 +1355,33 @@ try {
     for (const layout of ['narrow', 'tablet', 'laptop']) {
       entries.push([`trip-workspace-${layout}`, true, ...at('/app/trip', VIEWPORTS[layout])]);
     }
+    // The trailer of the trip, held on a stop: its photo, its words and the controls.
+    for (const layout of ['phone', 'desktop']) {
+      entries.push([
+        `trip-trailer-${layout}`,
+        true,
+        async (page) => {
+          await go(page, `${base}/app/trip`);
+          await openTrailer(page);
+          await page.keyboard.press('ArrowRight');
+          await page.keyboard.press('ArrowRight');
+          await page.keyboard.press(' ');
+        },
+        VIEWPORTS[layout],
+      ]);
+    }
+    // "Save the video", where the browser cannot make one: the same screen as the others, and it holds still.
+    entries.push([
+      'trip-trailer-video-phone',
+      true,
+      async (page) => {
+        await go(page, `${base}/app/trip`);
+        await openTrailer(page);
+        await openVideo(page);
+        await page.keyboard.press('Tab');
+      },
+      VIEWPORTS.phone,
+    ]);
     entries.push(['profile-desktop', true, ...at('/app/profile', VIEWPORTS.desktop)]);
     entries.push(['profile-phone', true, ...at('/app/profile', VIEWPORTS.phone)]);
     // My Pip with a changed name: the save button and the "unsaved" mark (the wardrobe is off for now).
@@ -2545,6 +2595,53 @@ try {
       );
       await page.getByRole('button', { name: ws.sidebarShow }).click();
       check(await sidebarNav(page).isVisible(), 'the drawer did not open again');
+      await context.close();
+    }
+
+    {
+      // The trailer: played, paused and left from the keyboard; the focus stays inside and then goes back.
+      const { context, page } = await open('en', { signedIn: true, viewport: VIEWPORTS.phone });
+      const film = CATALOGS.en.trailer;
+      await go(page, `${base}/app/trip`);
+      await openTrailer(page);
+      const dialog = page.getByRole('dialog');
+      check(await dialog.getByText(TRIPS[0].title).isVisible(), 'the trailer has no title');
+      await page.keyboard.press(' ');
+      check(
+        await dialog.getByRole('button', { name: film.play, exact: true }).isVisible(),
+        'Space does not pause the trailer',
+      );
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      const first = dialog.getByText(film.stopOf.replace('{number}', '1').split('{')[0]);
+      check(
+        await first
+          .waitFor({ timeout: 3_000 })
+          .then(() => true)
+          .catch(() => false),
+        'ArrowRight does not take the paused trailer to the first stop',
+      );
+      for (let press = 0; press < 6; press++) await page.keyboard.press('Tab');
+      check(
+        await dialog.evaluate((element) => element.contains(document.activeElement)),
+        'Tab leaves the trailer',
+      );
+      await openVideo(page);
+      await page.keyboard.press('Escape');
+      await page.getByText(film.video.unsupported).waitFor({ state: 'detached' });
+      check(await dialog.isVisible(), 'Escape on the video closes the trailer under it');
+      await page.waitForTimeout(100);
+      check(
+        (await page.evaluate(() => document.activeElement?.textContent)) === film.video.save,
+        'the focus does not go back to "Save the video"',
+      );
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'detached' });
+      await page.waitForTimeout(100);
+      check(
+        (await page.evaluate(() => document.activeElement?.textContent)) === film.watch,
+        'the focus does not go back to "Watch the trip"',
+      );
       await context.close();
     }
 

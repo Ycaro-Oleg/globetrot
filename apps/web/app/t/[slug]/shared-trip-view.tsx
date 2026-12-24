@@ -7,6 +7,9 @@ import { withNext } from '../../../lib/safe-next';
 import { arcPath, routeSketch, visibleLabels } from '../../../lib/route-sketch';
 import { Logomark } from '../../logomark';
 import { SITE_NAME } from '../../site';
+import { trailerOfSharedTrip } from '../../_trailer/from-trip';
+import trailerStyles from '../../_trailer/trailer.module.css';
+import { WatchTrip } from '../../_trailer/watch-trip';
 import { TrackedLink } from '../../tracked-link';
 import styles from './shared-trip.module.css';
 
@@ -17,11 +20,14 @@ export function SharedTripView({
   trip,
   locale,
   slug,
+  watch = false,
 }: {
   trip: SharedTrip;
   locale: string;
   /** The link's slug, for "Copy this itinerary"; without it the page offers only a trip of your own. */
   slug?: string | undefined;
+  /** The link asked for the trailer: it opens at once. */
+  watch?: boolean;
 }) {
   const t = useTranslations('sharedTrip');
   const country = (code: string | null) => {
@@ -39,15 +45,17 @@ export function SharedTripView({
   const points = routeSketch(trip.stops, W, H, 36);
   const labelled = visibleLabels(points);
   // Most people who open a link are new here: sign-up, which sends whoever is signed in straight to the copy.
-  const copyLink = slug ? (
-    <TrackedLink
-      href={withNext('/signup', `/app/trips?shared=${encodeURIComponent(slug)}`)}
-      event="cta_click"
-      className={styles.ctaButton}
-    >
-      {t('copyCta')} <span aria-hidden="true">→</span>
-    </TrackedLink>
-  ) : null;
+  const copyLinkAs = (className: string | undefined) =>
+    slug ? (
+      <TrackedLink
+        href={withNext('/signup', `/app/trips?shared=${encodeURIComponent(slug)}`)}
+        event="cta_click"
+        className={className}
+      >
+        {t('copyCta')} <span aria-hidden="true">→</span>
+      </TrackedLink>
+    ) : null;
+  const copyLink = copyLinkAs(styles.ctaButton);
   const percent = Math.round(trip.savings.progressBasisPoints / 100);
 
   return (
@@ -70,7 +78,15 @@ export function SharedTripView({
           })}
         </p>
         {/* With the day plan below, the page is long: the way to keep it comes first too. */}
-        {trip.days?.length ? copyLink : null}
+        <div className={styles.heroActions}>
+          <WatchTrip
+            trailer={trailerOfSharedTrip(trip)}
+            shareSlug={slug}
+            startOpen={watch}
+            action={copyLinkAs(trailerStyles.action)}
+          />
+          {trip.days?.length ? copyLink : null}
+        </div>
       </section>
 
       {points.length > 0 ? (

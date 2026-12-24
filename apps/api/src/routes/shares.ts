@@ -1,7 +1,9 @@
 import {
+  sharedTripPhotosSchema,
   sharedTripSchema,
   tripShareSchema,
   type Application,
+  type SharedTripPhotos,
   type SharedTripView,
 } from '@globetrot/application';
 import { createRoute, z, type OpenAPIHono } from '@hono/zod-openapi';
@@ -99,11 +101,46 @@ export const sharedTripRoute = createRoute({
   },
 });
 
+const sharedTripPhotosRoute = createRoute({
+  method: 'get',
+  path: '/v1/shared/{slug}/photos',
+  operationId: 'getSharedTripPhotos',
+  tags: ['Trips'],
+  summary: 'A photo of each stop of a shared trip',
+  description:
+    'No session. One photo per stop in the route’s order, for the first 6 stops, null where there is none. ' +
+    'Photos are hotlinked from their source: show each one’s `credit` (and `license`) linking to its `pageUrl` ' +
+    '(ADR-0038). A link that does not work answers 404, like the trip itself.',
+  request: {
+    params: z.object({ slug: z.string().max(64) }),
+    query: z.object({ language: z.enum(['en', 'pt-BR']).optional() }),
+  },
+  responses: {
+    200: {
+      description: 'The photos.',
+      content: { 'application/json': { schema: sharedTripPhotosSchema } },
+    },
+    404: problemResponse('No such link.'),
+  },
+});
+
+export interface SharedTrips {
+  view(slug: string): Promise<SharedTripView | null>;
+  photos(slug: string, language: 'en' | 'pt-BR'): Promise<SharedTripPhotos | null>;
+}
+
 /** The public page's data: registered before the session middleware. */
-export function registerSharedTripRoute(
-  app: OpenAPIHono<Env>,
-  shared: { view(slug: string): Promise<SharedTripView | null> },
-) {
+export function registerSharedTripRoute(app: OpenAPIHono<Env>, shared: SharedTrips) {
+  app.openapi(sharedTripPhotosRoute, async (c) => {
+    const photos = await shared.photos(
+      c.req.valid('param').slug,
+      c.req.valid('query').language ?? 'en',
+    );
+    if (!photos) return problem(404, 'NOT_FOUND') as never;
+    // A minute, like the trip: a link that was turned off stops answering soon.
+    c.header('cache-control', 'public, max-age=60');
+    return c.json(photos, 200);
+  });
   app.openapi(sharedTripRoute, async (c) => {
     const view = await shared.view(c.req.valid('param').slug);
     if (!view) return problem(404, 'NOT_FOUND') as never;

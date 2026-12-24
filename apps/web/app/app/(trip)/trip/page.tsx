@@ -14,9 +14,12 @@ import { isPipEnabled } from '../../../../lib/flags';
 import { fetchBudget, fetchDeparture } from '../../../../lib/trips';
 import { loadMoneyExtras } from '../../_components/money/load-money';
 import { MoneyPanel } from '../../_components/money/money-panel';
+import { photosInOrder, trailerOfTrip } from '../../../_trailer/from-trip';
+import { WatchTrip } from '../../../_trailer/watch-trip';
 import { DeparturePlan } from '../../_components/departure-plan';
 import { canOfferPass, PassOffer } from '../../_components/pass-offer';
 import { PhoneCard } from '../../_components/phone-card';
+import { ShareTripButton } from '../../_components/share-trip-button';
 import { DaysView } from '../../days/days-view';
 import { loadDays } from '../../days/load-days';
 import { TitleEditor } from '../../trips/[id]/title-editor';
@@ -29,6 +32,7 @@ import {
   TripBanner,
   TripBannerPending,
 } from './trip-photos';
+import trailerStyles from '../../../_trailer/trailer.module.css';
 import styles from './trip.module.css';
 
 export async function generateMetadata() {
@@ -49,6 +53,7 @@ export default async function TripPage() {
     getLocale(),
     getTranslations('workspace'),
   ]);
+  const film = await getTranslations('trailer');
 
   if (!trip) {
     return (
@@ -118,6 +123,28 @@ export default async function TripPage() {
               {t('settings')}
             </Link>
           </p>
+          <WatchTrip
+            className={styles.heroWatch}
+            trailer={trailerOfTrip(
+              trip,
+              destinations ?? [],
+              days.places ?? [],
+              days.mapSpots,
+              budget,
+            )}
+            photos={photos.then((found) => photosInOrder(found, destinations ?? []))}
+            action={
+              trip.role === 'owner' ? (
+                <ShareTripButton
+                  tripId={trip.id}
+                  title={trip.title}
+                  className={trailerStyles.action}
+                  label={film('share')}
+                  watch
+                />
+              ) : null
+            }
+          />
         </header>
       </div>
 
