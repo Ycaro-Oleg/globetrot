@@ -591,6 +591,22 @@ async function openTrailer(page) {
   await page.locator('[role=dialog] canvas').waitFor();
 }
 
+/** Goes to the trailer's last scene and opens "Save the video", in a browser that cannot make one. */
+async function openVideo(page) {
+  await page.evaluate(() => {
+    delete window.VideoEncoder;
+  });
+  const words = Object.values(CATALOGS).map((catalog) => catalog.trailer.video);
+  const save = page.getByRole('button', { name: new RegExp(words.map((w) => w.save).join('|')) });
+  for (let press = 0; press < 40 && !(await save.isVisible()); press++) {
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(100);
+  }
+  await save.focus();
+  await page.keyboard.press('Enter');
+  await page.getByText(new RegExp(words.map((w) => w.unsupported).join('|'))).waitFor();
+}
+
 /** How many times the stand-in was asked to confirm a list entry: opening the confirm page must not ask. */
 let listConfirmCalls = 0;
 const stub = createServer(async (request, response) => {
@@ -1354,6 +1370,18 @@ try {
         VIEWPORTS[layout],
       ]);
     }
+    // "Save the video", where the browser cannot make one: the same screen as the others, and it holds still.
+    entries.push([
+      'trip-trailer-video-phone',
+      true,
+      async (page) => {
+        await go(page, `${base}/app/trip`);
+        await openTrailer(page);
+        await openVideo(page);
+        await page.keyboard.press('Tab');
+      },
+      VIEWPORTS.phone,
+    ]);
     entries.push(['profile-desktop', true, ...at('/app/profile', VIEWPORTS.desktop)]);
     entries.push(['profile-phone', true, ...at('/app/profile', VIEWPORTS.phone)]);
     // My Pip with a changed name: the save button and the "unsaved" mark (the wardrobe is off for now).
@@ -2597,6 +2625,15 @@ try {
       check(
         await dialog.evaluate((element) => element.contains(document.activeElement)),
         'Tab leaves the trailer',
+      );
+      await openVideo(page);
+      await page.keyboard.press('Escape');
+      await page.getByText(film.video.unsupported).waitFor({ state: 'detached' });
+      check(await dialog.isVisible(), 'Escape on the video closes the trailer under it');
+      await page.waitForTimeout(100);
+      check(
+        (await page.evaluate(() => document.activeElement?.textContent)) === film.video.save,
+        'the focus does not go back to "Save the video"',
       );
       await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'detached' });

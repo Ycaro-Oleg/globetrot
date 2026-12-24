@@ -1,21 +1,7 @@
 'use client';
 
-import { addDays, distanceKm, toLocalDate } from '@globetrot/domain';
-import { formatLocalDate, formatYearMonth, type SupportedLocale } from '@globetrot/i18n';
-import {
-  Bus,
-  Car,
-  ChevronLeft,
-  ChevronRight,
-  Footprints,
-  Pause,
-  Play,
-  RotateCcw,
-  Ship,
-  TrainFront,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+import type { SupportedLocale } from '@globetrot/i18n';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
@@ -30,54 +16,26 @@ import {
   easeOut,
   filmLength,
   frameAt,
+  namesAt,
   nextTime,
   onArc,
-  PLACES_SHOWN,
   previousTime,
+  routeDone,
   sceneAt,
   setUpCamera,
-  stopDays,
-  totals,
   WINDOW_CLOSE,
   WINDOW_OPEN,
   type Camera,
   type Scene,
   type Screen,
-  type TrailerStop,
 } from './film';
+import { SaveVideo } from './save-video';
 import { drawMap, loadLand, type MapInk } from './trailer-map';
 import styles from './trailer.module.css';
+import { vehicleOf } from './vehicles';
+import { creditOf, wordsOf, type Trailer } from './words';
 
 export type StopPhotos = readonly (PlacePhoto | null)[];
-
-export interface Trailer {
-  readonly title: string;
-  readonly stops: readonly TrailerStop[];
-  /** The exact start, for the people on the trip; a public link has only the month. */
-  readonly startDate?: string | null;
-  readonly startMonth?: string | null;
-  /** The savings answer, when there is one. */
-  readonly answer?: {
-    readonly status: 'no-costs' | 'saving' | 'fully-saved';
-    readonly readyMonth: string | null;
-  } | null;
-}
-
-const VEHICLES: Partial<Record<NonNullable<TrailerStop['legMode']>, LucideIcon>> = {
-  train: TrainFront,
-  bus: Bus,
-  car: Car,
-  boat: Ship,
-  walk: Footprints,
-};
-/** With no way of travel chosen, a hop shorter than this goes by road and the rest by plane. */
-const ROAD_KM = 250;
-
-function vehicleOf(from: TrailerStop | undefined, to: TrailerStop | undefined): LucideIcon | null {
-  if (!from || !to) return null;
-  if (from.legMode && from.legMode !== 'other') return VEHICLES[from.legMode] ?? null;
-  return distanceKm(from, to) < ROAD_KM ? Car : null;
-}
 
 const lessMotion = () =>
   document.documentElement.dataset.motion === 'reduced' ||
@@ -156,6 +114,8 @@ function Film({
   );
   const land = useRef<Path2D | null>(null);
   const finished = useRef(false);
+  /** The photos are asked for once: the film shows them and the video waits for them. */
+  const asked = useRef<Promise<StopPhotos> | null>(null);
   /** The film's time when each photo had arrived: one that comes late opens its window then. */
   const readyAt = useRef<number[]>([]);
 
@@ -170,12 +130,6 @@ function Film({
     const hasPhoto = frame.photo >= 0 && Boolean(photos[frame.photo]);
     const late = clamp01((time.current - (readyAt.current[frame.photo] ?? 0)) / WINDOW_OPEN);
     const open = hasPhoto ? Math.min(frame.window, frame.arrived ? easeOut(late) : 1) : 0;
-    const names =
-      scene.kind === 'stop'
-        ? 0
-        : scene.kind === 'opening'
-          ? 1
-          : Math.max(0, 1 - Math.max(0, scene.start + scene.travel - time.current) / 500);
     drawMap(
       context,
       screen,
@@ -187,8 +141,8 @@ function Film({
         land: land.current,
         ink,
         font: '"Instrument Sans", sans-serif',
-        names,
-        done: scene.kind === 'finale' && time.current - scene.start > WINDOW_CLOSE,
+        names: namesAt(scene, time.current),
+        done: routeDone(scene, time.current),
       },
     );
 
@@ -288,27 +242,26 @@ function Film({
       if (!live) return;
       land.current = path;
     });
-    void loadPhotos()
-      .catch(() => [] as StopPhotos)
-      .then((found) => {
-        if (!live) return;
-        // Asked for now, so each one is there when its window opens. One that fails leaves the map in its place.
-        found.forEach((photo, index) => {
-          if (!photo) return;
-          const image = new Image();
-          image.src = photo.url;
-          image.decode().then(
-            () => {
-              if (!live) return;
-              readyAt.current[index] = time.current;
-              setPhotos((current) =>
-                found.map((item, at) => (at === index ? item : (current[at] ?? null))),
-              );
-            },
-            () => undefined,
-          );
-        });
+    asked.current ??= loadPhotos().catch(() => [] as StopPhotos);
+    void asked.current.then((found) => {
+      if (!live) return;
+      // Asked for now, so each one is there when its window opens. One that fails leaves the map in its place.
+      found.forEach((photo, index) => {
+        if (!photo) return;
+        const image = new Image();
+        image.src = photo.url;
+        image.decode().then(
+          () => {
+            if (!live) return;
+            readyAt.current[index] = time.current;
+            setPhotos((current) =>
+              found.map((item, at) => (at === index ? item : (current[at] ?? null))),
+            );
+          },
+          () => undefined,
+        );
       });
+    });
     return () => {
       live = false;
     };
@@ -365,6 +318,9 @@ function Film({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      // Another dialog on top (the video) has its own keys.
+      const dialog = event.target instanceof Element && event.target.closest('[role="dialog"]');
+      if (dialog && !dialog.contains(stage.current)) return;
       if (event.key === 'ArrowRight') keys.current.forward();
       else if (event.key === 'ArrowLeft') keys.current.back();
       else if (
@@ -381,20 +337,20 @@ function Film({
 
   const scene = scenes[shown.scene]!;
   const photo = shown.photo >= 0 ? (photos[shown.photo] ?? null) : null;
-  const wordsOf = shown.arrived
+  const speaking = shown.arrived
     ? shown.scene
     : shown.leaving && shown.scene > 0
       ? shown.scene - 1
       : null;
   const Vehicle = shown.leg >= 0 ? vehicleOf(stops[shown.leg], stops[shown.leg + 1]) : null;
-  const overPhoto = wordsOf !== null && Boolean(photo) && scenes[wordsOf]!.kind === 'stop';
+  const overPhoto = speaking !== null && Boolean(photo) && scenes[speaking]!.kind === 'stop';
 
   return (
     <div ref={stage} className={styles.stage}>
       <canvas ref={canvas} className={styles.map} aria-hidden="true" />
       <div
         className={styles.mapShade}
-        data-on={!overPhoto && wordsOf !== null}
+        data-on={!overPhoto && speaking !== null}
         aria-hidden="true"
       />
       <div
@@ -481,14 +437,17 @@ function Film({
       </div>
 
       <div className={styles.words} aria-live="polite" aria-atomic="true">
-        {wordsOf === null ? null : (
-          <div key={wordsOf} className={styles.scene} data-on={shown.arrived}>
-            <SceneWords scene={scenes[wordsOf]!} trailer={trailer}>
+        {speaking === null ? null : (
+          <div key={speaking} className={styles.scene} data-on={shown.arrived}>
+            <SceneWords scene={scenes[speaking]!} trailer={trailer}>
               {action}
-              <button type="button" className={styles.again} onClick={() => go(0)}>
-                <RotateCcw size={18} aria-hidden="true" />
-                {t('again')}
-              </button>
+              <SaveVideo
+                trailer={trailer}
+                photos={() => asked.current ?? Promise.resolve([])}
+                ink={() => setup.current?.ink}
+                still={lessMotion}
+                className={styles.again}
+              />
             </SceneWords>
           </div>
         )}
@@ -508,12 +467,9 @@ function withoutTravel(scenes: readonly Scene[], time: number): number {
 
 function Credit({ photo }: { photo: PlacePhoto }) {
   const t = useTranslations('workspace');
-  const name = photo.credit ?? t('photoUnknownAuthor');
   return (
     <a className={styles.credit} href={photo.pageUrl} target="_blank" rel="noopener noreferrer">
-      {photo.source === 'pexels'
-        ? t('photoCreditPexels', { name })
-        : t('photoCreditWikimedia', { name, license: photo.license ?? t('photoFreeLicense') })}
+      {creditOf(photo, t)}
     </a>
   );
 }
@@ -534,120 +490,31 @@ export function SceneWords({
 }) {
   const t = useTranslations('trailer');
   const locale = useLocale() as SupportedLocale;
-  const { stops, startDate, startMonth, answer } = trailer;
-  const sum = totals(stops);
-  const day = (offset: number) =>
-    formatLocalDate(addDays(toLocalDate(startDate!), offset), locale, {
-      day: 'numeric',
-      month: 'short',
-    });
-
-  if (scene.kind === 'opening') {
-    const left = startDate ? daysUntil(startDate, today) : null;
-    return (
-      <>
-        <h2 className={styles.title}>{trailer.title}</h2>
-        <p className={styles.lead}>
-          {t('sum', { nights: sum.nights, stops: stops.length })}
-          {startDate
-            ? `, ${t('dates', { start: day(0), end: day(sum.nights) })}`
-            : startMonth
-              ? `, ${formatYearMonth(startMonth, locale)}`
-              : ''}
-        </p>
-        {left !== null && left > 0 ? (
-          <p className={styles.countdown}>{t('daysLeft', { count: left })}</p>
-        ) : null}
-      </>
-    );
-  }
-
-  if (scene.kind === 'stop') {
-    const stop = stops[scene.stop]!;
-    const { from, to } = stopDays(stops)[scene.stop]!;
-    const more = stop.places.length - PLACES_SHOWN;
-    let country: string | null = null;
-    try {
-      country = stop.countryCode
-        ? (new Intl.DisplayNames([locale], { type: 'region' }).of(stop.countryCode) ?? null)
-        : null;
-    } catch {
-      /* an unknown code is left out */
-    }
-    return (
-      <>
-        <p className={styles.where}>
-          {[t('stopOf', { number: scene.stop + 1, total: stops.length }), country]
-            .filter(Boolean)
-            .join(' · ')}
-        </p>
-        <h2 className={styles.title}>{stop.name}</h2>
-        <p className={styles.lead}>
-          {t('nights', { count: stop.nights })}
-          {', '}
-          {startDate
-            ? from === to
-              ? day(from - 1)
-              : t('dates', { start: day(from - 1), end: day(to - 1) })
-            : from === to
-              ? t('day', { day: from })
-              : t('days', { from, to })}
-        </p>
-        {stop.places.length > 0 ? (
-          <ul className={styles.places}>
-            {stop.places.slice(0, PLACES_SHOWN).map((place, index) => (
-              <li key={`${place}-${index}`}>{place}</li>
-            ))}
-            {more > 0 ? <li>{t('more', { count: more })}</li> : null}
-          </ul>
-        ) : null}
-      </>
-    );
-  }
-
+  const words = wordsOf(scene, trailer, t, locale, today);
   return (
     <>
-      <h2 className={styles.title}>
-        {answer?.status === 'fully-saved'
-          ? t('saved')
-          : answer?.status === 'saving' && answer.readyMonth
-            ? t('ready', { month: formatYearMonth(answer.readyMonth, locale) })
-            : trailer.title}
-      </h2>
-      <dl className={styles.numbers}>
-        {(
-          [
-            ['nights', sum.nights],
-            ['places', sum.places],
-            ['countries', sum.countries],
-            ['km', sum.km],
-          ] as const
-        )
-          .filter(([, value]) => value > 0)
-          .map(([key, value]) => (
-            <div key={key}>
-              <dt>{t(`total.${key}`, { count: value })}</dt>
-              <dd>
-                {key === 'km' ? '≈ ' : ''}
-                {new Intl.NumberFormat(locale).format(value)}
-              </dd>
+      {words.where ? <p className={styles.where}>{words.where}</p> : null}
+      <h2 className={styles.title}>{words.title}</h2>
+      {words.lead ? <p className={styles.lead}>{words.lead}</p> : null}
+      {words.countdown ? <p className={styles.countdown}>{words.countdown}</p> : null}
+      {words.places.length > 0 ? (
+        <ul className={styles.places}>
+          {words.places.map((place, index) => (
+            <li key={`${place}-${index}`}>{place}</li>
+          ))}
+        </ul>
+      ) : null}
+      {words.numbers.length > 0 ? (
+        <dl className={styles.numbers}>
+          {words.numbers.map(({ label, value }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
             </div>
           ))}
-      </dl>
-      <div className={styles.actions}>{children}</div>
+        </dl>
+      ) : null}
+      {scene.kind === 'finale' ? <div className={styles.actions}>{children}</div> : null}
     </>
-  );
-}
-
-/** Whole days from the person's today to the trip's first day. */
-export function daysUntil(startDate: string, today?: string): number {
-  const now = new Date();
-  const from =
-    today ??
-    [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-      .map((part) => String(part).padStart(2, '0'))
-      .join('-');
-  return Math.round(
-    (Date.parse(`${startDate}T00:00Z`) - Date.parse(`${from}T00:00Z`)) / 86_400_000,
   );
 }

@@ -2190,7 +2190,24 @@
       "countries": "{count, plural, one {país} other {países}}",
       "km": "km em linha reta"
     },
-    "share": "Compartilhar o trailer"
+    "share": "Compartilhar o trailer",
+    "video": {
+      "save": "Salvar vídeo",
+      "title": "Vídeo para stories e Reels",
+      "making": "Montando o vídeo",
+      "progress": "Montando o vídeo: {percent}%",
+      "keepOpen": "Deixe esta tela aberta até terminar.",
+      "cancel": "Cancelar",
+      "ready": "Seu vídeo está pronto. Ele vai sem som, para você escolher a música na hora de postar.",
+      "private": "Ele mostra o mês da viagem, não as datas, e deixa de fora o que você guardou.",
+      "share": "Compartilhar vídeo",
+      "download": "Baixar",
+      "preview": "{title}: o vídeo da viagem",
+      "failed": "Não deu para montar o vídeo. Tente de novo.",
+      "retry": "Tentar de novo",
+      "unsupported": "Este navegador não consegue montar o vídeo. Abra a viagem no Chrome, no Edge ou no Safari atualizado.",
+      "invite": "Planeje a sua em {site}"
+    }
   },
   "sharedTrip": {
     "kicker": "Uma viagem planejada no Globetrot",

@@ -11,7 +11,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import type { StopPhotos, Trailer } from './trailer-player';
+import type { StopPhotos } from './trailer-player';
+import type { Trailer } from './words';
 import styles from './watch-trip.module.css';
 
 const loadPlayer = () => import('./trailer-player');

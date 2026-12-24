@@ -2,7 +2,7 @@ import type { LegMode } from '@globetrot/domain';
 import type { SharedTrip } from '../../lib/shared-trip';
 import type { BudgetData, DestinationView, PlacePhoto, TripPhotos } from '../../lib/trips';
 import { stopDays, type TrailerStop } from './film';
-import type { Trailer } from './trailer-player';
+import type { Trailer } from './words';
 
 type Planned = {
   readonly name: string;
